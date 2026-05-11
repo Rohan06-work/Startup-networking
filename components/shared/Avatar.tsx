@@ -1,0 +1,50 @@
+import Image from "next/image";
+import { cn, getInitials } from "@/lib/utils/helpers";
+
+interface AvatarProps {
+  src?: string | null;
+  name?: string | null;
+  size?: "xs" | "sm" | "md" | "lg" | "xl";
+  className?: string;
+}
+
+const sizeMap = {
+  xs: { container: "h-6 w-6", text: "text-xs" },
+  sm: { container: "h-8 w-8", text: "text-sm" },
+  md: { container: "h-10 w-10", text: "text-sm" },
+  lg: { container: "h-14 w-14", text: "text-base" },
+  xl: { container: "h-20 w-20", text: "text-xl" },
+};
+
+export function Avatar({ src, name, size = "md", className }: AvatarProps) {
+  const { container, text } = sizeMap[size];
+
+  return (
+    <div
+      className={cn(
+        "relative shrink-0 rounded-full bg-brand-100 overflow-hidden",
+        container,
+        className
+      )}
+    >
+      {src ? (
+        <Image
+          src={src}
+          alt={name ?? "User avatar"}
+          fill
+          className="object-cover"
+          sizes="80px"
+        />
+      ) : (
+        <div
+          className={cn(
+            "flex h-full w-full items-center justify-center bg-brand-100 text-brand-700 font-medium",
+            text
+          )}
+        >
+          {getInitials(name)}
+        </div>
+      )}
+    </div>
+  );
+}

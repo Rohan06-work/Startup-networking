@@ -1,0 +1,115 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import { messageSchema } from "@/lib/validations/schemas";
+import { findOrCreateThread } from "@/lib/queries/message.queries";
+import type { ActionResult } from "@/types/app.types";
+
+export async function sendMessage(formData: FormData): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { data: null, error: "Not authenticated" };
+
+  const parsed = messageSchema.safeParse({
+    body: formData.get("body"),
+    thread_id: formData.get("thread_id"),
+  });
+
+  if (!parsed.success) {
+    return { data: null, error: parsed.error.errors[0].message };
+  }
+
+  // Verify user is a participant
+  const { data: participant } = await supabase
+    .from("thread_participants")
+    .select("thread_id")
+    .eq("thread_id", parsed.data.thread_id)
+    .eq("profile_id", user.id)
+    .maybeSingle();
+
+  if (!participant) return { data: null, error: "Not a thread participant" };
+
+  const { error } = await supabase.from("messages").insert({
+    thread_id: parsed.data.thread_id,
+    sender_id: user.id,
+    body: parsed.data.body,
+  });
+
+  if (error) return { data: null, error: error.message };
+
+  // Update thread timestamp
+  await supabase
+    .from("message_threads")
+    .update({ updated_at: new Date().toISOString() })
+    .eq("id", parsed.data.thread_id);
+
+  // Notify other participants
+  const { data: participants } = await supabase
+    .from("thread_participants")
+    .select("profile_id")
+    .eq("thread_id", parsed.data.thread_id)
+    .neq("profile_id", user.id);
+
+  if (participants?.length) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("full_name, username, avatar_url")
+      .eq("id", user.id)
+      .single();
+
+    await supabase.from("notifications").insert(
+      participants.map((p) => ({
+        recipient_id: p.profile_id,
+        type: "new_message" as const,
+        payload: {
+          actor_name: profile?.full_name,
+          actor_username: profile?.username,
+          actor_avatar: profile?.avatar_url,
+          thread_id: parsed.data.thread_id,
+        },
+      }))
+    );
+  }
+
+  revalidatePath(`/messages/${parsed.data.thread_id}`);
+  return { data: undefined, error: null };
+}
+
+export async function startConversation(
+  otherUserId: string
+): Promise<ActionResult<{ threadId: string }>> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { data: null, error: "Not authenticated" };
+
+  const threadId = await findOrCreateThread(user.id, otherUserId);
+  return { data: { threadId }, error: null };
+}
+
+export async function markThreadRead(threadId: string): Promise<void> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return;
+
+  await supabase
+    .from("messages")
+    .update({ read_at: new Date().toISOString() })
+    .eq("thread_id", threadId)
+    .neq("sender_id", user.id)
+    .is("read_at", null);
+}
+
+export async function markNotificationsRead(): Promise<void> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return;
+
+  await supabase
+    .from("notifications")
+    .update({ read_at: new Date().toISOString() })
+    .eq("recipient_id", user.id)
+    .is("read_at", null);
+
+  revalidatePath("/notifications");
+}

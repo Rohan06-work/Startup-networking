@@ -1,0 +1,93 @@
+import { createClient } from "@/lib/supabase/server";
+import type { ThreadWithParticipants } from "@/types/app.types";
+
+export async function getThreadsForUser(
+  userId: string
+): Promise<ThreadWithParticipants[]> {
+  const supabase = await createClient();
+
+  const { data: participantRows } = await supabase
+    .from("thread_participants")
+    .select("thread_id")
+    .eq("profile_id", userId);
+
+  if (!participantRows?.length) return [];
+
+  const threadIds = participantRows.map((r) => r.thread_id);
+
+  const { data } = await supabase
+    .from("message_threads")
+    .select(
+      `
+      *,
+      participants:thread_participants(
+        profile:profiles(id, username, full_name, avatar_url)
+      ),
+      messages(id, body, created_at, sender_id)
+    `
+    )
+    .in("id", threadIds)
+    .order("updated_at", { ascending: false });
+
+  return (data ?? []) as unknown as ThreadWithParticipants[];
+}
+
+export async function getMessagesForThread(
+  threadId: string,
+  page = 1,
+  limit = 50
+) {
+  const supabase = await createClient();
+  const from = (page - 1) * limit;
+
+  const { data } = await supabase
+    .from("messages")
+    .select("*, sender:profiles!sender_id(id, username, full_name, avatar_url)")
+    .eq("thread_id", threadId)
+    .order("created_at", { ascending: true })
+    .range(from, from + limit - 1);
+
+  return data ?? [];
+}
+
+export async function findOrCreateThread(
+  userId: string,
+  otherUserId: string
+): Promise<string> {
+  const supabase = await createClient();
+
+  // Check if thread already exists between these two users
+  const { data: myThreads } = await supabase
+    .from("thread_participants")
+    .select("thread_id")
+    .eq("profile_id", userId);
+
+  if (myThreads?.length) {
+    const myThreadIds = myThreads.map((r) => r.thread_id);
+    const { data: otherThreads } = await supabase
+      .from("thread_participants")
+      .select("thread_id")
+      .eq("profile_id", otherUserId)
+      .in("thread_id", myThreadIds);
+
+    if (otherThreads?.length) {
+      return otherThreads[0].thread_id;
+    }
+  }
+
+  // Create new thread
+  const { data: thread } = await supabase
+    .from("message_threads")
+    .insert({})
+    .select("id")
+    .single();
+
+  if (!thread) throw new Error("Failed to create thread");
+
+  await supabase.from("thread_participants").insert([
+    { thread_id: thread.id, profile_id: userId },
+    { thread_id: thread.id, profile_id: otherUserId },
+  ]);
+
+  return thread.id;
+}

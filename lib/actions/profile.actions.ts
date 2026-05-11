@@ -1,0 +1,139 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import { profileSchema } from "@/lib/validations/schemas";
+import type { ActionResult } from "@/types/app.types";
+
+export async function updateProfile(formData: FormData): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { data: null, error: "Not authenticated" };
+
+  const raw = Object.fromEntries(formData.entries());
+  const parsed = profileSchema.safeParse({
+    ...raw,
+    open_to_connect: raw.open_to_connect === "true",
+    tag_ids: formData.getAll("tag_ids"),
+  });
+
+  if (!parsed.success) {
+    return { data: null, error: parsed.error.errors[0].message };
+  }
+
+  const { tag_ids, ...profileData } = parsed.data;
+
+  const { error } = await supabase
+    .from("profiles")
+    .update({ ...profileData, updated_at: new Date().toISOString() })
+    .eq("id", user.id);
+
+  if (error) return { data: null, error: error.message };
+
+  if (tag_ids !== undefined) {
+    await supabase.from("profile_tags").delete().eq("profile_id", user.id);
+    if (tag_ids.length) {
+      await supabase.from("profile_tags").insert(
+        tag_ids.map((tag_id) => ({ profile_id: user.id, tag_id }))
+      );
+    }
+  }
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("username")
+    .eq("id", user.id)
+    .single();
+
+  revalidatePath(`/founders/${profile?.username}`);
+  revalidatePath("/settings");
+  return { data: undefined, error: null };
+}
+
+export async function sendConnectionRequest(
+  addresseeId: string
+): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { data: null, error: "Not authenticated" };
+  if (user.id === addresseeId) return { data: null, error: "Cannot connect with yourself" };
+
+  const { data: existing } = await supabase
+    .from("connections")
+    .select("id, status")
+    .or(
+      `and(requester_id.eq.${user.id},addressee_id.eq.${addresseeId}),and(requester_id.eq.${addresseeId},addressee_id.eq.${user.id})`
+    )
+    .maybeSingle();
+
+  if (existing) return { data: null, error: "Connection already exists" };
+
+  await supabase.from("connections").insert({
+    requester_id: user.id,
+    addressee_id: addresseeId,
+    status: "pending",
+  });
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("full_name, username, avatar_url")
+    .eq("id", user.id)
+    .single();
+
+  await supabase.from("notifications").insert({
+    recipient_id: addresseeId,
+    type: "connection_request",
+    payload: {
+      actor_name: profile?.full_name,
+      actor_username: profile?.username,
+      actor_avatar: profile?.avatar_url,
+    },
+  });
+
+  revalidatePath("/founders");
+  return { data: undefined, error: null };
+}
+
+export async function respondToConnection(
+  connectionId: string,
+  accept: boolean
+): Promise<ActionResult> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { data: null, error: "Not authenticated" };
+
+  const { data: conn } = await supabase
+    .from("connections")
+    .select("*")
+    .eq("id", connectionId)
+    .eq("addressee_id", user.id)
+    .single();
+
+  if (!conn) return { data: null, error: "Not authorized" };
+
+  await supabase
+    .from("connections")
+    .update({ status: accept ? "accepted" : "blocked" })
+    .eq("id", connectionId);
+
+  if (accept) {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("full_name, username, avatar_url")
+      .eq("id", user.id)
+      .single();
+
+    await supabase.from("notifications").insert({
+      recipient_id: conn.requester_id,
+      type: "connection_accepted",
+      payload: {
+        actor_name: profile?.full_name,
+        actor_username: profile?.username,
+        actor_avatar: profile?.avatar_url,
+      },
+    });
+  }
+
+  revalidatePath("/notifications");
+  return { data: undefined, error: null };
+}
