@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import type { FilterParams, JobWithStartup, PaginatedResult } from "@/types/app.types";
+import type { FilterParams, JobWithStartup, PaginatedResult, Job } from "@/types/app.types";
 
 const JOB_SELECT = `
   *,

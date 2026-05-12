@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { signUpSchema, signInSchema } from "@/lib/validations/schemas";
 import type { ActionResult } from "@/types/app.types";
+import { profileRepository } from "@/src/config/dependencies";
 
 export async function signUp(formData: FormData): Promise<ActionResult> {
   const raw = {
@@ -50,7 +51,7 @@ export async function signUp(formData: FormData): Promise<ActionResult> {
   return { data: undefined, error: null };
 }
 
-export async function signIn(formData: FormData): Promise<ActionResult> {
+export async function signIn(formData: FormData): Promise<ActionResult | never> {
   const raw = {
     email: formData.get("email"),
     password: formData.get("password"),
@@ -104,11 +105,5 @@ export async function getCurrentUser() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return null;
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("*")
-    .eq("id", user.id)
-    .single();
-
-  return profile;
+  return profileRepository.getProfileById(user.id);
 }

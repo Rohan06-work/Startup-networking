@@ -2,6 +2,7 @@ import { Rocket, Target, Users, Heart, Zap, Globe, Shield, Star } from "lucide-r
 import { Button } from "@/components/ui/button";
 import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/navigation/footer";
+import Link from "next/link";
 
 const values = [
   { icon: Heart, title: "Builders First", desc: "We build for the people who spend their nights and weekends creating something from nothing." },
@@ -22,7 +23,7 @@ export default function AboutPage() {
               We're on a mission to accelerate the <span className="brand-gradient">startup ecosystem</span>
             </h1>
             <p className="text-xl text-muted-foreground leading-relaxed">
-              Founded in 2025, StartupNet was built out of a simple frustration: networking for founders is broken. 
+              Founded in 2025, StartupSync was built out of a simple frustration: networking for founders is broken. 
               We're building the infrastructure for builders to discover, connect, and hire without the noise.
             </p>
           </section>
@@ -41,13 +42,13 @@ export default function AboutPage() {
               <h2 className="text-4xl font-bold mb-8">Our Story</h2>
               <div className="space-y-6 text-lg text-muted-foreground leading-relaxed">
                 <p>
-                  StartupNet started as a small group of founders in San Francisco sharing a spreadsheet of trusted engineers and co-founders. We realized that while LinkedIn was for everyone, it wasn't for *builders*.
+                  StartupSync started as a small group of founders in San Francisco sharing a spreadsheet of trusted engineers and co-founders. We realized that while LinkedIn was for everyone, it wasn't for *builders*.
                 </p>
                 <p>
                   We wanted a place where "Proof of Work" mattered more than job titles. Where a student's side project could be discovered by a top-tier founder. Where hiring for equity wasn't an edge case, but a core feature.
                 </p>
                 <p>
-                  Today, StartupNet supports over 12,000 founders across 40 countries, helping them find their first hires, their first investors, and their first customers.
+                  Today, StartupSync supports over 12,000 founders across 40 countries, helping them find their first hires, their first investors, and their first customers.
                 </p>
               </div>
             </div>

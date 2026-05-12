@@ -16,8 +16,8 @@ const playfair = Playfair_Display({
 
 export const metadata: Metadata = {
   title: {
-    default: "StartupNet — Discover, Connect & Hire in the Startup Ecosystem",
-    template: "%s | StartupNet",
+    default: "StartupSync — Discover, Connect & Hire in the Startup Ecosystem",
+    template: "%s | StartupSync",
   },
   description:
     "The platform where founders discover startups, post jobs, find co-founders, and build meaningful connections in the startup ecosystem.",
@@ -31,7 +31,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_US",
-    siteName: "StartupNet",
+    siteName: "StartupSync",
   },
 };
 

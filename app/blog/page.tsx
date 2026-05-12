@@ -137,7 +137,7 @@ export default function BlogPage() {
 
               {/* Newsletter CTA */}
               <div className="mt-16 p-8 rounded-[2rem] bg-primary/5 border border-primary/20 text-center">
-                <h3 className="text-2xl font-bold mb-4">Get the best of StartupNet</h3>
+                <h3 className="text-2xl font-bold mb-4">Get the best of StartupSync</h3>
                 <p className="text-muted-foreground mb-8 max-w-md mx-auto">
                   Join 12,000+ founders receiving our weekly insights on building and scaling startups.
                 </p>

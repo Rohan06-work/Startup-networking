@@ -210,7 +210,7 @@ export default function LandingPage() {
               Everything you need to grow
             </h2>
             <p className="mt-6 text-lg text-muted-foreground">
-              From discovery to hiring, StartupNet gives founders every tool to
+              From discovery to hiring, StartupSync gives founders every tool to
               build and scale their network.
             </p>
           </div>
@@ -272,7 +272,7 @@ export default function LandingPage() {
               <div key={i} className="p-8 rounded-3xl border bg-background glass relative">
                 <Star className="absolute top-8 right-8 h-5 w-5 text-yellow-500 fill-yellow-500" />
                 <p className="text-lg italic text-muted-foreground mb-8">
-                  "StartupNet helped us find our first 3 core hires and connect with our lead seed investor in under two weeks."
+                  "StartupSync helped us find our first 3 core hires and connect with our lead seed investor in under two weeks."
                 </p>
                 <div className="flex items-center gap-4">
                   <div className="h-12 w-12 rounded-full bg-muted" />

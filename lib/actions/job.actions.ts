@@ -4,24 +4,22 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { jobSchema, applicationSchema } from "@/lib/validations/schemas";
 import type { ActionResult } from "@/types/app.types";
+import { jobRepository, startupRepository } from "@/src/config/dependencies";
+import { getCurrentUser } from "./auth.actions";
 
 export async function createJob(
   startupId: string,
   formData: FormData
 ): Promise<ActionResult<{ id: string }>> {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
   if (!user) return { data: null, error: "Not authenticated" };
 
   // Verify ownership
-  const { data: startup } = await supabase
-    .from("startups")
-    .select("id")
-    .eq("id", startupId)
-    .eq("owner_id", user.id)
-    .single();
-
-  if (!startup) return { data: null, error: "Not authorized" };
+  const startup = await startupRepository.getStartupById(startupId);
+  if (!startup || startup.owner_id !== user.id) {
+    return { data: null, error: "Not authorized" };
+  }
 
   const raw = Object.fromEntries(formData.entries());
   const parsed = jobSchema.safeParse({
@@ -34,7 +32,7 @@ export async function createJob(
     return { data: null, error: parsed.error.errors[0].message };
   }
 
-  const { data: job, error } = await supabase
+  const result = await (supabase as any)
     .from("jobs")
     .insert({
       startup_id: startupId,
@@ -52,10 +50,11 @@ export async function createJob(
     .select("id")
     .single();
 
-  if (error) return { data: null, error: error.message };
+  if (result.error) return { data: null, error: result.error.message };
+  const job = result.data as { id: string };
 
   if (parsed.data.tag_ids?.length) {
-    await supabase.from("job_tags").insert(
+    await (supabase as any).from("job_tags").insert(
       parsed.data.tag_ids.map((tag_id) => ({ job_id: job.id, tag_id }))
     );
   }
@@ -73,13 +72,7 @@ export async function applyToJob(
   if (!user) return { data: null, error: "Not authenticated" };
 
   // Check already applied
-  const { data: existing } = await supabase
-    .from("applications")
-    .select("id")
-    .eq("job_id", jobId)
-    .eq("applicant_id", user.id)
-    .maybeSingle();
-
+  const existing = await jobRepository.getUserApplication(jobId, user.id);
   if (existing) return { data: null, error: "You have already applied" };
 
   const raw = Object.fromEntries(formData.entries());
@@ -88,7 +81,7 @@ export async function applyToJob(
     return { data: null, error: parsed.error.errors[0].message };
   }
 
-  const { error } = await supabase.from("applications").insert({
+  const { error } = await (supabase as any).from("applications").insert({
     job_id: jobId,
     applicant_id: user.id,
     cover_letter: parsed.data.cover_letter,
@@ -99,29 +92,31 @@ export async function applyToJob(
   if (error) return { data: null, error: error.message };
 
   // Create notification for job poster
-  const { data: job } = await supabase
+  const jobResult = await supabase
     .from("jobs")
     .select("startup_id, title, startup:startups!startup_id(owner_id)")
     .eq("id", jobId)
     .single();
 
-  if (job) {
+  const jobData = jobResult.data as any;
+
+  if (jobData) {
     const { data: profile } = await supabase
       .from("profiles")
       .select("full_name, username, avatar_url")
       .eq("id", user.id)
       .single();
 
-    const ownerId = (job.startup as { owner_id: string })?.owner_id;
+    const ownerId = jobData.startup?.owner_id;
     if (ownerId && ownerId !== user.id) {
-      await supabase.from("notifications").insert({
+      await (supabase as any).from("notifications").insert({
         recipient_id: ownerId,
         type: "job_application",
         payload: {
-          actor_name: profile?.full_name,
-          actor_username: profile?.username,
-          actor_avatar: profile?.avatar_url,
-          job_title: job.title,
+          actor_name: (profile as any)?.full_name,
+          actor_username: (profile as any)?.username,
+          actor_avatar: (profile as any)?.avatar_url,
+          job_title: jobData.title,
           job_id: jobId,
         },
       });
@@ -140,27 +135,28 @@ export async function updateApplicationStatus(
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { data: null, error: "Not authenticated" };
 
-  const { data: app } = await supabase
+  const appResult = await supabase
     .from("applications")
     .select("id, applicant_id, job_id, job:jobs!job_id(title, startup:startups!startup_id(owner_id))")
     .eq("id", applicationId)
     .single();
 
+  const app = appResult.data as any;
   if (!app) return { data: null, error: "Application not found" };
 
-  const ownerId = ((app.job as { startup: { owner_id: string } })?.startup?.owner_id);
+  const ownerId = app.job?.startup?.owner_id;
   if (ownerId !== user.id) return { data: null, error: "Not authorized" };
 
-  await supabase
+  await (supabase as any)
     .from("applications")
     .update({ status, updated_at: new Date().toISOString() })
     .eq("id", applicationId);
 
-  await supabase.from("notifications").insert({
+  await (supabase as any).from("notifications").insert({
     recipient_id: app.applicant_id,
     type: "application_update",
     payload: {
-      job_title: (app.job as { title: string })?.title,
+      job_title: app.job?.title,
       job_id: app.job_id,
       status,
     },

@@ -30,7 +30,7 @@ export async function sendMessage(formData: FormData): Promise<ActionResult> {
 
   if (!participant) return { data: null, error: "Not a thread participant" };
 
-  const { error } = await supabase.from("messages").insert({
+  const { error } = await (supabase as any).from("messages").insert({
     thread_id: parsed.data.thread_id,
     sender_id: user.id,
     body: parsed.data.body,
@@ -39,7 +39,7 @@ export async function sendMessage(formData: FormData): Promise<ActionResult> {
   if (error) return { data: null, error: error.message };
 
   // Update thread timestamp
-  await supabase
+  await (supabase as any)
     .from("message_threads")
     .update({ updated_at: new Date().toISOString() })
     .eq("id", parsed.data.thread_id);
@@ -58,14 +58,14 @@ export async function sendMessage(formData: FormData): Promise<ActionResult> {
       .eq("id", user.id)
       .single();
 
-    await supabase.from("notifications").insert(
-      participants.map((p) => ({
+    await (supabase as any).from("notifications").insert(
+      (participants as any[]).map((p) => ({
         recipient_id: p.profile_id,
-        type: "new_message" as const,
+        type: "new_message",
         payload: {
-          actor_name: profile?.full_name,
-          actor_username: profile?.username,
-          actor_avatar: profile?.avatar_url,
+          actor_name: (profile as any)?.full_name,
+          actor_username: (profile as any)?.username,
+          actor_avatar: (profile as any)?.avatar_url,
           thread_id: parsed.data.thread_id,
         },
       }))
@@ -92,7 +92,7 @@ export async function markThreadRead(threadId: string): Promise<void> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return;
 
-  await supabase
+  await (supabase as any)
     .from("messages")
     .update({ read_at: new Date().toISOString() })
     .eq("thread_id", threadId)
@@ -105,7 +105,7 @@ export async function markNotificationsRead(): Promise<void> {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return;
 
-  await supabase
+  await (supabase as any)
     .from("notifications")
     .update({ read_at: new Date().toISOString() })
     .eq("recipient_id", user.id)

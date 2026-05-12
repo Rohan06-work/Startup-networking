@@ -4,10 +4,12 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { signUp } from "@/lib/actions/auth.actions";
+import { Button } from "@/components/ui/button";
+import { Zap, Eye, EyeOff } from "lucide-react";
 
 const ROLES = [
   { value: "founder", label: "Founder", desc: "I'm building a startup" },
-  { value: "builder", label: "Builder", desc: "I'm looking for roles" },
+  { value: "candidate", label: "Builder", desc: "I'm looking for roles" },
   { value: "investor", label: "Investor", desc: "I'm looking to invest" },
 ];
 
@@ -16,6 +18,7 @@ export default function SignupPage() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -105,18 +108,27 @@ export default function SignupPage() {
           />
         </div>
 
-        <div className="space-y-2">
+        <div className="space-y-2 relative">
           <label htmlFor="password" className="text-sm font-semibold ml-1">Password</label>
-          <input
-            id="password"
-            name="password"
-            type="password"
-            required
-            minLength={8}
-            autoComplete="new-password"
-            placeholder="••••••••"
-            className="w-full h-12 rounded-2xl border bg-muted/30 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
-          />
+          <div className="relative">
+            <input
+              id="password"
+              name="password"
+              type={showPassword ? "text" : "password"}
+              required
+              minLength={8}
+              autoComplete="new-password"
+              placeholder="••••••••"
+              className="w-full h-12 rounded-2xl border bg-muted/30 pl-4 pr-12 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
+            />
+            <button 
+              type="button" 
+              className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+              onClick={() => setShowPassword(!showPassword)}
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
         </div>
 
         <div className="space-y-3">

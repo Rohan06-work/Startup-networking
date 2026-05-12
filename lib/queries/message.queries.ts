@@ -13,7 +13,7 @@ export async function getThreadsForUser(
 
   if (!participantRows?.length) return [];
 
-  const threadIds = participantRows.map((r) => r.thread_id);
+  const threadIds = (participantRows as any[]).map((r) => r.thread_id);
 
   const { data } = await supabase
     .from("message_threads")
@@ -63,7 +63,7 @@ export async function findOrCreateThread(
     .eq("profile_id", userId);
 
   if (myThreads?.length) {
-    const myThreadIds = myThreads.map((r) => r.thread_id);
+    const myThreadIds = (myThreads as any[]).map((r) => r.thread_id);
     const { data: otherThreads } = await supabase
       .from("thread_participants")
       .select("thread_id")
@@ -71,23 +71,23 @@ export async function findOrCreateThread(
       .in("thread_id", myThreadIds);
 
     if (otherThreads?.length) {
-      return otherThreads[0].thread_id;
+      return (otherThreads as any[])[0].thread_id;
     }
   }
 
   // Create new thread
   const { data: thread } = await supabase
     .from("message_threads")
-    .insert({})
+    .insert({} as any)
     .select("id")
     .single();
 
   if (!thread) throw new Error("Failed to create thread");
 
   await supabase.from("thread_participants").insert([
-    { thread_id: thread.id, profile_id: userId },
-    { thread_id: thread.id, profile_id: otherUserId },
-  ]);
+    { thread_id: (thread as any).id, profile_id: userId },
+    { thread_id: (thread as any).id, profile_id: otherUserId },
+  ] as any);
 
-  return thread.id;
+  return (thread as any).id;
 }

@@ -16,7 +16,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const startup = await getStartupBySlug(slug);
   if (!startup) return { title: "Not Found" };
   return {
-    title: `${startup.name} — StartupNet`,
+    title: `${startup.name} — StartupSync`,
     description: startup.tagline ?? startup.description?.slice(0, 160),
     openGraph: { title: startup.name, description: startup.tagline ?? undefined, type: "website" },
   };
@@ -38,7 +38,7 @@ export default async function PublicStartupPage({ params }: Props) {
         <div className="mx-auto flex h-14 max-w-4xl items-center justify-between px-6">
           <Link href="/" className="flex items-center gap-2 text-sm font-semibold">
             <div className="flex h-6 w-6 items-center justify-center rounded-md bg-brand-600"><Zap className="h-3 w-3 text-white" /></div>
-            StartupNet
+            StartupSync
           </Link>
           <Link href="/signup" className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 transition-colors">Join</Link>
         </div>
@@ -100,7 +100,7 @@ export default async function PublicStartupPage({ params }: Props) {
 
         <div className="mt-16 rounded-2xl border bg-card p-8 text-center">
           <h3 className="text-lg font-semibold">Interested in {startup.name}?</h3>
-          <p className="mt-2 text-sm text-muted-foreground">Join StartupNet to connect with the team and apply for open roles.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Join StartupSync to connect with the team and apply for open roles.</p>
           <Link href="/signup" className="mt-4 inline-flex items-center gap-2 rounded-xl bg-brand-600 px-6 py-2.5 text-sm font-medium text-white hover:bg-brand-700 transition-colors">
             Get started <ArrowRight className="h-4 w-4" />
           </Link>

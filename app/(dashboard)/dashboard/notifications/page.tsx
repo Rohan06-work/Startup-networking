@@ -42,9 +42,9 @@ export default async function NotificationsPage() {
 
       <div className="mt-6 space-y-1">
         {items.length > 0 ? (
-          items.map((n) => {
+          items.map((n: any) => {
             const Icon = ICON_MAP[n.type] ?? Bell;
-            const payload = n.payload as Record<string, string>;
+            const payload = n.payload as any;
             const href = n.type === "new_message" ? `/messages/${payload?.thread_id}` : n.type.includes("job") || n.type.includes("application") ? `/jobs/${payload?.job_id}` : payload?.actor_username ? `/founders/${payload.actor_username}` : "#";
 
             return (

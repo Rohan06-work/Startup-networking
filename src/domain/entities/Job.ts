@@ -1,0 +1,27 @@
+export interface Job {
+  id: string;
+  startup_id: string;
+  title: string;
+  description: string;
+  type: "full-time" | "part-time" | "contract" | "internship";
+  location: string | null;
+  is_remote: boolean;
+  salary_min: number | null;
+  salary_max: number | null;
+  equity_min: number | null;
+  equity_max: number | null;
+  status: "open" | "closed" | "draft";
+  created_at: string;
+  updated_at: string;
+}
+
+export interface JobWithStartup extends Job {
+  startup: {
+    id: string;
+    slug: string;
+    name: string;
+    logo_url: string | null;
+  };
+  tags: { id: string; name: string; slug: string }[];
+  application_count: number;
+}

@@ -1,4 +1,4 @@
--- StartupNet Database Migration
+-- StartupSync Database Migration
 -- Run this in your Supabase SQL Editor
 
 -- ─── Extensions ───────────────────────────────────────────────

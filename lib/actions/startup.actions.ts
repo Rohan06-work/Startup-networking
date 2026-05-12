@@ -4,12 +4,13 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { startupSchema } from "@/lib/validations/schemas";
 import { slugify } from "@/lib/utils/helpers";
-import { checkSlugAvailability } from "@/lib/queries/startup.queries";
 import type { ActionResult } from "@/types/app.types";
+import { startupRepository } from "@/src/config/dependencies";
+import { getCurrentUser } from "./auth.actions";
 
-export async function createStartup(formData: FormData): Promise<ActionResult<{ slug: string }>> {
+export async function createStartup(formData: FormData): Promise<ActionResult<{ id: string; slug: string }>> {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
   if (!user) return { data: null, error: "Not authenticated" };
 
   const raw = Object.fromEntries(formData.entries());
@@ -27,12 +28,12 @@ export async function createStartup(formData: FormData): Promise<ActionResult<{ 
   let slug = baseSlug;
   let attempt = 0;
 
-  while (!(await checkSlugAvailability(slug))) {
+  while (!(await startupRepository.checkSlugAvailability(slug))) {
     attempt++;
     slug = `${baseSlug}-${attempt}`;
   }
 
-  const { data: startup, error } = await supabase
+  const result = await (supabase as any)
     .from("startups")
     .insert({
       slug,
@@ -50,10 +51,11 @@ export async function createStartup(formData: FormData): Promise<ActionResult<{ 
     .select("id, slug")
     .single();
 
-  if (error) return { data: null, error: error.message };
+  if (result.error) return { data: null, error: result.error.message };
+  const startup = result.data as { id: string; slug: string };
 
   // Add owner as founder member
-  await supabase.from("startup_members").insert({
+  await (supabase as any).from("startup_members").insert({
     startup_id: startup.id,
     profile_id: user.id,
     role: "founder",
@@ -61,7 +63,7 @@ export async function createStartup(formData: FormData): Promise<ActionResult<{ 
 
   // Tag associations
   if (parsed.data.tag_ids?.length) {
-    await supabase.from("startup_tags").insert(
+    await (supabase as any).from("startup_tags").insert(
       parsed.data.tag_ids.map((tag_id) => ({
         startup_id: startup.id,
         tag_id,
@@ -78,17 +80,18 @@ export async function createStartup(formData: FormData): Promise<ActionResult<{ 
 export async function updateStartup(
   startupId: string,
   formData: FormData
-): Promise<ActionResult<{ slug: string }>> {
+): Promise<ActionResult<{ id: string; slug: string }>> {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
   if (!user) return { data: null, error: "Not authenticated" };
 
-  const { data: existing } = await supabase
+  const existingResult = await supabase
     .from("startups")
     .select("id, slug, owner_id")
     .eq("id", startupId)
     .single();
 
+  const existing = existingResult.data as { id: string; slug: string; owner_id: string } | null;
   if (!existing || existing.owner_id !== user.id) {
     return { data: null, error: "Not authorized" };
   }
@@ -104,7 +107,7 @@ export async function updateStartup(
     return { data: null, error: parsed.error.errors[0].message };
   }
 
-  const { error } = await supabase
+  const { error } = await (supabase as any)
     .from("startups")
     .update({
       name: parsed.data.name,
@@ -123,9 +126,9 @@ export async function updateStartup(
 
   // Update tags
   if (parsed.data.tag_ids !== undefined) {
-    await supabase.from("startup_tags").delete().eq("startup_id", startupId);
+    await (supabase as any).from("startup_tags").delete().eq("startup_id", startupId);
     if (parsed.data.tag_ids.length) {
-      await supabase.from("startup_tags").insert(
+      await (supabase as any).from("startup_tags").insert(
         parsed.data.tag_ids.map((tag_id) => ({ startup_id: startupId, tag_id }))
       );
     }
@@ -152,11 +155,11 @@ export async function toggleFollow(
     .maybeSingle();
 
   if (existing) {
-    await supabase.from("follows").delete().eq("id", existing.id);
+    await supabase.from("follows").delete().eq("id", (existing as any).id);
     return { data: { following: false }, error: null };
   }
 
-  await supabase.from("follows").insert({
+  await (supabase as any).from("follows").insert({
     follower_id: user.id,
     following_startup_id: startupId,
   });

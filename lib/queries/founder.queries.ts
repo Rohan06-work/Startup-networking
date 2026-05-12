@@ -5,8 +5,7 @@ const FOUNDER_SELECT = `
   *,
   startups:startup_members!profile_id(
     startup:startups(id, slug, name, logo_url, stage)
-  ),
-  tags:profile_tags(tag:tags(*))
+  )
 ` as const;
 
 export async function getFounders(
@@ -70,5 +69,5 @@ export async function getConnectionStatus(
       `and(requester_id.eq.${requesterId},addressee_id.eq.${addresseeId}),and(requester_id.eq.${addresseeId},addressee_id.eq.${requesterId})`
     )
     .maybeSingle();
-  return (data?.status ?? "none") as "none" | "pending" | "accepted" | "blocked";
+  return ((data as any)?.status ?? "none") as "none" | "pending" | "accepted" | "blocked";
 }

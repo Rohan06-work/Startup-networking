@@ -4,10 +4,12 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { profileSchema } from "@/lib/validations/schemas";
 import type { ActionResult } from "@/types/app.types";
+import { profileRepository } from "@/src/config/dependencies";
+import { getCurrentUser } from "./auth.actions";
 
 export async function updateProfile(formData: FormData): Promise<ActionResult> {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getCurrentUser();
   if (!user) return { data: null, error: "Not authenticated" };
 
   const raw = Object.fromEntries(formData.entries());
@@ -23,17 +25,16 @@ export async function updateProfile(formData: FormData): Promise<ActionResult> {
 
   const { tag_ids, ...profileData } = parsed.data;
 
-  const { error } = await supabase
-    .from("profiles")
-    .update({ ...profileData, updated_at: new Date().toISOString() })
-    .eq("id", user.id);
-
-  if (error) return { data: null, error: error.message };
+  try {
+    await profileRepository.updateProfile(user.id, profileData as any);
+  } catch (error: any) {
+    return { data: null, error: error.message };
+  }
 
   if (tag_ids !== undefined) {
-    await supabase.from("profile_tags").delete().eq("profile_id", user.id);
+    await (supabase as any).from("profile_tags").delete().eq("profile_id", user.id);
     if (tag_ids.length) {
-      await supabase.from("profile_tags").insert(
+      await (supabase as any).from("profile_tags").insert(
         tag_ids.map((tag_id) => ({ profile_id: user.id, tag_id }))
       );
     }
@@ -45,7 +46,7 @@ export async function updateProfile(formData: FormData): Promise<ActionResult> {
     .eq("id", user.id)
     .single();
 
-  revalidatePath(`/founders/${profile?.username}`);
+  revalidatePath(`/founders/${(profile as any)?.username}`);
   revalidatePath("/settings");
   return { data: undefined, error: null };
 }
@@ -68,7 +69,7 @@ export async function sendConnectionRequest(
 
   if (existing) return { data: null, error: "Connection already exists" };
 
-  await supabase.from("connections").insert({
+  await (supabase as any).from("connections").insert({
     requester_id: user.id,
     addressee_id: addresseeId,
     status: "pending",
@@ -80,13 +81,13 @@ export async function sendConnectionRequest(
     .eq("id", user.id)
     .single();
 
-  await supabase.from("notifications").insert({
+  await (supabase as any).from("notifications").insert({
     recipient_id: addresseeId,
     type: "connection_request",
     payload: {
-      actor_name: profile?.full_name,
-      actor_username: profile?.username,
-      actor_avatar: profile?.avatar_url,
+      actor_name: (profile as any)?.full_name,
+      actor_username: (profile as any)?.username,
+      actor_avatar: (profile as any)?.avatar_url,
     },
   });
 
@@ -111,7 +112,7 @@ export async function respondToConnection(
 
   if (!conn) return { data: null, error: "Not authorized" };
 
-  await supabase
+  await (supabase as any)
     .from("connections")
     .update({ status: accept ? "accepted" : "blocked" })
     .eq("id", connectionId);
@@ -123,13 +124,13 @@ export async function respondToConnection(
       .eq("id", user.id)
       .single();
 
-    await supabase.from("notifications").insert({
-      recipient_id: conn.requester_id,
+    await (supabase as any).from("notifications").insert({
+      recipient_id: (conn as any).requester_id,
       type: "connection_accepted",
       payload: {
-        actor_name: profile?.full_name,
-        actor_username: profile?.username,
-        actor_avatar: profile?.avatar_url,
+        actor_name: (profile as any)?.full_name,
+        actor_username: (profile as any)?.username,
+        actor_avatar: (profile as any)?.avatar_url,
       },
     });
   }
