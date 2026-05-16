@@ -30,7 +30,7 @@ export default async function JobDetailPage({ params }: Props) {
 
   return (
     <div className="mx-auto max-w-3xl px-6 py-8">
-      <Link href="/jobs" className="mb-6 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors">
+      <Link href="/dashboard/jobs" className="mb-6 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors">
         <ArrowLeft className="h-4 w-4" /> Back to jobs
       </Link>
 
@@ -40,7 +40,7 @@ export default async function JobDetailPage({ params }: Props) {
         </div>
         <div className="flex-1">
           <h1 className="text-2xl font-bold">{job.title}</h1>
-          <Link href={`/startups/${job.startup?.slug}`} className="mt-1 text-sm text-brand-600 hover:text-brand-700">{job.startup?.name}</Link>
+          <Link href={`/dashboard/startups/${job.startup?.id}`} className="mt-1 text-sm text-brand-600 hover:text-brand-700">{job.startup?.name}</Link>
         </div>
       </div>
 
@@ -66,14 +66,14 @@ export default async function JobDetailPage({ params }: Props) {
         {existingApp ? (
           <div className="text-center py-4">
             <p className="text-sm font-medium">You&apos;ve already applied</p>
-            <p className="mt-1 text-xs text-muted-foreground">Status: <Badge variant={existingApp.status === "accepted" ? "success" : existingApp.status === "rejected" ? "danger" : "secondary"}>{existingApp.status}</Badge></p>
+            <p className="mt-1 text-xs text-muted-foreground">Status: <Badge variant={(existingApp as any).status === "accepted" ? "success" : (existingApp as any).status === "rejected" ? "danger" : "secondary"}>{(existingApp as any).status}</Badge></p>
           </div>
         ) : user ? (
           <ApplicationFormClient jobId={id} />
         ) : (
           <div className="text-center py-4">
             <p className="text-sm text-muted-foreground">Sign in to apply for this role</p>
-            <Link href={`/login?next=/jobs/${id}`} className="mt-3 inline-block rounded-xl bg-brand-600 px-6 py-2.5 text-sm font-medium text-white hover:bg-brand-700">Sign in</Link>
+            <Link href={`/login?next=/dashboard/jobs/${id}`} className="mt-3 inline-block rounded-xl bg-brand-600 px-6 py-2.5 text-sm font-medium text-white hover:bg-brand-700">Sign in</Link>
           </div>
         )}
       </div>

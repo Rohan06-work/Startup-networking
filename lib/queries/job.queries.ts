@@ -8,6 +8,27 @@ const JOB_SELECT = `
   application_count:applications(count)
 ` as const;
 
+function extractCount(value: unknown): number {
+  if (typeof value === "number") return value;
+  if (Array.isArray(value)) {
+    const first = value[0] as { count?: unknown } | undefined;
+    return typeof first?.count === "number" ? first.count : 0;
+  }
+  if (value && typeof value === "object" && "count" in value) {
+    const count = (value as { count?: unknown }).count;
+    return typeof count === "number" ? count : 0;
+  }
+  return 0;
+}
+
+function normalizeJob(job: any): JobWithStartup {
+  return {
+    ...job,
+    tags: job.tags?.map((item: any) => item?.tag).filter(Boolean) ?? [],
+    application_count: extractCount(job.application_count),
+  } as JobWithStartup;
+}
+
 export async function getJobs(
   filters: FilterParams = {}
 ): Promise<PaginatedResult<JobWithStartup>> {
@@ -31,7 +52,7 @@ export async function getJobs(
   if (error) throw new Error(error.message);
 
   return {
-    data: (data ?? []) as unknown as JobWithStartup[],
+    data: ((data ?? []) as any[]).map(normalizeJob),
     count: count ?? 0,
     hasMore: from + limit < (count ?? 0),
   };
@@ -45,7 +66,7 @@ export async function getJobById(id: string): Promise<JobWithStartup | null> {
     .eq("id", id)
     .single();
   if (error) return null;
-  return data as unknown as JobWithStartup;
+  return normalizeJob(data);
 }
 
 export async function getJobsByStartup(startupId: string): Promise<Job[]> {
@@ -55,7 +76,10 @@ export async function getJobsByStartup(startupId: string): Promise<Job[]> {
     .select("*, application_count:applications(count)")
     .eq("startup_id", startupId)
     .order("created_at", { ascending: false });
-  return (data ?? []) as unknown as Job[];
+  return ((data ?? []) as any[]).map((job) => ({
+    ...job,
+    application_count: extractCount(job.application_count),
+  })) as unknown as Job[];
 }
 
 export async function getUserApplication(jobId: string, userId: string) {

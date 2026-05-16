@@ -27,41 +27,63 @@ const footerLinks = {
   ],
 };
 
+const socialLinks = [
+  {
+    name: "X",
+    href: process.env.NEXT_PUBLIC_SOCIAL_X_URL,
+    icon: Twitter,
+  },
+  {
+    name: "GitHub",
+    href: process.env.NEXT_PUBLIC_SOCIAL_GITHUB_URL,
+    icon: Github,
+  },
+  {
+    name: "LinkedIn",
+    href: process.env.NEXT_PUBLIC_SOCIAL_LINKEDIN_URL,
+    icon: Linkedin,
+  },
+].filter((link): link is { name: string; href: string; icon: typeof Twitter } => Boolean(link.href));
+
 export function Footer() {
   return (
-    <footer className="relative overflow-hidden border-t border-white/5 bg-background pt-24 pb-12">
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 h-px w-3/4 bg-gradient-to-r from-transparent via-brand-500/50 to-transparent" />
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-brand-500/10 blur-[120px] rounded-full pointer-events-none" />
+    <footer className="relative overflow-hidden border-t border-border bg-background pt-20 pb-10 signature-surface">
+      <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-brand-500/40 to-transparent" />
       
       <div className="relative mx-auto max-w-7xl px-6">
         <div className="grid grid-cols-2 gap-12 md:grid-cols-4 lg:grid-cols-6">
           <div className="col-span-2 lg:col-span-2">
             <Link href="/" className="flex items-center gap-2 group">
-              <div className="relative flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-brand-500 to-purple-600 shadow-lg shadow-brand-500/20">
+              <div className="relative flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-brand-500 to-cyan-500">
                 <Zap className="h-4 w-4 text-white fill-white" />
               </div>
-              <span className="text-xl font-bold tracking-tight text-white">StartupSync</span>
+              <span className="text-xl font-bold tracking-tight text-foreground">StartupSync</span>
             </Link>
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-muted-foreground">
               The premier ecosystem for startup founders and builders. Discover,
               connect, and hire the next generation of innovators.
             </p>
-            <div className="mt-8 flex gap-4">
-              <Link href="#" className="p-2 rounded-full bg-white/5 text-muted-foreground hover:bg-white/10 hover:text-white transition-all">
-                <Twitter className="h-4 w-4" />
-              </Link>
-              <Link href="#" className="p-2 rounded-full bg-white/5 text-muted-foreground hover:bg-white/10 hover:text-white transition-all">
-                <Github className="h-4 w-4" />
-              </Link>
-              <Link href="#" className="p-2 rounded-full bg-white/5 text-muted-foreground hover:bg-white/10 hover:text-white transition-all">
-                <Linkedin className="h-4 w-4" />
-              </Link>
-            </div>
+            {socialLinks.length > 0 && (
+              <div className="mt-8 flex gap-4">
+                {socialLinks.map((social) => (
+                  <a
+                    key={social.name}
+                    href={social.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={social.name}
+                    className="p-2 rounded-full bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground transition-all"
+                  >
+                    <social.icon className="h-4 w-4" />
+                  </a>
+                ))}
+              </div>
+            )}
           </div>
 
           {Object.entries(footerLinks).map(([category, links]) => (
             <div key={category} className="col-span-1">
-              <h4 className="text-sm font-semibold text-white tracking-wide">
+              <h4 className="text-sm font-semibold text-foreground tracking-wide">
                 {category}
               </h4>
               <ul className="mt-6 space-y-3">
@@ -69,7 +91,7 @@ export function Footer() {
                   <li key={link.name}>
                     <Link
                       href={link.href}
-                      className="text-sm text-muted-foreground hover:text-white transition-colors"
+                      className="text-sm text-muted-foreground hover:text-foreground transition-colors"
                     >
                       {link.name}
                     </Link>
@@ -80,12 +102,12 @@ export function Footer() {
           ))}
         </div>
 
-        <div className="mt-20 border-t border-white/5 pt-8 flex flex-col items-center justify-between gap-6 md:flex-row">
+        <div className="mt-16 border-t border-border pt-8 flex flex-col items-center justify-between gap-6 md:flex-row">
           <p className="text-xs text-muted-foreground">
             © {new Date().getFullYear()} StartupSync Inc. All rights reserved.
           </p>
           <div className="flex items-center gap-6">
-            <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-white/5 border border-white/5">
+            <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-muted/40 border border-border">
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>

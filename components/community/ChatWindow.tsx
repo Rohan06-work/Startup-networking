@@ -62,8 +62,8 @@ export function ChatWindow({ channel, user }: ChatWindowProps) {
 
           const newMessage = {
             ...payload.new,
-            sender
-          } as ChannelMessageWithSender;
+            sender: sender || { id: payload.new.sender_id, username: "unknown", full_name: "Unknown", avatar_url: null }
+          } as any as ChannelMessageWithSender;
 
           setMessages((prev) => [...prev, newMessage]);
         }
@@ -89,8 +89,8 @@ export function ChatWindow({ channel, user }: ChatWindowProps) {
     setContent("");
 
     try {
-      const { error } = await supabase
-        .from("channel_messages")
+      const { error } = await (supabase
+        .from("channel_messages") as any)
         .insert({
           channel_id: channel.id,
           sender_id: user.id,

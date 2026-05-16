@@ -9,6 +9,28 @@ const STARTUP_SELECT = `
   open_jobs:jobs(count)
 ` as const;
 
+function extractCount(value: unknown): number {
+  if (typeof value === "number") return value;
+  if (Array.isArray(value)) {
+    const first = value[0] as { count?: unknown } | undefined;
+    return typeof first?.count === "number" ? first.count : 0;
+  }
+  if (value && typeof value === "object" && "count" in value) {
+    const count = (value as { count?: unknown }).count;
+    return typeof count === "number" ? count : 0;
+  }
+  return 0;
+}
+
+function normalizeStartup(startup: any): StartupWithOwner {
+  return {
+    ...startup,
+    tags: startup.tags?.map((item: any) => item?.tag).filter(Boolean) ?? [],
+    member_count: extractCount(startup.members),
+    open_jobs_count: extractCount(startup.open_jobs),
+  } as StartupWithOwner;
+}
+
 export async function getStartups(
   filters: FilterParams = {}
 ): Promise<PaginatedResult<StartupWithOwner>> {
@@ -33,7 +55,7 @@ export async function getStartups(
   if (error) throw new Error(error.message);
 
   return {
-    data: (data ?? []) as unknown as StartupWithOwner[],
+    data: ((data ?? []) as any[]).map(normalizeStartup),
     count: count ?? 0,
     hasMore: from + limit < (count ?? 0),
   };
@@ -50,7 +72,7 @@ export async function getStartupBySlug(
     .single();
 
   if (error) return null;
-  return data as unknown as StartupWithOwner;
+  return normalizeStartup(data);
 }
 
 export async function getStartupById(
@@ -64,7 +86,7 @@ export async function getStartupById(
     .single();
 
   if (error) return null;
-  return data as unknown as StartupWithOwner;
+  return normalizeStartup(data);
 }
 
 export async function getStartupsByOwner(ownerId: string) {

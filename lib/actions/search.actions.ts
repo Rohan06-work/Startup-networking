@@ -24,10 +24,10 @@ export async function globalSearch(query: string) {
 
     return {
       results: [
-        ...(startups?.map(s => ({ ...s, type: 'startup' })) || []),
-        ...(profiles?.map(p => ({ ...p, type: 'profile' })) || []),
-        ...(repos?.map(r => ({ ...r, type: 'repo' })) || []),
-        ...(posts?.map(p => ({ ...p, type: 'post' })) || [])
+        ...(startups?.map((s: any) => ({ ...s, type: 'startup' })) || []),
+        ...(profiles?.map((p: any) => ({ ...p, type: 'profile' })) || []),
+        ...(repos?.map((r: any) => ({ ...r, type: 'repo' })) || []),
+        ...(posts?.map((p: any) => ({ ...p, type: 'post' })) || [])
       ]
     };
   } catch (error) {

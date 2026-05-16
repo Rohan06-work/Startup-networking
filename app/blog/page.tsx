@@ -1,39 +1,18 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { Search, Clock, ArrowRight, BookOpen } from "lucide-react";
+import { Search, Clock, BookOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/navigation/footer";
+import { posts } from "./posts";
 
-const posts = [
-  {
-    id: "1",
-    title: "How to find your first 10 core hires as a solo founder",
-    excerpt: "Scaling a team is hard. Finding the right cultural fit is even harder. Here's our guide to early-stage hiring.",
-    category: "Hiring",
-    author: "Sarah Chen",
-    date: "May 10, 2026",
-    readTime: "8 min read",
-  },
-  {
-    id: "2",
-    title: "The state of decentralized AI in 2026",
-    excerpt: "Where is the industry heading? We dive deep into the latest trends in sovereign AI and neural networks.",
-    category: "AI Tools",
-    author: "Dr. Alex Rivera",
-    date: "May 8, 2026",
-    readTime: "12 min read",
-  },
-  {
-    id: "3",
-    title: "Why 'Building in Public' is your best marketing strategy",
-    excerpt: "Transparency builds trust. Learn how to share your journey and attract a loyal community from day zero.",
-    category: "Growth",
-    author: "James Wilson",
-    date: "May 5, 2026",
-    readTime: "6 min read",
-  },
-];
+export const metadata: Metadata = {
+  title: "StartupSync Blog",
+  description:
+    "Insights on startup growth, hiring, fundraising, and builder workflows from the StartupSync ecosystem.",
+  alternates: { canonical: "/blog" },
+};
 
 const categories = [
   "Startup Growth", "Fundraising", "AI Tools", "Hiring", "Remote Work", "Founder Stories"

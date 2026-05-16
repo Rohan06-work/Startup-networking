@@ -1,0 +1,153 @@
+import { Sparkles, Zap, ShieldCheck, LayoutTemplate, Rocket, Code2 } from "lucide-react";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+
+const updates = [
+  {
+    version: "v1.2.0",
+    date: "May 16, 2026",
+    title: "Google Authentication & Seamless Onboarding",
+    badge: "New Feature",
+    icon: ShieldCheck,
+    description: "We've entirely streamlined the signup and login process by integrating one-click Google Authentication. Gone are the days of forgotten passwords and slow onboarding. Jump straight into the ecosystem instantly.",
+    highlights: [
+      "One-click Google Sign-In",
+      "Automatic username generation and collision handling",
+      "Avatar and Profile data auto-sync from Google",
+      "Refined, focused Auth UI removing visual clutter"
+    ],
+    howTo: "Simply head to the Login or Sign Up page and click 'Continue with Google'. Your profile will automatically be populated and you'll be dropped straight into your dashboard."
+  },
+  {
+    version: "v1.1.0",
+    date: "May 15, 2026",
+    title: "AI Shipyard & Build Showcases",
+    badge: "Major Update",
+    icon: Zap,
+    description: "Founders are building with AI faster than ever. We've introduced the 'AI Build' post type directly into the social feed. Share the specific AI tools, LLMs, and frameworks you're using, along with live demo links and GitHub repos.",
+    highlights: [
+      "Dedicated 'AI Build' post format",
+      "Fields for Tool Name, Use Case, Demo URL, and Repo URL",
+      "Beautiful glassmorphic glowing cards in the feed",
+      "Clickable repository and live preview links right from the feed timeline"
+    ],
+    howTo: "When creating a new post from the Dashboard Feed, toggle the 'AI Build' switch. Fill in the specific AI stack you used, link your repo, and post. The community will instantly see a specialized glowing card."
+  },
+  {
+    version: "v1.0.5",
+    date: "May 14, 2026",
+    title: "Premium Glassmorphic UI & 3D Mockups",
+    badge: "Design",
+    icon: LayoutTemplate,
+    description: "We've elevated the visual identity of SyncHub AI to a premium, world-class standard. New 3D glassmorphic mockups and dynamic glowing networks have been integrated across the platform.",
+    highlights: [
+      "Stunning new Hero section visuals",
+      "Dynamic data-driven network graph aesthetic",
+      "Polished, consistent dark-mode styling across the marketing layer",
+      "Smooth layout transitions and interaction affordances"
+    ],
+    howTo: "Simply browse the landing page to experience the new aesthetic. All UI components across the dashboard will begin adopting this standard."
+  }
+];
+
+export default function ChangelogPage() {
+  return (
+    <div className="relative min-h-screen overflow-hidden bg-background">
+      {/* Background Effects */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute -top-[10%] -left-[10%] h-[500px] w-[500px] rounded-full bg-primary/10 blur-[120px]" />
+        <div className="absolute top-[20%] -right-[10%] h-[400px] w-[400px] rounded-full bg-brand-500/10 blur-[100px]" />
+      </div>
+
+      <section className="relative pt-32 pb-20 lg:pt-40 lg:pb-32">
+        <div className="mx-auto max-w-4xl px-6">
+          <div className="text-center mb-20 animate-fade-in">
+            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-brand-500/30 bg-brand-500/10 px-4 py-1.5 text-sm font-bold uppercase tracking-widest text-brand-400 shadow-[0_0_15px_rgba(var(--brand-500),0.2)]">
+              <Sparkles className="h-4 w-4" /> Product Updates
+            </div>
+            <h1 className="font-[family-name:var(--font-display)] text-5xl font-bold tracking-tight sm:text-6xl lg:text-7xl">
+              Building the <span className="brand-gradient">Future</span>
+            </h1>
+            <p className="mt-6 text-xl text-muted-foreground max-w-2xl mx-auto">
+              Track the evolution of the ecosystem. Discover new tools, enhanced features, and platform upgrades.
+            </p>
+          </div>
+
+          <div className="space-y-12">
+            {updates.map((update, i) => (
+              <div 
+                key={update.version} 
+                className="group relative rounded-[2rem] border border-white/10 bg-card/40 p-8 md:p-10 shadow-2xl backdrop-blur-xl transition-all hover:bg-card/60 animate-fade-in"
+                style={{ animationDelay: `${i * 0.15}s` }}
+              >
+                {/* Decorative glow */}
+                <div className="absolute -inset-0.5 rounded-[2rem] bg-gradient-to-br from-brand-500/20 to-primary/0 opacity-0 transition-opacity group-hover:opacity-100 pointer-events-none blur" />
+                
+                <div className="relative z-10">
+                  <div className="flex flex-col md:flex-row md:items-start justify-between gap-6 mb-8">
+                    <div className="flex items-center gap-5">
+                      <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-brand-500/10 text-brand-400 border border-brand-500/20 shadow-[0_0_20px_rgba(var(--brand-500),0.15)] group-hover:scale-110 transition-transform duration-500">
+                        <update.icon className="h-8 w-8" />
+                      </div>
+                      <div>
+                        <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-2">{update.title}</h2>
+                        <div className="flex flex-wrap items-center gap-3">
+                          <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">{update.badge}</span>
+                          <span className="text-sm font-semibold text-muted-foreground">{update.version} • {update.date}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className="text-foreground/90 text-lg leading-relaxed mb-8">
+                      {update.description}
+                    </p>
+                    
+                    <div className="grid md:grid-cols-2 gap-8">
+                      <div className="space-y-4">
+                        <h4 className="text-sm font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
+                          <Code2 className="h-4 w-4" /> What's New
+                        </h4>
+                        <ul className="space-y-3">
+                          {update.highlights.map((highlight, idx) => (
+                            <li key={idx} className="flex items-start gap-3">
+                              <span className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-500/20">
+                                <span className="h-2 w-2 rounded-full bg-brand-500" />
+                              </span>
+                              <span className="text-foreground/80 leading-snug">{highlight}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                      
+                      {update.howTo && (
+                        <div className="rounded-3xl bg-background/50 p-6 border border-white/5 h-fit shadow-inner">
+                          <h4 className="text-sm font-bold uppercase tracking-widest text-brand-400 flex items-center gap-2 mb-3">
+                            <Rocket className="h-4 w-4" /> How to use it
+                          </h4>
+                          <p className="text-sm text-muted-foreground leading-relaxed">
+                            {update.howTo}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+          
+          <div className="mt-20 text-center">
+            <Link href="/dashboard">
+              <Button size="lg" className="rounded-full h-14 px-10 text-lg font-bold bg-brand-600 hover:bg-brand-500 text-white shadow-[0_0_30px_rgba(var(--brand-500),0.3)] hover:shadow-[0_0_40px_rgba(var(--brand-500),0.5)] transition-all">
+                Experience the Updates
+              </Button>
+            </Link>
+          </div>
+          
+        </div>
+      </section>
+    </div>
+  );
+}

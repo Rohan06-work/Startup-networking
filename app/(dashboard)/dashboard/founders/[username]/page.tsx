@@ -41,7 +41,7 @@ export default async function FounderProfilePage({ params }: Props) {
         </div>
 
         {!isOwnProfile && currentUser && <div className="mt-4"><ConnectButton founderId={founder.id} /></div>}
-        {isOwnProfile && <Link href="/settings" className="mt-4 rounded-xl border px-5 py-2 text-sm font-medium hover:bg-muted transition-colors">Edit profile</Link>}
+        {isOwnProfile && <Link href="/dashboard/settings" className="mt-4 rounded-xl border px-5 py-2 text-sm font-medium hover:bg-muted transition-colors">Edit profile</Link>}
       </div>
 
       {founder.bio && (
@@ -55,7 +55,7 @@ export default async function FounderProfilePage({ params }: Props) {
         <div className="mt-6">
           <h2 className="text-lg font-semibold">Skills</h2>
           <div className="mt-3 flex flex-wrap gap-2">
-            {founder.tags.map((t: { tag: { id: string; name: string } }) => <Badge key={t.tag.id} variant="outline">{t.tag.name}</Badge>)}
+            {founder.tags.map((t: any) => <Badge key={t.id} variant="outline">{t.name}</Badge>)}
           </div>
         </div>
       )}

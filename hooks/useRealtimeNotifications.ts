@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect } from "react";
+import { useMemo } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useUserStore } from "@/stores/useUserStore";
 import type { Notification } from "@/types/app.types";
 
 export function useRealtimeNotifications(userId: string | undefined) {
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
   const { incrementNotifications } = useUserStore();
 
   useEffect(() => {

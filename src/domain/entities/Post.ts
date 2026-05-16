@@ -1,6 +1,6 @@
 import { Profile } from "./Profile";
 
-export type PostType = "text" | "image" | "video" | "update" | "launch" | "hiring";
+export type PostType = "text" | "image" | "video" | "update" | "launch" | "hiring" | "ai_build";
 
 export interface Post {
   id: string;
@@ -12,6 +12,11 @@ export interface Post {
   is_public: boolean;
   likes_count: number;
   comments_count: number;
+  ai_tool_name?: string | null;
+  ai_use_case?: string | null;
+  ai_demo_url?: string | null;
+  ai_repo_url?: string | null;
+  ai_stack_tags?: string[];
   created_at: string;
   updated_at: string;
 }

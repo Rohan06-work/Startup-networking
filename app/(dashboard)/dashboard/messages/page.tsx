@@ -94,7 +94,7 @@ export default async function MessagesPage() {
             <p className="text-muted-foreground max-w-sm mx-auto mb-6">
               Start networking by visiting a founder's profile or applying to a startup.
             </p>
-            <Link href="/startups">
+            <Link href="/dashboard/startups">
               <button className="px-6 py-2.5 bg-white/5 hover:bg-white/10 border border-white/10 rounded-xl text-white font-medium transition-colors">
                 Discover Startups
               </button>

@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { randomUUID } from "crypto";
 import type { ThreadWithParticipants } from "@/types/app.types";
 
 export async function getThreadsForUser(
@@ -54,6 +55,10 @@ export async function findOrCreateThread(
   userId: string,
   otherUserId: string
 ): Promise<string> {
+  if (userId === otherUserId) {
+    throw new Error("Cannot create a thread with yourself");
+  }
+
   const supabase = await createClient();
 
   // Check if thread already exists between these two users
@@ -75,19 +80,25 @@ export async function findOrCreateThread(
     }
   }
 
-  // Create new thread
-  const { data: thread } = await supabase
+  // Create new thread with a known UUID. This avoids relying on RETURNING + SELECT
+  // visibility under RLS before participants are inserted.
+  const threadId = randomUUID();
+  const { error: threadError } = await (supabase as any)
     .from("message_threads")
-    .insert({} as any)
-    .select("id")
-    .single();
+    .insert({ id: threadId });
 
-  if (!thread) throw new Error("Failed to create thread");
+  if (threadError) {
+    throw new Error(threadError.message || "Failed to create thread");
+  }
 
-  await supabase.from("thread_participants").insert([
-    { thread_id: (thread as any).id, profile_id: userId },
-    { thread_id: (thread as any).id, profile_id: otherUserId },
-  ] as any);
+  const { error: participantError } = await (supabase as any).from("thread_participants").insert([
+    { thread_id: threadId, profile_id: userId },
+    { thread_id: threadId, profile_id: otherUserId },
+  ]);
 
-  return (thread as any).id;
+  if (participantError) {
+    throw new Error(participantError.message || "Failed to create thread participants");
+  }
+
+  return threadId;
 }

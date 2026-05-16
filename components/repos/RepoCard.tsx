@@ -61,7 +61,7 @@ export function RepoCard({ repo }: { repo: RepositoryWithOwner }) {
           </div>
         </div>
         
-        <Link href={`/profile/${repo.owner.username}`} className="flex items-center gap-2 group/author">
+        <Link href={`/dashboard/founders/${repo.owner.username}`} className="flex items-center gap-2 group/author">
           <Avatar className="h-6 w-6 border border-white/10">
             <AvatarImage src={repo.owner.avatar_url || ""} />
             <AvatarFallback className="text-[8px] bg-brand-500/10 text-brand-400">

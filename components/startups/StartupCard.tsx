@@ -24,7 +24,7 @@ interface StartupCardProps {
 export function StartupCard({ startup, synergyScore, synergyReasons, className }: StartupCardProps) {
   return (
     <Link
-      href={`/dashboard/startups/${startup.id}`}
+      href={`/startups/${startup.id}`}
       className={cn(
         "group flex flex-col rounded-2xl border bg-card p-6 transition-all hover:shadow-md hover:-translate-y-0.5",
         className

@@ -37,7 +37,7 @@ export default async function NotificationsPage() {
     <div className="mx-auto max-w-2xl px-6 py-8">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">Notifications</h1>
-        {items.some((n) => !n.read_at) && <MarkAllReadButton />}
+        {items.some((n: any) => !n.read_at) && <MarkAllReadButton />}
       </div>
 
       <div className="mt-6 space-y-1">

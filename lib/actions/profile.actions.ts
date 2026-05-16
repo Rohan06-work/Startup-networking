@@ -47,7 +47,7 @@ export async function updateProfile(formData: FormData): Promise<ActionResult> {
     .single();
 
   revalidatePath(`/founders/${(profile as any)?.username}`);
-  revalidatePath("/settings");
+  revalidatePath("/dashboard/settings");
   return { data: undefined, error: null };
 }
 
@@ -69,11 +69,12 @@ export async function sendConnectionRequest(
 
   if (existing) return { data: null, error: "Connection already exists" };
 
-  await (supabase as any).from("connections").insert({
+  const { error: connectionError } = await (supabase as any).from("connections").insert({
     requester_id: user.id,
     addressee_id: addresseeId,
     status: "pending",
   });
+  if (connectionError) return { data: null, error: connectionError.message };
 
   const { data: profile } = await supabase
     .from("profiles")
@@ -81,7 +82,7 @@ export async function sendConnectionRequest(
     .eq("id", user.id)
     .single();
 
-  await (supabase as any).from("notifications").insert({
+  const { error: notificationError } = await (supabase as any).from("notifications").insert({
     recipient_id: addresseeId,
     type: "connection_request",
     payload: {
@@ -90,6 +91,7 @@ export async function sendConnectionRequest(
       actor_avatar: (profile as any)?.avatar_url,
     },
   });
+  if (notificationError) return { data: null, error: notificationError.message };
 
   revalidatePath("/founders");
   return { data: undefined, error: null };
@@ -112,10 +114,11 @@ export async function respondToConnection(
 
   if (!conn) return { data: null, error: "Not authorized" };
 
-  await (supabase as any)
+  const { error: updateError } = await (supabase as any)
     .from("connections")
     .update({ status: accept ? "accepted" : "blocked" })
     .eq("id", connectionId);
+  if (updateError) return { data: null, error: updateError.message };
 
   if (accept) {
     const { data: profile } = await supabase
@@ -124,7 +127,7 @@ export async function respondToConnection(
       .eq("id", user.id)
       .single();
 
-    await (supabase as any).from("notifications").insert({
+    const { error: notificationError } = await (supabase as any).from("notifications").insert({
       recipient_id: (conn as any).requester_id,
       type: "connection_accepted",
       payload: {
@@ -133,8 +136,10 @@ export async function respondToConnection(
         actor_avatar: (profile as any)?.avatar_url,
       },
     });
+    if (notificationError) return { data: null, error: notificationError.message };
   }
 
-  revalidatePath("/notifications");
+  revalidatePath("/dashboard/notifications");
+  revalidatePath("/dashboard/settings");
   return { data: undefined, error: null };
 }

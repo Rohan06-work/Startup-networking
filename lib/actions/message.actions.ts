@@ -58,7 +58,7 @@ export async function sendMessage(formData: FormData): Promise<ActionResult> {
       .eq("id", user.id)
       .single();
 
-    await (supabase as any).from("notifications").insert(
+    const { error: notificationError } = await (supabase as any).from("notifications").insert(
       (participants as any[]).map((p) => ({
         recipient_id: p.profile_id,
         type: "new_message",
@@ -70,6 +70,7 @@ export async function sendMessage(formData: FormData): Promise<ActionResult> {
         },
       }))
     );
+    if (notificationError) return { data: null, error: notificationError.message };
   }
 
   revalidatePath(`/messages/${parsed.data.thread_id}`);
@@ -83,8 +84,12 @@ export async function startConversation(
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { data: null, error: "Not authenticated" };
 
-  const threadId = await findOrCreateThread(user.id, otherUserId);
-  return { data: { threadId }, error: null };
+  try {
+    const threadId = await findOrCreateThread(user.id, otherUserId);
+    return { data: { threadId }, error: null };
+  } catch (error: any) {
+    return { data: null, error: error?.message || "Failed to create thread" };
+  }
 }
 
 export async function markThreadRead(threadId: string): Promise<void> {
@@ -111,5 +116,5 @@ export async function markNotificationsRead(): Promise<void> {
     .eq("recipient_id", user.id)
     .is("read_at", null);
 
-  revalidatePath("/notifications");
+  revalidatePath("/dashboard/notifications");
 }

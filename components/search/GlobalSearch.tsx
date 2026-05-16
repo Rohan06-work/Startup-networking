@@ -44,8 +44,9 @@ export function GlobalSearch() {
   const onSelect = (item: any) => {
     setIsOpen(false);
     setQuery("");
-    if (item.type === 'startup') router.push(`/s/${item.id}`);
-    if (item.type === 'profile') router.push(`/profile/${item.username}`);
+    if (item.type === 'startup') router.push(`/dashboard/startups/${item.id}`);
+    if (item.type === 'profile') router.push(`/dashboard/founders/${item.username ?? item.id}`);
+    if (item.type === 'job') router.push(`/dashboard/jobs/${item.id}`);
     if (item.type === 'repo') router.push(`/dashboard/repos/${item.id}`);
     if (item.type === 'post') router.push(`/dashboard/feed/${item.id}`);
   };

@@ -1,7 +1,15 @@
+import type { Metadata } from "next";
 import { Check, Zap, Rocket, Building, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/navigation/footer";
+
+export const metadata: Metadata = {
+  title: "Pricing",
+  description:
+    "Transparent pricing for builders, founders, and recruiting teams on StartupSync.",
+  alternates: { canonical: "/pricing" },
+};
 
 const plans = [
   {

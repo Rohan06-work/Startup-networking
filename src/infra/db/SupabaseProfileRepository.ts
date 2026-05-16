@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { IProfileRepository } from "../../domain/ports/IProfileRepository";
 import { Profile, FounderWithDetails } from "../../domain/entities/Profile";
+import { FilterParams, PaginatedResult } from "../../domain/types";
 
 export class SupabaseProfileRepository implements IProfileRepository {
   async getProfileById(id: string): Promise<Profile | null> {
@@ -53,5 +54,30 @@ export class SupabaseProfileRepository implements IProfileRepository {
     
     if (error) throw new Error(error.message);
     return updated as Profile;
+  }
+
+  async getProfiles(filters: FilterParams): Promise<PaginatedResult<Profile>> {
+    const supabase = await createClient();
+    let query = supabase.from("profiles").select("*", { count: "exact" });
+
+    if (filters.search) {
+      query = query.or(`full_name.ilike.%${filters.search}%,username.ilike.%${filters.search}%`);
+    }
+
+    if (filters.limit) {
+      const page = filters.page || 1;
+      const from = (page - 1) * filters.limit;
+      const to = from + filters.limit - 1;
+      query = query.range(from, to);
+    }
+
+    const { data, count, error } = await query;
+    if (error) throw error;
+
+    return {
+      data: (data as Profile[]) || [],
+      count: count || 0,
+      hasMore: count ? (filters.page || 1) * (filters.limit || 10) < count : false,
+    };
   }
 }

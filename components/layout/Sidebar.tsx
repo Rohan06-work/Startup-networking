@@ -7,12 +7,15 @@ import {
   Rocket,
   Briefcase,
   Users,
+  Network,
   MessageSquare,
   Bell,
+  Shield,
   Settings,
   Plus,
   ChevronLeft,
   Zap,
+  Cpu,
 } from "lucide-react";
 import { cn } from "@/lib/utils/helpers";
 import { Avatar } from "@/components/shared/Avatar";
@@ -22,20 +25,37 @@ import { signOut } from "@/lib/actions/auth.actions";
 import type { Profile } from "@/types/app.types";
 import { motion, AnimatePresence } from "framer-motion";
 
-const navItems = [
-  { href: "/dashboard/feed", label: "Feed", icon: LayoutDashboard },
-  { href: "/dashboard/startups", label: "Startups", icon: Rocket },
-  { href: "/dashboard/jobs", label: "Jobs", icon: Briefcase },
-  { href: "/dashboard/founders", label: "Founders", icon: Users },
-  { href: "/dashboard/messages", label: "Messages", icon: MessageSquare },
-  { href: "/dashboard/notifications", label: "Notifications", icon: Bell },
+const iconMap = {
+  dashboard: LayoutDashboard,
+  rocket: Rocket,
+  briefcase: Briefcase,
+  users: Users,
+  cpu: Cpu,
+  network: Network,
+  message: MessageSquare,
+  bell: Bell,
+  shield: Shield,
+} as const;
+
+type NavIconKey = keyof typeof iconMap;
+
+const navItems: Array<{ href: string; label: string; icon: NavIconKey }> = [
+  { href: "/dashboard/feed", label: "Feed", icon: "dashboard" },
+  { href: "/dashboard/startups", label: "Startups", icon: "rocket" },
+  { href: "/dashboard/jobs", label: "Jobs", icon: "briefcase" },
+  { href: "/dashboard/founders", label: "Founders", icon: "users" },
+  { href: "/dashboard/network-map", label: "Network Map", icon: "network" },
+  { href: "/dashboard/ai-shipyard", label: "AI Shipyard", icon: "cpu" },
+  { href: "/dashboard/messages", label: "Messages", icon: "message" },
+  { href: "/dashboard/notifications", label: "Notifications", icon: "bell" },
 ];
 
 interface SidebarProps {
   profile: Profile | null;
+  isAdmin?: boolean;
 }
 
-export function Sidebar({ profile }: SidebarProps) {
+export function Sidebar({ profile, isAdmin = false }: SidebarProps) {
   const pathname = usePathname();
   const { sidebarOpen, setSidebarOpen } = useUIStore();
   const { notificationCount } = useUserStore();
@@ -58,13 +78,13 @@ export function Sidebar({ profile }: SidebarProps) {
       <motion.aside
         layout
         className={cn(
-          "fixed left-0 top-0 z-30 flex h-full flex-col border-r border-white/5 bg-background/95 backdrop-blur-xl transition-all duration-300",
+          "fixed left-0 top-0 z-30 flex h-full flex-col border-r border-border/80 bg-background/80 backdrop-blur-2xl transition-all duration-300",
           sidebarOpen ? "w-64" : "w-16",
           "lg:relative lg:z-auto"
         )}
       >
         {/* Logo */}
-        <div className="flex h-16 items-center justify-between px-4 border-b border-white/5">
+        <div className="flex h-16 items-center justify-between px-4 border-b border-border/80">
           <AnimatePresence mode="wait">
             {sidebarOpen && (
               <motion.div
@@ -73,11 +93,11 @@ export function Sidebar({ profile }: SidebarProps) {
                 exit={{ opacity: 0, x: -10 }}
                 className="overflow-hidden whitespace-nowrap"
               >
-                <Link href="/feed" className="flex items-center gap-2 group">
-                  <div className="relative flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-brand-500 to-purple-600 shadow-lg shadow-brand-500/20">
+                <Link href="/" className="flex items-center gap-2 group">
+                  <div className="relative flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-brand-500 to-cyan-500 shadow-[0_12px_22px_-14px_rgba(59,130,246,0.95)]">
                     <Zap className="h-4 w-4 text-white fill-white" />
                   </div>
-                  <span className="text-lg font-bold tracking-tight text-white">StartupSync</span>
+                  <span className="text-lg font-bold tracking-tight text-foreground">StartupSync</span>
                 </Link>
               </motion.div>
             )}
@@ -85,7 +105,7 @@ export function Sidebar({ profile }: SidebarProps) {
           <button
             onClick={() => setSidebarOpen(!sidebarOpen)}
             className={cn(
-              "rounded-lg p-1.5 hover:bg-white/5 text-muted-foreground transition-colors",
+              "rounded-lg p-1.5 hover:bg-muted text-muted-foreground transition-colors",
               !sidebarOpen && "mx-auto"
             )}
           >
@@ -108,8 +128,8 @@ export function Sidebar({ profile }: SidebarProps) {
               className="px-4 py-4"
             >
               <Link
-                href="/startups/new"
-                className="group flex items-center justify-center gap-2 w-full rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-zinc-950 hover:bg-zinc-200 shadow-lg hover:shadow-white/20 transition-all"
+                href="/dashboard/startups/new"
+                className="group flex items-center justify-center gap-2 w-full rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-500 shadow-[0_14px_22px_-14px_rgba(37,99,235,0.95)] transition-all"
               >
                 <Plus className="h-4 w-4 transition-transform group-hover:rotate-90" />
                 New Startup
@@ -120,9 +140,10 @@ export function Sidebar({ profile }: SidebarProps) {
 
         {/* Nav */}
         <nav className="flex-1 space-y-1 px-3 py-2 overflow-y-auto mt-2">
-          {navItems.map(({ href, label, icon: Icon }) => {
+          {[...navItems, ...(isAdmin ? [{ href: "/dashboard/admin", label: "Admin", icon: "shield" as const }] : [])].map(({ href, label, icon }) => {
             const isActive = pathname.startsWith(href);
-            const showBadge = href === "/notifications" && notificationCount > 0;
+            const showBadge = href === "/dashboard/notifications" && notificationCount > 0;
+            const Icon = iconMap[icon];
 
             return (
               <Link
@@ -131,17 +152,17 @@ export function Sidebar({ profile }: SidebarProps) {
                 className={cn(
                   "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all relative overflow-hidden",
                   isActive
-                    ? "bg-brand-500/10 text-brand-400"
-                    : "text-muted-foreground hover:bg-white/5 hover:text-white"
+                    ? "bg-brand-500/10 text-brand-300"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 )}
               >
                 {isActive && (
                   <motion.div
                     layoutId="sidebar-active"
-                    className="absolute inset-0 bg-gradient-to-r from-brand-500/10 to-transparent border-l-2 border-brand-500"
+                    className="absolute inset-0 border-l-2 border-brand-500 bg-gradient-to-r from-brand-500/15 via-brand-500/5 to-transparent"
                   />
                 )}
-                <Icon className={cn("h-5 w-5 shrink-0 relative z-10", isActive ? "text-brand-400" : "group-hover:text-white")} />
+                <Icon className={cn("h-5 w-5 shrink-0 relative z-10", isActive ? "text-brand-400" : "group-hover:text-foreground")} />
                 
                 <AnimatePresence>
                   {sidebarOpen && (
@@ -175,14 +196,14 @@ export function Sidebar({ profile }: SidebarProps) {
         </nav>
 
         {/* Footer */}
-        <div className="border-t border-white/5 px-3 py-4 space-y-2 bg-background/50 backdrop-blur-md">
+        <div className="border-t border-border/80 px-3 py-4 space-y-2 bg-background/60">
           <Link
             href="/dashboard/settings"
             className={cn(
               "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all",
               pathname.startsWith("/dashboard/settings") 
-                ? "bg-white/10 text-white" 
-                : "text-muted-foreground hover:bg-white/5 hover:text-white"
+                ? "bg-muted text-foreground" 
+                : "text-muted-foreground hover:bg-muted hover:text-foreground"
             )}
           >
             <Settings className="h-5 w-5 shrink-0 group-hover:rotate-45 transition-transform" />
@@ -202,12 +223,14 @@ export function Sidebar({ profile }: SidebarProps) {
 
           {profile && (
             <div className={cn("flex items-center gap-3 px-3 py-2 mt-2", sidebarOpen ? "" : "justify-center px-0")}>
-              <Avatar
-                src={profile.avatar_url}
-                name={profile.full_name}
-                size="sm"
-                className="ring-2 ring-transparent group-hover:ring-brand-500 transition-all cursor-pointer"
-              />
+              <Link href="/dashboard/settings" aria-label="Open profile settings">
+                <Avatar
+                  src={profile.avatar_url}
+                  name={profile.full_name}
+                  size="sm"
+                  className="ring-2 ring-transparent hover:ring-brand-500 transition-all cursor-pointer"
+                />
+              </Link>
               <AnimatePresence>
                 {sidebarOpen && (
                   <motion.div
@@ -216,9 +239,9 @@ export function Sidebar({ profile }: SidebarProps) {
                     exit={{ opacity: 0, width: 0 }}
                     className="flex-1 min-w-0 overflow-hidden"
                   >
-                    <p className="truncate text-sm font-semibold text-white">
+                    <Link href="/dashboard/settings" className="block truncate text-sm font-semibold text-foreground hover:text-brand-400 transition-colors">
                       {profile.full_name}
-                    </p>
+                    </Link>
                     <button
                       onClick={() => signOut()}
                       className="text-xs text-muted-foreground hover:text-red-400 transition-colors"

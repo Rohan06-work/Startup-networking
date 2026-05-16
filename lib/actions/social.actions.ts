@@ -14,6 +14,14 @@ export async function createPost(formData: FormData) {
   const type = formData.get("type") as any || "text";
   const startup_id = formData.get("startup_id") as string || null;
   const media_urls = formData.getAll("media_urls") as string[];
+  const ai_tool_name = (formData.get("ai_tool_name") as string) || null;
+  const ai_use_case = (formData.get("ai_use_case") as string) || null;
+  const ai_demo_url = (formData.get("ai_demo_url") as string) || null;
+  const ai_repo_url = (formData.get("ai_repo_url") as string) || null;
+  const ai_stack_tags = ((formData.get("ai_stack_tags") as string) || "")
+    .split(",")
+    .map((tag) => tag.trim().toLowerCase())
+    .filter(Boolean);
 
   try {
     await postRepository.createPost({
@@ -22,8 +30,14 @@ export async function createPost(formData: FormData) {
       content,
       type,
       media_urls,
+      ai_tool_name,
+      ai_use_case,
+      ai_demo_url,
+      ai_repo_url,
+      ai_stack_tags,
     });
     revalidatePath("/dashboard/feed");
+    revalidatePath("/dashboard/ai-shipyard");
     return { success: true };
   } catch (error: any) {
     return { error: error.message };

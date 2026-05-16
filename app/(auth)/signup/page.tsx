@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { signUp } from "@/lib/actions/auth.actions";
+import { signInWithGitHub, signInWithGoogle, signUp } from "@/lib/actions/auth.actions";
 import { Button } from "@/components/ui/button";
 import { Zap, Eye, EyeOff } from "lucide-react";
 
@@ -14,7 +13,6 @@ const ROLES = [
 ];
 
 export default function SignupPage() {
-  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -61,7 +59,7 @@ export default function SignupPage() {
           Join the <span className="brand-gradient">ecosystem</span>
         </h1>
         <p className="mt-3 text-muted-foreground">
-          Create your account in 2 minutes.
+          Create your account and start connecting today.
         </p>
       </div>
 
@@ -121,8 +119,8 @@ export default function SignupPage() {
               placeholder="••••••••"
               className="w-full h-12 rounded-2xl border bg-muted/30 pl-4 pr-12 text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
             />
-            <button 
-              type="button" 
+            <button
+              type="button"
               className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
               onClick={() => setShowPassword(!showPassword)}
             >
@@ -146,7 +144,7 @@ export default function SignupPage() {
                 />
                 <div className="h-full rounded-2xl border bg-background p-3 text-center transition-all peer-checked:border-primary peer-checked:bg-primary/5 hover:border-primary/50">
                   <p className="text-sm font-bold">{r.label}</p>
-                  <p className="mt-1 text-[10px] text-muted-foreground leading-tight uppercase tracking-widest">{r.value}</p>
+                  <p className="mt-1 text-[11px] text-muted-foreground leading-tight">{r.desc}</p>
                 </div>
               </label>
             ))}
@@ -172,8 +170,14 @@ export default function SignupPage() {
       </div>
 
       <div className="grid grid-cols-2 gap-4">
-        <Button variant="outline" className="rounded-2xl h-12 font-semibold">Google</Button>
-        <Button variant="outline" className="rounded-2xl h-12 font-semibold">GitHub</Button>
+        <form action={signInWithGoogle}>
+          <input type="hidden" name="next" value="/dashboard" />
+          <Button type="submit" variant="outline" className="w-full rounded-2xl h-12 font-semibold">Google</Button>
+        </form>
+        <form action={signInWithGitHub}>
+          <input type="hidden" name="next" value="/dashboard" />
+          <Button type="submit" variant="outline" className="w-full rounded-2xl h-12 font-semibold">GitHub</Button>
+        </form>
       </div>
 
       <p className="text-center text-sm text-muted-foreground mt-8">

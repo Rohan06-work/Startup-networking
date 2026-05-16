@@ -1,172 +1,242 @@
-import { getCurrentUser } from "@/lib/actions/auth.actions";
-import { 
-  Rocket, Briefcase, Users, MessageSquare, 
-  TrendingUp, Star, ArrowUpRight, Plus,
-  Search, Bell, Activity
+import Link from "next/link";
+import {
+  Bell,
+  Briefcase,
+  Building2,
+  MessageSquare,
+  Shield,
+  Sparkles,
+  UserRoundPlus,
+  Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import Link from "next/link";
-import { Leaderboard } from "@/components/dashboard/Leaderboard";
-import { momentumService, startupRepository } from "@/src/config/dependencies";
+import { createClient } from "@/lib/supabase/server";
+import { getCurrentUser } from "@/lib/actions/auth.actions";
+import { startupRepository } from "@/src/config/dependencies";
+import { formatRelativeTime } from "@/lib/utils/helpers";
+
+function getProfileCompletionScore(profile: {
+  full_name: string | null;
+  bio: string | null;
+  location: string | null;
+  website: string | null;
+  linkedin_url: string | null;
+  twitter_handle: string | null;
+}) {
+  const checks = [
+    Boolean(profile.full_name),
+    Boolean(profile.bio),
+    Boolean(profile.location),
+    Boolean(profile.website),
+    Boolean(profile.linkedin_url),
+    Boolean(profile.twitter_handle),
+  ];
+  const completed = checks.filter(Boolean).length;
+  return Math.round((completed / checks.length) * 100);
+}
 
 export default async function DashboardPage() {
   const profile = await getCurrentUser();
-  const { data: startups } = await startupRepository.getStartups({ limit: 5 });
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!profile || !user) return null;
 
-  // Mock activity data for demonstration
-  const leaderboardItems = startups.map(s => ({
-    id: s.id,
-    name: s.name,
-    logo_url: s.logo_url,
-    score: momentumService.calculateScore([
-      { type: "view", count: Math.floor(Math.random() * 100), daysAgo: 1 },
-      { type: "application", count: Math.floor(Math.random() * 5), daysAgo: 2 },
-      { type: "follow", count: Math.floor(Math.random() * 20), daysAgo: 0 },
-    ]),
-    trend: "up" as const
-  })).sort((a, b) => b.score - a.score);
+  const adminEmails = (process.env.ADMIN_EMAILS || "")
+    .split(",")
+    .map((email) => email.trim().toLowerCase())
+    .filter(Boolean);
+  const isAdmin = adminEmails.length > 0 && adminEmails.includes((user.email || "").toLowerCase());
+
+  const [
+    { count: foundersCount },
+    { count: startupsCount },
+    { count: jobsCount },
+    { count: skillsCount },
+    { count: acceptedConnectionsCount },
+    { count: pendingConnectionRequestsCount },
+    { count: unreadNotificationsCount },
+  ] = await Promise.all([
+    supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "founder"),
+    supabase.from("startups").select("id", { count: "exact", head: true }).eq("is_published", true),
+    supabase.from("jobs").select("id", { count: "exact", head: true }).eq("status", "open"),
+    supabase.from("profile_tags").select("tag_id", { count: "exact", head: true }),
+    supabase
+      .from("connections")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "accepted")
+      .or(`requester_id.eq.${profile.id},addressee_id.eq.${profile.id}`),
+    supabase
+      .from("connections")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "pending")
+      .eq("addressee_id", profile.id),
+    supabase
+      .from("notifications")
+      .select("id", { count: "exact", head: true })
+      .eq("recipient_id", profile.id)
+      .is("read_at", null),
+  ]);
+
+  const { data: unreadMessages } = await supabase
+    .from("messages")
+    .select("id, thread_id, sender_id, read_at, thread_participants!inner(profile_id)")
+    .eq("thread_participants.profile_id", profile.id)
+    .neq("sender_id", profile.id)
+    .is("read_at", null);
+
+  const { data: recentStartups } = await startupRepository.getStartups({ limit: 5 });
+  const { data: recentJobs } = await supabase
+    .from("jobs")
+    .select("id, title, created_at, startup:startups(id, name)")
+    .eq("status", "open")
+    .order("created_at", { ascending: false })
+    .limit(5);
+  const profileCompletionScore = getProfileCompletionScore(profile);
+
+  const liveStats = [
+    { label: "Founders", value: foundersCount ?? 0, icon: Users },
+    { label: "Live Startups", value: startupsCount ?? 0, icon: Building2 },
+    { label: "Open Jobs", value: jobsCount ?? 0, icon: Briefcase },
+    { label: "Tagged Skills", value: skillsCount ?? 0, icon: Sparkles },
+    { label: "My Network", value: acceptedConnectionsCount ?? 0, icon: Users },
+    { label: "Unread Messages", value: unreadMessages?.length ?? 0, icon: MessageSquare },
+  ];
+  const actionQueue = [
+    {
+      label: "Pending connection requests",
+      value: pendingConnectionRequestsCount ?? 0,
+      href: "/dashboard/settings",
+      icon: UserRoundPlus,
+      cta: "Review requests",
+    },
+    {
+      label: "Unread notifications",
+      value: unreadNotificationsCount ?? 0,
+      href: "/dashboard/notifications",
+      icon: Bell,
+      cta: "Open notifications",
+    },
+    {
+      label: "Profile completion",
+      value: `${profileCompletionScore}%`,
+      href: "/dashboard/settings",
+      icon: Sparkles,
+      cta: "Complete profile",
+    },
+  ];
 
   return (
-    <div className="p-8 lg:p-10 max-w-7xl mx-auto animate-fade-in">
-      <header className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6 border-b border-white/5 pb-8">
+    <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+      <header className="mb-8 flex flex-col gap-6 border-b border-border/70 pb-7 md:flex-row md:items-end md:justify-between">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-400 text-xs font-bold uppercase tracking-widest mb-4">
-            <Activity className="h-4 w-4" /> Network Status: Active
-          </div>
-          <h1 className="text-4xl font-bold tracking-tight text-white">Welcome back, {profile?.full_name?.split(' ')[0] || 'Builder'}!</h1>
-          <p className="text-muted-foreground mt-2 text-lg">Here's what's happening in your startup network today.</p>
+          <p className="neo-pill mb-4 inline-flex items-center gap-2 border-brand-500/25 bg-brand-500/10 text-brand-300">
+            Live Data
+          </p>
+          <h1 className="text-gradient text-3xl font-bold tracking-tight sm:text-4xl">
+            Welcome back, {profile.full_name?.split(" ")[0] || "Builder"}
+          </h1>
+          <p className="text-muted-foreground mt-2 text-lg">
+            All dashboard numbers below are fetched from your database in real time.
+          </p>
         </div>
-        <div className="flex gap-4">
-          <Link href="/jobs/new">
-            <Button variant="outline" className="rounded-xl px-6 h-12 border-white/10 hover:bg-white/5 text-white font-medium">Post a Job</Button>
+        <div className="flex flex-wrap gap-3">
+          <Link href="/dashboard/jobs/new">
+            <Button variant="outline" className="h-11 rounded-xl border-border/80 bg-card/60 px-5 font-medium hover:bg-muted/70">
+              Post a Job
+            </Button>
           </Link>
-          <Link href="/startups/new">
-            <Button className="rounded-xl px-6 h-12 bg-brand-600 hover:bg-brand-500 text-white shadow-lg shadow-brand-500/20 font-semibold">Launch Startup</Button>
+          <Link href="/dashboard/startups/new">
+            <Button className="h-11 rounded-xl bg-brand-600 px-5 font-semibold text-white shadow-[0_16px_26px_-18px_rgba(37,99,235,0.95)] hover:bg-brand-500">
+              Launch Startup
+            </Button>
           </Link>
+          {isAdmin && (
+            <Link href="/dashboard/admin">
+              <Button className="h-11 rounded-xl border border-border/70 bg-card/80 font-semibold text-foreground hover:bg-muted">
+                <Shield className="mr-2 h-4 w-4" /> Admin Panel
+              </Button>
+            </Link>
+          )}
         </div>
       </header>
 
-      {/* Stats Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
-        {[
-          { label: "Profile Views", value: "1,284", growth: "+12%", icon: Users },
-          { label: "Applications", value: "42", growth: "+5%", icon: Briefcase },
-          { label: "Network Size", value: "348", growth: "+18%", icon: Rocket },
-          { label: "Messages", value: "12", growth: "3 new", icon: MessageSquare },
-        ].map((stat, i) => (
-          <div key={stat.label} className="p-6 rounded-[2rem] glass-card border border-white/5 hover:border-brand-500/30 hover:shadow-[0_0_30px_rgba(99,102,241,0.1)] transition-all group relative overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-br from-brand-500/0 to-purple-600/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-            <div className="flex items-center justify-between mb-6 relative z-10">
-              <div className="h-12 w-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-muted-foreground group-hover:text-brand-400 group-hover:bg-brand-500/10 group-hover:border-brand-500/30 transition-all">
-                <stat.icon className="h-6 w-6" />
-              </div>
-              <span className={`text-xs font-bold px-2.5 py-1 rounded-lg ${stat.growth.includes('+') ? 'bg-green-500/10 text-green-400 border border-green-500/20' : 'bg-brand-500/10 text-brand-400 border border-brand-500/20'}`}>
-                {stat.growth}
-              </span>
+      <section className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {liveStats.map((stat) => (
+          <div key={stat.label} className="premium-card p-5">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-medium text-muted-foreground">{stat.label}</p>
+              <stat.icon className="h-5 w-5 text-brand-300" />
             </div>
-            <div className="relative z-10">
-              <p className="text-sm font-medium text-muted-foreground mb-1">{stat.label}</p>
-              <p className="text-3xl font-bold text-white tracking-tight">{stat.value}</p>
-            </div>
+            <p className="mt-2 text-3xl font-bold text-foreground">{stat.value}</p>
           </div>
         ))}
-      </div>
+      </section>
 
-      <div className="grid lg:grid-cols-3 gap-8">
-        {/* Main Content: Recent Activity */}
-        <div className="lg:col-span-2 space-y-8">
-          <section className="p-8 rounded-[2.5rem] glass-panel border border-white/5">
-            <div className="flex items-center justify-between mb-8">
-              <h2 className="text-2xl font-bold text-white">Recent Updates</h2>
-              <Link href="/feed" className="text-sm font-medium text-brand-400 hover:text-brand-300 transition-colors">View Feed</Link>
-            </div>
-            <div className="space-y-4">
-              {[1, 2, 3].map((i) => (
-                <div key={i} className="flex gap-5 p-5 rounded-2xl border border-white/5 bg-white/[0.02] hover:bg-white/[0.05] hover:border-brand-500/30 transition-all group cursor-pointer">
-                  <div className="h-14 w-14 rounded-[1.25rem] bg-gradient-to-br from-brand-500/20 to-purple-600/20 border border-brand-500/30 flex items-center justify-center shrink-0">
-                     <Rocket className="h-6 w-6 text-brand-400" />
-                  </div>
-                  <div className="flex-1">
-                    <p className="text-base text-muted-foreground leading-relaxed">
-                      <span className="font-bold text-white group-hover:text-brand-400 transition-colors">InnovateAI</span> launched a new feature: <span className="text-white font-medium">Neural Engine v2</span>
-                    </p>
-                    <p className="text-sm text-muted-foreground/60 mt-1">2 hours ago • Product Update</p>
-                  </div>
-                  <div className="flex items-center justify-center">
-                    <ArrowUpRight className="h-5 w-5 text-muted-foreground opacity-0 group-hover:opacity-100 group-hover:text-brand-400 transition-all translate-y-1 group-hover:translate-y-0" />
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
+      <section className="premium-card mb-8 border-brand-500/20 bg-brand-500/5 p-5 sm:p-6">
+        <div className="mb-4 flex items-center justify-between gap-4">
+          <div>
+            <h2 className="text-xl font-bold text-foreground">Action Queue</h2>
+            <p className="text-sm text-muted-foreground">Highest-impact tasks to keep your momentum up.</p>
+          </div>
+          <Sparkles className="h-5 w-5 text-brand-300" />
+        </div>
+        <div className="grid gap-3 md:grid-cols-3">
+          {actionQueue.map((item) => (
+            <Link
+              key={item.label}
+              href={item.href}
+              className="group rounded-xl border border-border/70 bg-card/60 p-4 transition-colors hover:bg-card/90"
+            >
+              <div className="mb-3 flex items-center justify-between">
+                <item.icon className="h-4 w-4 text-brand-300" />
+                <span className="text-2xl font-bold text-foreground">{item.value}</span>
+              </div>
+              <p className="text-sm font-semibold text-foreground">{item.label}</p>
+              <p className="mt-1 text-xs text-muted-foreground group-hover:text-foreground/80">{item.cta}</p>
+            </Link>
+          ))}
+        </div>
+      </section>
 
-          <section className="p-8 rounded-[2.5rem] glass-panel border border-white/5">
-            <div className="flex items-center justify-between mb-8">
-              <h2 className="text-2xl font-bold text-white">Recommended for You</h2>
-              <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-white">Refresh</Button>
-            </div>
-            <div className="grid sm:grid-cols-2 gap-5">
-              {[1, 2].map((i) => (
-                <div key={i} className="p-6 rounded-3xl border border-white/5 bg-white/[0.02] hover:border-brand-500/30 transition-all group">
-                  <div className="h-12 w-12 rounded-xl bg-brand-500/10 flex items-center justify-center text-brand-400 mb-5 border border-brand-500/20 group-hover:scale-110 transition-transform">
-                    <Briefcase className="h-6 w-6" />
-                  </div>
-                  <h4 className="text-lg font-bold text-white mb-1 group-hover:text-brand-400 transition-colors">GrowthFlow</h4>
-                  <p className="text-sm text-muted-foreground mb-6">SaaS • Series A</p>
-                  <Button variant="outline" className="w-full rounded-xl h-11 border-white/10 hover:bg-white/5 text-white font-medium">Follow</Button>
-                </div>
-              ))}
-            </div>
-          </section>
+      <section className="grid gap-5 lg:grid-cols-2">
+        <div className="premium-card p-5 sm:p-6">
+          <h2 className="mb-4 text-xl font-bold text-foreground">Recent Startup Activity</h2>
+          <div className="space-y-3">
+            {recentStartups.map((startup) => (
+              <Link
+                key={startup.id}
+                href={`/dashboard/startups/${startup.id}`}
+                className="block rounded-xl border border-border/70 bg-card/60 px-4 py-3 transition-colors hover:bg-card/90"
+              >
+                <p className="font-semibold text-foreground">{startup.name}</p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {startup.stage || "Unknown stage"} • {startup.member_count} members • {startup.open_jobs_count} open jobs
+                </p>
+              </Link>
+            ))}
+          </div>
         </div>
 
-        {/* Sidebar: Notifications & Upcoming */}
-        <div className="space-y-8">
-          <section className="p-8 rounded-[2.5rem] glass-panel border border-white/5 relative overflow-hidden">
-            <div className="absolute top-0 right-0 w-[150px] h-[150px] bg-brand-500/10 blur-[50px] rounded-full pointer-events-none" />
-            <h3 className="text-xl font-bold text-white mb-6 flex items-center justify-between relative z-10">
-              Notifications
-              <div className="relative">
-                <Bell className="h-5 w-5 text-muted-foreground" />
-                <div className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-brand-500 border-2 border-background" />
-              </div>
-            </h3>
-            <div className="space-y-3 relative z-10">
-              {[
-                "New application for Frontend dev",
-                "Sarah Chen started following you",
-                "Your startup was featured today!"
-              ].map((note, idx) => (
-                <div key={idx} className="flex items-start gap-4 p-4 rounded-2xl hover:bg-white/5 border border-transparent hover:border-white/5 transition-all cursor-pointer">
-                  <div className="h-2 w-2 rounded-full bg-brand-400 mt-2 shrink-0 shadow-[0_0_10px_rgba(99,102,241,0.8)]" />
-                  <p className="text-sm text-muted-foreground leading-relaxed">{note}</p>
-                </div>
-              ))}
-            </div>
-            <Button variant="link" className="w-full mt-6 text-sm text-brand-400 hover:text-brand-300 relative z-10">View all notifications</Button>
-          </section>
-
-          <Leaderboard items={leaderboardItems} />
-
-          <section className="p-8 rounded-[2.5rem] bg-gradient-to-br from-brand-500/10 to-purple-600/5 border border-brand-500/20 relative overflow-hidden">
-            <div className="absolute top-0 right-0 -mt-4 -mr-4 h-24 w-24 bg-brand-500/20 blur-[30px] rounded-full pointer-events-none" />
-            <h3 className="text-xl font-bold text-white mb-5 relative z-10">Startup Goal</h3>
-            <div className="space-y-5 relative z-10">
-              <div className="flex justify-between text-sm font-medium mb-2 text-white">
-                <span>Profile Completion</span>
-                <span className="text-brand-400">85%</span>
-              </div>
-              <div className="h-2.5 w-full bg-black/40 rounded-full overflow-hidden border border-white/5">
-                <div className="h-full bg-gradient-to-r from-brand-500 to-purple-500 rounded-full shadow-[0_0_10px_rgba(99,102,241,0.5)]" style={{ width: '85%' }} />
-              </div>
-              <p className="text-sm text-muted-foreground leading-relaxed mt-4">
-                Complete your startup metrics to unlock verified status and better visibility on the discovery feed.
-              </p>
-              <Button className="w-full rounded-xl h-12 mt-2 bg-white text-zinc-950 hover:bg-zinc-200 font-bold shadow-lg">Complete Profile</Button>
-            </div>
-          </section>
+        <div className="premium-card p-5 sm:p-6">
+          <h2 className="mb-4 text-xl font-bold text-foreground">Recent Job Listings</h2>
+          <div className="space-y-3">
+            {(recentJobs || []).map((job: { id: string; title: string; created_at: string; startup: { name: string } | null }) => (
+              <Link
+                key={job.id}
+                href={`/dashboard/jobs/${job.id}`}
+                className="block rounded-xl border border-border/70 bg-card/60 px-4 py-3 transition-colors hover:bg-card/90"
+              >
+                <p className="font-semibold text-foreground">{job.title}</p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {job.startup?.name || "Unknown startup"} • {formatRelativeTime(job.created_at)}
+                </p>
+              </Link>
+            ))}
+          </div>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

@@ -64,6 +64,7 @@ export const profileSchema = z.object({
     .regex(/^[a-z0-9_-]+$/)
     .optional(),
   bio: z.string().max(500).optional(),
+  avatar_url: z.string().url().optional().or(z.literal("")),
   location: z.string().max(100).optional(),
   website: z.string().url().optional().or(z.literal("")),
   linkedin_url: z.string().url().optional().or(z.literal("")),

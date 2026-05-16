@@ -70,20 +70,48 @@ export async function signIn(formData: FormData): Promise<ActionResult | never> 
 
   if (error) return { data: null, error: error.message };
 
+  const next = formData.get("next");
+  const redirectPath =
+    typeof next === "string" && next.startsWith("/") && !next.startsWith("//")
+      ? next
+      : "/dashboard";
+
   revalidatePath("/", "layout");
-  redirect("/dashboard");
+  redirect(redirectPath);
 }
 
-export async function signInWithGoogle() {
+export async function signInWithGoogle(_formData?: FormData): Promise<void> {
+  await signInWithOAuthProvider("google", _formData);
+}
+
+export async function signInWithGitHub(_formData?: FormData): Promise<void> {
+  await signInWithOAuthProvider("github", _formData);
+}
+
+async function signInWithOAuthProvider(
+  provider: "google" | "github",
+  _formData?: FormData
+): Promise<void> {
+  const next = _formData?.get("next");
+  const redirectPath =
+    typeof next === "string" && next.startsWith("/") && !next.startsWith("//")
+      ? next
+      : "/dashboard";
+
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: "google",
+    provider,
     options: {
-      redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback`,
+      redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback?next=${encodeURIComponent(
+        redirectPath
+      )}`,
     },
   });
 
-  if (error) return { data: null, error: error.message };
+  if (error) {
+    console.error(`${provider} Sign In Error:`, error.message);
+    return;
+  }
   if (data.url) redirect(data.url);
 }
 

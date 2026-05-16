@@ -31,7 +31,7 @@ export default async function JobsPage({ searchParams }: Props) {
           <p className="text-muted-foreground mt-1">Track and manage your startup's open roles.</p>
         </div>
         <div className="flex gap-3">
-          <Link href="/jobs/new" className="flex items-center gap-2 rounded-xl bg-brand-600 px-6 py-3 text-sm font-semibold text-white hover:bg-brand-500 transition-colors shadow-lg shadow-brand-500/20">
+          <Link href="/dashboard/jobs/new" className="flex items-center gap-2 rounded-xl bg-brand-600 px-6 py-3 text-sm font-semibold text-white hover:bg-brand-500 transition-colors shadow-lg shadow-brand-500/20">
             <Plus className="h-4 w-4" /> Post New Job
           </Link>
         </div>
@@ -97,7 +97,7 @@ export default async function JobsPage({ searchParams }: Props) {
                 <Button variant="outline" className="rounded-xl border-white/10 hover:bg-white/5 text-white">
                   Edit Role
                 </Button>
-                <Link href={`/jobs/${job.id}`}>
+                <Link href={`/dashboard/jobs/${job.id}`}>
                   <Button className="rounded-xl bg-brand-600 hover:bg-brand-500 text-white">
                     View <ArrowUpRight className="ml-2 h-4 w-4" />
                   </Button>
@@ -114,7 +114,7 @@ export default async function JobsPage({ searchParams }: Props) {
             <p className="text-muted-foreground max-w-sm mx-auto mb-6">
               You haven't posted any open roles yet. Create your first job listing to start building your team.
             </p>
-            <Link href="/jobs/new">
+            <Link href="/dashboard/jobs/new">
               <button className="px-6 py-3 bg-brand-600 hover:bg-brand-500 text-white rounded-xl font-semibold transition-colors shadow-lg shadow-brand-500/20">
                 Post your first job
               </button>

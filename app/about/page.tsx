@@ -1,66 +1,170 @@
-import { Rocket, Target, Users, Heart, Zap, Globe, Shield, Star } from "lucide-react";
+import type { Metadata } from "next";
+import {
+  ArrowRight,
+  Bell,
+  Briefcase,
+  Building2,
+  Heart,
+  MessageSquare,
+  Network,
+  Shield,
+  Users,
+  Zap,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/navigation/footer";
 import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
 
-const values = [
-  { icon: Heart, title: "Builders First", desc: "We build for the people who spend their nights and weekends creating something from nothing." },
-  { icon: Zap, title: "Radical Speed", desc: "Startups move fast. We move faster. Our platform is built for momentum and rapid execution." },
-  { icon: Shield, title: "Unwavering Trust", desc: "Verification and identity are at our core. We build the infrastructure for trust in the ecosystem." },
-  { icon: Globe, title: "Global Vision", desc: "The next big thing can come from anywhere. We bridge the gap between global talent and opportunity." },
+export const metadata: Metadata = {
+  title: "About StartupSync",
+  description:
+    "What StartupSync is today: founder profiles, startup discovery, hiring, messaging, and network visibility.",
+  alternates: { canonical: "/about" },
+};
+
+const platformNow = [
+  {
+    icon: Users,
+    title: "Founder Profiles",
+    desc: "Builders can publish who they are, what they are building, and what kind of collaborators they are looking for.",
+  },
+  {
+    icon: Building2,
+    title: "Startup Pages",
+    desc: "Startups can showcase stage, team, and momentum so people can evaluate opportunities quickly.",
+  },
+  {
+    icon: Briefcase,
+    title: "Hiring & Applications",
+    desc: "Teams can post roles and review applications in one workflow built around startup hiring.",
+  },
+  {
+    icon: MessageSquare,
+    title: "Direct Messaging",
+    desc: "Users can connect and start direct conversations without leaving the platform.",
+  },
+  {
+    icon: Bell,
+    title: "Live Notifications",
+    desc: "Connection requests, accepted invites, applications, and new messages are surfaced in real time.",
+  },
+  {
+    icon: Network,
+    title: "Network Mapping",
+    desc: "The connection cluster map shows who you are connected to and lets you jump directly to profiles.",
+  },
 ];
 
-export default function AboutPage() {
+const values = [
+  {
+    icon: Heart,
+    title: "Builders First",
+    desc: "We prioritize practical workflows for founders, operators, and startup talent over vanity features.",
+  },
+  {
+    icon: Zap,
+    title: "Ship Fast, Learn Fast",
+    desc: "We release quickly, validate with real usage, and keep improving the core startup experience.",
+  },
+  {
+    icon: Shield,
+    title: "Trust Through Clarity",
+    desc: "Clear profiles, transparent intent, and direct context help people decide who to connect with.",
+  },
+];
+
+export default async function AboutPage() {
+  const supabase = await createClient();
+
+  const [{ count: foundersCount }, { count: startupsCount }, { count: openJobsCount }] =
+    await Promise.all([
+      supabase
+        .from("profiles")
+        .select("id", { count: "exact", head: true })
+        .eq("role", "founder"),
+      supabase
+        .from("startups")
+        .select("id", { count: "exact", head: true })
+        .eq("is_published", true),
+      supabase
+        .from("jobs")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "open"),
+    ]);
+
   return (
     <div className="flex min-h-screen flex-col">
       <Navbar />
       <main className="flex-1 pt-32 pb-20">
         <div className="mx-auto max-w-7xl px-6">
           {/* Hero */}
-          <section className="text-center max-w-4xl mx-auto mb-32">
+          <section className="mx-auto mb-28 max-w-4xl text-center">
             <h1 className="font-[family-name:var(--font-display)] text-6xl font-bold tracking-tight mb-8">
-              We're on a mission to accelerate the <span className="brand-gradient">startup ecosystem</span>
+              Built for real startup execution, not surface-level networking
             </h1>
             <p className="text-xl text-muted-foreground leading-relaxed">
-              Founded in 2025, StartupSync was built out of a simple frustration: networking for founders is broken. 
-              We're building the infrastructure for builders to discover, connect, and hire without the noise.
+              StartupSync is where founders and builders discover each other, connect directly, and move from
+              profile views to real conversations and hiring outcomes.
             </p>
           </section>
 
-          {/* Story Section */}
-          <section className="grid lg:grid-cols-2 gap-20 items-center mb-40">
-            <div className="relative aspect-square rounded-[3rem] bg-muted overflow-hidden glass-dark">
-              <div className="absolute inset-0 bg-gradient-to-br from-primary/20 to-brand-500/20" />
-              <div className="absolute inset-0 flex items-center justify-center p-12 text-center">
-                <blockquote className="text-2xl font-medium italic text-primary-foreground/80">
-                  "The most valuable asset in the startup world isn't capital—it's the network of people you build with."
-                </blockquote>
-              </div>
+          {/* What it is now */}
+          <section className="mb-32">
+            <div className="mb-14 text-center">
+              <h2 className="text-4xl font-bold mb-4">What StartupSync is today</h2>
+              <p className="text-lg text-muted-foreground">
+                Current product capabilities available right now in the platform.
+              </p>
             </div>
-            <div>
-              <h2 className="text-4xl font-bold mb-8">Our Story</h2>
-              <div className="space-y-6 text-lg text-muted-foreground leading-relaxed">
-                <p>
-                  StartupSync started as a small group of founders in San Francisco sharing a spreadsheet of trusted engineers and co-founders. We realized that while LinkedIn was for everyone, it wasn't for *builders*.
-                </p>
-                <p>
-                  We wanted a place where "Proof of Work" mattered more than job titles. Where a student's side project could be discovered by a top-tier founder. Where hiring for equity wasn't an edge case, but a core feature.
-                </p>
-                <p>
-                  Today, StartupSync supports over 12,000 founders across 40 countries, helping them find their first hires, their first investors, and their first customers.
-                </p>
+            <div className="grid gap-7 md:grid-cols-2 lg:grid-cols-3">
+              {platformNow.map((item) => (
+                <div
+                  key={item.title}
+                  className="rounded-3xl border bg-card/50 p-7 glass-dark transition-all hover:border-primary/45"
+                >
+                  <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10">
+                    <item.icon className="h-6 w-6" />
+                  </div>
+                  <h3 className="mb-3 text-xl font-bold">{item.title}</h3>
+                  <p className="text-sm leading-relaxed text-muted-foreground">{item.desc}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          {/* Live Snapshot */}
+          <section className="mb-36 rounded-[2.6rem] border bg-card/40 p-10 glass-dark">
+            <div className="mb-8 max-w-2xl">
+              <h2 className="mb-3 text-3xl font-bold">Live ecosystem snapshot</h2>
+              <p className="text-muted-foreground">
+                These numbers are pulled from the current database, not hardcoded marketing claims.
+              </p>
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <div className="rounded-2xl border border-border/70 bg-background/40 p-5">
+                <p className="text-sm text-muted-foreground">Founder Profiles</p>
+                <p className="mt-2 text-4xl font-bold">{foundersCount ?? 0}</p>
+              </div>
+              <div className="rounded-2xl border border-border/70 bg-background/40 p-5">
+                <p className="text-sm text-muted-foreground">Published Startups</p>
+                <p className="mt-2 text-4xl font-bold">{startupsCount ?? 0}</p>
+              </div>
+              <div className="rounded-2xl border border-border/70 bg-background/40 p-5">
+                <p className="text-sm text-muted-foreground">Open Roles</p>
+                <p className="mt-2 text-4xl font-bold">{openJobsCount ?? 0}</p>
               </div>
             </div>
           </section>
 
           {/* Values */}
-          <section className="mb-40">
+          <section className="mb-36">
             <div className="text-center mb-20">
-              <h2 className="text-4xl font-bold mb-4">Our Values</h2>
-              <p className="text-lg text-muted-foreground">The principles that guide every feature we build.</p>
+              <h2 className="text-4xl font-bold mb-4">How we build</h2>
+              <p className="text-lg text-muted-foreground">Principles behind the product decisions.</p>
             </div>
-            <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-8 md:grid-cols-3">
               {values.map((v) => (
                 <div key={v.title} className="p-8 rounded-3xl border bg-card glass-dark hover:border-primary/50 transition-all group">
                   <div className="h-12 w-12 rounded-xl bg-primary/10 flex items-center justify-center mb-6 group-hover:scale-110 group-hover:bg-primary group-hover:text-primary-foreground transition-all">
@@ -73,35 +177,24 @@ export default function AboutPage() {
             </div>
           </section>
 
-          {/* Stats Bar */}
-          <section className="p-12 rounded-[3rem] bg-primary text-primary-foreground relative overflow-hidden">
-            <div className="absolute top-0 right-0 p-12 opacity-10">
-              <Rocket className="h-64 w-64" />
-            </div>
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-12 text-center relative z-10">
-              {[
-                { label: "Founded", value: "2025" },
-                { label: "Countries", value: "40+" },
-                { label: "Startups", value: "3.4k" },
-                { label: "Jobs Posted", value: "8,000+" }
-              ].map((stat) => (
-                <div key={stat.label}>
-                  <p className="text-4xl font-bold mb-2">{stat.value}</p>
-                  <p className="text-sm font-medium uppercase tracking-widest opacity-70">{stat.label}</p>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          {/* Team CTA */}
-          <section className="mt-40 text-center">
-            <h2 className="text-4xl font-bold mb-8">Join the mission</h2>
-            <p className="text-lg text-muted-foreground mb-12 max-w-2xl mx-auto">
-              We're always looking for engineers, designers, and builders who are passionate about the startup ecosystem.
+          {/* CTA */}
+          <section className="mt-36 text-center">
+            <h2 className="text-4xl font-bold mb-8">Build your startup graph</h2>
+            <p className="mx-auto mb-12 max-w-2xl text-lg text-muted-foreground">
+              Create your profile, connect with builders, and turn your network into real startup momentum.
             </p>
-            <Link href="/careers">
-              <Button size="lg" className="rounded-full px-10 h-14 text-lg">View Open Roles</Button>
-            </Link>
+            <div className="flex flex-col items-center justify-center gap-4 sm:flex-row">
+              <Link href="/signup">
+                <Button size="lg" className="h-14 rounded-full px-10 text-lg">
+                  Create Free Account
+                </Button>
+              </Link>
+              <Link href="/features">
+                <Button size="lg" variant="ghost" className="h-14 rounded-full px-10 text-lg">
+                  Explore Features <ArrowRight className="ml-2 h-5 w-5" />
+                </Button>
+              </Link>
+            </div>
           </section>
         </div>
       </main>

@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { Zap } from "lucide-react";
+import { redirectIfAuthenticated } from "@/lib/supabase/guards";
 
-export default function AuthLayout({
+export default async function AuthLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  await redirectIfAuthenticated("/dashboard");
+
   return (
     <div className="flex min-h-screen">
       {/* Left panel — branding */}

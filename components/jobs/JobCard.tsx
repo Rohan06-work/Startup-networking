@@ -78,9 +78,9 @@ export function JobCard({ job, className }: JobCardProps) {
 
         {job.tags?.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-1">
-            {job.tags.slice(0, 4).map((t: { tag: { id: string; name: string } }) => (
-              <Badge key={t.tag.id} variant="outline" className="text-xs">
-                {t.tag.name}
+            {job.tags.slice(0, 4).map((t: any) => (
+              <Badge key={t.id} variant="outline" className="text-xs">
+                {t.name}
               </Badge>
             ))}
           </div>

@@ -109,7 +109,7 @@ export async function applyToJob(
 
     const ownerId = jobData.startup?.owner_id;
     if (ownerId && ownerId !== user.id) {
-      await (supabase as any).from("notifications").insert({
+      const { error: notificationError } = await (supabase as any).from("notifications").insert({
         recipient_id: ownerId,
         type: "job_application",
         payload: {
@@ -120,6 +120,7 @@ export async function applyToJob(
           job_id: jobId,
         },
       });
+      if (notificationError) return { data: null, error: notificationError.message };
     }
   }
 
@@ -152,7 +153,7 @@ export async function updateApplicationStatus(
     .update({ status, updated_at: new Date().toISOString() })
     .eq("id", applicationId);
 
-  await (supabase as any).from("notifications").insert({
+  const { error: notificationError } = await (supabase as any).from("notifications").insert({
     recipient_id: app.applicant_id,
     type: "application_update",
     payload: {
@@ -161,6 +162,7 @@ export async function updateApplicationStatus(
       status,
     },
   });
+  if (notificationError) return { data: null, error: notificationError.message };
 
   revalidatePath(`/jobs/${app.job_id}`);
   return { data: undefined, error: null };

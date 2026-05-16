@@ -50,22 +50,22 @@ export function FounderCard({ founder, className }: FounderCardProps) {
       {/* Startups */}
       {founder.startups?.length > 0 && (
         <div className="mt-3 flex -space-x-2">
-          {founder.startups.slice(0, 3).map((s: { startup: { id: string; logo_url: string | null; name: string; slug: string } }) => (
+          {founder.startups.slice(0, 3).map((s: any) => (
             <div
-              key={s.startup.id}
+              key={s.id}
               className="relative h-7 w-7 overflow-hidden rounded-full border-2 border-background bg-muted"
             >
-              {s.startup.logo_url ? (
+              {s.logo_url ? (
                 <Image
-                  src={s.startup.logo_url}
-                  alt={s.startup.name}
+                  src={s.logo_url}
+                  alt={s.name}
                   fill
                   className="object-cover"
                   sizes="28px"
                 />
               ) : (
                 <div className="flex h-full w-full items-center justify-center text-xs font-bold text-brand-600">
-                  {s.startup.name[0]}
+                  {s.name[0]}
                 </div>
               )}
             </div>
@@ -75,9 +75,9 @@ export function FounderCard({ founder, className }: FounderCardProps) {
 
       {founder.tags?.length > 0 && (
         <div className="mt-3 flex flex-wrap justify-center gap-1">
-          {founder.tags.slice(0, 3).map((t: { tag: { id: string; name: string } }) => (
-            <Badge key={t.tag.id} variant="outline" className="text-xs">
-              {t.tag.name}
+          {founder.tags.slice(0, 3).map((t: any) => (
+            <Badge key={t.id} variant="outline" className="text-xs">
+              {t.name}
             </Badge>
           ))}
         </div>

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { 
   Rocket, Briefcase, Users, MessageSquare, Globe, Shield, 
@@ -7,6 +8,13 @@ import {
 import { Button } from "@/components/ui/button";
 import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/navigation/footer";
+
+export const metadata: Metadata = {
+  title: "Features",
+  description:
+    "Explore StartupSync features for founder networking, startup hiring, direct messaging, and growth analytics.",
+  alternates: { canonical: "/features" },
+};
 
 const featureGroups = [
   {
@@ -41,7 +49,14 @@ const featureGroups = [
   }
 ];
 
+const integrations = ["Slack", "Discord", "GitHub", "Notion", "Linear", "Zoom"];
+const MARQUEE_REPEAT = 8;
+
 export default function FeaturesPage() {
+  const integrationsLoop = Array.from({ length: MARQUEE_REPEAT }).flatMap((_, batch) =>
+    integrations.map((name) => ({ key: `${name}-${batch}`, name }))
+  );
+
   return (
     <div className="flex min-h-screen flex-col">
       <Navbar />
@@ -84,11 +99,31 @@ export default function FeaturesPage() {
           {/* Integration Preview */}
           <section className="mt-40 p-12 rounded-[3rem] bg-muted/30 border relative overflow-hidden text-center">
             <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full bg-primary/5 blur-3xl -z-10" />
+            <div className="accent-orb h-40 w-40 bg-cyan-500/20 left-[8%] top-[12%] animate-float-soft" />
+            <div className="accent-orb h-44 w-44 bg-emerald-500/15 right-[10%] bottom-[8%] animate-float-soft" />
             <h2 className="text-3xl font-bold mb-8">Works where you work</h2>
-            <div className="flex flex-wrap justify-center gap-8 md:gap-16 items-center grayscale opacity-50 mb-12">
-              {["Slack", "Discord", "GitHub", "Notion", "Linear", "Zoom"].map((i) => (
-                <span key={i} className="text-2xl font-bold opacity-70">{i}</span>
-              ))}
+            <p className="mx-auto mb-10 max-w-2xl text-muted-foreground">
+              StartupSync fits right into the tools your team already uses.
+            </p>
+            <div className="mb-12 space-y-4">
+              <div className="integration-marquee">
+                <div className="integration-track integration-track-left">
+                  {integrationsLoop.map((name) => (
+                    <span key={`left-${name.key}`} className="integration-pill">
+                      {name.name}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <div className="integration-marquee">
+                <div className="integration-track integration-track-right">
+                  {integrationsLoop.map((name) => (
+                    <span key={`right-${name.key}`} className="integration-pill integration-pill-soft">
+                      {name.name}
+                    </span>
+                  ))}
+                </div>
+              </div>
             </div>
             <Button size="lg" variant="outline" className="rounded-full px-8">Explore Integrations</Button>
           </section>

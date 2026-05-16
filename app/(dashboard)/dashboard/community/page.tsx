@@ -6,8 +6,9 @@ import { ChatWindow } from "@/components/community/ChatWindow";
 export default async function CommunityPage({
   searchParams
 }: {
-  searchParams: { channel?: string }
+  searchParams: Promise<{ channel?: string }>
 }) {
+  const resolvedSearchParams = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return null;
@@ -15,7 +16,7 @@ export default async function CommunityPage({
   const profile = await profileRepository.getProfileById(user.id);
   const channels = await communityRepository.getChannels();
   
-  const currentChannelSlug = searchParams.channel || channels[0]?.slug;
+  const currentChannelSlug = resolvedSearchParams.channel || channels[0]?.slug;
   const currentChannel = channels.find(c => c.slug === currentChannelSlug) || channels[0];
 
   return (

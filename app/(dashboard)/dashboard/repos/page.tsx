@@ -2,6 +2,7 @@ import { projectRepository } from "@/src/config/dependencies";
 import { RepoCard } from "@/components/repos/RepoCard";
 import { Code2, Github, Sparkles, Filter, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import Link from "next/link";
 
 export default async function ReposPage() {
   const { data: repos } = await projectRepository.getProjects({ limit: 12 });
@@ -22,11 +23,15 @@ export default async function ReposPage() {
           </p>
         </div>
         <div className="flex gap-4">
-          <Button variant="outline" className="rounded-xl border-white/5 bg-white/5 hover:bg-white/10 text-white font-bold h-12">
-            <Filter className="mr-2 h-4 w-4" /> Filters
+          <Button asChild variant="outline" className="rounded-xl border-white/5 bg-white/5 hover:bg-white/10 text-white font-bold h-12">
+            <Link href="/dashboard/repos">
+              <Filter className="mr-2 h-4 w-4" /> Filters
+            </Link>
           </Button>
-          <Button className="rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold h-12 px-8 shadow-lg shadow-brand-500/20">
-            <Plus className="mr-2 h-4 w-4" /> Submit Repo
+          <Button asChild className="rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold h-12 px-8 shadow-lg shadow-brand-500/20">
+            <Link href="/dashboard/startups/new">
+              <Plus className="mr-2 h-4 w-4" /> Submit Repo
+            </Link>
           </Button>
         </div>
       </div>
@@ -45,8 +50,8 @@ export default async function ReposPage() {
           <p className="text-muted-foreground text-lg mb-8 leading-relaxed">
             A high-performance MCP server for autonomous software engineering. Built by @sarah_codes and used by over 400 startups.
           </p>
-          <Button className="rounded-xl bg-white text-black hover:bg-zinc-200 font-bold px-8 h-12">
-            View Project
+          <Button asChild className="rounded-xl bg-white text-black hover:bg-zinc-200 font-bold px-8 h-12">
+            <Link href={repos[0] ? `/dashboard/repos/${repos[0].id}` : "/dashboard/repos"}>View Project</Link>
           </Button>
         </div>
       </div>
