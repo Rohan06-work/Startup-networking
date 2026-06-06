@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
-import { DM_Sans, Playfair_Display } from "next/font/google";
+import { Plus_Jakarta_Sans, Space_Grotesk } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://startupsync.app";
 
-const dmSans = DM_Sans({
+const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
   variable: "--font-sans",
   display: "swap",
 });
 
-const playfair = Playfair_Display({
+const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
   variable: "--font-display",
   display: "swap",
@@ -20,17 +20,19 @@ const playfair = Playfair_Display({
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "StartupSync — Discover, Connect & Hire in the Startup Ecosystem",
+    default: "StartupSync — The Startup Network for Founders and Builders",
     template: "%s | StartupSync",
   },
   description:
-    "The platform where founders discover startups, post jobs, find co-founders, and build meaningful connections in the startup ecosystem.",
+    "A clean startup network for discovering companies, meeting founders, hiring builders, and turning ecosystem momentum into useful conversations.",
   keywords: [
     "startup networking",
     "founder community",
     "startup jobs",
     "co-founder matching",
     "startup hiring",
+    "startup discovery",
+    "founder network",
   ],
   alternates: {
     canonical: "/",
@@ -40,9 +42,9 @@ export const metadata: Metadata = {
     locale: "en_US",
     siteName: "StartupSync",
     url: siteUrl,
-    title: "StartupSync — Discover, Connect & Hire in the Startup Ecosystem",
+    title: "StartupSync — The Startup Network for Founders and Builders",
     description:
-      "A real-time startup network for founders, builders, hiring, and momentum.",
+      "Discover startups, connect with founders, and hire builders from one modern startup network.",
     images: [
       {
         url: "/opengraph-image",
@@ -54,9 +56,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "StartupSync — Discover, Connect & Hire",
+    title: "StartupSync — Startup Network for Founders",
     description:
-      "A real-time startup network for founders, builders, hiring, and momentum.",
+      "Discover companies, meet founders, and hire builders in one clean startup network.",
     images: ["/twitter-image"],
   },
   robots: {
@@ -110,9 +112,8 @@ export default function RootLayout({
           (() => {
             try {
               const stored = localStorage.getItem('theme');
-              const prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
-              const theme = stored === 'light' || stored === 'dark' ? stored : (prefersLight ? 'light' : 'dark');
-              if (theme === 'light') document.documentElement.classList.add('light');
+              if (stored === 'dark') document.documentElement.classList.add('dark');
+              else document.documentElement.classList.add('light');
             } catch {}
           })();
         `}</Script>
@@ -128,7 +129,7 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`${dmSans.variable} ${playfair.variable} font-sans antialiased`}
+        className={`${jakarta.variable} ${spaceGrotesk.variable} font-sans antialiased`}
       >
         {children}
       </body>

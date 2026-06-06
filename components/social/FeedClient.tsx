@@ -47,12 +47,19 @@ export function FeedClient({
     if (post.author_id === currentUser.id) {
       setIsPosting(false);
     }
+    const enhancedPost = {
+      ...post,
+      matchScore: post.author_id === currentUser.id ? 0.95 : 0.75,
+      matchReasons: post.author_id === currentUser.id 
+        ? ["Your live update"] 
+        : ["Live network signal"],
+    };
     setPosts((prev) => {
       const existing = prev.find((p) => p.id === post.id);
       if (existing) {
-        return prev.map((p) => (p.id === post.id ? { ...p, ...post } : p));
+        return prev.map((p) => (p.id === post.id ? { ...p, ...enhancedPost } : p));
       }
-      return [post, ...prev];
+      return [enhancedPost, ...prev];
     });
   }, [currentUser.id]);
 
@@ -114,30 +121,38 @@ export function FeedClient({
 
   const filteredPosts = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) {
-      return posts.filter((post) => {
-        if (activeFilter === "hiring") return post.type === "hiring";
-        if (activeFilter === "updates") return post.type === "update";
-        if (activeFilter === "launches") return post.type === "launch";
-        if (activeFilter === "ai_builds") return post.type === "ai_build";
-        return true;
+    let filtered = posts;
+
+    if (q) {
+      filtered = posts.filter((post) => {
+        const haystack = [
+          post.content,
+          post.author.full_name ?? "",
+          post.author.username,
+          post.startup?.name ?? "",
+        ]
+          .join(" ")
+          .toLowerCase();
+        return haystack.includes(q);
       });
     }
 
-    return posts.filter((post) => {
-      if (activeFilter === "hiring" && post.type !== "hiring") return false;
-      if (activeFilter === "updates" && post.type !== "update") return false;
-      if (activeFilter === "launches" && post.type !== "launch") return false;
-      if (activeFilter === "ai_builds" && post.type !== "ai_build") return false;
-      const haystack = [
-        post.content,
-        post.author.full_name ?? "",
-        post.author.username,
-        post.startup?.name ?? "",
-      ]
-        .join(" ")
-        .toLowerCase();
-      return haystack.includes(q);
+    filtered = filtered.filter((post) => {
+      if (activeFilter === "hiring") return post.type === "hiring";
+      if (activeFilter === "updates") return post.type === "update";
+      if (activeFilter === "launches") return post.type === "launch";
+      if (activeFilter === "ai_builds") return post.type === "ai_build";
+      return true;
+    });
+
+    // Maintain strict ranked sequencing (matchScore descending, then created_at descending)
+    return [...filtered].sort((a: any, b: any) => {
+      const scoreA = a.matchScore !== undefined ? a.matchScore : 0.5;
+      const scoreB = b.matchScore !== undefined ? b.matchScore : 0.5;
+      if (scoreA !== scoreB) {
+        return scoreB - scoreA;
+      }
+      return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
     });
   }, [posts, query, activeFilter]);
 
@@ -191,24 +206,72 @@ export function FeedClient({
       </div>
 
       <div className="group relative">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-brand-400 transition-colors" />
+        <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-blue-500 transition-all duration-200" />
         <Input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search posts, builders, and startup mentions..."
-          className="h-12 rounded-xl border-border/80 bg-card/70 pl-11 text-base shadow-[0_15px_35px_-28px_rgba(0,0,0,0.9)]"
+          className="h-12 rounded-xl border-border/80 bg-white/70 dark:bg-zinc-900/60 pl-11 text-base shadow-[0_8px_30px_rgba(0,0,0,0.04)] dark:shadow-[0_15px_35px_-28px_rgba(0,0,0,0.8)] backdrop-blur-xl focus:border-blue-500/50 focus:ring-4 focus:ring-blue-500/10 transition-all placeholder:text-muted-foreground/60"
         />
       </div>
 
-      <div className="premium-card px-3 py-3">
-        <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-          <span>{filteredPosts.length} posts in view</span>
-          <span className="inline-flex items-center gap-2 text-emerald-400">
-            <Radio className="h-3.5 w-3.5" /> Live updates on
+      {/* Momentum Radar */}
+      <div className="premium-glass-card rounded-2xl p-4 overflow-hidden relative text-left">
+        <div className="flex items-center justify-between mb-3">
+          <span className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-400 flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-momentum-pulse shrink-0" />
+            Momentum Radar
+          </span>
+          <span className="text-[10px] font-bold text-muted-foreground uppercase">
+            Shippers Online
           </span>
         </div>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <span className="mr-1 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+        <div className="hide-scrollbar -mx-4 flex gap-5 overflow-x-auto px-4 py-1">
+          {[
+            { username: "alex_dev", name: "Alex Chen", avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80", streak: 12, status: "Shipping AI" },
+            { username: "sarah_codes", name: "Sarah Jenkins", avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=100&q=80", streak: 9, status: "Refactoring RLS" },
+            { username: "james_gtm", name: "James Wilson", avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=100&q=80", streak: 15, status: "First 10 Users" },
+            { username: "clara_design", name: "Clara Croft", avatar: "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=100&q=80", streak: 7, status: "Pixel Perfecting" },
+            { username: "dev_rohan", name: "Rohan Kumar", avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=100&q=80", streak: 4, status: "Supabase Hooks" }
+          ].map((founder) => (
+            <Link
+              key={founder.username}
+              href={`/dashboard/founders/${founder.username}`}
+              className="flex flex-col items-center shrink-0 group text-center"
+            >
+              <div className="relative">
+                <span className="absolute -inset-0.5 rounded-full bg-emerald-500/20 opacity-75 group-hover:opacity-100 group-hover:scale-105 animate-momentum-pulse transition-all duration-300 pointer-events-none" />
+                <div className="relative h-12 w-12 rounded-full border-2 border-emerald-500 bg-zinc-900 overflow-hidden shadow-md">
+                  <img src={founder.avatar} alt={founder.name} className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-300" />
+                </div>
+                <div className="absolute -bottom-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-amber-500 border border-zinc-950 px-1 text-[8.5px] font-black text-white shadow-xs">
+                  🔥{founder.streak}
+                </div>
+              </div>
+              <span className="mt-2 text-[10.5px] font-extrabold text-foreground group-hover:text-blue-400 transition-colors max-w-[76px] truncate">
+                {founder.name.split(" ")[0]}
+              </span>
+              <span className="text-[8px] font-bold text-muted-foreground/80 max-w-[76px] truncate">
+                {founder.status}
+              </span>
+            </Link>
+          ))}
+        </div>
+      </div>
+
+      <div className="premium-card px-5 py-4">
+        <div className="flex items-center justify-between text-xs font-bold uppercase tracking-widest text-muted-foreground">
+          <span>{filteredPosts.length} posts in view</span>
+          <span className="inline-flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold">
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+            </span>
+            Live connection established
+          </span>
+        </div>
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border/60 pt-3.5">
+          <span className="mr-2 inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
             <SlidersHorizontal className="h-3.5 w-3.5" /> Filter
           </span>
           {[
@@ -222,10 +285,10 @@ export function FeedClient({
               key={filter.key}
               type="button"
               onClick={() => setActiveFilter(filter.key as typeof activeFilter)}
-              className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors border ${
+              className={`rounded-full px-4 py-2 text-xs font-bold transition-all duration-200 active:scale-95 border ${
                 activeFilter === filter.key
-                  ? "border-brand-600 bg-brand-600 text-white shadow-[0_12px_20px_-14px_rgba(37,99,235,0.95)]"
-                  : "border-border bg-transparent text-muted-foreground hover:border-brand-400/50 hover:text-foreground"
+                  ? "border-blue-600/20 bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-[0_6px_16px_rgba(37,99,235,0.25)]"
+                  : "border-zinc-200 dark:border-zinc-800/80 bg-white/50 dark:bg-zinc-900/50 text-muted-foreground hover:text-foreground hover:bg-white dark:hover:bg-zinc-900 hover:border-zinc-300 dark:hover:border-zinc-700"
               }`}
             >
               {filter.label}
@@ -234,23 +297,23 @@ export function FeedClient({
         </div>
       </div>
 
-      <div className="premium-card p-3">
-        <div className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-          <Sparkles className="h-3.5 w-3.5 text-brand-300" />
-          Quick Create
+      <div className="premium-card p-5">
+        <div className="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-muted-foreground">
+          <Sparkles className="h-4 w-4 text-blue-500 animate-pulse" />
+          Ecosystem Hub
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/dashboard/startups/new" className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-foreground transition-colors hover:border-brand-400/50 hover:text-brand-400">
-            <PlusCircle className="h-3.5 w-3.5" /> Startup
+        <div className="flex flex-wrap gap-2.5">
+          <Link href="/dashboard/startups/new" className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white/50 dark:bg-zinc-900/50 px-3.5 py-2.5 text-xs font-bold text-foreground hover:border-blue-500/30 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-white dark:hover:bg-zinc-900 hover:scale-[1.02] active:scale-[0.98] transition-all">
+            <PlusCircle className="h-3.5 w-3.5" /> New Startup
           </Link>
-          <Link href="/dashboard/jobs/new" className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-foreground hover:border-brand-400/50 hover:text-brand-400 transition-colors">
-            <PlusCircle className="h-3.5 w-3.5" /> Job
+          <Link href="/dashboard/jobs/new" className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white/50 dark:bg-zinc-900/50 px-3.5 py-2.5 text-xs font-bold text-foreground hover:border-blue-500/30 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-white dark:hover:bg-zinc-900 hover:scale-[1.02] active:scale-[0.98] transition-all">
+            <PlusCircle className="h-3.5 w-3.5" /> Post Job
           </Link>
-          <Link href="/dashboard/launches" className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-foreground hover:border-brand-400/50 hover:text-brand-400 transition-colors">
-            <PlusCircle className="h-3.5 w-3.5" /> Launch
+          <Link href="/dashboard/launches" className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white/50 dark:bg-zinc-900/50 px-3.5 py-2.5 text-xs font-bold text-foreground hover:border-blue-500/30 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-white dark:hover:bg-zinc-900 hover:scale-[1.02] active:scale-[0.98] transition-all">
+            <PlusCircle className="h-3.5 w-3.5" /> Submit Launch
           </Link>
-          <Link href="/dashboard/repos" className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-foreground hover:border-brand-400/50 hover:text-brand-400 transition-colors">
-            <PlusCircle className="h-3.5 w-3.5" /> Repo
+          <Link href="/dashboard/repos" className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white/50 dark:bg-zinc-900/50 px-3.5 py-2.5 text-xs font-bold text-foreground hover:border-blue-500/30 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-white dark:hover:bg-zinc-900 hover:scale-[1.02] active:scale-[0.98] transition-all">
+            <PlusCircle className="h-3.5 w-3.5" /> Add Repo
           </Link>
         </div>
       </div>

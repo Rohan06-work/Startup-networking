@@ -65,7 +65,13 @@ export function ChatWindow({ channel, user }: ChatWindowProps) {
             sender: sender || { id: payload.new.sender_id, username: "unknown", full_name: "Unknown", avatar_url: null }
           } as any as ChannelMessageWithSender;
 
-          setMessages((prev) => [...prev, newMessage]);
+          setMessages((prev) => {
+            // Deduplicate optimistic messages
+            const filtered = prev.filter(
+              (m) => !(m.sender_id === payload.new.sender_id && m.content === payload.new.content && m.id.startsWith("optimistic-"))
+            );
+            return [...filtered, newMessage];
+          });
         }
       )
       .subscribe();
@@ -88,6 +94,24 @@ export function ChatWindow({ channel, user }: ChatWindowProps) {
     const messageContent = content;
     setContent("");
 
+    // Optimistic message generation
+    const tempId = `optimistic-${Date.now()}`;
+    const optimisticMessage = {
+      id: tempId,
+      channel_id: channel.id,
+      sender_id: user.id,
+      content: messageContent,
+      created_at: new Date().toISOString(),
+      sender: {
+        id: user.id,
+        username: user.username || "me",
+        full_name: user.full_name || "Me",
+        avatar_url: user.avatar_url || null
+      }
+    } as any as ChannelMessageWithSender;
+
+    setMessages((prev) => [...prev, optimisticMessage]);
+
     try {
       const { error } = await (supabase
         .from("channel_messages") as any)
@@ -100,6 +124,8 @@ export function ChatWindow({ channel, user }: ChatWindowProps) {
       if (error) throw error;
     } catch (error) {
       console.error("Message Error:", error);
+      // Remove optimistic message on write failure
+      setMessages((prev) => prev.filter((m) => m.id !== tempId));
     }
   };
 
@@ -112,7 +138,16 @@ export function ChatWindow({ channel, user }: ChatWindowProps) {
             <Hash className="h-5 w-5 text-brand-400" />
           </div>
           <div>
-            <h1 className="text-sm font-bold text-white">{channel.name}</h1>
+            <div className="flex items-center gap-2">
+              <h1 className="text-sm font-bold text-white">{channel.name}</h1>
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+              </span>
+              <span className="inline-flex items-center rounded-full bg-emerald-500/10 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wider text-emerald-400 border border-emerald-500/20">
+                Live Sync
+              </span>
+            </div>
             <p className="text-[10px] text-muted-foreground">{channel.description}</p>
           </div>
         </div>
@@ -133,14 +168,41 @@ export function ChatWindow({ channel, user }: ChatWindowProps) {
         ref={scrollRef}
         className="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar"
       >
-        <div className="pb-4">
-          <div className="h-20 w-20 rounded-3xl bg-brand-500/10 flex items-center justify-center mb-6 border border-brand-500/20">
-            <Hash className="h-10 w-10 text-brand-400" />
+        {messages.length === 0 ? (
+          <div className="flex flex-col items-center justify-center text-center py-16 px-4">
+            <div className="relative mb-6">
+              {/* Pulsing neon backing rings */}
+              <div className="absolute inset-0 rounded-full bg-brand-500/10 blur-2xl animate-pulse" />
+              <div className="relative h-20 w-20 rounded-3xl bg-brand-500/10 flex items-center justify-center border border-brand-500/20 shadow-[0_8px_30px_rgba(99,102,241,0.15)]">
+                <Hash className="h-10 w-10 text-brand-400 animate-bounce" />
+              </div>
+            </div>
+            <h2 className="text-2xl font-black text-white tracking-tight mb-2">
+              Welcome to #{channel.name}!
+            </h2>
+            <p className="text-xs text-muted-foreground max-w-sm leading-relaxed mb-6">
+              This is the very beginning of the #{channel.name} channel. Be the first to start the momentum and connect with fellow builders!
+            </p>
+            <div className="flex gap-2">
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-brand-400 bg-brand-500/10 px-3 py-1.5 rounded-full border border-brand-500/20">
+                🚀 Seed Momentum
+              </span>
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 px-3 py-1.5 rounded-full border border-emerald-500/20">
+                💬 Real-time Active
+              </span>
+            </div>
+            <div className="h-px w-full bg-gradient-to-r from-white/5 to-transparent mt-12" />
           </div>
-          <h2 className="text-3xl font-bold text-white mb-2">Welcome to #{channel.name}!</h2>
-          <p className="text-muted-foreground">This is the start of the #{channel.name} channel. Let's build something great.</p>
-          <div className="h-px w-full bg-gradient-to-r from-white/5 to-transparent mt-12" />
-        </div>
+        ) : (
+          <div className="pb-4">
+            <div className="h-14 w-14 rounded-2xl bg-brand-500/10 flex items-center justify-center mb-4 border border-brand-500/20">
+              <Hash className="h-7 w-7 text-brand-400" />
+            </div>
+            <h2 className="text-xl font-bold text-white mb-1">Ecosystem Channel #{channel.name}</h2>
+            <p className="text-xs text-muted-foreground">Historical records loaded. Direct communication is active.</p>
+            <div className="h-px w-full bg-gradient-to-r from-white/5 to-transparent mt-6" />
+          </div>
+        )}
 
         <AnimatePresence initial={false}>
           {messages.map((msg, i) => {
@@ -159,7 +221,7 @@ export function ChatWindow({ channel, user }: ChatWindowProps) {
                     <Avatar className="h-10 w-10 rounded-xl border border-white/5">
                       <AvatarImage src={msg.sender?.avatar_url || ""} />
                       <AvatarFallback className="bg-brand-500/10 text-brand-400 text-xs">
-                        {msg.sender?.username[0]}
+                        {msg.sender?.username?.[0] || msg.sender?.full_name?.[0] || "?"}
                       </AvatarFallback>
                     </Avatar>
                   ) : (
@@ -172,7 +234,7 @@ export function ChatWindow({ channel, user }: ChatWindowProps) {
                   {showAvatar && (
                     <div className="flex items-center gap-2 mb-1">
                       <span className="text-sm font-bold text-white hover:underline cursor-pointer">
-                        {msg.sender?.full_name || `@${msg.sender?.username}`}
+                        {msg.sender?.full_name || (msg.sender?.username ? `@${msg.sender.username}` : "Deleted User")}
                       </span>
                       <span className="text-[10px] text-muted-foreground">
                         {format(new Date(msg.created_at), "h:mm a")}
@@ -193,7 +255,7 @@ export function ChatWindow({ channel, user }: ChatWindowProps) {
       <div className="p-6 pt-0">
         <form 
           onSubmit={handleSendMessage}
-          className="relative glass-panel rounded-2xl border border-white/5 p-2 bg-white/5 focus-within:border-brand-500/30 transition-all shadow-2xl shadow-black/50"
+          className="relative glass-panel rounded-2xl border border-white/5 p-2 bg-white/5 focus-within:border-brand-500/30 transition-all shadow-[0_24px_70px_-48px_rgba(15,23,42,0.35)]"
         >
           <div className="flex items-end gap-2">
             <Button type="button" variant="ghost" size="icon" className="h-10 w-10 rounded-xl text-muted-foreground hover:text-white hover:bg-white/5">
@@ -223,7 +285,7 @@ export function ChatWindow({ channel, user }: ChatWindowProps) {
                 disabled={!content.trim()}
                 className={`h-10 w-10 rounded-xl transition-all ${
                   content.trim() 
-                    ? "bg-brand-600 text-white hover:bg-brand-500 scale-110" 
+                    ? "bg-blue-600 text-white hover:bg-blue-700 scale-110"
                     : "bg-white/5 text-muted-foreground"
                 }`}
               >

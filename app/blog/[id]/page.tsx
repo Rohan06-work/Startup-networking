@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, Clock } from "lucide-react";
 import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/navigation/footer";
-import { posts } from "../posts";
+import { getBlogPostById } from "@/lib/actions/blog.actions";
 
 interface BlogPostPageProps {
   params: Promise<{ id: string }>;
@@ -11,7 +11,7 @@ interface BlogPostPageProps {
 
 export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const { id } = await params;
-  const post = posts.find((item) => item.id === id);
+  const { data: post } = await getBlogPostById(id);
 
   if (!post) {
     notFound();
@@ -24,13 +24,13 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
         <article className="mx-auto max-w-3xl px-6 text-left">
           <Link
             href="/blog"
-            className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-white"
+            className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground transition-colors hover:text-primary"
           >
             <ArrowLeft className="h-4 w-4" /> Back to Blog
           </Link>
 
-          <p className="mt-8 text-xs font-bold uppercase tracking-widest text-brand-400">{post.category}</p>
-          <h1 className="mt-3 text-4xl font-bold tracking-tight text-white">{post.title}</h1>
+          <p className="mt-8 text-xs font-bold uppercase tracking-widest text-brand-500 dark:text-brand-400">{post.category}</p>
+          <h1 className="mt-3 text-4xl font-extrabold tracking-tight text-foreground">{post.title}</h1>
           <div className="mt-4 flex items-center gap-4 text-sm text-muted-foreground">
             <span>{post.author}</span>
             <span>•</span>
@@ -41,7 +41,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             </span>
           </div>
 
-          <div className="mt-10 space-y-6 text-lg leading-relaxed text-zinc-300">
+          <div className="mt-10 space-y-6 text-lg leading-relaxed text-slate-800 dark:text-zinc-300 font-medium">
             {post.content.map((paragraph) => (
               <p key={paragraph}>{paragraph}</p>
             ))}

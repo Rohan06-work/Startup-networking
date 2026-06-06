@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
-import { postRepository, profileRepository } from "@/src/config/dependencies";
-import { TrendingUp, Users, Rocket, Zap, Activity, BriefcaseBusiness, Sparkles, Orbit } from "lucide-react";
+import { postRepository, profileRepository, jobRepository, platformIntelligenceService } from "@/src/config/dependencies";
+import { TrendingUp, Users, Rocket, Zap, Activity, BriefcaseBusiness, Sparkles, Orbit, Hash, ChevronRight } from "lucide-react";
 import { LiveBuilders } from "@/components/social/LiveBuilders";
 import Image from "next/image";
 import Link from "next/link";
@@ -31,168 +31,194 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
 
   if (!user) return null;
 
-  const profile = await profileRepository.getProfileById(user.id);
-  const { data: posts } = await postRepository.getPosts({ limit: 20 }, user.id);
-  const [{ count: followersCount }, { count: connectionsCount }, { count: ownPostsCount }, { data: trendingPosts }, { data: suggestedProfiles }, { count: openJobsCount }] =
-    await Promise.all([
-      supabase.from("follows").select("id", { count: "exact", head: true }).eq("following_founder_id", user.id),
-      supabase
-        .from("connections")
-        .select("id", { count: "exact", head: true })
-        .eq("status", "accepted")
-        .or(`requester_id.eq.${user.id},addressee_id.eq.${user.id}`),
-      supabase.from("posts").select("id", { count: "exact", head: true }).eq("author_id", user.id),
-      supabase.from("posts").select("content").order("created_at", { ascending: false }).limit(200),
-      supabase
-        .from("profiles")
-        .select("id, username, full_name, avatar_url, role")
-        .neq("id", user.id)
-        .eq("open_to_connect", true)
-        .order("created_at", { ascending: false })
-        .limit(6),
-      supabase.from("jobs").select("id", { count: "exact", head: true }).eq("status", "open"),
-    ]);
-  const momentumScore = Math.min(100, (followersCount || 0) * 2 + (connectionsCount || 0) * 3 + (ownPostsCount || 0) * 2);
-  const tagMap = new Map<string, number>();
-  for (const row of trendingPosts || []) {
-    const content = (row as any).content || "";
-    const matches = content.match(/#([a-zA-Z0-9_]+)/g) || [];
-    for (const tag of matches) {
-      tagMap.set(tag, (tagMap.get(tag) || 0) + 1);
-    }
+  // Retrieve comprehensive profile details with tags
+  const profile = await profileRepository.getFounderDetails(user.id);
+  const { data: posts } = await postRepository.getPosts({ limit: 40 }, user.id);
+  
+  const [stats, trendingTags, suggestions, openJobsCount] = await Promise.all([
+    profileRepository.getFounderStats(user.id),
+    postRepository.getTrendingHashtags(5),
+    profileRepository.getSuggestedProfiles(user.id, 6),
+    jobRepository.getOpenJobsCount(),
+  ]);
+
+  const followersCount = stats.followers;
+  const connectionsCount = stats.connections;
+  const ownPostsCount = stats.posts;
+  const momentumScore = Math.min(100, followersCount * 2 + connectionsCount * 3 + ownPostsCount * 2);
+
+  // Dynamic Feed Ranking & Personalization using the PlatformIntelligenceService
+  let rankedPosts = posts || [];
+  if (profile && posts && posts.length > 0) {
+    const userSignal = {
+      id: profile.id,
+      role: profile.role as any,
+      bio: profile.bio,
+      location: profile.location,
+      open_to_connect: profile.open_to_connect,
+      tags: profile.tags?.map((t: any) => t.name) || [],
+    };
+
+    const feedPostInputs = posts.map((post: any) => ({
+      id: post.id,
+      content: post.content || "",
+      type: post.type as any || "text",
+      likes_count: post.likes_count ?? 0,
+      comments_count: post.comments_count ?? 0,
+      created_at: post.created_at,
+      tags: post.tags?.map((t: any) => typeof t === "string" ? t : t.name) || [],
+      author_id: post.author_id,
+    }));
+
+    const intelligenceRankings = platformIntelligenceService.rankFeed(userSignal, feedPostInputs);
+    const rankedMap = new Map(intelligenceRankings.map((item) => [item.id, item]));
+
+    rankedPosts = posts.map((post: any) => {
+      const matchDetails = rankedMap.get(post.id);
+      return {
+        ...post,
+        matchScore: matchDetails?.score ?? 0.5,
+        matchReasons: matchDetails?.reasons ?? ["Community signal"],
+      };
+    }).sort((a: any, b: any) => (b.matchScore || 0) - (a.matchScore || 0));
   }
-  const trendingTags = [...tagMap.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 5)
-    .map(([tag, count]) => ({ tag, count }));
-  const suggestions = (suggestedProfiles || []) as SuggestedProfileRow[];
 
   return (
-    <div className="w-full px-3 py-4 sm:px-5 lg:px-8 2xl:mx-auto 2xl:max-w-[1520px]">
-      <div className="mb-4 rounded-2xl border border-border/70 bg-card/60 p-4 backdrop-blur-xl sm:p-5">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="w-full px-3 py-4 sm:px-5 lg:px-8 2xl:mx-auto 2xl:max-w-[1520px] animate-rise-in">
+      {/* Premium Command Center Header */}
+      <div className="mb-6 rounded-2xl border border-blue-500/15 dark:border-blue-500/25 bg-gradient-to-br from-blue-500/[0.02] via-transparent to-indigo-500/[0.02] dark:from-blue-950/[0.04] dark:to-indigo-950/[0.02] p-6 backdrop-blur-xl sm:p-8 relative overflow-hidden shadow-[0_20px_50px_-32px_rgba(37,99,235,0.12)] text-left">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/5 blur-[80px] rounded-full pointer-events-none" />
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between relative z-10">
           <div>
-            <span className="neo-pill mb-3 inline-flex items-center gap-1.5 border-brand-500/20 bg-brand-500/10 text-brand-300">
-              <Orbit className="h-3.5 w-3.5" />
-              Signal Network
+            <span className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50/80 dark:border-blue-900/40 dark:bg-blue-950/40 px-3 py-1.5 text-[10px] uppercase tracking-wider font-extrabold text-blue-700 dark:text-blue-400">
+              <Orbit className="h-3.5 w-3.5 signal-pulse text-blue-500" />
+              Signal Network Active
             </span>
-            <h1 className="text-gradient text-2xl font-bold tracking-tight sm:text-3xl">Founder Feed Command Center</h1>
-            <p className="mt-2 text-sm text-muted-foreground sm:text-base">
-              Real-time founder momentum, hiring moves, launches, and AI build signals.
+            <h1 className="font-display text-gradient text-3xl font-black tracking-tight sm:text-4xl">
+              Founder Feed Command Center
+            </h1>
+            <p className="mt-2 text-sm text-slate-500 dark:text-zinc-400 font-semibold max-w-xl">
+              Real-time ecosystem momentum, strategic hiring moves, new launches, and execution signals from local builders. Sorted dynamically by personal relevance score.
             </p>
           </div>
-          <div className="grid grid-cols-3 gap-2 sm:gap-3">
-            <div className="rounded-xl border border-border/70 bg-background/40 px-3 py-2 text-center">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Followers</p>
-              <p className="text-lg font-bold text-foreground">{followersCount || 0}</p>
+          <div className="grid grid-cols-3 gap-3 sm:gap-4 shrink-0">
+            <div className="group relative rounded-xl border border-blue-500/10 dark:border-blue-500/20 bg-blue-500/[0.02] dark:bg-blue-500/[0.04] p-4 min-w-[100px] text-center transition-all duration-300 hover:border-blue-500/30 hover:scale-102 hover:shadow-[0_12px_24px_-16px_rgba(37,99,235,0.2)]">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-blue-600/70 dark:text-blue-400/70 mb-1.5 font-display">Followers</p>
+              <p className="text-2xl font-black text-slate-900 dark:text-white transition-all group-hover:scale-105 duration-300">{followersCount || 0}</p>
             </div>
-            <div className="rounded-xl border border-border/70 bg-background/40 px-3 py-2 text-center">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Momentum</p>
-              <p className="text-lg font-bold text-brand-300">{momentumScore}</p>
+            <div className="group relative rounded-xl border border-indigo-500/10 dark:border-indigo-500/20 bg-indigo-500/[0.02] dark:bg-indigo-500/[0.04] p-4 min-w-[100px] text-center transition-all duration-300 hover:border-indigo-500/30 hover:scale-102 hover:shadow-[0_12px_24px_-16px_rgba(99,102,241,0.2)]">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-indigo-600/70 dark:text-indigo-400/70 mb-1.5 font-display">Momentum</p>
+              <p className="text-2xl font-black text-indigo-600 dark:text-indigo-400 transition-all group-hover:scale-105 duration-300">{momentumScore}</p>
             </div>
-            <div className="rounded-xl border border-border/70 bg-background/40 px-3 py-2 text-center">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Open Jobs</p>
-              <p className="text-lg font-bold text-foreground">{openJobsCount || 0}</p>
+            <div className="group relative rounded-xl border border-violet-500/10 dark:border-violet-500/20 bg-violet-500/[0.02] dark:bg-violet-500/[0.04] p-4 min-w-[100px] text-center transition-all duration-300 hover:border-violet-500/30 hover:scale-102 hover:shadow-[0_12px_24px_-16px_rgba(139,92,246,0.2)]">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-violet-600/70 dark:text-violet-400/70 mb-1.5 font-display">Jobs</p>
+              <p className="text-2xl font-black text-slate-900 dark:text-white transition-all group-hover:scale-105 duration-300">{openJobsCount || 0}</p>
             </div>
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 items-start gap-4 xl:gap-5 lg:grid-cols-12">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         {/* Left Sidebar - Profile & Nav */}
         <div className="sticky top-24 hidden space-y-4 lg:col-span-3 lg:block">
-          <div className="premium-card p-4">
-            <div className="text-center mb-6">
+          {/* Profile Card */}
+          <div className="premium-card p-5 relative overflow-hidden text-left group">
+            <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/5 blur-3xl rounded-full pointer-events-none group-hover:bg-blue-500/10 transition-all duration-500" />
+            <div className="text-center mb-5 relative z-10">
               <Link
                 href={profile?.username ? `/dashboard/founders/${profile.username}` : `/founders/${profile?.id}`}
-                className="block h-16 w-16 rounded-full mx-auto mb-3 cursor-pointer"
+                className="relative block h-20 w-20 rounded-2xl mx-auto mb-4 cursor-pointer overflow-hidden p-[1.5px] bg-gradient-to-br from-blue-500/20 via-indigo-500/30 to-violet-500/20 shadow-lg transition-transform duration-300 hover:scale-105"
               >
-                <div className="h-full w-full rounded-full bg-background flex items-center justify-center overflow-hidden relative border border-border">
+                <div className="h-full w-full rounded-2xl bg-card flex items-center justify-center overflow-hidden relative">
                   {profile?.avatar_url ? (
                     <Image src={profile.avatar_url} alt="" fill className="object-cover" />
                   ) : (
-                    <div className="h-full w-full bg-brand-500/10 flex items-center justify-center text-brand-400 font-bold text-xl">
+                    <div className="h-full w-full bg-blue-500/10 flex items-center justify-center text-blue-500 font-black text-2xl font-display">
                       {profile?.username?.charAt(0).toUpperCase()}
                     </div>
                   )}
                 </div>
               </Link>
-              <h3 className="font-semibold text-foreground">{profile?.full_name || profile?.username}</h3>
-              <p className="text-xs text-muted-foreground mt-1">@{profile?.username}</p>
+              <h3 className="font-display font-bold text-slate-950 dark:text-slate-100 text-base tracking-tight leading-tight">{profile?.full_name || profile?.username}</h3>
+              <p className="text-xs text-muted-foreground mt-1.5 font-semibold">@{profile?.username}</p>
             </div>
 
-            <div className="space-y-4 border-t border-border pt-4">
-              <div className="flex justify-between items-center text-sm">
+            <div className="space-y-3.5 border-t border-border/80 pt-4 relative z-10">
+              <div className="flex justify-between items-center text-sm font-semibold">
                 <span className="text-muted-foreground flex items-center gap-2">
-                  <Users className="h-3.5 w-3.5" /> Followers
+                  <Users className="h-4 w-4 text-blue-500" /> Followers
                 </span>
-                <span className="text-foreground font-bold">{followersCount || 0}</span>
+                <span className="text-slate-900 dark:text-slate-100 font-black font-display">{followersCount || 0}</span>
               </div>
-              <div className="flex justify-between items-center text-sm">
+              <div className="flex justify-between items-center text-sm font-semibold">
                 <span className="text-muted-foreground flex items-center gap-2">
-                  <Activity className="h-3.5 w-3.5" /> Momentum
+                  <Activity className="h-4 w-4 text-indigo-500" /> Momentum
                 </span>
-                <span className="text-brand-400 font-bold">{momentumScore}/100</span>
+                <span className="text-indigo-600 dark:text-indigo-400 font-black font-display">{momentumScore}/100</span>
               </div>
-              <div className="flex justify-between items-center text-sm">
+              <div className="flex justify-between items-center text-sm font-semibold">
                 <span className="text-muted-foreground flex items-center gap-2">
-                  <BriefcaseBusiness className="h-3.5 w-3.5" /> Active Jobs
+                  <BriefcaseBusiness className="h-4 w-4 text-violet-500" /> Active Jobs
                 </span>
-                <span className="text-foreground font-bold">{openJobsCount || 0}</span>
+                <span className="text-slate-900 dark:text-slate-100 font-black font-display">{openJobsCount || 0}</span>
               </div>
             </div>
           </div>
 
-          <div className="premium-card space-y-1 p-3">
-            <p className="px-3 pb-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground font-semibold">
+          {/* Control Deck */}
+          <div className="premium-card p-4 space-y-1.5 text-left">
+            <p className="px-3 pb-1 text-[10px] uppercase tracking-[0.18em] text-muted-foreground font-bold font-display">
               Your Control Deck
             </p>
             <Link
               href="/dashboard/feed"
-              className="flex w-full items-center gap-3 rounded-lg bg-brand-500/10 px-3 py-2.5 text-sm font-semibold text-brand-400"
+              className="nav-item nav-item-active"
             >
               <TrendingUp className="h-4 w-4" /> Global Feed
             </Link>
             <Link
               href="/dashboard/community"
-              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted font-medium text-sm transition-all group"
+              className="nav-item nav-item-muted group"
             >
-              <Users className="h-4 w-4 group-hover:text-brand-400 transition-colors" /> My Network
+              <Users className="h-4 w-4 group-hover:text-blue-500 transition-colors" /> My Network
             </Link>
             <Link
               href="/dashboard/startups"
-              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted font-medium text-sm transition-all group"
+              className="nav-item nav-item-muted group"
             >
-              <Rocket className="h-4 w-4 group-hover:text-brand-400 transition-colors" /> Discovery
+              <Rocket className="h-4 w-4 group-hover:text-blue-500 transition-colors" /> Discovery
             </Link>
             <Link
               href="/dashboard/jobs"
-              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted font-medium text-sm transition-all group"
+              className="nav-item nav-item-muted group"
             >
-              <Zap className="h-4 w-4 group-hover:text-brand-400 transition-colors" /> Opportunities
+              <Zap className="h-4 w-4 group-hover:text-blue-500 transition-colors" /> Opportunities
             </Link>
             <Link
               href="/dashboard/ai-shipyard"
-              className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted font-medium text-sm transition-all group"
+              className="nav-item nav-item-muted group"
             >
-              <Activity className="h-4 w-4 group-hover:text-brand-400 transition-colors" /> AI Shipyard
+              <Activity className="h-4 w-4 group-hover:text-blue-500 transition-colors" /> AI Shipyard
             </Link>
           </div>
-          <div className="premium-card p-4">
-            <div className="mb-2 flex items-center gap-2 text-sm font-semibold text-foreground">
-              <Sparkles className="h-4 w-4 text-brand-300" />
+
+          {/* Signature Widget */}
+          <div className="premium-card p-5 text-left relative overflow-hidden group">
+            <div className="absolute top-0 right-0 w-24 h-24 bg-violet-500/5 blur-2xl rounded-full pointer-events-none" />
+            <div className="mb-2.5 flex items-center gap-2 text-sm font-bold text-foreground font-display">
+              <Sparkles className="h-4 w-4 text-violet-500 signal-pulse" />
               Signature Ranking
             </div>
-            <p className="text-xs text-muted-foreground">
-              Feed ranking prioritizes execution momentum, hiring velocity, and launch recency over vanity likes.
+            <p className="text-xs text-muted-foreground font-semibold leading-relaxed">
+              Feed prioritization highlights active build updates, hiring velocity, and launches over vanity engagements. Sorted in real-time by interest synergy parameters.
             </p>
           </div>
         </div>
 
-        {/* Main Feed */}
-        <div className="lg:col-span-6 xl:col-span-6 min-w-0">
+        {/* Main Feed Container */}
+        <div className="lg:col-span-6 min-w-0">
           <FeedClient
-            initialPosts={posts}
+            initialPosts={rankedPosts}
             currentUser={{
               id: user.id,
               username: profile?.username ?? user.email?.split("@")[0] ?? "builder",
@@ -211,64 +237,73 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
         <div className="sticky top-24 hidden space-y-4 lg:col-span-3 lg:block">
           <LiveBuilders />
 
-          <div className="premium-card p-4">
-            <h3 className="font-semibold text-foreground mb-3 flex items-center gap-2">
-              <TrendingUp className="h-4 w-4 text-brand-400" /> Trending Topics
+          {/* Trending Topics */}
+          <div className="premium-card p-5 text-left">
+            <h3 className="font-display font-extrabold text-slate-950 dark:text-slate-100 mb-4 flex items-center gap-2 text-base tracking-tight">
+              <TrendingUp className="h-4.5 w-4.5 text-blue-500" /> Trending Topics
             </h3>
-            <div className="space-y-4">
+            <div className="space-y-2">
               {trendingTags.length > 0 ? (
                 trendingTags.map((item) => (
                   <Link
                     key={item.tag}
                     href={`/dashboard/feed?tag=${encodeURIComponent(item.tag.slice(1))}`}
-                    className="group block rounded-lg border border-transparent p-2 transition hover:border-border/70 hover:bg-card/80"
+                    className="group flex items-center justify-between rounded-xl border border-transparent p-2.5 transition-all duration-300 hover:border-blue-500/20 hover:bg-blue-500/[0.02]"
                   >
-                    <p className="text-sm font-semibold text-foreground group-hover:text-brand-500 transition-colors">{item.tag}</p>
-                    <p className="text-[10px] text-muted-foreground">{item.count} mentions recently</p>
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 border border-blue-500/20 transition-all duration-300 group-hover:rotate-12">
+                        <Hash className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-foreground group-hover:text-blue-500 transition-colors truncate">{item.tag}</p>
+                        <p className="text-[10px] text-muted-foreground font-semibold mt-0.5">{item.count} momentum signals</p>
+                      </div>
+                    </div>
+                    <ChevronRight className="h-4 w-4 text-muted-foreground/60 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:text-blue-500" />
                   </Link>
                 ))
               ) : (
-                <p className="text-[10px] text-muted-foreground">No trending tags yet.</p>
+                <p className="text-[11px] text-muted-foreground font-semibold py-2">No trending topics active.</p>
               )}
             </div>
           </div>
 
-          <div className="premium-card p-4">
-            <h3 className="font-semibold text-foreground mb-3">Who to follow</h3>
-            <div className="space-y-4">
+          {/* Who to Follow */}
+          <div className="premium-card p-5 text-left">
+            <h3 className="font-display font-extrabold text-slate-950 dark:text-slate-100 mb-4 text-base tracking-tight">Who to Follow</h3>
+            <div className="space-y-3.5">
               {suggestions.slice(0, 4).map((person) => (
-                <div key={person.id} className="flex items-center justify-between">
+                <div key={person.id} className="flex items-center justify-between gap-3">
                   <Link href={`/dashboard/founders/${person.username}`} className="flex items-center gap-3 group min-w-0">
-                    <div className="h-9 w-9 rounded-full bg-muted/40 flex items-center justify-center text-xs font-semibold text-brand-500 border border-border group-hover:border-brand-500/40 transition-colors">
+                    <div className="h-9 w-9 shrink-0 rounded-xl bg-gradient-to-br from-indigo-500/10 to-violet-500/10 flex items-center justify-center text-xs font-black text-indigo-600 dark:text-indigo-400 border border-border group-hover:border-indigo-500/40 transition-all duration-300">
                       {(person.full_name?.[0] || person.username?.[0] || "B").toUpperCase()}
                     </div>
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-foreground group-hover:text-brand-500 transition-colors truncate">{person.full_name || `@${person.username}`}</p>
-                      <p className="text-[10px] text-muted-foreground capitalize">{person.role}</p>
+                    <div className="min-w-0 text-left">
+                      <p className="text-sm font-bold text-foreground group-hover:text-indigo-500 transition-colors truncate">{person.full_name || `@${person.username}`}</p>
+                      <p className="text-[10px] text-muted-foreground capitalize font-semibold mt-0.5">{person.role}</p>
                     </div>
                   </Link>
                   <Link
                     href={`/dashboard/founders/${person.username}`}
-                    className="text-xs font-semibold text-brand-500 hover:underline"
+                    className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 shrink-0 inline-flex items-center gap-0.5 transition-colors"
                   >
-                    Follow
+                    Connect &rarr;
                   </Link>
                 </div>
               ))}
               {suggestions.length === 0 && (
-                <p className="text-xs text-muted-foreground">No suggestions yet.</p>
+                <p className="text-xs text-muted-foreground font-semibold">No active connect recommendations.</p>
               )}
             </div>
           </div>
 
-          <div className="premium-card p-4">
-            <h3 className="font-semibold text-foreground mb-2">StartupSync Signature</h3>
-            <p className="text-xs text-muted-foreground">
-              This feed ranks around founder momentum, hiring velocity, and recent build signals, not just likes.
+          {/* Bottom Card */}
+          <div className="premium-card p-4 relative overflow-hidden group">
+            <h3 className="font-semibold text-foreground mb-2 text-xs font-display">StartupSync India</h3>
+            <p className="text-[10.5px] text-muted-foreground font-medium leading-relaxed">
+              Prioritizing active build-in-public velocity, equity sharing transparency, and high-context local networking.
             </p>
           </div>
-
-          
         </div>
       </div>
     </div>

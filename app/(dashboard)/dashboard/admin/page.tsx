@@ -1,9 +1,10 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { Shield, Users, Building2, Briefcase, MessageSquare, Bell, CheckCircle2, CircleDashed } from "lucide-react";
+import { Shield, Users, Building2, Briefcase, MessageSquare, Bell, CheckCircle2, CircleDashed, BookOpen } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { formatRelativeTime } from "@/lib/utils/helpers";
 import { setJobStatus, setStartupPublished, setUserOpenToConnect, setUserRole } from "@/lib/actions/admin.actions";
+import { AdminBlogManager } from "@/components/dashboard/AdminBlogManager";
 
 export default async function AdminPage() {
   const supabase = await createClient();
@@ -75,6 +76,23 @@ export default async function AdminPage() {
     supabase.from("jobs").select("id, title, status, created_at").eq("status", "draft").order("created_at", { ascending: false }).limit(8),
   ]);
 
+  let blogsCount = 0;
+  let dbBlogs: any[] = [];
+  try {
+    const { count, error: countError } = await supabase
+      .from("blogs")
+      .select("id", { count: "exact", head: true });
+    if (!countError) blogsCount = count ?? 0;
+
+    const { data: blogsData, error: dataError } = await supabase
+      .from("blogs")
+      .select("id, title, category, author, created_at, excerpt, content, read_time")
+      .order("created_at", { ascending: false });
+    if (!dataError && blogsData) dbBlogs = blogsData;
+  } catch (err) {
+    console.warn("Blogs table read error:", err);
+  }
+
   const cards = [
     { label: "Users", value: usersCount ?? 0, icon: Users },
     { label: "Startups", value: startupsCount ?? 0, icon: Building2 },
@@ -82,7 +100,7 @@ export default async function AdminPage() {
     { label: "Jobs", value: jobsCount ?? 0, icon: Briefcase },
     { label: "Draft Jobs", value: draftJobsCount ?? 0, icon: CircleDashed },
     { label: "Messages", value: messagesCount ?? 0, icon: MessageSquare },
-    { label: "Notifications", value: notificationsCount ?? 0, icon: Bell },
+    { label: "Blog Posts", value: blogsCount, icon: BookOpen },
     { label: "Published Startups", value: publishedStartupsCount ?? 0, icon: CheckCircle2 },
   ];
 
@@ -169,8 +187,13 @@ export default async function AdminPage() {
                     <p className="text-xs text-muted-foreground">{formatRelativeTime(item.created_at)}</p>
                   </div>
                   <div className="flex gap-2">
-                    <form action={setStartupPublished.bind(null, item.id, true)}>
-                      <button className="rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-500">
+                    <form
+                      action={async () => {
+                        "use server";
+                        await setStartupPublished(item.id, true);
+                      }}
+                    >
+                      <button className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700">
                         Publish
                       </button>
                     </form>
@@ -201,12 +224,22 @@ export default async function AdminPage() {
                     <p className="text-xs text-muted-foreground">{formatRelativeTime(item.created_at)}</p>
                   </div>
                   <div className="flex gap-2">
-                    <form action={setJobStatus.bind(null, item.id, "open")}>
-                      <button className="rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-500">
+                    <form
+                      action={async () => {
+                        "use server";
+                        await setJobStatus(item.id, "open");
+                      }}
+                    >
+                      <button className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700">
                         Open
                       </button>
                     </form>
-                    <form action={setJobStatus.bind(null, item.id, "closed")}>
+                    <form
+                      action={async () => {
+                        "use server";
+                        await setJobStatus(item.id, "closed");
+                      }}
+                    >
                       <button className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:bg-muted">
                         Close
                       </button>
@@ -230,23 +263,43 @@ export default async function AdminPage() {
                 <p className="text-xs text-muted-foreground">@{item.username} • {formatRelativeTime(item.created_at)}</p>
               </div>
               <div className="flex flex-wrap gap-2">
-                <form action={setUserRole.bind(null, item.id, "founder")}>
+                <form
+                  action={async () => {
+                    "use server";
+                    await setUserRole(item.id, "founder");
+                  }}
+                >
                   <button className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:bg-muted">
                     Founder
                   </button>
                 </form>
-                <form action={setUserRole.bind(null, item.id, "investor")}>
+                <form
+                  action={async () => {
+                    "use server";
+                    await setUserRole(item.id, "investor");
+                  }}
+                >
                   <button className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:bg-muted">
                     Investor
                   </button>
                 </form>
-                <form action={setUserRole.bind(null, item.id, "candidate")}>
+                <form
+                  action={async () => {
+                    "use server";
+                    await setUserRole(item.id, "candidate");
+                  }}
+                >
                   <button className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:bg-muted">
                     Builder
                   </button>
                 </form>
-                <form action={setUserOpenToConnect.bind(null, item.id, !item.open_to_connect)}>
-                  <button className="rounded-lg bg-brand-600/90 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-500">
+                <form
+                  action={async () => {
+                    "use server";
+                    await setUserOpenToConnect(item.id, !item.open_to_connect);
+                  }}
+                >
+                  <button className="rounded-lg bg-blue-600/90 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700">
                     {item.open_to_connect ? "Pause Connections" : "Enable Connections"}
                   </button>
                 </form>
@@ -254,6 +307,19 @@ export default async function AdminPage() {
             </div>
           ))}
         </div>
+      </section>
+
+      <section className="rounded-2xl border border-border/80 bg-card/85 p-6 mb-8 animate-rise-in">
+        <div className="mb-6">
+          <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
+            <BookOpen className="h-5 w-5 text-brand-400" />
+            Blog Control Panel
+          </h2>
+          <p className="text-xs text-muted-foreground mt-1">
+            Post, update, and manage your dynamic platform blogs manually or using the AI Drafting Assistant.
+          </p>
+        </div>
+        <AdminBlogManager initialBlogs={dbBlogs} />
       </section>
     </div>
   );

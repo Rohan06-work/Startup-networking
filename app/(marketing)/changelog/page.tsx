@@ -4,6 +4,40 @@ import { Button } from "@/components/ui/button";
 
 const updates = [
   {
+    version: "v2.0.0",
+    date: "May 21, 2026",
+    title: "AI Job Autopilot, Dynamic Resume Tailoring, and Live Trigger Engines",
+    badge: "Major Release",
+    icon: Rocket,
+    description: "A monumental upgrade establishing SyncHub AI as a fully automated background job hunting assistant. Candidates can configure autopilot matching rules once and let AI dynamically custom-tailor resumes, craft warm introductory referrals, and automate the application loop entirely in the background. We have also introduced real-time social engagement trigger systems.",
+    highlights: [
+      "Dynamic AI Resume Customization: Tailor resume bullet points side-by-side matching specific job stack requirements",
+      "Automated Outreach Messaging: Auto-generate professional warm referral and follow-up templates matching target startup tones",
+      "Interactive AI OCR Scanner Simulator: Upload and view real-time extracted profile capabilities and matching scores",
+      "Background Autopilot Dashboard: Autotune target filters, remote preferences, salaries, and track pipeline application logs",
+      "Social-Messaging Live Triggers: Synchronized automated updates keeping post likes, comment counts, and repost tracking active on the feed",
+      "Robust Database Migration System: Successfully loaded and deployed idempotent Supabase database schemas and real-time channels using advanced browser automation"
+    ],
+    howTo: "Go to Dashboard -> Jobs -> Autopilot to configure your target job titles, locations, and tones. Toggle 'Autopilot Active' to start background applications. Head to any Job Detail page to test the interactive AI Drag-and-Drop Resume Scanner directly!"
+  },
+  {
+    version: "v1.3.0",
+    date: "May 17, 2026",
+    title: "Founder Discovery, AI Shipyard UX, and Job Apply Experience Refresh",
+    badge: "Platform Update",
+    icon: Sparkles,
+    description: "This release focused on usability and conversion across community and hiring surfaces. Founders can now be discovered faster, AI Shipyard feels more discussion-first, and Easy Apply is smoother and more premium.",
+    highlights: [
+      "Founders page redesigned with sticky filters, real sorting, and cleaner profile cards",
+      "AI Shipyard upgraded with lane navigation and thread sorting (Hot/New/Top)",
+      "Top Discussions and Repo Exchange rails for faster community discovery",
+      "Easy Apply moved to a polished popup flow with improved interaction design",
+      "Connection Cluster Map enhanced with stronger visual clarity and interaction feedback",
+      "New branded favicon added for consistent tab identity"
+    ],
+    howTo: "Open Founders to use new filters and sorting, visit AI Shipyard to browse by lane and thread ranking, and test Easy Apply on any job detail page for the upgraded popup experience."
+  },
+  {
     version: "v1.2.0",
     date: "May 16, 2026",
     title: "Google Authentication & Seamless Onboarding",
@@ -77,7 +111,7 @@ export default function ChangelogPage() {
             {updates.map((update, i) => (
               <div 
                 key={update.version} 
-                className="group relative rounded-[2rem] border border-white/10 bg-card/40 p-8 md:p-10 shadow-2xl backdrop-blur-xl transition-all hover:bg-card/60 animate-fade-in"
+                className="group relative rounded-[2rem] border border-white/10 bg-card/40 p-8 md:p-10 shadow-[0_24px_70px_-48px_rgba(15,23,42,0.35)] backdrop-blur-xl transition-all hover:bg-card/60 animate-fade-in"
                 style={{ animationDelay: `${i * 0.15}s` }}
               >
                 {/* Decorative glow */}
@@ -140,7 +174,7 @@ export default function ChangelogPage() {
           
           <div className="mt-20 text-center">
             <Link href="/dashboard">
-              <Button size="lg" className="rounded-full h-14 px-10 text-lg font-bold bg-brand-600 hover:bg-brand-500 text-white shadow-[0_0_30px_rgba(var(--brand-500),0.3)] hover:shadow-[0_0_40px_rgba(var(--brand-500),0.5)] transition-all">
+              <Button size="lg" className="rounded-full h-14 px-10 text-lg font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-[0_0_30px_rgba(var(--brand-500),0.3)] hover:shadow-[0_0_40px_rgba(var(--brand-500),0.5)] transition-all">
                 Experience the Updates
               </Button>
             </Link>

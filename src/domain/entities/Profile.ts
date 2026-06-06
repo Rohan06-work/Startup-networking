@@ -10,6 +10,7 @@ export interface Profile {
   twitter_handle: string | null;
   role: "founder" | "investor" | "candidate";
   open_to_connect: boolean;
+  onboarding_goal?: string | null;
   created_at: string;
   updated_at: string;
 }

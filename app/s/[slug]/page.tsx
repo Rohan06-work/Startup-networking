@@ -37,10 +37,10 @@ export default async function PublicStartupPage({ params }: Props) {
       <nav className="border-b">
         <div className="mx-auto flex h-14 max-w-4xl items-center justify-between px-6">
           <Link href="/" className="flex items-center gap-2 text-sm font-semibold">
-            <div className="flex h-6 w-6 items-center justify-center rounded-md bg-brand-600"><Zap className="h-3 w-3 text-white" /></div>
+            <div className="flex h-6 w-6 items-center justify-center rounded-md bg-blue-600"><Zap className="h-3 w-3 text-white" /></div>
             StartupSync
           </Link>
-          <Link href="/signup" className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 transition-colors">Join</Link>
+          <Link href="/signup" className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 transition-colors">Join</Link>
         </div>
       </nav>
 
@@ -89,7 +89,7 @@ export default async function PublicStartupPage({ params }: Props) {
                 <Link key={job.id} href={`/jobs/${job.id}`} className="flex items-center justify-between rounded-xl border p-5 hover:bg-muted/50 transition-colors group">
                   <div>
                     <p className="font-medium group-hover:text-brand-600 transition-colors">{job.title}</p>
-                    <p className="mt-1 text-sm text-muted-foreground">{job.type} · {job.is_remote ? "Remote" : job.location} · {formatSalary(job.salary_min, job.salary_max)}</p>
+                    <p className="mt-1 text-sm text-muted-foreground">{job.type} · {job.is_remote ? "Remote" : job.location} · {formatSalary(job.salary_min, job.salary_max, job.location)}</p>
                   </div>
                   <ArrowRight className="h-4 w-4 text-muted-foreground" />
                 </Link>
@@ -101,7 +101,7 @@ export default async function PublicStartupPage({ params }: Props) {
         <div className="mt-16 rounded-2xl border bg-card p-8 text-center">
           <h3 className="text-lg font-semibold">Interested in {startup.name}?</h3>
           <p className="mt-2 text-sm text-muted-foreground">Join StartupSync to connect with the team and apply for open roles.</p>
-          <Link href="/signup" className="mt-4 inline-flex items-center gap-2 rounded-xl bg-brand-600 px-6 py-2.5 text-sm font-medium text-white hover:bg-brand-700 transition-colors">
+          <Link href="/signup" className="mt-4 inline-flex items-center gap-2 rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-medium text-white hover:bg-blue-700 transition-colors">
             Get started <ArrowRight className="h-4 w-4" />
           </Link>
         </div>

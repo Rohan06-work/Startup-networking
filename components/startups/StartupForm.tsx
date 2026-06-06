@@ -64,7 +64,6 @@ export function StartupForm({ startup }: StartupFormProps) {
     }
 
     if (result.data) {
-      console.log("Startup processed successfully:", result.data);
       router.push(`/dashboard/startups/${result.data.id}`);
     }
   }
@@ -167,7 +166,7 @@ export function StartupForm({ startup }: StartupFormProps) {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="flex-1 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50 transition-colors"
+          className="flex-1 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 transition-colors"
         >
           {isSubmitting
             ? isEditing

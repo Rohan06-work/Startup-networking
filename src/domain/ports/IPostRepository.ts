@@ -9,4 +9,5 @@ export interface IPostRepository {
   unlikePost(postId: string, profileId: string): Promise<void>;
   getComments(postId: string): Promise<CommentWithAuthor[]>;
   createComment(data: Partial<Comment>): Promise<CommentWithAuthor>;
+  getTrendingHashtags(limit?: number): Promise<Array<{ tag: string; count: number }>>;
 }

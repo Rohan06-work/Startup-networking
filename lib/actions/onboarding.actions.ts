@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/actions/auth.actions";
 import { profileRepository, startupRepository } from "@/src/config/dependencies";
 import { profileSchema, startupSchema } from "@/lib/validations/schemas";
+import { regenerateMatchesForUser } from "./growth.actions";
 import { z } from "zod";
 
 const onboardingSchema = z.object({
@@ -20,6 +21,7 @@ const onboardingSchema = z.object({
   startup_industry: z.string().max(60).optional(),
   
   open_to_connect: z.enum(["true", "false"]).optional(),
+  onboarding_goal: z.string().optional(),
 });
 
 export async function completeOnboarding(formData: FormData) {
@@ -37,6 +39,7 @@ export async function completeOnboarding(formData: FormData) {
     startup_tagline: formData.get("startup_tagline"),
     startup_industry: formData.get("startup_industry"),
     open_to_connect: formData.get("open_to_connect"),
+    onboarding_goal: formData.get("goal"),
   };
 
   const parsed = onboardingSchema.safeParse(raw);
@@ -53,11 +56,65 @@ export async function completeOnboarding(formData: FormData) {
     linkedin_url: data.linkedin_url || null,
     twitter_handle: data.twitter_handle || null,
     open_to_connect: data.open_to_connect === "true",
+    onboarding_goal: data.onboarding_goal || null,
   };
 
   await profileRepository.updateProfile(user.id, profileUpdate);
 
-  // 2. Role-specific logic
+  // 2. Build Profile Stack Tags junctions
+  const tagsRaw = formData.get("tags");
+  let tags: string[] = [];
+  if (tagsRaw) {
+    try {
+      tags = JSON.parse(tagsRaw as string);
+    } catch (e) {
+      console.error("Failed to parse tags during onboarding:", e);
+    }
+  }
+
+  if (tags.length > 0) {
+    const supabase = (await createClient()) as any;
+    for (const tagName of tags) {
+      const slug = tagName.toLowerCase().replace(/[^a-z0-9]/g, "-");
+      let tagId: string | null = null;
+      
+      const { data: existingTag } = await supabase
+        .from("tags")
+        .select("id")
+        .eq("name", tagName)
+        .maybeSingle();
+      
+      if (existingTag) {
+        tagId = existingTag.id;
+      } else {
+        const { data: newTag } = await supabase
+          .from("tags")
+          .insert({ name: tagName, slug })
+          .select("id")
+          .maybeSingle();
+        if (newTag) {
+          tagId = newTag.id;
+        }
+      }
+
+      if (tagId) {
+        const { data: existingJunction } = await supabase
+          .from("profile_tags")
+          .select("tag_id")
+          .eq("profile_id", user.id)
+          .eq("tag_id", tagId)
+          .maybeSingle();
+        
+        if (!existingJunction) {
+          await supabase
+            .from("profile_tags")
+            .insert({ profile_id: user.id, tag_id: tagId });
+        }
+      }
+    }
+  }
+
+  // 3. Role-specific logic
   if (user.role === "founder" && data.startup_name) {
     try {
       await startupRepository.createStartup(user.id, {
@@ -71,6 +128,13 @@ export async function completeOnboarding(formData: FormData) {
     }
   }
 
+  // 4. Generate real Jaccard match recommendations for the user in real time
+  try {
+    await regenerateMatchesForUser(user.id);
+  } catch (e) {
+    console.error("Failed to generate matches during onboarding:", e);
+  }
+
   revalidatePath("/", "layout");
-  redirect("/dashboard");
+  return { success: true };
 }

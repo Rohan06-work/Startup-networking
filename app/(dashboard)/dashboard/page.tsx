@@ -128,33 +128,37 @@ export default async function DashboardPage() {
   ];
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
-      <header className="mb-8 flex flex-col gap-6 border-b border-border/70 pb-7 md:flex-row md:items-end md:justify-between">
+    <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-8 animate-rise-in">
+      <header className="mb-8 flex flex-col gap-6 border-b border-border/60 pb-7 md:flex-row md:items-end md:justify-between text-left">
         <div>
-          <p className="neo-pill mb-4 inline-flex items-center gap-2 border-brand-500/25 bg-brand-500/10 text-brand-300">
-            Live Data
-          </p>
-          <h1 className="text-gradient text-3xl font-bold tracking-tight sm:text-4xl">
+          <span className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50/80 dark:border-blue-900/40 dark:bg-blue-950/40 px-3 py-1 text-xs font-bold text-blue-700 dark:text-blue-400">
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-500"></span>
+            </span>
+            Live Ecosystem Command
+          </span>
+          <h1 className="font-display text-gradient text-4xl font-black tracking-tight sm:text-5xl">
             Welcome back, {profile.full_name?.split(" ")[0] || "Builder"}
           </h1>
-          <p className="text-muted-foreground mt-2 text-lg">
-            All dashboard numbers below are fetched from your database in real time.
+          <p className="text-muted-foreground mt-2 text-base font-semibold">
+            All dashboard insights and metrics are updated in real time from your live database.
           </p>
         </div>
         <div className="flex flex-wrap gap-3">
           <Link href="/dashboard/jobs/new">
-            <Button variant="outline" className="h-11 rounded-xl border-border/80 bg-card/60 px-5 font-medium hover:bg-muted/70">
+            <Button variant="outline" className="h-11 rounded-xl border-border/80 bg-white/70 dark:bg-card/70 px-5 font-bold hover:bg-muted/75">
               Post a Job
             </Button>
           </Link>
           <Link href="/dashboard/startups/new">
-            <Button className="h-11 rounded-xl bg-brand-600 px-5 font-semibold text-white shadow-[0_16px_26px_-18px_rgba(37,99,235,0.95)] hover:bg-brand-500">
+            <Button className="h-11 rounded-xl bg-blue-600 px-5 font-bold text-white shadow-lg hover:bg-blue-700 hover:shadow-blue-500/20">
               Launch Startup
             </Button>
           </Link>
           {isAdmin && (
             <Link href="/dashboard/admin">
-              <Button className="h-11 rounded-xl border border-border/70 bg-card/80 font-semibold text-foreground hover:bg-muted">
+              <Button className="h-11 rounded-xl border border-border/70 bg-card font-bold text-foreground hover:bg-muted">
                 <Shield className="mr-2 h-4 w-4" /> Admin Panel
               </Button>
             </Link>
@@ -162,76 +166,128 @@ export default async function DashboardPage() {
         </div>
       </header>
 
+      {/* Live Metrics Grid */}
       <section className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {liveStats.map((stat) => (
-          <div key={stat.label} className="premium-card p-5">
-            <div className="flex items-center justify-between">
-              <p className="text-sm font-medium text-muted-foreground">{stat.label}</p>
-              <stat.icon className="h-5 w-5 text-brand-300" />
+          <div key={stat.label} className="premium-card group relative p-6 text-left">
+            <div className="absolute -right-6 -bottom-6 h-24 w-24 rounded-full bg-blue-500/5 dark:bg-blue-500/10 blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+            <div className="flex items-center justify-between relative z-10">
+              <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest font-display">{stat.label}</p>
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-500/10 border border-blue-500/20 shadow-sm transition-all duration-300 group-hover:scale-105">
+                <stat.icon className="h-5 w-5 text-blue-600 dark:text-blue-400 transition-transform duration-300 group-hover:rotate-12" />
+              </div>
             </div>
-            <p className="mt-2 text-3xl font-bold text-foreground">{stat.value}</p>
+            <div className="mt-4 flex items-baseline gap-2.5 relative z-10">
+              <p className="font-display text-4xl font-black text-slate-900 dark:text-white tracking-tight">{stat.value}</p>
+              <span className="flex h-2 w-2 rounded-full bg-emerald-500 relative">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+              </span>
+            </div>
           </div>
         ))}
       </section>
 
-      <section className="premium-card mb-8 border-brand-500/20 bg-brand-500/5 p-5 sm:p-6">
-        <div className="mb-4 flex items-center justify-between gap-4">
+      {/* High-Impact Action Queue */}
+      <section className="rounded-3xl border border-blue-500/20 bg-blue-500/[0.02] dark:bg-blue-950/[0.04] backdrop-blur-md mb-8 p-6 shadow-[0_12px_45px_-30px_rgba(37,99,235,0.12)] relative overflow-hidden text-left">
+        <div className="absolute top-0 right-0 w-48 h-48 bg-blue-500/5 blur-[70px] rounded-full pointer-events-none" />
+        <div className="mb-5 flex items-center justify-between gap-4 relative z-10">
           <div>
-            <h2 className="text-xl font-bold text-foreground">Action Queue</h2>
-            <p className="text-sm text-muted-foreground">Highest-impact tasks to keep your momentum up.</p>
+            <h2 className="font-display text-xl font-extrabold text-foreground tracking-tight">Action Queue</h2>
+            <p className="text-sm text-muted-foreground font-semibold">Immediate signals needing your momentum and response.</p>
           </div>
-          <Sparkles className="h-5 w-5 text-brand-300" />
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-500/10 border border-blue-500/20 shadow-sm">
+            <Sparkles className="h-4.5 w-4.5 text-blue-600 dark:text-blue-400 signal-pulse" />
+          </div>
         </div>
-        <div className="grid gap-3 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-3 relative z-10">
           {actionQueue.map((item) => (
             <Link
               key={item.label}
               href={item.href}
-              className="group rounded-xl border border-border/70 bg-card/60 p-4 transition-colors hover:bg-card/90"
+              className="group rounded-2xl border border-border/80 bg-card p-5 transition-all duration-300 hover:-translate-y-1 hover:border-primary/25 hover:shadow-[0_12px_30px_-18px_rgba(37,99,235,0.22)] text-left"
             >
               <div className="mb-3 flex items-center justify-between">
-                <item.icon className="h-4 w-4 text-brand-300" />
-                <span className="text-2xl font-bold text-foreground">{item.value}</span>
+                <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-500/10 border border-blue-500/20 shadow-sm transition-all duration-300">
+                  <item.icon className="h-4.5 w-4.5 text-blue-600 dark:text-blue-400 transition-transform duration-300 group-hover:rotate-6" />
+                </div>
+                <span className="font-display text-2xl font-black text-slate-900 dark:text-white tracking-tight">{item.value}</span>
               </div>
-              <p className="text-sm font-semibold text-foreground">{item.label}</p>
-              <p className="mt-1 text-xs text-muted-foreground group-hover:text-foreground/80">{item.cta}</p>
+              <p className="text-sm font-bold text-slate-800 dark:text-white">{item.label}</p>
+              <p className="mt-1.5 text-xs font-bold text-blue-600 dark:text-blue-400 group-hover:text-blue-700 dark:group-hover:text-blue-300 flex items-center gap-1">
+                {item.cta} 
+                <span className="transition-transform duration-200 group-hover:translate-x-1">&rarr;</span>
+              </p>
             </Link>
           ))}
         </div>
       </section>
 
-      <section className="grid gap-5 lg:grid-cols-2">
-        <div className="premium-card p-5 sm:p-6">
-          <h2 className="mb-4 text-xl font-bold text-foreground">Recent Startup Activity</h2>
+      {/* Activity Grids */}
+      <section className="grid gap-6 lg:grid-cols-2">
+        <div className="premium-card p-6 text-left">
+          <div className="mb-6 flex items-center justify-between">
+            <h2 className="text-xl font-bold text-foreground tracking-tight font-display">Recent Startup Activity</h2>
+            <Link href="/dashboard/startups" className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline">
+              View all &rarr;
+            </Link>
+          </div>
           <div className="space-y-3">
             {recentStartups.map((startup) => (
               <Link
                 key={startup.id}
                 href={`/dashboard/startups/${startup.id}`}
-                className="block rounded-xl border border-border/70 bg-card/60 px-4 py-3 transition-colors hover:bg-card/90"
+                className="group block rounded-2xl border border-border bg-card px-5 py-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-500/25 hover:shadow-[0_8px_20px_-12px_rgba(0,0,0,0.1)] text-left"
               >
-                <p className="font-semibold text-foreground">{startup.name}</p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {startup.stage || "Unknown stage"} • {startup.member_count} members • {startup.open_jobs_count} open jobs
-                </p>
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="font-bold text-slate-800 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">{startup.name}</p>
+                    <p className="text-xs text-muted-foreground mt-1.5 font-semibold flex flex-wrap items-center gap-2">
+                      <span className="inline-flex items-center rounded-full bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 text-[10px] font-bold text-blue-700 dark:text-blue-300 uppercase">
+                        {startup.stage || "Pre-Seed"}
+                      </span>
+                      <span>•</span>
+                      <span>{startup.member_count} members</span>
+                      <span>•</span>
+                      <span className="text-blue-600/85 dark:text-blue-400/85 font-bold">{startup.open_jobs_count} open jobs</span>
+                    </p>
+                  </div>
+                  <span className="text-muted-foreground group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-all duration-200 group-hover:translate-x-1 font-bold">
+                    &rarr;
+                  </span>
+                </div>
               </Link>
             ))}
           </div>
         </div>
 
-        <div className="premium-card p-5 sm:p-6">
-          <h2 className="mb-4 text-xl font-bold text-foreground">Recent Job Listings</h2>
+        <div className="premium-card p-6 text-left">
+          <div className="mb-6 flex items-center justify-between">
+            <h2 className="text-xl font-bold text-foreground tracking-tight font-display">Recent Job Listings</h2>
+            <Link href="/dashboard/jobs" className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline">
+              View all &rarr;
+            </Link>
+          </div>
           <div className="space-y-3">
             {(recentJobs || []).map((job: { id: string; title: string; created_at: string; startup: { name: string } | null }) => (
               <Link
                 key={job.id}
                 href={`/dashboard/jobs/${job.id}`}
-                className="block rounded-xl border border-border/70 bg-card/60 px-4 py-3 transition-colors hover:bg-card/90"
+                className="group block rounded-2xl border border-border bg-card px-5 py-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-500/25 hover:shadow-[0_8px_20px_-12px_rgba(0,0,0,0.1)] text-left"
               >
-                <p className="font-semibold text-foreground">{job.title}</p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {job.startup?.name || "Unknown startup"} • {formatRelativeTime(job.created_at)}
-                </p>
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="font-bold text-slate-800 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">{job.title}</p>
+                    <p className="text-xs text-muted-foreground mt-1.5 font-semibold flex items-center gap-2">
+                      <span className="font-bold text-foreground/80">{job.startup?.name || "Unknown Startup"}</span>
+                      <span>•</span>
+                      <span>{formatRelativeTime(job.created_at)}</span>
+                    </p>
+                  </div>
+                  <span className="text-muted-foreground group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-all duration-200 group-hover:translate-x-1 font-bold">
+                    &rarr;
+                  </span>
+                </div>
               </Link>
             ))}
           </div>

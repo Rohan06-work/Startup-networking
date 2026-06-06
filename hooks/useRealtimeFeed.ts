@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo } from "react";
 import { createClient } from "@/lib/supabase/client";
-import type { PostWithAuthor } from "@/src/domain/entities/Post";
+import type { PostWithAuthor, PostType } from "@/src/domain/entities/Post";
 import type { Database } from "@/types/database.types";
 
 type PostRow = Database["public"]["Tables"]["posts"]["Row"];
@@ -60,11 +60,11 @@ export function useRealtimeFeed(currentUserId: string | undefined, handlers: Rea
           }
           handlers.onPostUpdate(row.id, {
             content: row.content,
-            media_urls: row.media_urls,
-            type: row.type,
-            likes_count: row.likes_count,
-            comments_count: row.comments_count,
-            updated_at: row.updated_at,
+            media_urls: row.media_urls ?? undefined,
+            type: (row.type as PostType) ?? undefined,
+            likes_count: row.likes_count ?? undefined,
+            comments_count: row.comments_count ?? undefined,
+            updated_at: row.updated_at ?? undefined,
           });
         }
       )

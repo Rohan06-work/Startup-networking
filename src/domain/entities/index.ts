@@ -6,3 +6,4 @@ export * from "./Repository";
 export * from "./Channel";
 export * from "./Launch";
 export * from "./Milestone";
+export * from "./Asset";

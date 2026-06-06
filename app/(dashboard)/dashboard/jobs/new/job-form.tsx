@@ -28,6 +28,21 @@ export function JobFormClient({ startups }: Props) {
     setError(null);
     setLoading(true);
     const fd = new FormData(e.currentTarget);
+    const roleOverview = String(fd.get("description") ?? "").trim();
+    const responsibilities = String(fd.get("responsibilities") ?? "").trim();
+    const requirements = String(fd.get("requirements") ?? "").trim();
+    const niceToHave = String(fd.get("nice_to_have") ?? "").trim();
+    const benefits = String(fd.get("benefits") ?? "").trim();
+
+    const sections = [
+      roleOverview ? `## Role Overview\n${roleOverview}` : "",
+      responsibilities ? `## Key Responsibilities\n${responsibilities}` : "",
+      requirements ? `## Requirements\n${requirements}` : "",
+      niceToHave ? `## Nice to Have\n${niceToHave}` : "",
+      benefits ? `## Benefits & Perks\n${benefits}` : "",
+    ].filter(Boolean);
+
+    fd.set("description", sections.join("\n\n"));
     const result = await createJob(selectedStartup, fd);
     setLoading(false);
     if (result.error) { setError(result.error); return; }
@@ -51,8 +66,47 @@ export function JobFormClient({ startups }: Props) {
       </div>
 
       <div className="space-y-1.5">
-        <label className="text-sm font-medium">Description *</label>
-        <textarea name="description" rows={6} required minLength={20} placeholder="Describe the role, responsibilities, and what you're looking for…" className={inputCls} />
+        <label className="text-sm font-medium">Role overview *</label>
+        <textarea name="description" rows={5} required minLength={20} placeholder="What is this role about, who will they work with, and why now?" className={inputCls} />
+      </div>
+
+      <div className="grid gap-6">
+        <div className="space-y-1.5">
+          <label className="text-sm font-medium">Key responsibilities</label>
+          <textarea
+            name="responsibilities"
+            rows={4}
+            placeholder={"Add 3-7 bullet points\n- Own feature delivery from ideation to launch\n- Collaborate with product and design"}
+            className={inputCls}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <label className="text-sm font-medium">Requirements</label>
+          <textarea
+            name="requirements"
+            rows={4}
+            placeholder={"Add must-have qualifications\n- 3+ years building production web apps\n- Strong React/TypeScript fundamentals"}
+            className={inputCls}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <label className="text-sm font-medium">Nice to have</label>
+          <textarea
+            name="nice_to_have"
+            rows={3}
+            placeholder={"Optional qualifications\n- Startup experience\n- Supabase / Next.js background"}
+            className={inputCls}
+          />
+        </div>
+        <div className="space-y-1.5">
+          <label className="text-sm font-medium">Benefits & perks</label>
+          <textarea
+            name="benefits"
+            rows={3}
+            placeholder={"What candidates get\n- Health insurance\n- Learning budget\n- Flexible working hours"}
+            className={inputCls}
+          />
+        </div>
       </div>
 
       <div className="grid gap-6 sm:grid-cols-2">
@@ -99,7 +153,7 @@ export function JobFormClient({ startups }: Props) {
 
       <div className="flex gap-3 pt-2">
         <button type="button" onClick={() => router.back()} className="flex-1 rounded-xl border px-4 py-2.5 text-sm font-medium hover:bg-muted transition-colors">Cancel</button>
-        <button type="submit" disabled={loading} className="flex-1 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50 transition-colors">
+        <button type="submit" disabled={loading} className="flex-1 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 transition-colors">
           {loading ? "Posting…" : "Post Job"}
         </button>
       </div>

@@ -61,8 +61,8 @@ export function MessageThread({
   );
 
   return (
-    <div className="flex h-[calc(100vh-6rem)] flex-col glass-panel rounded-[2rem] border border-white/5 overflow-hidden shadow-2xl relative bg-background/50">
-      <div className="absolute inset-0 bg-gradient-to-b from-brand-500/5 via-transparent to-purple-500/5 pointer-events-none" />
+    <div className="flex h-[calc(100vh-6rem)] flex-col glass-panel rounded-[2rem] border border-white/5 overflow-hidden shadow-[0_24px_70px_-48px_rgba(15,23,42,0.35)] relative bg-background/50">
+      <div className="absolute inset-0 bg-gradient-to-b from-blue-50 via-transparent to-rose-50 pointer-events-none" />
       
       {/* Header */}
       <div className="flex items-center justify-between border-b border-white/5 px-6 py-4 glass-dark relative z-10">
@@ -140,7 +140,7 @@ export function MessageThread({
       <div className="border-t border-white/5 px-6 py-5 glass-dark relative z-10">
         <form
           onSubmit={handleSend}
-          className="flex items-end gap-3 bg-white/[0.03] p-2 rounded-3xl border border-white/5 focus-within:bg-white/[0.05] focus-within:border-brand-500/30 transition-all"
+          className="flex items-end gap-3 bg-white/[0.03] p-2 rounded-3xl border border-white/5 focus-within:bg-white/[0.05] focus-within:border-cyan-300/30 transition-all"
         >
           <input type="hidden" name="thread_id" value={threadId} />
           
@@ -168,7 +168,7 @@ export function MessageThread({
           <button
             type="submit"
             disabled={sending}
-            className="shrink-0 h-12 w-12 rounded-full bg-brand-600 flex items-center justify-center text-white hover:bg-brand-500 disabled:opacity-50 transition-colors shadow-lg shadow-brand-500/20"
+            className="shrink-0 h-12 w-12 rounded-full bg-blue-600 flex items-center justify-center text-white hover:bg-blue-700 disabled:opacity-50 transition-colors shadow-lg shadow-cyan-300/20"
           >
             <Send className="h-5 w-5 -ml-0.5" />
           </button>

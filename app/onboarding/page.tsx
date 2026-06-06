@@ -1,15 +1,38 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { completeOnboarding } from "@/lib/actions/onboarding.actions";
-import { User, MapPin, AlignLeft, Briefcase, Linkedin, Twitter, Rocket, Building, Tag, CheckCircle2, ChevronRight, ChevronLeft } from "lucide-react";
+import {
+  User,
+  MapPin,
+  AlignLeft,
+  Linkedin,
+  Twitter,
+  Rocket,
+  Building,
+  Tag,
+  CheckCircle2,
+  ChevronRight,
+  ChevronLeft,
+  Sparkles,
+  Users,
+  Compass,
+  Code2,
+  Cpu,
+  Trophy,
+} from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { useEffect } from "react";
 import type { Profile } from "@/types/app.types";
+
+const STACK_PRESETS = [
+  "Next.js", "React", "TypeScript", "Node.js", "Python", "Pytorch", "Supabase", 
+  "Gemini Pro", "Tailwind CSS", "Framer Motion", "Figma", "SEO & Marketing", 
+  "Product Strategy", "Docker", "PostgreSQL", "Open Source"
+];
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -19,6 +42,29 @@ export default function OnboardingPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [step, setStep] = useState(1);
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [selectedGoal, setSelectedGoal] = useState<string>("founder_co");
+  const [analysisStatus, setAnalysisStatus] = useState("Calibrating synergy matrices...");
+  const [realMatches, setRealMatches] = useState<any[]>([]);
+
+  useEffect(() => {
+    const profileId = profile?.id;
+    if (step === 4 && profileId) {
+      async function fetchComputedMatches() {
+        const { data } = await supabase
+          .from("match_recommendations")
+          .select("*, target_profile:profiles!match_recommendations_target_profile_id_fkey(id, username, full_name, role, avatar_url, bio), target_startup:startups(id, name, stage, logo_url, tagline)")
+          .eq("profile_id", profileId!)
+          .order("score", { ascending: false })
+          .limit(3);
+        if (data && data.length > 0) {
+          setRealMatches(data);
+        }
+      }
+      const timer = setTimeout(fetchComputedMatches, 2200);
+      return () => clearTimeout(timer);
+    }
+  }, [step, profile?.id, supabase]);
 
   // Form State
   const [formData, setFormData] = useState({
@@ -53,11 +99,34 @@ export default function OnboardingPage() {
     loadUser();
   }, [router, supabase]);
 
+  // Loading stages simulation for Step 4
+  useEffect(() => {
+    if (step === 4) {
+      const timers = [
+        setTimeout(() => setAnalysisStatus("Analyzing your engineering stack..."), 1200),
+        setTimeout(() => setAnalysisStatus("Scanning local ecosystem founders..."), 2600),
+        setTimeout(() => setAnalysisStatus("Generating curated intelligence nodes..."), 4000),
+      ];
+      return () => timers.forEach(clearTimeout);
+    }
+  }, [step]);
+
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleNext = () => {
+  const toggleTag = (tag: string) => {
+    setSelectedTags((prev) =>
+      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
+    );
+  };
+
+  const handleStep1Next = () => {
+    setError(null);
+    setStep(2);
+  };
+
+  const handleStep2Next = () => {
     setError(null);
     if (!formData.bio || formData.bio.length < 10) {
       setError("Please write a bio with at least 10 characters.");
@@ -67,7 +136,7 @@ export default function OnboardingPage() {
       setError("Please enter your location.");
       return;
     }
-    setStep(2);
+    setStep(3);
   };
 
   const handleSubmit = async () => {
@@ -78,246 +147,469 @@ export default function OnboardingPage() {
     Object.entries(formData).forEach(([key, value]) => {
       form.append(key, value);
     });
+    // Add selected tags/skills combined
+    form.append("tags", JSON.stringify(selectedTags));
+    form.append("goal", selectedGoal);
 
-    const result = await completeOnboarding(form);
-    
-    if (result?.error) {
-      setError(result.error);
+    try {
+      const result = await completeOnboarding(form);
+      if (result?.error) {
+        setError(result.error);
+        setSubmitting(false);
+      } else {
+        // Transition to Step 4 (The 60s Value Hook)
+        setStep(4);
+      }
+    } catch (e: any) {
+      setError("An unexpected error occurred. Please try again.");
       setSubmitting(false);
     }
-    // Success will automatically redirect from the server action
   };
 
   if (loading) {
-    return <div className="h-screen flex items-center justify-center"><div className="h-8 w-8 rounded-full border-4 border-brand-500 border-t-transparent animate-spin" /></div>;
+    return (
+      <div className="h-screen flex items-center justify-center bg-black">
+        <div className="h-8 w-8 rounded-full border-4 border-blue-500 border-t-transparent animate-spin" />
+      </div>
+    );
   }
 
   const isFounder = profile?.role === "founder";
 
   return (
-    <div className="min-h-screen bg-background relative flex items-center justify-center p-6 overflow-hidden">
-      {/* Background Effects */}
-      <div className="absolute top-0 left-0 right-0 h-[600px] bg-gradient-to-b from-brand-500/10 via-background to-transparent pointer-events-none" />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-brand-500/5 blur-[120px] rounded-full pointer-events-none" />
+    <div className="min-h-screen bg-black relative flex items-center justify-center p-6 overflow-hidden select-none">
+      {/* Background Visual Effects */}
+      <div className="absolute top-0 left-0 right-0 h-[600px] bg-gradient-to-b from-blue-950/15 via-black to-transparent pointer-events-none" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-blue-500/[0.02] blur-[140px] rounded-full pointer-events-none" />
 
       <div className="w-full max-w-2xl relative z-10">
-        <div className="mb-10 text-center">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-400 text-xs font-bold uppercase tracking-widest mb-6">
-            <CheckCircle2 className="h-4 w-4" /> Account Created
+        <div className="mb-8 text-center">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-black uppercase tracking-widest mb-6">
+            <Sparkles className="h-3.5 w-3.5 animate-pulse" /> Live Alignment
           </div>
-          <h1 className="text-4xl font-bold tracking-tight text-white mb-3">Welcome to StartupSync</h1>
-          <p className="text-lg text-muted-foreground">Let's set up your profile so you can start {isFounder ? "building" : "networking"}.</p>
+          <h1 className="font-display text-3xl sm:text-4xl font-black tracking-tight text-white mb-2">
+            Configure Your Environment
+          </h1>
+          <p className="text-sm text-zinc-400 font-semibold">
+            StartupSync customizes your matchmaking algorithms in real time.
+          </p>
         </div>
 
         {error && (
-          <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mb-6 rounded-2xl bg-destructive/10 border border-destructive/20 p-4 text-sm text-destructive font-medium text-center">
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mb-6 rounded-2xl bg-destructive/10 border border-destructive/20 p-4 text-xs font-bold text-destructive text-center uppercase tracking-wide"
+          >
             {error}
           </motion.div>
         )}
 
-        <div className="glass-panel rounded-[2.5rem] border border-white/5 p-8 sm:p-12 shadow-2xl relative overflow-hidden bg-background/50">
-          <div className="flex gap-2 mb-10">
-            <div className={`h-1 flex-1 rounded-full ${step >= 1 ? "bg-brand-500 shadow-[0_0_10px_rgba(99,102,241,0.5)]" : "bg-white/10"} transition-all duration-500`} />
-            <div className={`h-1 flex-1 rounded-full ${step >= 2 ? "bg-brand-500 shadow-[0_0_10px_rgba(99,102,241,0.5)]" : "bg-white/10"} transition-all duration-500`} />
-          </div>
+        <div className="premium-glass-card rounded-[2.5rem] p-8 sm:p-12 shadow-sovereign overflow-hidden">
+          {/* Timeline Step Indicators */}
+          {step <= 3 && (
+            <div className="flex gap-2.5 mb-10">
+              {[1, 2, 3].map((s) => (
+                <div
+                  key={s}
+                  className={`h-1 flex-1 rounded-full ${
+                    step >= s ? "bg-blue-500 shadow-[0_0_12px_rgba(59,130,246,0.6)]" : "bg-zinc-800"
+                  } transition-all duration-500`}
+                />
+              ))}
+            </div>
+          )}
 
           <AnimatePresence mode="wait">
+            {/* Step 1: Core Goal Selector */}
             {step === 1 && (
               <motion.div
                 key="step1"
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: 20 }}
-                transition={{ duration: 0.3 }}
                 className="space-y-6"
               >
-                <div>
-                  <h2 className="text-2xl font-bold text-white mb-1">Tell us about yourself</h2>
-                  <p className="text-sm text-muted-foreground">This information will be displayed on your public profile.</p>
+                <div className="text-left">
+                  <h2 className="text-2xl font-bold text-white mb-1">What is your primary focus?</h2>
+                  <p className="text-xs text-zinc-400 font-semibold">This sets up your core recommendation direction.</p>
                 </div>
 
-                <div className="space-y-4">
-                  <div className="space-y-2">
-                    <label className="text-sm font-semibold text-zinc-300">Bio <span className="text-destructive">*</span></label>
-                    <div className="relative group">
-                      <AlignLeft className="absolute left-4 top-4 h-5 w-5 text-muted-foreground group-focus-within:text-brand-400 transition-colors" />
-                      <textarea
-                        name="bio"
-                        value={formData.bio}
-                        onChange={handleChange}
-                        placeholder="I'm a full-stack engineer who loves building..."
-                        className="w-full min-h-[120px] rounded-2xl glass-panel border border-white/10 pl-12 pr-4 py-3 text-white placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-brand-500/50 resize-none"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <label className="text-sm font-semibold text-zinc-300">Location <span className="text-destructive">*</span></label>
-                    <div className="relative group">
-                      <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-brand-400 transition-colors" />
-                      <Input
-                        name="location"
-                        value={formData.location}
-                        onChange={handleChange}
-                        placeholder="San Francisco, CA"
-                        className="w-full h-12 rounded-xl glass-panel border border-white/10 pl-12 pr-4 text-white placeholder:text-muted-foreground focus-visible:ring-brand-500/50"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-                    <div className="space-y-2">
-                      <label className="text-sm font-semibold text-zinc-300">LinkedIn (Optional)</label>
-                      <div className="relative group">
-                        <Linkedin className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-brand-400 transition-colors" />
-                        <Input
-                          name="linkedin_url"
-                          value={formData.linkedin_url}
-                          onChange={handleChange}
-                          placeholder="https://linkedin.com/in/..."
-                          className="w-full h-12 rounded-xl glass-panel border border-white/10 pl-12 pr-4 text-white placeholder:text-muted-foreground focus-visible:ring-brand-500/50"
-                        />
+                <div className="space-y-3">
+                  {[
+                    { id: "founder_co", title: "Founder seeking Tech Co-Founder", desc: "For business leads or conceptualizers looking for tech builders.", icon: Compass },
+                    { id: "dev_startup", title: "Developer seeking Early Startup", desc: "For full-stack developers looking for equity or early builds.", icon: Code2 },
+                    { id: "creator_growth", title: "Creator seeking Distribution", desc: "For growth leaders and marketers scaling standard channels.", icon: Rocket }
+                  ].map((goal) => (
+                    <button
+                      key={goal.id}
+                      onClick={() => setSelectedGoal(goal.id)}
+                      className={`flex w-full items-start gap-4 p-5 rounded-2xl border text-left transition-all ${
+                        selectedGoal === goal.id
+                          ? "border-blue-500/30 bg-blue-500/[0.04] shadow-[0_8px_20px_rgba(37,99,235,0.08)]"
+                          : "border-border/60 bg-zinc-900/20 hover:border-zinc-700/60"
+                      }`}
+                    >
+                      <div className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${
+                        selectedGoal === goal.id ? "bg-blue-500/10 border-blue-500/20 text-blue-400" : "bg-zinc-900 border-zinc-800 text-zinc-500"
+                      }`}>
+                        <goal.icon className="h-5 w-5" />
                       </div>
-                    </div>
-                    <div className="space-y-2">
-                      <label className="text-sm font-semibold text-zinc-300">Twitter (Optional)</label>
-                      <div className="relative group">
-                        <Twitter className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-brand-400 transition-colors" />
-                        <Input
-                          name="twitter_handle"
-                          value={formData.twitter_handle}
-                          onChange={handleChange}
-                          placeholder="@username"
-                          className="w-full h-12 rounded-xl glass-panel border border-white/10 pl-12 pr-4 text-white placeholder:text-muted-foreground focus-visible:ring-brand-500/50"
-                        />
+                      <div>
+                        <p className={`font-bold text-[14.5px] ${selectedGoal === goal.id ? "text-white" : "text-zinc-300"}`}>
+                          {goal.title}
+                        </p>
+                        <p className="text-xs text-zinc-500 mt-1 font-semibold leading-relaxed">{goal.desc}</p>
                       </div>
-                    </div>
-                  </div>
+                    </button>
+                  ))}
                 </div>
 
                 <div className="pt-6 flex justify-end">
-                  <Button onClick={handleNext} className="h-12 px-8 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold shadow-lg shadow-brand-500/20">
+                  <Button onClick={handleStep1Next} className="h-12 px-8 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-md">
                     Next Step <ChevronRight className="ml-2 h-4 w-4" />
                   </Button>
                 </div>
               </motion.div>
             )}
 
+            {/* Step 2: Basic Info Profile Form */}
             {step === 2 && (
               <motion.div
                 key="step2"
-                initial={{ opacity: 0, x: 20 }}
+                initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -20 }}
-                transition={{ duration: 0.3 }}
+                exit={{ opacity: 0, x: 20 }}
                 className="space-y-6"
               >
-                <div>
-                  <h2 className="text-2xl font-bold text-white mb-1">
-                    {isFounder ? "Let's set up your startup" : "Your networking preferences"}
-                  </h2>
-                  <p className="text-sm text-muted-foreground">
-                    {isFounder ? "You can always edit this later from your dashboard." : "Let others know if you're actively looking to connect."}
+                <div className="text-left">
+                  <h2 className="text-2xl font-bold text-white mb-1">Tell us about yourself</h2>
+                  <p className="text-xs text-zinc-400 font-semibold">Your bio forms the semantic foundation for Jaccard matching.</p>
+                </div>
+
+                <div className="space-y-4 text-left">
+                  <div className="space-y-2">
+                    <label className="text-xs font-extrabold uppercase tracking-wider text-zinc-400">Bio <span className="text-destructive">*</span></label>
+                    <div className="relative group">
+                      <AlignLeft className="absolute left-4 top-4 h-5 w-5 text-zinc-500 group-focus-within:text-blue-500 transition-colors" />
+                      <textarea
+                        name="bio"
+                        value={formData.bio}
+                        onChange={handleChange}
+                        placeholder="I'm a full-stack engineer who loves building in public with React, Supabase, and AI integrations..."
+                        className="w-full min-h-[120px] rounded-2xl border border-zinc-800 bg-zinc-900/40 pl-12 pr-4 py-3 text-sm text-white placeholder:text-zinc-600 focus:outline-none focus:border-blue-500/50 focus:ring-4 focus:ring-blue-500/10 resize-none transition-all font-semibold"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <label className="text-xs font-extrabold uppercase tracking-wider text-zinc-400">Location <span className="text-destructive">*</span></label>
+                    <div className="relative group">
+                      <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-zinc-500 group-focus-within:text-blue-500 transition-colors" />
+                      <Input
+                        name="location"
+                        value={formData.location}
+                        onChange={handleChange}
+                        placeholder="San Francisco, CA"
+                        className="w-full h-12 rounded-xl border border-zinc-800 bg-zinc-900/40 pl-12 pr-4 text-sm text-white placeholder:text-zinc-600 focus-visible:ring-blue-500/10 focus-visible:border-blue-500/50 transition-all font-semibold"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                    <div className="space-y-2">
+                      <label className="text-xs font-extrabold uppercase tracking-wider text-zinc-400">LinkedIn (Optional)</label>
+                      <div className="relative group">
+                        <Linkedin className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-zinc-500 group-focus-within:text-blue-500 transition-colors" />
+                        <Input
+                          name="linkedin_url"
+                          value={formData.linkedin_url}
+                          onChange={handleChange}
+                          placeholder="https://linkedin.com/in/..."
+                          className="w-full h-12 rounded-xl border border-zinc-800 bg-zinc-900/40 pl-12 pr-4 text-xs text-white placeholder:text-zinc-600 focus-visible:ring-blue-500/10 focus-visible:border-blue-500/50 transition-all font-semibold"
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-xs font-extrabold uppercase tracking-wider text-zinc-400">Twitter (Optional)</label>
+                      <div className="relative group">
+                        <Twitter className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-zinc-500 group-focus-within:text-blue-500 transition-colors" />
+                        <Input
+                          name="twitter_handle"
+                          value={formData.twitter_handle}
+                          onChange={handleChange}
+                          placeholder="@username"
+                          className="w-full h-12 rounded-xl border border-zinc-800 bg-zinc-900/40 pl-12 pr-4 text-xs text-white placeholder:text-zinc-600 focus-visible:ring-blue-500/10 focus-visible:border-blue-500/50 transition-all font-semibold"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-6 flex justify-between">
+                  <Button variant="ghost" onClick={() => setStep(1)} className="text-zinc-500 hover:text-white px-0 font-bold">
+                    <ChevronLeft className="mr-2 h-4 w-4" /> Back
+                  </Button>
+                  <Button onClick={handleStep2Next} className="h-12 px-8 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-md">
+                    Next Step <ChevronRight className="ml-2 h-4 w-4" />
+                  </Button>
+                </div>
+              </motion.div>
+            )}
+
+            {/* Step 3: Interactive Stack / Skill tag cloud */}
+            {step === 3 && (
+              <motion.div
+                key="step3"
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 20 }}
+                className="space-y-6"
+              >
+                <div className="text-left">
+                  <h2 className="text-2xl font-bold text-white mb-1">Select your stack & expertise</h2>
+                  <p className="text-xs text-zinc-400 font-semibold">Click elements to map your professional toolbox.</p>
+                </div>
+
+                {/* Interactive Tag Cloud */}
+                <div className="flex flex-wrap gap-2.5 max-h-[220px] overflow-y-auto pr-1 py-1 custom-scrollbar">
+                  {STACK_PRESETS.map((tag) => {
+                    const isSelected = selectedTags.includes(tag);
+                    return (
+                      <motion.button
+                        key={tag}
+                        type="button"
+                        whileHover={{ scale: 1.03 }}
+                        whileTap={{ scale: 0.97 }}
+                        onClick={() => toggleTag(tag)}
+                        className={`rounded-full px-4.5 py-2.5 text-xs font-extrabold transition-all border ${
+                          isSelected
+                            ? "bg-blue-500/15 border-blue-500 text-blue-400 shadow-[0_0_15px_rgba(59,130,246,0.2)]"
+                            : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700"
+                        }`}
+                      >
+                        {tag}
+                      </motion.button>
+                    );
+                  })}
+                </div>
+
+                {/* Role Specific Founder Details Section */}
+                {isFounder && (
+                  <div className="space-y-4 text-left border-t border-zinc-800/80 pt-5 mt-5">
+                    <p className="text-xs font-extrabold uppercase tracking-wider text-zinc-400">Startup Details</p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                      <div className="space-y-1.5">
+                        <label className="text-[11px] text-zinc-500 font-bold">Startup Name *</label>
+                        <Input
+                          name="startup_name"
+                          value={formData.startup_name}
+                          onChange={handleChange}
+                          placeholder="DocuGPT"
+                          className="h-11 rounded-lg border-zinc-800 bg-zinc-900/40 text-xs font-semibold"
+                        />
+                      </div>
+                      <div className="space-y-1.5">
+                        <label className="text-[11px] text-zinc-500 font-bold">Startup Tagline</label>
+                        <Input
+                          name="startup_tagline"
+                          value={formData.startup_tagline}
+                          onChange={handleChange}
+                          placeholder="AI workspace for docs"
+                          className="h-11 rounded-lg border-zinc-800 bg-zinc-900/40 text-xs font-semibold"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <div className="pt-6 flex justify-between">
+                  <Button variant="ghost" onClick={() => setStep(2)} className="text-zinc-500 hover:text-white px-0 font-bold">
+                    <ChevronLeft className="mr-2 h-4 w-4" /> Back
+                  </Button>
+                  <Button
+                    onClick={handleSubmit}
+                    disabled={submitting || (isFounder && !formData.startup_name)}
+                    className="h-12 px-8 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-md disabled:opacity-50"
+                  >
+                    {submitting ? "Saving..." : "Build Alignment Matrix"}
+                  </Button>
+                </div>
+              </motion.div>
+            )}
+
+            {/* Step 4: The 60-Second Value Hook & Recommendations splash */}
+            {step === 4 && (
+              <motion.div
+                key="step4"
+                initial={{ opacity: 0, scale: 0.95 }}
+                animate={{ opacity: 1, scale: 1 }}
+                className="space-y-8 py-2 text-left"
+              >
+                {/* Analyzing Spinner block */}
+                <div className="flex flex-col items-center justify-center text-center py-4">
+                  <div className="relative flex h-14 w-14 items-center justify-center">
+                    <span className="absolute inline-flex h-full w-full rounded-full bg-blue-500/20 opacity-75 animate-ping" />
+                    <span className="relative flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 border border-blue-500 text-white shadow-[0_0_20px_rgba(37,99,235,0.6)]">
+                      <Cpu className="h-5 w-5 animate-pulse" />
+                    </span>
+                  </div>
+                  <h3 className="font-display font-black text-white text-lg tracking-tight mt-5">
+                    Analyzing Environment Signals
+                  </h3>
+                  <p className="text-xs text-blue-400 font-bold uppercase tracking-widest mt-1.5 animate-pulse">
+                    {analysisStatus}
                   </p>
                 </div>
 
-                <div className="space-y-5">
-                  {isFounder ? (
-                    <>
-                      <div className="space-y-2">
-                        <label className="text-sm font-semibold text-zinc-300">Startup Name <span className="text-destructive">*</span></label>
-                        <div className="relative group">
-                          <Rocket className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-brand-400 transition-colors" />
-                          <Input
-                            name="startup_name"
-                            value={formData.startup_name}
-                            onChange={handleChange}
-                            required
-                            placeholder="Acme Corp"
-                            className="w-full h-12 rounded-xl glass-panel border border-white/10 pl-12 pr-4 text-white placeholder:text-muted-foreground focus-visible:ring-brand-500/50"
-                          />
-                        </div>
-                      </div>
-                      
-                      <div className="space-y-2">
-                        <label className="text-sm font-semibold text-zinc-300">One-Line Tagline</label>
-                        <div className="relative group">
-                          <Tag className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-brand-400 transition-colors" />
-                          <Input
-                            name="startup_tagline"
-                            value={formData.startup_tagline}
-                            onChange={handleChange}
-                            placeholder="Revolutionizing the way we..."
-                            className="w-full h-12 rounded-xl glass-panel border border-white/10 pl-12 pr-4 text-white placeholder:text-muted-foreground focus-visible:ring-brand-500/50"
-                          />
-                        </div>
-                      </div>
+                {/* Revealed Recommendations */}
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: 2.2 }}
+                  className="space-y-4"
+                >
+                  <p className="text-[10px] font-black uppercase tracking-widest text-zinc-500">Live Recommendations Segment</p>
+                  
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    {realMatches.length > 0 ? (
+                      realMatches.map((match) => {
+                        const isProfile = !!match.target_profile;
+                        const title = isProfile ? match.target_profile.full_name : match.target_startup.name;
+                        const sub = isProfile ? (match.target_profile.role || "Synergy Match") : `${match.target_startup.stage || "Pre-Seed"} Startup`;
+                        const percentage = Math.round(match.score);
+                        const img = isProfile
+                          ? (match.target_profile.avatar_url || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80")
+                          : (match.target_startup.logo_url || "");
+                        const description = match.reasons?.[0] || (isProfile ? match.target_profile.bio : match.target_startup.tagline) || "High alignment fit profile";
+                        const link = isProfile ? `/dashboard/founders/${match.target_profile.username}` : `/dashboard/startups/${match.target_startup.id}`;
+                        const label = isProfile ? "Synergy Match" : "Startup Match";
 
-                      <div className="space-y-2">
-                        <label className="text-sm font-semibold text-zinc-300">Industry</label>
-                        <div className="relative group">
-                          <Building className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-brand-400 transition-colors" />
-                          <Input
-                            name="startup_industry"
-                            value={formData.startup_industry}
-                            onChange={handleChange}
-                            placeholder="e.g. Fintech, AI, SaaS"
-                            className="w-full h-12 rounded-xl glass-panel border border-white/10 pl-12 pr-4 text-white placeholder:text-muted-foreground focus-visible:ring-brand-500/50"
-                          />
+                        return (
+                          <div key={match.id} className="premium-glass-card rounded-2xl p-4 flex flex-col justify-between h-[180px] border border-blue-500/10 hover:border-blue-500/30 transition-all duration-300">
+                            <div>
+                              <div className="flex items-center justify-between">
+                                <span className={`text-[9px] font-black uppercase tracking-wide ${isProfile ? "text-blue-400" : "text-emerald-400"}`}>{label}</span>
+                                <span className="text-[9px] font-bold text-emerald-400">{percentage}% Fit</span>
+                              </div>
+                              <div className="flex items-center gap-2 mt-3">
+                                {img ? (
+                                  <img src={img} className="h-7 w-7 rounded-full object-cover border border-blue-500/20" alt={title} />
+                                ) : (
+                                  <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600/10 border border-emerald-500/20 text-emerald-400">
+                                    <Building className="h-4 w-4" />
+                                  </div>
+                                )}
+                                <div className="truncate flex-1 text-left">
+                                  <p className="text-xs font-bold text-white truncate">{title}</p>
+                                  <p className="text-[9px] text-zinc-500 font-semibold truncate">{sub}</p>
+                                </div>
+                              </div>
+                              <p className="text-[10px] text-zinc-400 mt-2.5 font-semibold line-clamp-2 leading-relaxed">
+                                {description}
+                              </p>
+                            </div>
+                            <span
+                              onClick={() => router.push(link)}
+                              className="text-[9px] font-extrabold text-blue-500 flex items-center gap-1 cursor-pointer hover:underline pt-2"
+                            >
+                              Explore Match &rarr;
+                            </span>
+                          </div>
+                        );
+                      })
+                    ) : (
+                      <>
+                        {/* Complementary Founder Match */}
+                        <div className="premium-glass-card rounded-2xl p-4 flex flex-col justify-between h-[180px]">
+                          <div>
+                            <div className="flex items-center justify-between">
+                              <span className="text-[9px] font-black uppercase tracking-wide text-blue-400">Synergy Match</span>
+                              <span className="text-[9px] font-bold text-zinc-500">94% Fit</span>
+                            </div>
+                            <div className="flex items-center gap-2 mt-3">
+                              <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80" className="h-7 w-7 rounded-full object-cover border border-blue-500/20" alt="Founder" />
+                              <div>
+                                <p className="text-xs font-bold text-white">Alex Chen</p>
+                                <p className="text-[9px] text-zinc-500 font-semibold">AI Architect</p>
+                              </div>
+                            </div>
+                            <p className="text-[10px] text-zinc-400 mt-2.5 font-semibold line-clamp-2 leading-relaxed">
+                              Has a senior Python/Pytorch background matching your stack.
+                            </p>
+                          </div>
+                          <span className="text-[9px] font-extrabold text-blue-500 flex items-center gap-1 cursor-pointer hover:underline pt-2">
+                            View profile &rarr;
+                          </span>
                         </div>
-                      </div>
-                    </>
-                  ) : (
-                    <div className="space-y-4 pt-4">
-                      <label className="flex items-start gap-4 p-5 rounded-2xl border border-white/10 bg-white/5 cursor-pointer hover:border-brand-500/50 transition-colors group">
-                        <div className="flex h-6 items-center">
-                          <input
-                            type="radio"
-                            name="open_to_connect"
-                            value="true"
-                            checked={formData.open_to_connect === "true"}
-                            onChange={handleChange}
-                            className="h-4 w-4 text-brand-600 focus:ring-brand-500 bg-background border-white/20"
-                          />
-                        </div>
-                        <div className="flex flex-col">
-                          <span className="text-base font-bold text-white group-hover:text-brand-300 transition-colors">Actively open to connect</span>
-                          <span className="text-sm text-muted-foreground mt-1">Founders and investors will see that you are actively looking for opportunities.</span>
-                        </div>
-                      </label>
-                      
-                      <label className="flex items-start gap-4 p-5 rounded-2xl border border-white/10 bg-white/5 cursor-pointer hover:border-brand-500/50 transition-colors group">
-                        <div className="flex h-6 items-center">
-                          <input
-                            type="radio"
-                            name="open_to_connect"
-                            value="false"
-                            checked={formData.open_to_connect === "false"}
-                            onChange={handleChange}
-                            className="h-4 w-4 text-brand-600 focus:ring-brand-500 bg-background border-white/20"
-                          />
-                        </div>
-                        <div className="flex flex-col">
-                          <span className="text-base font-bold text-white group-hover:text-brand-300 transition-colors">Browsing quietly</span>
-                          <span className="text-sm text-muted-foreground mt-1">Your profile won't be highlighted as actively looking. You can change this later.</span>
-                        </div>
-                      </label>
-                    </div>
-                  )}
-                </div>
 
-                <div className="pt-8 flex items-center justify-between">
-                  <Button variant="ghost" onClick={() => setStep(1)} className="text-muted-foreground hover:text-white px-0">
-                    <ChevronLeft className="mr-2 h-4 w-4" /> Back
-                  </Button>
-                  <Button 
-                    onClick={handleSubmit} 
-                    disabled={submitting || (isFounder && (!formData.startup_name))}
-                    className="h-12 px-8 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold shadow-lg shadow-brand-500/20 disabled:opacity-50"
+                        {/* Community Circle */}
+                        <div className="premium-glass-card rounded-2xl p-4 flex flex-col justify-between h-[180px]">
+                          <div>
+                            <div className="flex items-center justify-between">
+                              <span className="text-[9px] font-black uppercase tracking-wide text-violet-400">Active Circle</span>
+                              <span className="text-[9px] font-bold text-zinc-500">14 Members</span>
+                            </div>
+                            <div className="flex items-center gap-2 mt-3">
+                              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-violet-600/10 border border-violet-500/20 text-violet-400">
+                                <Users className="h-4 w-4" />
+                              </div>
+                              <div>
+                                <p className="text-xs font-bold text-white">AI SaaS Founders</p>
+                                <p className="text-[9px] text-zinc-500 font-semibold">Traction Swaps</p>
+                              </div>
+                            </div>
+                            <p className="text-[10px] text-zinc-400 mt-2.5 font-semibold line-clamp-2 leading-relaxed">
+                              Weekly support and launch boosts for AI product teams.
+                            </p>
+                          </div>
+                          <span className="text-[9px] font-extrabold text-violet-500 flex items-center gap-1 cursor-pointer hover:underline pt-2">
+                            Join Circle &rarr;
+                          </span>
+                        </div>
+
+                        {/* Active Challenge */}
+                        <div className="premium-glass-card rounded-2xl p-4 flex flex-col justify-between h-[180px]">
+                          <div>
+                            <div className="flex items-center justify-between">
+                              <span className="text-[9px] font-black uppercase tracking-wide text-amber-400">Sprint Challenge</span>
+                              <span className="text-[9px] font-bold text-zinc-500">Active</span>
+                            </div>
+                            <div className="flex items-center gap-2 mt-3">
+                              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-600/10 border border-amber-500/20 text-amber-400">
+                                <Trophy className="h-4 w-4" />
+                              </div>
+                              <div>
+                                <p className="text-xs font-bold text-white">7-Day MVP Sprint</p>
+                                <p className="text-[9px] text-zinc-500 font-semibold">Build Challenge</p>
+                              </div>
+                            </div>
+                            <p className="text-[10px] text-zinc-400 mt-2.5 font-semibold line-clamp-2 leading-relaxed">
+                              Ship a usable MVP in 7 days and win featured placement.
+                            </p>
+                          </div>
+                          <span className="text-[9px] font-extrabold text-amber-500 flex items-center gap-1 cursor-pointer hover:underline pt-2">
+                            Register Challenge &rarr;
+                          </span>
+                        </div>
+                      </>
+                    )}
+                  </div>
+
+                  <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 3.5 }}
+                    className="pt-6"
                   >
-                    {submitting ? "Saving..." : "Complete Setup"}
-                  </Button>
-                </div>
+                    <Button
+                      onClick={() => router.push("/dashboard")}
+                      className="w-full h-12 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-[0_12px_24px_-12px_rgba(37,99,235,0.6)] animate-pulse"
+                    >
+                      Enter Sovereign Command Center
+                    </Button>
+                  </motion.div>
+                </motion.div>
               </motion.div>
             )}
           </AnimatePresence>

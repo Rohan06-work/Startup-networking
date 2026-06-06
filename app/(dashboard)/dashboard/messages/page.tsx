@@ -34,7 +34,7 @@ export default async function MessagesPage() {
               className="pl-9 bg-white/5 border-white/10 w-[250px] rounded-xl focus-visible:ring-brand-500/50" 
             />
           </div>
-          <button className="h-10 w-10 bg-brand-600 hover:bg-brand-500 text-white rounded-xl flex items-center justify-center transition-colors shadow-lg shadow-brand-500/20">
+          <button className="h-10 w-10 bg-blue-600 hover:bg-blue-700 text-white rounded-xl flex items-center justify-center transition-colors shadow-sm">
             <Plus className="h-5 w-5" />
           </button>
         </div>

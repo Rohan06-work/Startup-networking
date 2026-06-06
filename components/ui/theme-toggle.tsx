@@ -23,8 +23,13 @@ function getPreferredTheme(): Theme {
 
 function applyTheme(theme: Theme) {
   const root = document.documentElement;
-  if (theme === "light") root.classList.add("light");
-  else root.classList.remove("light");
+  if (theme === "light") {
+    root.classList.add("light");
+    root.classList.remove("dark");
+  } else {
+    root.classList.add("dark");
+    root.classList.remove("light");
+  }
 
   try {
     localStorage.setItem("theme", theme);

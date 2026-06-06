@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/navigation/footer";
-import { posts } from "./posts";
+import { getBlogPosts } from "@/lib/actions/blog.actions";
 
 export const metadata: Metadata = {
   title: "StartupSync Blog",
@@ -18,7 +18,9 @@ const categories = [
   "Startup Growth", "Fundraising", "AI Tools", "Hiring", "Remote Work", "Founder Stories"
 ];
 
-export default function BlogPage() {
+export default async function BlogPage() {
+  const { data: posts } = await getBlogPosts();
+
   return (
     <div className="flex min-h-screen flex-col">
       <Navbar />
@@ -36,7 +38,7 @@ export default function BlogPage() {
 
           {/* Featured Post */}
           <section className="mb-20">
-            <Link href="/blog/1" className="group block relative overflow-hidden rounded-[2.5rem] border bg-card glass-dark hover:shadow-2xl transition-all">
+            <Link href={`/blog/${posts[0].id}`} className="group block relative overflow-hidden rounded-[2.5rem] border bg-card glass-dark hover:shadow-[0_24px_70px_-48px_rgba(15,23,42,0.35)] transition-all">
               <div className="grid lg:grid-cols-2">
                 <div className="aspect-[16/10] bg-muted relative overflow-hidden">
                   <div className="absolute inset-0 bg-gradient-to-br from-primary/20 to-brand-500/20" />

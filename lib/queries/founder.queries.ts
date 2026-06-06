@@ -5,8 +5,20 @@ const FOUNDER_SELECT = `
   *,
   startups:startup_members!profile_id(
     startup:startups(id, slug, name, logo_url, stage)
+  ),
+  tags:profile_tags!profile_id(
+    tag:tags(*)
   )
 ` as const;
+
+function normalizeFounder(founder: any): FounderWithDetails {
+  if (!founder) return founder;
+  return {
+    ...founder,
+    tags: founder.tags?.map((item: any) => item?.tag).filter(Boolean) ?? [],
+    startups: founder.startups?.map((item: any) => item?.startup).filter(Boolean) ?? [],
+  } as unknown as FounderWithDetails;
+}
 
 export async function getFounders(
   filters: FilterParams = {},
@@ -31,7 +43,7 @@ export async function getFounders(
   if (error) throw new Error(error.message);
 
   return {
-    data: (data ?? []) as unknown as FounderWithDetails[],
+    data: ((data ?? []) as any[]).map(normalizeFounder),
     count: count ?? 0,
     hasMore: from + limit < (count ?? 0),
   };
@@ -44,7 +56,8 @@ export async function getProfileByUsername(username: string) {
     .select(FOUNDER_SELECT)
     .eq("username", username)
     .single();
-  return data as unknown as FounderWithDetails | null;
+  if (!data) return null;
+  return normalizeFounder(data);
 }
 
 export async function getProfileById(id: string) {
@@ -71,3 +84,17 @@ export async function getConnectionStatus(
     .maybeSingle();
   return ((data as any)?.status ?? "none") as "none" | "pending" | "accepted" | "blocked";
 }
+
+export async function getFollowStatus(
+  followerId: string,
+  followingFounderId: string
+): Promise<boolean> {
+  const supabase = await createClient();
+  const { data } = await (supabase.from("follows") as any)
+    .select("id")
+    .eq("follower_id", followerId)
+    .eq("following_founder_id", followingFounderId)
+    .maybeSingle();
+  return !!data;
+}
+

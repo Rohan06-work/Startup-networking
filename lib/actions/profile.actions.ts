@@ -143,3 +143,42 @@ export async function respondToConnection(
   revalidatePath("/dashboard/settings");
   return { data: undefined, error: null };
 }
+
+export async function toggleFollowFounder(
+  founderId: string
+): Promise<ActionResult<{ following: boolean }>> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { data: null, error: "Not authenticated" };
+  if (user.id === founderId) return { data: null, error: "Cannot follow yourself" };
+
+  try {
+    const { data: existing } = await supabase
+      .from("follows")
+      .select("id")
+      .eq("follower_id", user.id)
+      .eq("following_founder_id", founderId)
+      .maybeSingle();
+
+    if (existing) {
+      const { error } = await supabase
+        .from("follows")
+        .delete()
+        .eq("id", (existing as any).id);
+      if (error) throw error;
+      revalidatePath(`/dashboard/founders`);
+      return { data: { following: false }, error: null };
+    } else {
+      const { error } = await (supabase as any).from("follows").insert({
+        follower_id: user.id,
+        following_founder_id: founderId,
+      });
+      if (error) throw error;
+      revalidatePath(`/dashboard/founders`);
+      return { data: { following: true }, error: null };
+    }
+  } catch (error: any) {
+    return { data: null, error: error.message };
+  }
+}
+

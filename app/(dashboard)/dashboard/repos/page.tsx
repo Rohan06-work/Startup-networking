@@ -28,7 +28,7 @@ export default async function ReposPage() {
               <Filter className="mr-2 h-4 w-4" /> Filters
             </Link>
           </Button>
-          <Button asChild className="rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold h-12 px-8 shadow-lg shadow-brand-500/20">
+          <Button asChild className="rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold h-12 px-8 shadow-sm">
             <Link href="/dashboard/startups/new">
               <Plus className="mr-2 h-4 w-4" /> Submit Repo
             </Link>

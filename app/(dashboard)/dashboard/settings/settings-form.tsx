@@ -134,10 +134,10 @@ export function SettingsForm({ profile, userEmail }: { profile: Profile; userEma
       </section>
 
       <div className="flex flex-wrap gap-3 pt-2">
-        <button type="submit" disabled={loading} className="rounded-xl bg-brand-600 px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-brand-700 disabled:opacity-50">
+        <button type="submit" disabled={loading} className="rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-blue-700 disabled:opacity-50">
           {loading ? "Saving…" : "Save changes"}
         </button>
-        <button type="button" onClick={() => signOut()} className="rounded-xl border border-border px-6 py-2.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50/70">
+        <button type="button" onClick={() => signOut()} className="rounded-xl border border-border px-6 py-2.5 text-sm font-medium text-red-600 transition-colors hover:bg-red-50/70 dark:hover:bg-red-950/20">
           Sign out
         </button>
       </div>

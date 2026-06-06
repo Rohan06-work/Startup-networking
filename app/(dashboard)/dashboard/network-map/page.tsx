@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Network } from "lucide-react";
+import { ArrowRight, Map as MapIcon, Network, Sparkles, Users } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/actions/auth.actions";
 import { ConnectionClusterMap } from "@/components/network/ConnectionClusterMap";
@@ -30,17 +30,17 @@ export default async function NetworkMapPage() {
   const [{ data: founders }, { data: startups }, { data: followedStartups }] = await Promise.all([
     supabase
       .from("profiles")
-      .select("id, username, full_name")
+      .select("id, username, full_name, avatar_url, role, location")
       .in("id", founderIds),
     supabase
       .from("startups")
-      .select("id, name, owner_id, stage")
+      .select("id, name, owner_id, stage, logo_url")
       .in("owner_id", founderIds)
       .eq("is_published", true)
       .limit(80),
     supabase
       .from("follows")
-      .select("following_startup_id, startup:startups(id, name, owner_id, stage)")
+      .select("following_startup_id, startup:startups(id, name, owner_id, stage, logo_url)")
       .eq("follower_id", profile.id)
       .not("following_startup_id", "is", null)
       .limit(40),
@@ -53,17 +53,24 @@ export default async function NetworkMapPage() {
         id: f.id as string,
         username: f.username as string,
         name: (f.full_name as string | null) || (f.username as string),
+        avatarUrl: (f.avatar_url as string | null) ?? null,
+        role: (f.role as string | null) ?? "founder",
+        location: (f.location as string | null) ?? null,
       },
     ])
   );
 
-  const startupMap = new Map<string, { id: string; name: string; ownerId: string; stage: string | null }>();
+  const startupMap = new Map<
+    string,
+    { id: string; name: string; ownerId: string; stage: string | null; logoUrl: string | null }
+  >();
   for (const startup of startups ?? []) {
     startupMap.set((startup as any).id, {
       id: (startup as any).id,
       name: (startup as any).name,
       ownerId: (startup as any).owner_id,
       stage: (startup as any).stage ?? null,
+      logoUrl: (startup as any).logo_url ?? null,
     });
   }
   for (const followRow of followedStartups ?? []) {
@@ -74,6 +81,7 @@ export default async function NetworkMapPage() {
       name: startup.name,
       ownerId: startup.owner_id,
       stage: startup.stage ?? null,
+      logoUrl: startup.logo_url ?? null,
     });
   }
 
@@ -85,6 +93,8 @@ export default async function NetworkMapPage() {
       id: `founder:${founder!.id}`,
       label: founder!.name,
       subtitle: `@${founder!.username}`,
+      meta: [founder!.role, founder!.location].filter(Boolean).join(" · "),
+      avatarUrl: founder!.avatarUrl,
       href: `/dashboard/founders/${founder!.username}`,
       type: "founder" as const,
     }));
@@ -93,6 +103,8 @@ export default async function NetworkMapPage() {
     id: `startup:${startup.id}`,
     label: startup.name,
     subtitle: startup.stage ? `${startup.stage} stage` : "Startup",
+    meta: startup.ownerId === profile.id ? "Owned by you" : "Connected startup",
+    avatarUrl: startup.logoUrl,
     href: `/dashboard/startups/${startup.id}`,
     type: "startup" as const,
   }));
@@ -102,6 +114,8 @@ export default async function NetworkMapPage() {
       id: `me:${profile.id}`,
       label: profile.full_name || profile.username,
       subtitle: `@${profile.username}`,
+      meta: "Your network center",
+      avatarUrl: profile.avatar_url,
       href: `/dashboard/founders/${profile.username}`,
       type: "me" as const,
     },
@@ -132,25 +146,45 @@ export default async function NetworkMapPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
-      <header className="mb-8 flex flex-col gap-5 border-b border-border/70 pb-7 md:flex-row md:items-end md:justify-between">
-        <div>
-          <p className="neo-pill mb-4 inline-flex items-center gap-2 border-brand-500/25 bg-brand-500/10 text-brand-300">
-            Network Intelligence
-          </p>
-          <h1 className="text-gradient flex items-center gap-2 text-3xl font-bold tracking-tight sm:text-4xl">
-            <Network className="h-7 w-7 text-brand-300" />
-            Connection Cluster Map
-          </h1>
-          <p className="mt-2 text-lg text-muted-foreground">
-            Visualize exactly who and what you are connected to.
-          </p>
+      <header className="mb-8 overflow-hidden rounded-[1.75rem] border border-border/80 bg-card/85 shadow-[0_18px_45px_-34px_rgba(15,23,42,0.28)] backdrop-blur-xl">
+        <div className="relative grid gap-6 p-5 sm:p-7 lg:grid-cols-[1fr_auto] lg:items-end">
+          <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(37,99,235,0.08),transparent_34%),linear-gradient(55deg,rgba(16,185,129,0.08),transparent_38%)]" />
+          <div className="relative">
+            <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50/80 px-3 py-1 text-xs font-bold text-blue-700 dark:border-blue-900/60 dark:bg-blue-950/45 dark:text-blue-300">
+              <Sparkles className="h-3.5 w-3.5" />
+              Network Intelligence
+            </p>
+            <h1 className="text-gradient flex items-center gap-3 text-3xl font-black tracking-tight sm:text-4xl">
+              <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900/60 dark:bg-blue-950/50 dark:text-blue-300">
+                <MapIcon className="h-5 w-5" />
+              </span>
+              Network Map
+            </h1>
+            <p className="mt-3 max-w-2xl text-base text-muted-foreground sm:text-lg">
+              Explore founders, startups, and relationship paths around your current ecosystem.
+            </p>
+          </div>
+          <div className="relative grid grid-cols-3 gap-2 sm:min-w-[360px]">
+            <div className="rounded-2xl border border-border/70 bg-white/70 px-3 py-3 text-center dark:bg-card/55">
+              <Users className="mx-auto mb-1 h-4 w-4 text-emerald-600" />
+              <p className="text-lg font-black">{connectedFounderIds.size}</p>
+              <p className="text-[11px] font-semibold text-muted-foreground">Founders</p>
+            </div>
+            <div className="rounded-2xl border border-border/70 bg-white/70 px-3 py-3 text-center dark:bg-card/55">
+              <Network className="mx-auto mb-1 h-4 w-4 text-blue-600" />
+              <p className="text-lg font-black">{startupMap.size}</p>
+              <p className="text-[11px] font-semibold text-muted-foreground">Startups</p>
+            </div>
+            <Link
+              href="/dashboard/founders"
+              className="group flex flex-col items-center justify-center rounded-2xl border border-blue-200 bg-blue-50/80 px-3 py-3 text-center text-blue-700 transition-all hover:bg-blue-100 dark:border-blue-900/60 dark:bg-blue-950/35 dark:text-blue-300"
+            >
+              <ArrowRight className="mb-1 h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+              <span className="text-xs font-black">Discover</span>
+              <span className="text-[10px] font-semibold opacity-75">More</span>
+            </Link>
+          </div>
         </div>
-        <Link
-          href="/dashboard/founders"
-          className="inline-flex items-center gap-2 rounded-xl border border-border/70 bg-card/70 px-4 py-2.5 text-sm font-semibold hover:bg-card/95"
-        >
-          Discover More Founders <ArrowRight className="h-4 w-4" />
-        </Link>
       </header>
 
       <ConnectionClusterMap

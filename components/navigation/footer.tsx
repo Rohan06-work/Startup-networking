@@ -47,15 +47,15 @@ const socialLinks = [
 
 export function Footer() {
   return (
-    <footer className="relative overflow-hidden border-t border-border bg-background pt-20 pb-10 signature-surface">
-      <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-brand-500/40 to-transparent" />
+    <footer className="enterprise-shell relative overflow-hidden border-t border-border/70 bg-background pb-10 pt-20 signature-surface">
+      <div className="absolute left-0 right-0 top-0 h-px bg-gradient-to-r from-transparent via-blue-200 to-transparent" />
       
       <div className="relative mx-auto max-w-7xl px-6">
         <div className="grid grid-cols-2 gap-12 md:grid-cols-4 lg:grid-cols-6">
           <div className="col-span-2 lg:col-span-2">
             <Link href="/" className="flex items-center gap-2 group">
-              <div className="relative flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-brand-500 to-cyan-500">
-                <Zap className="h-4 w-4 text-white fill-white" />
+              <div className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 shadow-[0_12px_24px_-18px_rgba(37,99,235,0.75)]">
+                <Zap className="h-4 w-4 fill-white text-white" />
               </div>
               <span className="text-xl font-bold tracking-tight text-foreground">StartupSync</span>
             </Link>
@@ -72,7 +72,7 @@ export function Footer() {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={social.name}
-                    className="p-2 rounded-full bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground transition-all"
+                    className="rounded-2xl border border-border/70 bg-muted/45 p-2 text-muted-foreground transition-all hover:border-primary/35 hover:bg-muted hover:text-foreground"
                   >
                     <social.icon className="h-4 w-4" />
                   </a>
@@ -107,7 +107,7 @@ export function Footer() {
             © {new Date().getFullYear()} StartupSync Inc. All rights reserved.
           </p>
           <div className="flex items-center gap-6">
-            <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-muted/40 border border-border">
+            <div className="flex items-center gap-2 rounded-full border border-border/70 bg-muted/40 px-3 py-1">
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>

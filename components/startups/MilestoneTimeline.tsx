@@ -15,7 +15,7 @@ const iconMap = {
 
 export function MilestoneTimeline({ milestones }: { milestones: Milestone[] }) {
   return (
-    <div className="relative pl-8 space-y-12 before:absolute before:left-[11px] before:top-2 before:bottom-2 before:w-px before:bg-gradient-to-b before:from-brand-500 before:via-brand-500/50 before:to-transparent">
+    <div className="relative pl-8 space-y-12 before:absolute before:left-[11px] before:top-2 before:bottom-2 before:w-px before:bg-gradient-to-b before:from-brand-500 before:via-blue-500 before:to-transparent">
       {milestones.map((milestone, i) => {
         const Icon = iconMap[milestone.type] || CheckCircle2;
         

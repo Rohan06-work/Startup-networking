@@ -21,7 +21,7 @@ export default async function DashboardStartupsPage() {
           <p className="text-muted-foreground mt-1">Manage and track your startup ventures.</p>
         </div>
         <Link href="/dashboard/startups/new">
-          <Button className="rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-semibold shadow-lg shadow-brand-500/20 interactive-scale">
+          <Button className="rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-sm interactive-scale">
             <Plus className="mr-2 h-4 w-4" /> Create Startup
           </Button>
         </Link>
@@ -35,7 +35,7 @@ export default async function DashboardStartupsPage() {
               className="glass-panel rounded-3xl p-6 border border-white/5 hover:border-brand-500/30 transition-all group text-left"
             >
               <div className="flex items-start justify-between mb-6">
-                <div className="h-16 w-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center group-hover:bg-brand-500/10 group-hover:border-brand-500/30 transition-all overflow-hidden relative">
+                <div className="h-16 w-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center group-hover:bg-blue-700/10 group-hover:border-brand-500/30 transition-all overflow-hidden relative">
                   {startup.logo_url ? <Image src={startup.logo_url} alt={startup.name} fill className="object-cover" /> : <Rocket className="h-8 w-8 text-brand-400" />}
                 </div>
                 <div className="flex gap-2">
@@ -71,7 +71,7 @@ export default async function DashboardStartupsPage() {
             description="You haven't created any startups. Launch your first mission today!"
             action={
               <Link href="/dashboard/startups/new">
-                <Button className="mt-4 rounded-xl bg-brand-600 hover:bg-brand-500 text-white px-8">
+                <Button className="mt-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white px-8">
                   Get Started
                 </Button>
               </Link>

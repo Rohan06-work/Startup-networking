@@ -77,8 +77,8 @@ export function LiveStats({ initial }: { initial: LiveCounts }) {
   );
 
   return (
-    <div className="mt-24 animate-fade-in" style={{ animationDelay: "0.4s" }}>
-      <div className="mb-4 text-xs font-medium uppercase tracking-widest text-muted-foreground">
+    <div className="mt-10 animate-fade-in" style={{ animationDelay: "0.4s" }}>
+      <div className="mb-3 text-xs font-bold uppercase tracking-widest text-muted-foreground">
         Live platform counts • updated{" "}
         {isHydrated && lastUpdated
           ? new Intl.DateTimeFormat(undefined, {
@@ -88,13 +88,16 @@ export function LiveStats({ initial }: { initial: LiveCounts }) {
             }).format(lastUpdated)
           : "just now"}
       </div>
-      <div className="grid grid-cols-2 gap-8 md:grid-cols-4">
+      <div className="mx-auto grid max-w-4xl grid-cols-2 gap-3 md:grid-cols-4">
         {stats.map((stat) => (
-          <div key={stat.label} className="group flex flex-col items-center">
-            <p className="font-[family-name:var(--font-display)] text-4xl font-bold text-foreground group-hover:text-primary transition-colors">
+          <div
+            key={stat.label}
+            className="group flex min-h-[92px] flex-col items-center justify-center rounded-2xl border border-border/70 bg-white/65 px-3 py-4 shadow-[0_12px_26px_-24px_rgba(15,23,42,0.35)] backdrop-blur-xl transition-all hover:-translate-y-0.5 hover:border-primary/25 dark:bg-card/55"
+          >
+            <p className="font-[family-name:var(--font-display)] text-3xl font-black text-foreground transition-colors group-hover:text-primary">
               {stat.value}
             </p>
-            <p className="mt-2 text-sm font-medium text-muted-foreground uppercase tracking-widest">{stat.label}</p>
+            <p className="mt-1 text-center text-[11px] font-black uppercase tracking-widest text-muted-foreground">{stat.label}</p>
           </div>
         ))}
       </div>

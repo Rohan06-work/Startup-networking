@@ -26,19 +26,19 @@ export function StartupCard({ startup, synergyScore, synergyReasons, className }
     <Link
       href={`/startups/${startup.id}`}
       className={cn(
-        "group flex flex-col rounded-2xl border bg-card p-6 transition-all hover:shadow-md hover:-translate-y-0.5",
+        "saas-card saas-card-hover group flex flex-col p-6",
         className
       )}
     >
       <div className="flex items-start gap-4">
         {synergyScore !== undefined && (
-          <div className="absolute top-4 right-4 flex flex-col items-end gap-1 z-10">
-            <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/10 backdrop-blur-md text-primary border border-primary/20 shadow-lg shadow-primary/5 group/synergy relative">
+          <div className="absolute right-4 top-4 z-10 flex flex-col items-end gap-1">
+            <div className="group/synergy relative flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-blue-700 shadow-sm backdrop-blur-md">
               <Zap className="h-3 w-3 fill-primary animate-pulse" />
               <span className="text-[11px] font-bold tracking-tight">{Math.round(synergyScore * 100)}%</span>
               
               {synergyReasons && synergyReasons.length > 0 && (
-                <div className="absolute top-full right-0 mt-2 w-48 p-3 rounded-2xl bg-card/95 backdrop-blur-xl border border-primary/20 shadow-2xl opacity-0 scale-95 pointer-events-none group-hover/synergy:opacity-100 group-hover/synergy:scale-100 transition-all duration-200 origin-top-right z-50">
+                <div className="absolute top-full right-0 mt-2 w-48 p-3 rounded-2xl bg-card/95 backdrop-blur-xl border border-primary/20 shadow-[0_24px_70px_-48px_rgba(15,23,42,0.35)] opacity-0 scale-95 pointer-events-none group-hover/synergy:opacity-100 group-hover/synergy:scale-100 transition-all duration-200 origin-top-right z-50">
                   <p className="text-[10px] font-bold text-primary uppercase tracking-wider mb-2">Synergy Insights</p>
                   <ul className="space-y-1.5">
                     {synergyReasons.map((reason, i) => (
@@ -53,7 +53,7 @@ export function StartupCard({ startup, synergyScore, synergyReasons, className }
             </div>
           </div>
         )}
-        <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border bg-muted">
+        <div className="relative z-10 h-14 w-14 shrink-0 overflow-hidden rounded-2xl border border-white/10 bg-muted shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
           {startup.logo_url ? (
             <Image
               src={startup.logo_url}
@@ -63,15 +63,15 @@ export function StartupCard({ startup, synergyScore, synergyReasons, className }
               sizes="56px"
             />
           ) : (
-            <div className="flex h-full w-full items-center justify-center text-xl font-bold text-brand-600">
+            <div className="flex h-full w-full items-center justify-center bg-blue-50 text-xl font-black text-blue-700">
               {startup.name[0]}
             </div>
           )}
         </div>
 
-        <div className="flex-1 min-w-0">
+        <div className="relative z-10 min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
-            <h3 className="font-semibold text-foreground group-hover:text-brand-600 transition-colors truncate">
+            <h3 className="truncate text-lg font-black tracking-tight text-foreground transition-colors group-hover:text-blue-700">
               {startup.name}
             </h3>
             {startup.stage && (
@@ -89,12 +89,12 @@ export function StartupCard({ startup, synergyScore, synergyReasons, className }
       </div>
 
       {startup.description && (
-        <p className="mt-4 text-sm text-muted-foreground leading-relaxed line-clamp-2">
+        <p className="relative z-10 mt-4 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
           {truncate(startup.description, 160)}
         </p>
       )}
 
-      <div className="mt-4 flex items-center justify-between">
+      <div className="relative z-10 mt-5 flex items-center justify-between border-t border-border/60 pt-4">
         <div className="flex flex-wrap gap-1.5">
           {startup.tags?.slice(0, 3).map((t: any) => {
             const tag = t.tag ?? t;

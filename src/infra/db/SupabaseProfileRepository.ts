@@ -34,13 +34,21 @@ export class SupabaseProfileRepository implements IProfileRepository {
         *,
         startups:startup_members!profile_id(
           startup:startups(id, slug, name, logo_url, stage)
+        ),
+        tags:profile_tags!profile_id(
+          tag:tags(*)
         )
       `)
       .eq("id", id)
       .single();
     
-    if (error) return null;
-    return data as unknown as FounderWithDetails;
+    if (error || !data) return null;
+    const normalized = {
+      ...(data as any),
+      tags: (data as any).tags?.map((item: any) => item?.tag).filter(Boolean) ?? [],
+      startups: (data as any).startups?.map((item: any) => item?.startup).filter(Boolean) ?? [],
+    };
+    return normalized as unknown as FounderWithDetails;
   }
 
   async updateProfile(id: string, data: Partial<Profile>): Promise<Profile> {
@@ -79,5 +87,38 @@ export class SupabaseProfileRepository implements IProfileRepository {
       count: count || 0,
       hasMore: count ? (filters.page || 1) * (filters.limit || 10) < count : false,
     };
+  }
+
+  async getFounderStats(profileId: string): Promise<{ followers: number; connections: number; posts: number }> {
+    const supabase = await createClient();
+    const [followersRes, connectionsRes, postsRes] = await Promise.all([
+      supabase.from("follows").select("id", { count: "exact", head: true }).eq("following_founder_id", profileId),
+      supabase
+        .from("connections")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "accepted")
+        .or(`requester_id.eq.${profileId},addressee_id.eq.${profileId}`),
+      supabase.from("posts").select("id", { count: "exact", head: true }).eq("author_id", profileId),
+    ]);
+
+    return {
+      followers: followersRes.count || 0,
+      connections: connectionsRes.count || 0,
+      posts: postsRes.count || 0,
+    };
+  }
+
+  async getSuggestedProfiles(currentUserId: string, limit = 6): Promise<Profile[]> {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("id, username, full_name, avatar_url, role, open_to_connect, bio, location, created_at, updated_at")
+      .neq("id", currentUserId)
+      .eq("open_to_connect", true)
+      .order("created_at", { ascending: false })
+      .limit(limit);
+
+    if (error) throw error;
+    return (data || []) as Profile[];
   }
 }

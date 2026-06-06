@@ -68,7 +68,7 @@ export function FounderActionButtons({
           size="lg"
           onClick={handleMessage}
           disabled={messageBusy}
-          className="rounded-xl px-8 bg-brand-600 hover:bg-brand-500 text-white shadow-lg shadow-brand-500/20 transition-all font-semibold"
+          className="rounded-xl px-8 bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition-all font-semibold"
         >
           <MessageSquare className="mr-2 h-4 w-4" />
           {messageBusy ? "Opening..." : "Send Message"}

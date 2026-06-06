@@ -34,7 +34,7 @@ function normalizeJob(job: any): JobWithStartup {
 export class SupabaseJobRepository implements IJobRepository {
   async getJobs(filters: FilterParams): Promise<PaginatedResult<JobWithStartup>> {
     const supabase = await createClient();
-    const { search, is_remote, page = 1, limit = 20 } = filters;
+    const { search, is_remote, type, location, page = 1, limit = 20 } = filters;
     const from = (page - 1) * limit;
 
     let query = supabase
@@ -48,6 +48,8 @@ export class SupabaseJobRepository implements IJobRepository {
       query = query.or(`title.ilike.%${search}%,description.ilike.%${search}%`);
     }
     if (is_remote !== undefined) query = query.eq("is_remote", is_remote);
+    if (type) query = query.eq("type", type);
+    if (location) query = query.ilike("location", `%${location}%`);
 
     const { data, error, count } = await query;
     if (error) throw new Error(error.message);
@@ -92,5 +94,16 @@ export class SupabaseJobRepository implements IJobRepository {
       .eq("applicant_id", userId)
       .maybeSingle();
     return data;
+  }
+
+  async getOpenJobsCount(): Promise<number> {
+    const supabase = await createClient();
+    const { count, error } = await supabase
+      .from("jobs")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "open");
+
+    if (error) throw new Error(error.message);
+    return count || 0;
   }
 }

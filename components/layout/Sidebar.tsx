@@ -15,7 +15,15 @@ import {
   Plus,
   ChevronLeft,
   Zap,
+  Trophy,
+  ScrollText,
+  Handshake,
+  UserRoundSearch,
+  Star,
+  Map,
+  Hash,
   Cpu,
+  Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/utils/helpers";
 import { Avatar } from "@/components/shared/Avatar";
@@ -30,24 +38,43 @@ const iconMap = {
   rocket: Rocket,
   briefcase: Briefcase,
   users: Users,
-  cpu: Cpu,
   network: Network,
   message: MessageSquare,
   bell: Bell,
   shield: Shield,
+  trophy: Trophy,
+  scroll: ScrollText,
+  handshake: Handshake,
+  userRoundSearch: UserRoundSearch,
+  star: Star,
+  map: Map,
+  hash: Hash,
+  cpu: Cpu,
+  sparkles: Sparkles,
 } as const;
 
 type NavIconKey = keyof typeof iconMap;
 
-const navItems: Array<{ href: string; label: string; icon: NavIconKey }> = [
-  { href: "/dashboard/feed", label: "Feed", icon: "dashboard" },
-  { href: "/dashboard/startups", label: "Startups", icon: "rocket" },
-  { href: "/dashboard/jobs", label: "Jobs", icon: "briefcase" },
-  { href: "/dashboard/founders", label: "Founders", icon: "users" },
-  { href: "/dashboard/network-map", label: "Network Map", icon: "network" },
-  { href: "/dashboard/ai-shipyard", label: "AI Shipyard", icon: "cpu" },
-  { href: "/dashboard/messages", label: "Messages", icon: "message" },
-  { href: "/dashboard/notifications", label: "Notifications", icon: "bell" },
+// ── Core navigation (high-frequency social & engagement habit loop) ──────────
+const coreNavItems: Array<{ href: string; label: string; icon: NavIconKey; badge?: string }> = [
+  { href: "/dashboard/feed",          label: "Feed",           icon: "dashboard" },
+  { href: "/dashboard/community",     label: "Community Chat", icon: "hash" },
+  { href: "/dashboard/messages",      label: "Messages",       icon: "message" },
+  { href: "/dashboard/notifications", label: "Notifications",  icon: "bell" },
+];
+
+// ── Founder OS (platform utilities & discovery surfaces) ─────────────────────
+const founderOsItems: Array<{ href: string; label: string; icon: NavIconKey; badge?: string }> = [
+  { href: "/dashboard/founders",      label: "Founders",       icon: "users" },
+  { href: "/dashboard/startups",      label: "Startups",       icon: "rocket" },
+  { href: "/dashboard/jobs",          label: "Jobs",           icon: "briefcase", badge: "🔥 Hiring" },
+  { href: "/dashboard/communities",   label: "Founder Circles", icon: "network" },
+  { href: "/dashboard/matches",       label: "Smart Matches",  icon: "userRoundSearch" },
+  { href: "/dashboard/warm-intros",   label: "Warm Intros",    icon: "handshake" },
+  { href: "/dashboard/build-log",     label: "Build Log",      icon: "scroll" },
+  { href: "/dashboard/launches",      label: "Launches",       icon: "star" },
+  { href: "/dashboard/ai-tools",      label: "AI Workspace",   icon: "cpu", badge: "Pro" },
+  { href: "/dashboard/ai-shipyard",   label: "AI Shipyard",    icon: "sparkles" },
 ];
 
 interface SidebarProps {
@@ -78,13 +105,14 @@ export function Sidebar({ profile, isAdmin = false }: SidebarProps) {
       <motion.aside
         layout
         className={cn(
-          "fixed left-0 top-0 z-30 flex h-full flex-col border-r border-border/80 bg-background/80 backdrop-blur-2xl transition-all duration-300",
+          "fixed left-0 top-0 z-30 flex h-full flex-col border-r border-border/70 bg-background/60 backdrop-blur-2xl transition-all duration-300 shadow-[18px_0_60px_-44px_rgba(0,0,0,0.95)] lg:m-4 lg:h-[calc(100vh-2rem)] lg:rounded-[2rem] lg:border lg:border-border/80",
           sidebarOpen ? "w-64" : "w-16",
           "lg:relative lg:z-auto"
         )}
       >
         {/* Logo */}
-        <div className="flex h-16 items-center justify-between px-4 border-b border-border/80">
+        <div className="relative flex h-20 items-center justify-between border-b border-border/70 px-4">
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-blue-500/20 to-transparent" />
           <AnimatePresence mode="wait">
             {sidebarOpen && (
               <motion.div
@@ -94,10 +122,13 @@ export function Sidebar({ profile, isAdmin = false }: SidebarProps) {
                 className="overflow-hidden whitespace-nowrap"
               >
                 <Link href="/" className="flex items-center gap-2 group">
-                  <div className="relative flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-brand-500 to-cyan-500 shadow-[0_12px_22px_-14px_rgba(59,130,246,0.95)]">
-                    <Zap className="h-4 w-4 text-white fill-white" />
+                  <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 shadow-[0_12px_24px_-18px_rgba(37,99,235,0.75)]">
+                    <Zap className="h-5 w-5 text-white fill-white" />
                   </div>
-                  <span className="text-lg font-bold tracking-tight text-foreground">StartupSync</span>
+                  <div>
+                    <span className="block text-lg font-black tracking-tight text-foreground">StartupSync</span>
+                    <span className="block text-[10px] font-bold uppercase tracking-[0.24em] text-muted-foreground">Network</span>
+                  </div>
                 </Link>
               </motion.div>
             )}
@@ -105,7 +136,7 @@ export function Sidebar({ profile, isAdmin = false }: SidebarProps) {
           <button
             onClick={() => setSidebarOpen(!sidebarOpen)}
             className={cn(
-              "rounded-lg p-1.5 hover:bg-muted text-muted-foreground transition-colors",
+              "rounded-xl border border-border/70 bg-card/55 p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
               !sidebarOpen && "mx-auto"
             )}
           >
@@ -129,7 +160,7 @@ export function Sidebar({ profile, isAdmin = false }: SidebarProps) {
             >
               <Link
                 href="/dashboard/startups/new"
-                className="group flex items-center justify-center gap-2 w-full rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-500 shadow-[0_14px_22px_-14px_rgba(37,99,235,0.95)] transition-all"
+                className="group flex w-full items-center justify-center gap-2 rounded-xl border border-blue-600 bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-[0_12px_24px_-18px_rgba(37,99,235,0.75)] transition-all hover:bg-blue-700"
               >
                 <Plus className="h-4 w-4 transition-transform group-hover:rotate-90" />
                 New Startup
@@ -139,74 +170,120 @@ export function Sidebar({ profile, isAdmin = false }: SidebarProps) {
         </AnimatePresence>
 
         {/* Nav */}
-        <nav className="flex-1 space-y-1 px-3 py-2 overflow-y-auto mt-2">
-          {[...navItems, ...(isAdmin ? [{ href: "/dashboard/admin", label: "Admin", icon: "shield" as const }] : [])].map(({ href, label, icon }) => {
-            const isActive = pathname.startsWith(href);
-            const showBadge = href === "/dashboard/notifications" && notificationCount > 0;
-            const Icon = iconMap[icon];
+        <nav className="mt-2 flex-1 overflow-y-auto px-3 py-2 space-y-0.5">
 
+          {/* ── CORE ──────────────────────────────────────────────── */}
+          {sidebarOpen && (
+            <p className="px-3 pb-1.5 pt-2 text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">Core</p>
+          )}
+          {[...coreNavItems, ...(isAdmin ? [{ href: "/dashboard/admin", label: "Admin", icon: "shield" as const }] : [])].map(({ href, label, icon, badge }) => {
+            const isActive = pathname.startsWith(href);
+            const showNotifBadge = href === "/dashboard/notifications" && notificationCount > 0;
+            const Icon = iconMap[icon as NavIconKey];
             return (
               <Link
                 key={href}
                 href={href}
-                className={cn(
-                  "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all relative overflow-hidden",
-                  isActive
-                    ? "bg-brand-500/10 text-brand-300"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                )}
+                className={cn("nav-item group", isActive ? "nav-item-active" : "nav-item-muted")}
               >
                 {isActive && (
                   <motion.div
                     layoutId="sidebar-active"
-                    className="absolute inset-0 border-l-2 border-brand-500 bg-gradient-to-r from-brand-500/15 via-brand-500/5 to-transparent"
+                    className="absolute inset-0 border border-blue-200 dark:border-blue-900/60 bg-blue-50/40 dark:bg-blue-950/20 rounded-2xl shadow-[0_4px_12px_rgba(37,99,235,0.06)]"
                   />
                 )}
-                <Icon className={cn("h-5 w-5 shrink-0 relative z-10", isActive ? "text-brand-400" : "group-hover:text-foreground")} />
-                
+                <Icon className={cn(
+                  "relative z-10 h-5 w-5 shrink-0 transition-all duration-300 ease-out",
+                  isActive ? "text-blue-700 dark:text-blue-400" : "text-muted-foreground group-hover:text-foreground group-hover:scale-110"
+                )} />
                 <AnimatePresence>
                   {sidebarOpen && (
-                    <motion.span
-                      initial={{ opacity: 0, x: -10 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      exit={{ opacity: 0, x: -10 }}
-                      className="relative z-10 whitespace-nowrap"
-                    >
+                    <motion.span initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }} className="relative z-10 flex-1 whitespace-nowrap">
                       {label}
                     </motion.span>
                   )}
                 </AnimatePresence>
-                
-                {showBadge && sidebarOpen && (
-                  <motion.span
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    className="relative z-10 ml-auto flex h-5 min-w-[20px] items-center justify-center rounded-full bg-brand-500 px-1.5 text-xs text-white"
-                  >
+                {/* Hiring badge on Jobs */}
+                {badge && sidebarOpen && (
+                  <span className="relative z-10 ml-auto rounded-full bg-orange-100 dark:bg-orange-900/30 px-2 py-0.5 text-[9px] font-black text-orange-600 dark:text-orange-400 uppercase tracking-wide">
+                    {badge}
+                  </span>
+                )}
+                {showNotifBadge && sidebarOpen && (
+                  <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} className="relative z-10 ml-auto flex h-5 min-w-[20px] items-center justify-center rounded-full bg-blue-600 px-1.5 text-xs font-black text-white">
                     {notificationCount > 99 ? "99+" : notificationCount}
                   </motion.span>
                 )}
-                
-                {showBadge && !sidebarOpen && (
-                  <div className="absolute top-2 right-2 h-2 w-2 rounded-full bg-brand-500" />
+                {showNotifBadge && !sidebarOpen && (
+                  <div className="absolute right-2 top-2 h-2 w-2 rounded-full bg-blue-600" />
                 )}
               </Link>
             );
           })}
-        </nav>
 
+          {/* ── FOUNDER OS ────────────────────────────────────────── */}
+          <div className="pt-3">
+            {sidebarOpen && (
+              <div className="flex items-center gap-2 px-3 pb-1.5">
+                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">Founder OS</p>
+                <div className="h-px flex-1 bg-border/50" />
+              </div>
+            )}
+            {!sidebarOpen && <div className="my-2 mx-3 h-px bg-border/50" />}
+            {founderOsItems.map(({ href, label, icon, badge }) => {
+              const isActive = pathname.startsWith(href);
+              const Icon = iconMap[icon as NavIconKey];
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  className={cn("nav-item group", isActive ? "nav-item-active" : "nav-item-muted")}
+                >
+                  {isActive && (
+                    <motion.div layoutId="sidebar-active-os" className="absolute inset-0 border border-violet-200 dark:border-violet-900/60 bg-violet-50/30 dark:bg-violet-950/15 rounded-2xl" />
+                  )}
+                  <Icon className={cn(
+                    "relative z-10 h-5 w-5 shrink-0 transition-all duration-300 ease-out",
+                    isActive ? "text-violet-600 dark:text-violet-400" : "text-muted-foreground group-hover:text-foreground group-hover:scale-110"
+                  )} />
+                  <AnimatePresence>
+                    {sidebarOpen && (
+                      <motion.span initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -10 }} className="relative z-10 whitespace-nowrap">
+                        {label}
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                  {badge && sidebarOpen && (
+                    <span className="relative z-10 ml-auto rounded-full bg-orange-100 dark:bg-orange-950/40 px-2 py-0.5 text-[9px] font-black text-orange-600 dark:text-orange-400 uppercase tracking-wide">
+                      {badge}
+                    </span>
+                  )}
+                </Link>
+              );
+            })}
+          </div>
+
+        </nav>
+ 
         {/* Footer */}
-        <div className="border-t border-border/80 px-3 py-4 space-y-2 bg-background/60">
+        <div className="space-y-2 border-t border-border/70 bg-background/45 px-3 py-4">
           <Link
             href="/dashboard/settings"
             className={cn(
-              "group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all",
+              "nav-item group",
               pathname.startsWith("/dashboard/settings") 
-                ? "bg-muted text-foreground" 
-                : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                ? "nav-item-active"
+                : "nav-item-muted"
             )}
           >
-            <Settings className="h-5 w-5 shrink-0 group-hover:rotate-45 transition-transform" />
+            <Settings
+              className={cn(
+                "relative z-10 h-5 w-5 shrink-0 transition-all duration-500 ease-out",
+                pathname.startsWith("/dashboard/settings")
+                  ? "text-blue-700 dark:text-blue-400 fill-blue-500/15"
+                  : "text-muted-foreground group-hover:text-foreground group-hover:scale-110 group-hover:rotate-90"
+              )}
+            />
             <AnimatePresence>
               {sidebarOpen && (
                 <motion.span
@@ -228,7 +305,7 @@ export function Sidebar({ profile, isAdmin = false }: SidebarProps) {
                   src={profile.avatar_url}
                   name={profile.full_name}
                   size="sm"
-                  className="ring-2 ring-transparent hover:ring-brand-500 transition-all cursor-pointer"
+                  className="cursor-pointer ring-2 ring-transparent transition-all hover:ring-blue-300"
                 />
               </Link>
               <AnimatePresence>
@@ -239,7 +316,7 @@ export function Sidebar({ profile, isAdmin = false }: SidebarProps) {
                     exit={{ opacity: 0, width: 0 }}
                     className="flex-1 min-w-0 overflow-hidden"
                   >
-                    <Link href="/dashboard/settings" className="block truncate text-sm font-semibold text-foreground hover:text-brand-400 transition-colors">
+                    <Link href="/dashboard/settings" className="block truncate text-sm font-bold text-foreground transition-colors hover:text-blue-700">
                       {profile.full_name}
                     </Link>
                     <button

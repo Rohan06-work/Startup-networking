@@ -23,10 +23,29 @@ export function formatDate(date: string | Date): string {
   return format(new Date(date), "MMM d, yyyy");
 }
 
-export function formatSalary(min?: number | null, max?: number | null): string {
+export function formatSalary(min?: number | null, max?: number | null, location?: string | null): string {
   if (!min && !max) return "Undisclosed";
-  const fmt = (n: number) =>
-    n >= 1000 ? `$${(n / 1000).toFixed(0)}k` : `$${n}`;
+  
+  // Guess currency based on scale (> 500,000 implies INR since USD salaries are never that high) 
+  // or if the location string mentions India-related cities/terms.
+  const isINR = (min && min > 500000) || (max && max > 500000) || 
+    (location && /india|noida|bangalore|bengaluru|delhi|mumbai|pune|gurugram|gurgaon|inr/i.test(location));
+    
+  const symbol = isINR ? "₹" : "$";
+  const fmt = (n: number) => {
+    if (isINR) {
+      if (n >= 10000000) {
+        return `${symbol}${(n / 10000000).toFixed(1).replace(/\.0$/, "")}Cr`;
+      }
+      return n >= 100000 ? `${symbol}${(n / 100000).toFixed(1).replace(/\.0$/, "")}L` : `${symbol}${(n / 1000).toFixed(0)}k`;
+    }
+    // USD scaling: millions or thousands
+    if (n >= 1000000) {
+      return `${symbol}${(n / 1000000).toFixed(1).replace(/\.0$/, "")}M`;
+    }
+    return n >= 1000 ? `${symbol}${(n / 1000).toFixed(0)}k` : `${symbol}${n}`;
+  };
+  
   if (min && max) return `${fmt(min)} – ${fmt(max)}`;
   if (min) return `${fmt(min)}+`;
   return `Up to ${fmt(max!)}`;

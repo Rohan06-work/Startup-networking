@@ -38,9 +38,12 @@ export async function LiveBuilders() {
   const visibleBuilders = builders.slice(0, 5);
   const extraCount = Math.max(0, builders.length - visibleBuilders.length);
   return (
-    <div className="rounded-xl p-4 border border-border bg-card shadow-sm">
-      <h3 className="font-semibold text-foreground mb-3 flex items-center gap-2">
-        <span className="flex h-2 w-2 rounded-full bg-green-500 animate-pulse" />
+    <div className="premium-card p-5 text-left relative overflow-hidden">
+      <h3 className="font-display font-extrabold text-slate-950 dark:text-slate-100 mb-3.5 flex items-center gap-2 text-base tracking-tight">
+        <span className="relative flex h-2.5 w-2.5">
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+        </span>
         Live Momentum
       </h3>
       <div className="flex -space-x-2 overflow-hidden p-1">
@@ -50,14 +53,14 @@ export async function LiveBuilders() {
             href={`/dashboard/founders/${builder.username}`}
             className="relative group cursor-pointer"
           >
-            <Avatar className="h-9 w-9 ring-2 ring-background group-hover:scale-105 transition-transform">
-              <AvatarFallback className="bg-brand-500/10 text-brand-400 font-bold">
+            <Avatar className="h-9 w-9 ring-2 ring-background dark:ring-zinc-950 group-hover:scale-110 group-hover:z-20 transition-all duration-300 shadow-md">
+              <AvatarFallback className="bg-primary/10 text-primary font-bold">
                 {(builder.full_name?.[0] || builder.username[0] || "B").toUpperCase()}
               </AvatarFallback>
             </Avatar>
-            <div className="absolute -bottom-1 -right-1 h-3 w-3 rounded-full bg-green-500 border-2 border-background" />
+            <div className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-emerald-500 border-2 border-background dark:border-zinc-950 shadow-sm" />
             
-            <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 px-2 py-1 bg-zinc-900 border border-white/10 rounded-lg text-[10px] text-white opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap z-50">
+            <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 px-2.5 py-1.5 bg-slate-950 dark:bg-zinc-900 border border-slate-800 dark:border-zinc-800 rounded-xl text-[10px] text-white opacity-0 group-hover:opacity-100 transition-opacity duration-200 shadow-lg whitespace-nowrap z-50 pointer-events-none">
               {builder.full_name || `@${builder.username}`} active now
             </div>
           </Link>
@@ -65,14 +68,14 @@ export async function LiveBuilders() {
         {extraCount > 0 && (
           <Link
             href="/dashboard/founders"
-            className="h-9 w-9 rounded-full bg-muted/40 border border-dashed border-border flex items-center justify-center text-[10px] text-muted-foreground hover:text-foreground hover:border-brand-400/50 font-semibold relative z-10 translate-x-1 transition-colors"
+            className="h-9 w-9 rounded-full bg-zinc-50 dark:bg-zinc-900 border border-dashed border-zinc-200 dark:border-zinc-800 flex items-center justify-center text-[10px] text-muted-foreground hover:text-foreground hover:bg-zinc-100 dark:hover:bg-zinc-800 font-bold relative z-10 translate-x-1 transition-all duration-300 shadow-sm"
           >
             +{extraCount}
           </Link>
         )}
       </div>
-      <p className="mt-3 text-[11px] text-muted-foreground">
-        {builders.length} builders active in the last 24h
+      <p className="mt-3.5 text-[11px] text-muted-foreground font-semibold">
+        {builders.length} active builder{builders.length === 1 ? "" : "s"} online in the last 24h
       </p>
     </div>
   );

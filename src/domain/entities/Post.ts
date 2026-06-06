@@ -12,6 +12,7 @@ export interface Post {
   is_public: boolean;
   likes_count: number;
   comments_count: number;
+  reposts_count?: number;
   ai_tool_name?: string | null;
   ai_use_case?: string | null;
   ai_demo_url?: string | null;
@@ -29,8 +30,10 @@ export interface PostWithAuthor extends Post {
     logo_url: string | null;
   };
   has_liked?: boolean;
+  has_reposted?: boolean;
   has_bookmarked?: boolean;
 }
+
 
 export interface Comment {
   id: string;

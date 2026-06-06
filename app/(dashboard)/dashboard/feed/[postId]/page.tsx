@@ -5,6 +5,8 @@ import { ArrowLeft, MessageCircle } from "lucide-react";
 import { postRepository } from "@/src/config/dependencies";
 import { PostCard } from "@/components/social/PostCard";
 import { formatRelativeTime } from "@/lib/utils/helpers";
+import { createClient } from "@/lib/supabase/server";
+import { CommentForm } from "@/components/social/CommentForm";
 
 interface FeedPostDetailPageProps {
   params: Promise<{ postId: string }>;
@@ -16,7 +18,11 @@ export const metadata: Metadata = {
 
 export default async function FeedPostDetailPage({ params }: FeedPostDetailPageProps) {
   const { postId } = await params;
-  const post = await postRepository.getPostById(postId);
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  const currentUserId = user?.id;
+
+  const post = await postRepository.getPostById(postId, currentUserId);
 
   if (!post) {
     notFound();
@@ -41,6 +47,8 @@ export default async function FeedPostDetailPage({ params }: FeedPostDetailPageP
         <h2 className="mb-4 flex items-center gap-2 text-lg font-bold text-white">
           <MessageCircle className="h-5 w-5 text-brand-400" /> Comments ({comments.length})
         </h2>
+        
+        <CommentForm postId={postId} />
         {comments.length > 0 ? (
           <div className="space-y-4">
             {comments.map((comment) => (

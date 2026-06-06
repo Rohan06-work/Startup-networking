@@ -25,8 +25,32 @@ export class SupabasePostRepository implements IPostRepository {
     const { data, error, count } = await query;
     if (error) throw new Error(error.message);
 
+    const posts = (data ?? []) as unknown as PostWithAuthor[];
+
+    if (currentUserId && posts.length > 0) {
+      const postIds = posts.map(p => p.id);
+      
+      const { data: likes } = await (supabase.from("post_likes") as any)
+        .select("post_id")
+        .eq("profile_id", currentUserId)
+        .in("post_id", postIds);
+
+      const { data: reposts } = await (supabase.from("reposts") as any)
+        .select("post_id")
+        .eq("profile_id", currentUserId)
+        .in("post_id", postIds);
+
+      const likedSet = new Set(likes?.map((l: any) => l.post_id) ?? []);
+      const repostedSet = new Set(reposts?.map((r: any) => r.post_id) ?? []);
+
+      posts.forEach(post => {
+        post.has_liked = likedSet.has(post.id);
+        post.has_reposted = repostedSet.has(post.id);
+      });
+    }
+
     return {
-      data: (data ?? []) as unknown as PostWithAuthor[],
+      data: posts,
       count: count ?? 0,
       hasMore: from + limit < (count ?? 0),
     };
@@ -40,7 +64,26 @@ export class SupabasePostRepository implements IPostRepository {
       .single();
 
     if (error || !data) return null;
-    return data as unknown as PostWithAuthor;
+    const post = data as unknown as PostWithAuthor;
+
+    if (currentUserId) {
+      const { data: likeData } = await (supabase.from("post_likes") as any)
+        .select("post_id")
+        .eq("post_id", id)
+        .eq("profile_id", currentUserId)
+        .maybeSingle();
+
+      const { data: repostData } = await (supabase.from("reposts") as any)
+        .select("post_id")
+        .eq("post_id", id)
+        .eq("profile_id", currentUserId)
+        .maybeSingle();
+
+      post.has_liked = !!likeData;
+      post.has_reposted = !!repostData;
+    }
+
+    return post;
   }
 
   async createPost(data: Partial<Post>): Promise<Post> {
@@ -51,7 +94,44 @@ export class SupabasePostRepository implements IPostRepository {
       .select()
       .single();
 
-    if (error) throw new Error(error.message);
+    if (error) {
+      const message = error.message || "";
+      const missingAiColumn =
+        message.includes("ai_demo_url") ||
+        message.includes("ai_repo_url") ||
+        message.includes("ai_tool_name") ||
+        message.includes("ai_use_case") ||
+        message.includes("ai_stack_tags");
+      const invalidAiType =
+        error.code === "23514" ||
+        message.includes("posts_type_check") ||
+        message.includes("type");
+
+      if (missingAiColumn || invalidAiType) {
+        const {
+          ai_demo_url: _aiDemo,
+          ai_repo_url: _aiRepo,
+          ai_tool_name: _aiTool,
+          ai_use_case: _aiUseCase,
+          ai_stack_tags: _aiTags,
+          ...fallbackPayload
+        } = (data as any) || {};
+
+        if (fallbackPayload.type === "ai_build") {
+          fallbackPayload.type = "text";
+        }
+
+        const { data: fallbackPost, error: fallbackError } = await supabase
+          .from("posts")
+          .insert(fallbackPayload)
+          .select()
+          .single();
+
+        if (fallbackError) throw new Error(fallbackError.message);
+        return fallbackPost as Post;
+      }
+      throw new Error(error.message);
+    }
     return post as Post;
   }
 
@@ -92,5 +172,30 @@ export class SupabasePostRepository implements IPostRepository {
 
     if (error) throw new Error(error.message);
     return comment as unknown as CommentWithAuthor;
+  }
+
+  async getTrendingHashtags(limit = 5): Promise<Array<{ tag: string; count: number }>> {
+    const supabase = await createClient();
+    const { data: trendingPosts, error } = await supabase
+      .from("posts")
+      .select("content")
+      .order("created_at", { ascending: false })
+      .limit(200);
+
+    if (error) throw new Error(error.message);
+
+    const tagMap = new Map<string, number>();
+    for (const row of trendingPosts || []) {
+      const content = (row as any).content || "";
+      const matches = content.match(/#([a-zA-Z0-9_]+)/g) || [];
+      for (const tag of matches) {
+        tagMap.set(tag, (tagMap.get(tag) || 0) + 1);
+      }
+    }
+
+    return [...tagMap.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, limit)
+      .map(([tag, count]) => ({ tag, count }));
   }
 }

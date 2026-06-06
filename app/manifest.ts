@@ -5,11 +5,11 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "StartupSync",
     short_name: "StartupSync",
     description:
-      "Real-time startup network for founders, builders, jobs, and ecosystem momentum.",
+      "A modern startup network for founders, builders, startup discovery, and hiring.",
     start_url: "/",
     display: "standalone",
-    background_color: "#0b1020",
-    theme_color: "#6366f1",
+    background_color: "#f8f5ee",
+    theme_color: "#2563eb",
     icons: [
       {
         src: "/icon-192.png",

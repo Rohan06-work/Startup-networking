@@ -56,7 +56,7 @@ export default async function RepoDetailPage({ params }: RepoDetailPageProps) {
                 href={repo.demo_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-xl bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-500"
+                className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
               >
                 <Globe className="h-4 w-4" /> Live Demo
               </a>

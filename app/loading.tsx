@@ -20,7 +20,7 @@ export default function GlobalLoading() {
           <motion.div
             animate={{ scale: [1, 1.2, 1] }}
             transition={{ duration: 2, repeat: Infinity, ease: "easeInOut" }}
-            className="h-8 w-8 rounded-full bg-gradient-to-br from-brand-400 to-purple-600 blur-sm"
+            className="h-8 w-8 rounded-full bg-gradient-to-br from-brand-400 to-emerald-400 blur-sm"
           />
         </div>
         <p className="text-sm font-medium text-muted-foreground animate-pulse">

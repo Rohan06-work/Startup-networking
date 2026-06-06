@@ -46,16 +46,16 @@ export default async function LaunchesPage() {
           <Trophy className="h-16 w-16 text-muted-foreground mx-auto mb-6 opacity-20" />
           <h3 className="text-xl font-bold text-white mb-2">No launches today</h3>
           <p className="text-muted-foreground">Be the first to launch and trend on the leaderboard!</p>
-          <Button className="mt-8 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold h-12 px-8">
+          <Button className="mt-8 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold h-12 px-8">
             Launch Now
           </Button>
         </div>
       )}
 
       {/* Hall of Fame Snippet */}
-      <div className="mt-20 p-12 glass-panel rounded-[3rem] border border-purple-500/20 bg-gradient-to-br from-purple-500/5 to-transparent flex flex-col md:flex-row items-center gap-12">
-        <div className="h-32 w-32 rounded-[2rem] bg-purple-500/10 flex items-center justify-center border border-purple-500/20">
-          <TrendingUp className="h-12 w-12 text-purple-400" />
+      <div className="mt-20 p-12 glass-panel rounded-[3rem] border border-amber-300/20 bg-gradient-to-br from-amber-300/5 to-transparent flex flex-col md:flex-row items-center gap-12">
+        <div className="h-32 w-32 rounded-[2rem] bg-amber-300/10 flex items-center justify-center border border-amber-300/20">
+          <TrendingUp className="h-12 w-12 text-emerald-300" />
         </div>
         <div>
           <h3 className="text-2xl font-bold text-white mb-2">Build in Public</h3>

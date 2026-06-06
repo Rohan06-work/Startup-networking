@@ -18,7 +18,7 @@ export default async function NewJobPage() {
       <div className="mx-auto max-w-2xl px-6 py-8 text-center">
         <h1 className="text-2xl font-bold">Post a Job</h1>
         <p className="mt-4 text-muted-foreground">You need to create a startup first before posting jobs.</p>
-        <Link href="/dashboard/startups/new" className="mt-6 inline-block rounded-xl bg-brand-600 px-6 py-2.5 text-sm font-medium text-white hover:bg-brand-700">Create Startup</Link>
+        <Link href="/dashboard/startups/new" className="mt-6 inline-block rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-medium text-white hover:bg-blue-700">Create Startup</Link>
       </div>
     );
   }

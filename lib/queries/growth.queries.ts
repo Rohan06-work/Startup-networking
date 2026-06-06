@@ -1,0 +1,234 @@
+import { createClient } from "@/lib/supabase/server";
+
+export async function getFounderScore(profileId: string) {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("founder_scores")
+    .select("*")
+    .eq("profile_id", profileId)
+    .maybeSingle();
+  return (data as any) || null;
+}
+
+export async function getBuildLogs(profileId: string, page = 1, limit = 20) {
+  const supabase = await createClient();
+  const from = (page - 1) * limit;
+  const to = from + limit - 1;
+  const { data } = await supabase
+    .from("build_logs")
+    .select("*")
+    .eq("profile_id", profileId)
+    .order("created_at", { ascending: false })
+    .range(from, to);
+  return (data as any[]) || [];
+}
+
+export async function getLeaderboards() {
+  const supabase = await createClient();
+  const [{ data: founders }, { data: launches }, { data: streaks }] = await Promise.all([
+    supabase
+      .from("founder_scores")
+      .select("score, launches_count, build_streak_days, profile:profiles!founder_scores_profile_id_fkey(id, username, full_name)")
+      .order("score", { ascending: false })
+      .limit(20),
+    supabase
+      .from("launches")
+      .select("id, title, votes_count, startup:startups(name)")
+      .order("votes_count", { ascending: false })
+      .limit(20),
+    supabase
+      .from("founder_scores")
+      .select("build_streak_days, profile:profiles!founder_scores_profile_id_fkey(id, username, full_name)")
+      .order("build_streak_days", { ascending: false })
+      .limit(20),
+  ]);
+
+  return {
+    founders: (founders as any[]) || [],
+    launches: (launches as any[]) || [],
+    streaks: (streaks as any[]) || [],
+  };
+}
+
+export async function getMyMatches(profileId: string, page = 1, limit = 20) {
+  const supabase = await createClient();
+  const from = (page - 1) * limit;
+  const to = from + limit - 1;
+  const { data } = await supabase
+    .from("match_recommendations")
+    .select("*, target_profile:profiles!match_recommendations_target_profile_id_fkey(id, username, full_name, role, avatar_url), target_startup:startups(id, name, stage, logo_url)")
+    .eq("profile_id", profileId)
+    .order("score", { ascending: false })
+    .range(from, to);
+  return (data as any[]) || [];
+}
+
+export async function getCircles() {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("circles")
+    .select("id, name, slug, description, niche, is_private, owner:profiles!circles_owner_id_fkey(id, username, full_name), members:circle_members(count)")
+    .order("created_at", { ascending: false })
+    .limit(50);
+  return (data as any[]) || [];
+}
+
+export async function getChallenges(page = 1, limit = 20) {
+  const supabase = await createClient();
+  const now = new Date().toISOString();
+  const from = (page - 1) * limit;
+  const to = from + limit - 1;
+  const { data } = await supabase
+    .from("challenges")
+    .select("*, entries:challenge_entries(count)")
+    .eq("is_active", true)
+    .gte("ends_at", now)
+    .order("starts_at", { ascending: true })
+    .range(from, to);
+  return (data as any[]) || [];
+}
+
+export async function getOwnedStartups(profileId: string) {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("startup_members")
+    .select("startup:startups(id, name, stage)")
+    .eq("profile_id", profileId)
+    .order("created_at", { ascending: false });
+
+  const startups = ((data as any[]) || [])
+    .map((row) => row.startup)
+    .filter(Boolean);
+  return startups;
+}
+
+export async function getDistributionCampaigns(profileId: string, page = 1, limit = 20) {
+  const supabase = await createClient();
+  const from = (page - 1) * limit;
+  const to = from + limit - 1;
+  const { data } = await supabase
+    .from("distribution_campaigns")
+    .select("*, startup:startups(id, name)")
+    .eq("profile_id", profileId)
+    .order("created_at", { ascending: false })
+    .range(from, to);
+  return (data as any[]) || [];
+}
+
+export async function getRoadmapItems(profileId: string, page = 1, limit = 50) {
+  const supabase = await createClient();
+  const startupIds =
+    ((await supabase.from("startup_members").select("startup_id").eq("profile_id", profileId)).data || []).map(
+      (row: any) => row.startup_id
+    );
+
+  if (!startupIds.length) return [];
+
+  const from = (page - 1) * limit;
+  const to = from + limit - 1;
+  const { data } = await supabase
+    .from("startup_roadmap_items")
+    .select("*, startup:startups(id, name, stage)")
+    .in("startup_id", startupIds)
+    .order("created_at", { ascending: false })
+    .range(from, to);
+  return (data as any[]) || [];
+}
+
+export async function getGrowthInsights(profileId: string) {
+  const supabase = await createClient();
+  const now = new Date();
+  const d7 = new Date(now);
+  d7.setDate(d7.getDate() - 7);
+  const d30 = new Date(now);
+  d30.setDate(d30.getDate() - 30);
+  const weekStart = (() => {
+    const d = new Date(now);
+    const day = d.getDay();
+    const diff = day === 0 ? -6 : 1 - day;
+    d.setDate(d.getDate() + diff);
+    d.setHours(0, 0, 0, 0);
+    return d.toISOString().slice(0, 10);
+  })();
+
+  const [
+    buildLogs7d,
+    matchesAccepted7d,
+    introsRequested7d,
+    challengesJoined30d,
+    campaigns30d,
+    scoreRow,
+    weeklySuggestions,
+    eventStream,
+  ] = await Promise.all([
+    supabase
+      .from("growth_events")
+      .select("id", { count: "exact", head: true })
+      .eq("profile_id", profileId)
+      .eq("event_type", "build_log_created")
+      .gte("created_at", d7.toISOString()),
+    supabase
+      .from("growth_events")
+      .select("id", { count: "exact", head: true })
+      .eq("profile_id", profileId)
+      .eq("event_type", "match_status_updated")
+      .contains("metadata", { status: "accepted" })
+      .gte("created_at", d7.toISOString()),
+    supabase
+      .from("growth_events")
+      .select("id", { count: "exact", head: true })
+      .eq("profile_id", profileId)
+      .eq("event_type", "warm_intro_requested")
+      .gte("created_at", d7.toISOString()),
+    supabase
+      .from("growth_events")
+      .select("id", { count: "exact", head: true })
+      .eq("profile_id", profileId)
+      .eq("event_type", "challenge_joined")
+      .gte("created_at", d30.toISOString()),
+    supabase
+      .from("growth_events")
+      .select("id", { count: "exact", head: true })
+      .eq("profile_id", profileId)
+      .eq("event_type", "distribution_campaign_created")
+      .gte("created_at", d30.toISOString()),
+    supabase.from("founder_scores").select("score, build_streak_days").eq("profile_id", profileId).maybeSingle(),
+    supabase
+      .from("weekly_intro_suggestions")
+      .select("id, status, reason, target:profiles!weekly_intro_suggestions_target_profile_id_fkey(id, username, full_name)")
+      .eq("profile_id", profileId)
+      .eq("week_start", weekStart)
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("growth_events")
+      .select("id, event_type, created_at, metadata")
+      .eq("profile_id", profileId)
+      .order("created_at", { ascending: false })
+      .limit(25),
+  ]);
+
+  return {
+    kpis: {
+      founder_score: (scoreRow.data as any)?.score ?? 0,
+      build_streak_days: (scoreRow.data as any)?.build_streak_days ?? 0,
+      build_logs_7d: buildLogs7d.count ?? 0,
+      matches_accepted_7d: matchesAccepted7d.count ?? 0,
+      intros_requested_7d: introsRequested7d.count ?? 0,
+      challenges_joined_30d: challengesJoined30d.count ?? 0,
+      campaigns_created_30d: campaigns30d.count ?? 0,
+    },
+    weekly_suggestions: (weeklySuggestions.data as any[]) || [],
+    events: (eventStream.data as any[]) || [],
+    week_start: weekStart,
+  };
+}
+
+export async function getCircleBySlug(slug: string) {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("circles")
+    .select("id, name, slug, description, niche, is_private, owner:profiles!circles_owner_id_fkey(id, username, full_name), members:circle_members(count)")
+    .eq("slug", slug)
+    .maybeSingle();
+  return data || null;
+}

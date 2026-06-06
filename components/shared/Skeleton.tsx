@@ -8,7 +8,7 @@ export function Skeleton({ className }: SkeletonProps) {
   return (
     <div
       className={cn(
-        "animate-pulse rounded-md bg-muted",
+        "animate-pulse rounded-xl bg-gradient-to-r from-muted/50 via-muted/80 to-muted/50",
         className
       )}
     />
@@ -17,7 +17,7 @@ export function Skeleton({ className }: SkeletonProps) {
 
 export function StartupCardSkeleton() {
   return (
-    <div className="rounded-2xl border bg-card p-6">
+    <div className="surface-panel p-6">
       <div className="flex items-start gap-4">
         <Skeleton className="h-14 w-14 rounded-xl" />
         <div className="flex-1 space-y-2">
@@ -36,7 +36,7 @@ export function StartupCardSkeleton() {
 
 export function JobCardSkeleton() {
   return (
-    <div className="rounded-2xl border bg-card p-5">
+    <div className="surface-panel p-5">
       <div className="flex items-center gap-3">
         <Skeleton className="h-10 w-10 rounded-lg" />
         <div className="space-y-1.5">
@@ -54,7 +54,7 @@ export function JobCardSkeleton() {
 
 export function ProfileCardSkeleton() {
   return (
-    <div className="rounded-2xl border bg-card p-6 flex flex-col items-center text-center">
+    <div className="surface-panel flex flex-col items-center p-6 text-center">
       <Skeleton className="h-16 w-16 rounded-full" />
       <Skeleton className="mt-3 h-4 w-28" />
       <Skeleton className="mt-2 h-3 w-20" />

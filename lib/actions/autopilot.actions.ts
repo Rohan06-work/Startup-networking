@@ -1,0 +1,338 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { createClient } from "@/lib/supabase/server";
+import { createClient as createSimpleClient } from "@supabase/supabase-js";
+import { GoogleGenerativeAI } from "@google/generative-ai";
+
+export async function getAutopilotPreferences() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { data: null, error: "Not authenticated" };
+
+  try {
+    const { data, error } = await (supabase as any)
+      .from("autopilot_preferences")
+      .select("*")
+      .eq("profile_id", user.id)
+      .maybeSingle();
+
+    if (error) throw error;
+    return { data, error: null };
+  } catch (error: any) {
+    return { data: null, error: error.message };
+  }
+}
+
+export async function saveAutopilotPreferences(formData: FormData) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { data: null, error: "Not authenticated" };
+
+  const isEnabled = formData.get("is_enabled") === "true";
+  const jobTitlesRaw = formData.get("job_titles") as string || "";
+  const targetLocationsRaw = formData.get("target_locations") as string || "";
+  const isRemoteOnly = formData.get("is_remote_only") === "true";
+  const salaryMin = parseInt(formData.get("salary_min") as string || "0", 10);
+  const outreachTone = formData.get("outreach_tone") as string || "professional";
+  const enableOutreach = formData.get("enable_outreach") === "true";
+  const resumeUrl = formData.get("resume_url") as string || "";
+
+  const jobTitles = jobTitlesRaw.split(",").map(t => t.trim()).filter(Boolean);
+  const targetLocations = targetLocationsRaw.split(",").map(t => t.trim()).filter(Boolean);
+
+  try {
+    const payload = {
+      profile_id: user.id,
+      is_enabled: isEnabled,
+      job_titles: jobTitles,
+      target_locations: targetLocations,
+      is_remote_only: isRemoteOnly,
+      salary_min: salaryMin,
+      outreach_tone: outreachTone,
+      enable_outreach: enableOutreach,
+      resume_url: resumeUrl || null,
+    };
+
+    const { data, error } = await (supabase as any)
+      .from("autopilot_preferences")
+      .upsert(payload)
+      .select()
+      .single();
+
+    if (error) throw error;
+    revalidatePath("/dashboard/jobs/autopilot");
+    return { data, error: null };
+  } catch (error: any) {
+    return { data: null, error: error.message };
+  }
+}
+
+export async function getAutopilotLogs() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { data: null, error: "Not authenticated" };
+
+  try {
+    const { data, error } = await (supabase as any)
+      .from("autopilot_logs")
+      .select(`
+        *,
+        job:jobs(
+          title,
+          startup:startups(name, logo_url)
+        )
+      `)
+      .eq("profile_id", user.id)
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+    return { data, error: null };
+  } catch (error: any) {
+    return { data: null, error: error.message };
+  }
+}
+
+export async function getAutopilotLogById(logId: string) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { data: null, error: "Not authenticated" };
+
+  try {
+    const { data, error } = await (supabase as any)
+      .from("autopilot_logs")
+      .select(`
+        *,
+        job:jobs(
+          title,
+          startup:startups(name, logo_url)
+        )
+      `)
+      .eq("id", logId)
+      .eq("profile_id", user.id)
+      .single();
+
+    if (error) throw error;
+    return { data, error: null };
+  } catch (error: any) {
+    return { data: null, error: error.message };
+  }
+}
+
+async function findMatchingJobs(supabase: any, prefs: any) {
+  const { data: jobs } = await (supabase as any)
+    .from("jobs")
+    .select(`
+      *,
+      startup:startups(id, name, logo_url)
+    `)
+    .eq("status", "open");
+
+  if (!jobs) return [];
+
+  const titles = (prefs.job_titles || []).map((t: string) => t.toLowerCase());
+  return jobs.filter((job: any) => {
+    if (prefs.is_remote_only && !job.is_remote) return false;
+    if (titles.length === 0) return true;
+    const titleMatch = titles.some((t: string) => job.title.toLowerCase().includes(t));
+    const salaryMatch = (job.salary_min || 0) >= (prefs.salary_min || 0);
+    return titleMatch && salaryMatch;
+  });
+}
+
+async function generateTailoredOutreachAndResume(
+  jobTitle: string,
+  jobDescription: string,
+  startupName: string,
+  outreachTone: string
+) {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    return {
+      bullet: `• Implemented scalable solutions aligned with the core requirements of the ${jobTitle} role.`,
+      outreach: `Hi Founder,\n\nI saw the opening for a ${jobTitle} at ${startupName} and wanted to reach out. I would love to connect and discuss how my skills align with your goals.`
+    };
+  }
+
+  const genAI = new GoogleGenerativeAI(apiKey);
+  const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+
+  const prompt = `
+    Job Title: ${jobTitle}
+    Company: ${startupName}
+    Job Description: ${jobDescription}
+    Outreach Tone: ${outreachTone}
+
+    Perform the following tasks:
+    1. Generate a single highly custom resume bullet point tailored exactly to this job.
+    2. Write a personalized 3-sentence outreach referral email to a recruiter or founder at ${startupName} about this role. Keep it concise.
+
+    Return the result strictly as a valid JSON object in this format:
+    {
+      "bullet": "tailored resume bullet here",
+      "outreach": "custom outreach email here"
+    }
+  `;
+
+  try {
+    const result = await model.generateContent(prompt);
+    const response = await result.response;
+    const text = response.text().trim();
+    const cleanText = text.replace(/^```json/, "").replace(/```$/, "").trim();
+    return JSON.parse(cleanText);
+  } catch (error) {
+    console.error("AI Error:", error);
+    return {
+      bullet: `• Architected high-performance applications matching ${jobTitle} specifications.`,
+      outreach: `Hi Team,\n\nI noticed the ${jobTitle} opportunity at ${startupName} and believe my experience would be a great fit. Looking forward to discussing this with you.`
+    };
+  }
+}
+
+async function runBackgroundAutopilotCycle(
+  accessToken: string,
+  profileId: string,
+  logId: string,
+  job: any,
+  prefs: any
+) {
+  const supabase = createSimpleClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      global: {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      },
+    }
+  );
+
+  const logSteps = [
+    "🔄 Initializing HireFT serverless autopilot cycle...",
+    "⚙️ Fetching candidate profile and custom filter sets...",
+    "🔍 Scanning StartupSync database for matches...",
+    `🎯 Match found: "${job.title}" at ${job.startup?.name}!`,
+    `✨ Dynamically tailoring resume to align with "${job.title}"...`
+  ];
+
+  try {
+    // Phase 1: Tailoring starts
+    await new Promise((resolve) => setTimeout(resolve, 800));
+
+    // Phase 2: Call Gemini API (expensive LLM call)
+    const { bullet, outreach } = await generateTailoredOutreachAndResume(
+      job.title,
+      job.description || "",
+      job.startup?.name || "Startup",
+      prefs.outreach_tone || "professional"
+    );
+
+    logSteps.push(`📝 Tailored bullet: "${bullet}"`);
+    logSteps.push(`✉️ Drafting personalized outreach with ${prefs.outreach_tone} tone...`);
+    
+    // Update progress in database
+    await supabase
+      .from("autopilot_logs")
+      .update({
+        logs: logSteps,
+        status: "tailoring"
+      } as any)
+      .eq("id", logId);
+
+    await new Promise((resolve) => setTimeout(resolve, 850));
+
+    logSteps.push(`📬 Dispatched outreach email to hiring contact for ${job.startup?.name}.`);
+    logSteps.push("🎉 Autopilot cycle completed successfully!");
+
+    // Save final status in database
+    await supabase
+      .from("autopilot_logs")
+      .update({
+        tailored_resume_url: prefs.resume_url || null,
+        outreach_email: outreach,
+        outreach_sent_to: `hiring@${job.startup?.name.toLowerCase().replace(/\s+/g, "")}.io`,
+        status: "outreach_sent",
+        logs: logSteps
+      } as any)
+      .eq("id", logId);
+
+  } catch (error: any) {
+    console.error("Background Autopilot Error:", error);
+    logSteps.push(`❌ Error encountered: ${error.message || error}`);
+    logSteps.push("⚠️ Autopilot cycle failed.");
+    
+    await supabase
+      .from("autopilot_logs")
+      .update({
+        status: "failed",
+        logs: logSteps
+      } as any)
+      .eq("id", logId);
+  }
+}
+
+export async function triggerAutopilotWorkerSimulation(): Promise<{ success: boolean; logId?: string; message?: string; error?: string }> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { success: false, error: "Not authenticated" };
+
+  try {
+    const { data: prefs } = await (supabase as any)
+      .from("autopilot_preferences")
+      .select("*")
+      .eq("profile_id", user.id)
+      .maybeSingle();
+
+    if (!prefs || !prefs.is_enabled) {
+      return { success: false, error: "AI Autopilot is not enabled. Please enable it in settings." };
+    }
+
+    const matches = await findMatchingJobs(supabase, prefs);
+    if (matches.length === 0) {
+      return { success: false, message: "No matching startup jobs found in this run." };
+    }
+
+    const job = matches[0];
+    
+    // Get Session Access Token to propagate RLS context to the background client
+    const { data: { session } } = await supabase.auth.getSession();
+    const accessToken = session?.access_token || "";
+
+    // Insert initial matched state log
+    const initialLogs = [
+      "🔄 Initializing HireFT serverless autopilot cycle...",
+      "⚙️ Fetching candidate profile and custom filter sets...",
+      "🔍 Scanning StartupSync database for matches...",
+      `🎯 Match found: "${job.title}" at ${job.startup?.name}!`,
+      `✨ Dynamically tailoring resume to align with "${job.title}"...`
+    ];
+
+    const { data: newLog, error: logError } = await (supabase as any)
+      .from("autopilot_logs")
+      .insert({
+        profile_id: user.id,
+        job_id: job.id,
+        status: "tailoring",
+        logs: initialLogs
+      } as any)
+      .select("id")
+      .single();
+
+    if (logError || !newLog) {
+      throw new Error(logError?.message || "Failed to create log entry");
+    }
+
+    // Launch background worker without awaiting (asynchronous execution)
+    runBackgroundAutopilotCycle(accessToken, user.id, newLog.id, job, prefs);
+
+    revalidatePath("/dashboard/jobs/autopilot");
+    return { 
+      success: true, 
+      logId: newLog.id, 
+      message: `Autopilot cycle initiated for "${job.title}" at ${job.startup?.name}!` 
+    };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}

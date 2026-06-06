@@ -19,8 +19,8 @@ export default function OpenGraphImage() {
           justifyContent: "space-between",
           padding: "56px",
           background:
-            "linear-gradient(135deg, rgb(8,12,25) 0%, rgb(18,23,38) 45%, rgb(8,12,25) 100%)",
-          color: "white",
+            "radial-gradient(circle at 18% 12%, rgba(37,99,235,0.16), transparent 34%), radial-gradient(circle at 84% 22%, rgba(244,114,86,0.18), transparent 30%), linear-gradient(135deg, #fbf7ef 0%, #eef4ff 100%)",
+          color: "#111827",
           fontFamily: "sans-serif",
         }}
       >
@@ -29,8 +29,8 @@ export default function OpenGraphImage() {
             style={{
               width: 44,
               height: 44,
-              borderRadius: 12,
-              background: "linear-gradient(135deg, #6366f1 0%, #06b6d4 100%)",
+              borderRadius: 14,
+              background: "#2563eb",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -44,19 +44,19 @@ export default function OpenGraphImage() {
 
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           <div style={{ fontSize: 64, fontWeight: 800, lineHeight: 1.05 }}>
-            Real-time network for founders, startups, and hiring.
+            The modern startup network for founders and builders.
           </div>
-          <div style={{ fontSize: 28, color: "rgba(255,255,255,0.8)" }}>
-            Discover. Connect. Build momentum.
+          <div style={{ fontSize: 28, color: "#475569" }}>
+            Discover companies. Meet founders. Hire builders.
           </div>
         </div>
 
-        <div style={{ display: "flex", gap: 16, fontSize: 22, color: "rgba(255,255,255,0.8)" }}>
-          <span>Startup Feed</span>
+        <div style={{ display: "flex", gap: 16, fontSize: 22, color: "#64748b" }}>
+          <span>Startup Discovery</span>
           <span>•</span>
-          <span>Founder Graph</span>
+          <span>Founder Network</span>
           <span>•</span>
-          <span>Hiring Pipeline</span>
+          <span>Hiring</span>
         </div>
       </div>
     ),

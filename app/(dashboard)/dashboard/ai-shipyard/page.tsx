@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { Cpu, Sparkles, Wrench } from "lucide-react";
+import { Cpu, ExternalLink, MessageSquare, Sparkles, SlidersHorizontal, ArrowLeft, ArrowUpRight, TrendingUp } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { postRepository, profileRepository } from "@/src/config/dependencies";
 import { CreatePost } from "@/components/social/CreatePost";
@@ -10,7 +10,14 @@ export const metadata = {
   title: "AI Shipyard",
 };
 
-export default async function AIShipyardPage() {
+export default async function AIShipyardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+}) {
+  const params = await searchParams;
+  const lane = typeof params.lane === "string" ? params.lane : "all";
+  const sort = typeof params.sort === "string" ? params.sort : "hot";
   const supabase = await createClient();
   const {
     data: { user },
@@ -35,84 +42,222 @@ export default async function AIShipyardPage() {
 
   const withDemo = posts.filter((post) => Boolean(post.ai_demo_url)).length;
   const withRepo = posts.filter((post) => Boolean(post.ai_repo_url)).length;
+  const ideaPosts = posts.filter((post) => post.type !== "ai_build");
+  const filteredPosts = posts.filter((post) => {
+    if (lane === "all") return true;
+    if (lane === "ideas") return post.type !== "ai_build";
+    if (lane === "repos") return Boolean(post.ai_repo_url);
+    if (lane === "demos") return Boolean(post.ai_demo_url);
+    if (lane === "builds") return post.type === "ai_build";
+    return true;
+  });
+  
+  const sortedPosts = [...filteredPosts].sort((a, b) => {
+    if (sort === "new") return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+    if (sort === "top") return b.likes_count + b.comments_count - (a.likes_count + a.comments_count);
+    const scoreA = a.likes_count * 2 + a.comments_count * 3;
+    const scoreB = b.likes_count * 2 + b.comments_count * 3;
+    if (scoreB !== scoreA) return scoreB - scoreA;
+    return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+  });
+  
+  const topDiscussions = [...posts]
+    .sort((a, b) => b.comments_count + b.likes_count - (a.comments_count + a.likes_count))
+    .slice(0, 6);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
-      <header className="mb-6 rounded-2xl border border-border/80 bg-card/85 p-5">
-        <p className="inline-flex items-center gap-2 rounded-full border border-brand-500/30 bg-brand-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-brand-400">
-          <Cpu className="h-3.5 w-3.5" /> AI Community
-        </p>
-        <h1 className="mt-3 text-3xl font-bold text-foreground">AI Shipyard</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Discover AI tools, real use cases, working demos, and GitHub repos from the community.
-        </p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Link href="/dashboard/feed" className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:bg-muted">
-            Back to Global Feed
-          </Link>
-          <span className="rounded-lg bg-muted px-3 py-1.5 text-xs font-semibold text-foreground">
-            {posts.length} AI builds
+    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8 animate-rise-in text-left">
+      
+      {/* 1. Header Banner */}
+      <header className="premium-glass-card rounded-[2rem] p-6 sm:p-8 relative overflow-hidden mb-8">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-violet-600/[0.04] blur-[80px] rounded-full pointer-events-none" />
+        <div className="relative z-10">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-500/10 border border-violet-500/20 px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-violet-400">
+            <Cpu className="h-4 w-4 text-violet-500 animate-pulse" /> AI Shipyard Command
           </span>
-          <span className="rounded-lg bg-muted px-3 py-1.5 text-xs font-semibold text-foreground">
-            {withDemo} with demos
-          </span>
-          <span className="rounded-lg bg-muted px-3 py-1.5 text-xs font-semibold text-foreground">
-            {withRepo} with repos
-          </span>
+          <h1 className="font-display text-gradient text-3xl font-black tracking-tight sm:text-4xl mt-4">
+            Build In Public. Ship Daily.
+          </h1>
+          <p className="mt-2.5 max-w-3xl text-sm font-semibold text-zinc-400 leading-relaxed">
+            The playground for vibe coders. Share live demo previews, upvote open repos, and trade rapid execution feedback with active peer builders.
+          </p>
+          
+          <div className="mt-5 flex flex-wrap items-center gap-2.5 text-xs font-black uppercase tracking-wider text-zinc-500">
+            <span className="rounded-full bg-zinc-900/60 border border-white/5 px-4 py-1.5 text-zinc-400">
+              ⚡ {posts.length} builds
+            </span>
+            <span className="rounded-full bg-zinc-900/60 border border-white/5 px-4 py-1.5 text-zinc-400">
+              💻 {withRepo} repos
+            </span>
+            <span className="rounded-full bg-zinc-900/60 border border-white/5 px-4 py-1.5 text-zinc-400">
+              📹 {withDemo} demos
+            </span>
+            <span className="rounded-full bg-zinc-900/60 border border-white/5 px-4 py-1.5 text-zinc-400">
+              💡 {ideaPosts.length} ideas
+            </span>
+          </div>
+
+          <div className="mt-6 flex flex-wrap gap-2.5">
+            <Link 
+              href="/dashboard/feed" 
+              className="rounded-xl border border-white/5 bg-zinc-900/60 px-4.5 py-2.5 text-xs font-bold text-zinc-400 hover:bg-zinc-800 transition-colors flex items-center gap-1.5"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" /> Back to Global
+            </Link>
+            <a 
+              href="#shipyard-composer" 
+              className="rounded-xl bg-violet-600 px-4.5 py-2.5 text-xs font-bold text-white shadow-[0_12px_24px_-18px_rgba(139,92,246,0.6)] hover:bg-violet-700 transition-all flex items-center gap-1.5"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-white animate-pulse" /> Start Shipping
+            </a>
+          </div>
         </div>
       </header>
 
-      <div className="grid gap-5 lg:grid-cols-12">
-        <div className="space-y-4 lg:col-span-8">
-          <CreatePost
-            user={{
-              username: profile?.username || user.email?.split("@")[0] || "builder",
-              full_name: profile?.full_name || null,
-              avatar_url: profile?.avatar_url || null,
-            }}
-          />
-          <div className="space-y-3">
-            {posts.length > 0 ? (
-              posts.map((post) => <PostCard key={post.id} post={post} />)
+      {/* Grid structure */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        
+        {/* Left Column: Feeds & Filtering */}
+        <div className="space-y-6 lg:col-span-8">
+          
+          {/* Lanes Filter Panel */}
+          <div className="premium-glass-card rounded-[2rem] p-5">
+            <div className="flex flex-wrap items-center gap-4">
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-zinc-500">
+                <SlidersHorizontal className="h-4 w-4 text-zinc-600" /> Filter Lanes
+              </span>
+              <div className="flex flex-wrap gap-2 flex-1">
+                {[
+                  { key: "all", label: "All Activity" },
+                  { key: "ideas", label: "Ideas" },
+                  { key: "builds", label: "AI Builds" },
+                  { key: "repos", label: "Repos" },
+                  { key: "demos", label: "Demos" },
+                ].map((item) => (
+                  <Link
+                    key={item.key}
+                    href={`/dashboard/ai-shipyard?lane=${item.key}&sort=${sort}`}
+                    className={`rounded-full border px-3.5 py-2 text-xs font-bold transition-all ${
+                      lane === item.key
+                        ? "border-violet-500/20 bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-[0_6px_16px_rgba(139,92,246,0.25)] hover:scale-[1.02]"
+                        : "border-zinc-800 bg-zinc-900/30 text-zinc-400 hover:text-white hover:border-zinc-700"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
+            
+            <div className="flex items-center gap-4 border-t border-white/5 pt-4 mt-4">
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-zinc-500">
+                <TrendingUp className="h-4 w-4 text-zinc-600" /> Sort Order
+              </span>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { key: "hot", label: "Hot & Popular" },
+                  { key: "new", label: "Fresh Releases" },
+                  { key: "top", label: "Top Discussions" },
+                ].map((item) => (
+                  <Link
+                    key={item.key}
+                    href={`/dashboard/ai-shipyard?lane=${lane}&sort=${item.key}`}
+                    className={`rounded-full border px-3.5 py-1.5 text-xs font-bold transition-all ${
+                      sort === item.key
+                        ? "border-blue-500/20 bg-blue-600/10 text-blue-400"
+                        : "border-zinc-800 bg-zinc-900/30 text-zinc-500 hover:text-zinc-300 hover:border-zinc-700"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Launch Input section */}
+          <div id="shipyard-composer">
+            <CreatePost
+              user={{
+                username: profile?.username || user.email?.split("@")[0] || "builder",
+                full_name: profile?.full_name || null,
+                avatar_url: profile?.avatar_url || null,
+              }}
+              defaultAiBuild
+              contextLabel="Shipyard Composer"
+              placeholder="What are you vibe coding today? Share repo URLs, live demo previews, and request active peer feedback..."
+            />
+          </div>
+
+          {/* Sorted Posts List */}
+          <div className="space-y-4">
+            {sortedPosts.length > 0 ? (
+              sortedPosts.map((post) => <PostCard key={post.id} post={post} />)
             ) : (
-              <div className="rounded-2xl border border-border/80 bg-card/85 p-8 text-center">
-                <p className="text-base font-semibold text-foreground">No AI builds yet.</p>
-                <p className="mt-1 text-sm text-muted-foreground">Be the first to share a tool, use case, and demo.</p>
+              <div className="premium-glass-card rounded-[2rem] p-10 text-center">
+                <p className="text-sm font-bold text-white">No updates in this lane yet</p>
+                <p className="mt-1 text-xs text-zinc-550">Switch lanes or start the momentum with a new build log!</p>
               </div>
             )}
           </div>
         </div>
 
-        <aside className="space-y-4 lg:col-span-4">
-          <div className="rounded-2xl border border-border/80 bg-card/85 p-4">
-            <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-foreground">
-              <Sparkles className="h-4 w-4 text-brand-400" /> Trending Stacks
+        {/* Right Column: Trending AI Stacks & Discussions */}
+        <aside className="space-y-6 lg:col-span-4">
+          
+          {/* Top Discussions Panel */}
+          <div className="premium-glass-card rounded-[2rem] p-5 text-left">
+            <h2 className="mb-4 flex items-center gap-2 text-sm font-black uppercase tracking-widest text-zinc-400">
+              <MessageSquare className="h-4 w-4 text-violet-500" /> Hot Discussions
             </h2>
-            <div className="flex flex-wrap gap-2">
-              {trendingTags.length > 0 ? (
-                trendingTags.map(([tag, count]) => (
-                  <span key={tag} className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground">
-                    {tag} ({count})
-                  </span>
+            <div className="space-y-3">
+              {topDiscussions.length > 0 ? (
+                topDiscussions.map((post, index) => (
+                  <Link
+                    key={`top-${post.id}`}
+                    href={`/dashboard/feed/${post.id}`}
+                    className="group block rounded-xl border border-white/5 bg-zinc-950/20 p-3.5 hover:border-blue-500/20 hover:bg-zinc-900/40 transition-all text-left"
+                  >
+                    <p className="text-[10px] font-black uppercase tracking-wider text-zinc-500">#{index + 1} by @{post.author.username}</p>
+                    <p className="line-clamp-2 text-xs font-bold text-zinc-350 mt-1 leading-relaxed group-hover:text-blue-400 transition-colors">
+                      {post.content}
+                    </p>
+                    <p className="mt-2 text-[10px] font-bold text-zinc-650">
+                      💚 {post.likes_count} likes • 💬 {post.comments_count} replies
+                    </p>
+                  </Link>
                 ))
               ) : (
-                <p className="text-xs text-muted-foreground">No stack tags yet.</p>
+                <p className="text-xs font-semibold text-zinc-600">No active discussions yet.</p>
               )}
             </div>
           </div>
 
-          <div className="rounded-2xl border border-border/80 bg-card/85 p-4">
-            <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-foreground">
-              <Wrench className="h-4 w-4 text-brand-400" /> Posting Format
+          {/* Dynamic Stacks list */}
+          <div className="premium-glass-card rounded-[2rem] p-5 text-left">
+            <h2 className="mb-4 flex items-center gap-2 text-sm font-black uppercase tracking-widest text-zinc-400">
+              <Sparkles className="h-4 w-4 text-violet-400 animate-pulse" /> Trending AI Stacks
             </h2>
-            <ul className="space-y-2 text-xs text-muted-foreground">
-              <li>1. Toggle `Share AI Build` in composer</li>
-              <li>2. Add tool name + use case</li>
-              <li>3. Add demo and GitHub links</li>
-              <li>4. Add stack tags (comma separated)</li>
-            </ul>
+            <div className="flex flex-wrap gap-2 mb-4">
+              {trendingTags.length > 0 ? (
+                trendingTags.map(([tag, count]) => (
+                  <span 
+                    key={tag} 
+                    className="rounded-lg bg-zinc-900 border border-white/5 px-2.5 py-1.5 text-xs font-bold text-zinc-350 hover:border-violet-500/25 transition-all cursor-pointer"
+                  >
+                    {tag} <span className="text-[10px] font-mono text-zinc-500 font-black ml-0.5">({count})</span>
+                  </span>
+                ))
+              ) : (
+                <p className="text-xs font-semibold text-zinc-600">No stack tags logged yet.</p>
+              )}
+            </div>
+            <p className="text-[10.5px] text-zinc-550 leading-relaxed font-semibold">
+              Post formatting: problem &rarr; stack approach &rarr; live result. Always link a direct demo sandbox for maximal peer visibility.
+            </p>
           </div>
         </aside>
+
       </div>
     </div>
   );

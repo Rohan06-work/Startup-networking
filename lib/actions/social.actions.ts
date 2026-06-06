@@ -84,8 +84,8 @@ export async function addComment(postId: string, content: string, parentId?: str
     await postRepository.createComment({
       post_id: postId,
       author_id: user.id,
-      content,
       parent_id: parentId || null,
+      content,
     });
     revalidatePath("/dashboard/feed");
     return { success: true };
@@ -93,3 +93,40 @@ export async function addComment(postId: string, content: string, parentId?: str
     return { error: error.message };
   }
 }
+
+export async function toggleRepost(postId: string) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) return { error: "Unauthorized" };
+
+  try {
+    const { data: existing } = await supabase
+      .from("reposts")
+      .select("post_id")
+      .eq("post_id", postId)
+      .eq("profile_id", user.id)
+      .maybeSingle();
+
+    if (existing) {
+      const { error } = await supabase
+        .from("reposts")
+        .delete()
+        .eq("post_id", postId)
+        .eq("profile_id", user.id);
+      if (error) throw error;
+      revalidatePath("/dashboard/feed");
+      return { success: true, reposted: false };
+    } else {
+      const { error } = await supabase
+        .from("reposts")
+        .insert({ post_id: postId, profile_id: user.id } as any);
+      if (error) throw error;
+      revalidatePath("/dashboard/feed");
+      return { success: true, reposted: true };
+    }
+  } catch (error: any) {
+    return { error: error.message };
+  }
+}
+

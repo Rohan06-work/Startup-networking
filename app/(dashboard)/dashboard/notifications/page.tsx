@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Bell, UserPlus, Briefcase, MessageSquare, Rocket, CheckCheck } from "lucide-react";
+import { Bell, UserPlus, Briefcase, MessageSquare, Rocket, CheckCheck, Sparkles } from "lucide-react";
 import { getCurrentUser } from "@/lib/actions/auth.actions";
 import { createClient } from "@/lib/supabase/server";
 import { Avatar } from "@/components/shared/Avatar";
@@ -8,15 +8,15 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { formatRelativeTime } from "@/lib/utils/helpers";
 import { MarkAllReadButton } from "./mark-read-button";
 
-export const metadata: Metadata = { title: "Notifications" };
+export const metadata: Metadata = { title: "Notifications | StartupSync" };
 
-const ICON_MAP: Record<string, typeof Bell> = {
-  connection_request: UserPlus,
-  connection_accepted: CheckCheck,
-  job_application: Briefcase,
-  application_update: Briefcase,
-  new_message: MessageSquare,
-  startup_follow: Rocket,
+const TYPE_CONFIG: Record<string, { icon: typeof Bell; colorClass: string; bgClass: string; borderClass: string }> = {
+  connection_request: { icon: UserPlus, colorClass: "text-blue-400", bgClass: "bg-blue-500/10", borderClass: "border-blue-500/25" },
+  connection_accepted: { icon: CheckCheck, colorClass: "text-emerald-400", bgClass: "bg-emerald-500/10", borderClass: "border-emerald-500/25" },
+  job_application: { icon: Briefcase, colorClass: "text-violet-400", bgClass: "bg-violet-500/10", borderClass: "border-violet-500/25" },
+  application_update: { icon: Briefcase, colorClass: "text-indigo-400", bgClass: "bg-indigo-500/10", borderClass: "border-indigo-500/25" },
+  new_message: { icon: MessageSquare, colorClass: "text-amber-400", bgClass: "bg-amber-500/10", borderClass: "border-amber-500/25" },
+  startup_follow: { icon: Rocket, colorClass: "text-rose-400", bgClass: "bg-rose-500/10", borderClass: "border-rose-500/25" },
 };
 
 export default async function NotificationsPage() {
@@ -24,7 +24,7 @@ export default async function NotificationsPage() {
   if (!user) return null;
 
   const supabase = await createClient();
-  const { data: notifications } = await supabase
+  const { data: notifications } = await (supabase as any)
     .from("notifications")
     .select("*")
     .eq("recipient_id", user.id)
@@ -32,46 +32,118 @@ export default async function NotificationsPage() {
     .limit(50);
 
   const items = notifications ?? [];
+  const unreadCount = items.filter((n: any) => !n.read_at).length;
 
   return (
-    <div className="mx-auto max-w-2xl px-6 py-8">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Notifications</h1>
-        {items.some((n: any) => !n.read_at) && <MarkAllReadButton />}
+    <div className="mx-auto max-w-3xl px-4 py-8 space-y-6 pb-20 text-left">
+      {/* Header Panel - Signal Center styled */}
+      <div className="relative overflow-hidden rounded-2xl border border-blue-500/15 dark:border-blue-500/25 bg-gradient-to-br from-blue-500/[0.02] via-transparent to-indigo-500/[0.02] dark:from-blue-950/[0.04] dark:to-indigo-950/[0.02] p-6 sm:p-8 backdrop-blur-xl shadow-[0_20px_50px_-32px_rgba(37,99,235,0.12)]">
+        <div className="pointer-events-none absolute -right-[20%] -top-[40%] h-[200px] w-[200px] rounded-full bg-blue-500/5 blur-[80px]" />
+        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50/80 dark:border-blue-900/40 dark:bg-blue-950/40 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400">
+              <Sparkles className="h-3 w-3 signal-pulse text-blue-500" /> Inbox Hub
+            </div>
+            <h1 className="font-display text-gradient text-2xl font-black tracking-tight sm:text-3xl">
+              Notifications
+            </h1>
+            <p className="text-xs font-semibold text-slate-500 dark:text-zinc-400">
+              {unreadCount > 0 ? `You have ${unreadCount} unread update${unreadCount > 1 ? "s" : ""}.` : "You are completely up to date!"}
+            </p>
+          </div>
+          {unreadCount > 0 && (
+            <div className="shrink-0">
+              <MarkAllReadButton />
+            </div>
+          )}
+        </div>
       </div>
 
-      <div className="mt-6 space-y-1">
+      {/* Notifications List Container */}
+      <div className="space-y-3">
         {items.length > 0 ? (
           items.map((n: any) => {
-            const Icon = ICON_MAP[n.type] ?? Bell;
+            const config = TYPE_CONFIG[n.type] ?? { icon: Bell, colorClass: "text-slate-500 dark:text-zinc-400", bgClass: "bg-slate-500/10", borderClass: "border-slate-500/20" };
+            const Icon = config.icon;
             const payload = n.payload as any;
-            const href = n.type === "new_message" ? `/messages/${payload?.thread_id}` : n.type.includes("job") || n.type.includes("application") ? `/jobs/${payload?.job_id}` : payload?.actor_username ? `/founders/${payload.actor_username}` : "#";
+            
+            // Fixed dashboard router nested paths
+            const href = n.type === "new_message" 
+              ? `/dashboard/messages/${payload?.thread_id}` 
+              : (n.type.includes("job") || n.type.includes("application"))
+              ? `/dashboard/jobs/${payload?.job_id}` 
+              : payload?.actor_username 
+              ? `/dashboard/founders/${payload.actor_username}` 
+              : "#";
 
             return (
-              <Link key={n.id} href={href} className={`flex items-start gap-3 rounded-xl p-4 transition-colors hover:bg-muted ${!n.read_at ? "bg-brand-50/50" : ""}`}>
-                {payload?.actor_avatar ? (
-                  <Avatar src={payload.actor_avatar} name={payload.actor_name} size="sm" />
-                ) : (
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-muted"><Icon className="h-4 w-4 text-muted-foreground" /></div>
-                )}
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm">
-                    <span className="font-medium">{payload?.actor_name ?? "Someone"}</span>{" "}
-                    {n.type === "connection_request" && "sent you a connection request"}
-                    {n.type === "connection_accepted" && "accepted your connection"}
-                    {n.type === "job_application" && `applied to ${payload?.job_title}`}
-                    {n.type === "application_update" && `updated your application for ${payload?.job_title}`}
-                    {n.type === "new_message" && "sent you a message"}
-                    {n.type === "startup_follow" && `followed ${payload?.startup_name}`}
-                  </p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">{formatRelativeTime(n.created_at)}</p>
+              <Link 
+                key={n.id} 
+                href={href} 
+                className={`group flex items-start gap-4 rounded-2xl border p-5 transition-all duration-300 backdrop-blur-xl ${
+                  !n.read_at 
+                    ? "bg-blue-500/[0.03] dark:bg-blue-500/[0.05] border-blue-500/20 shadow-md shadow-blue-500/5 hover:border-blue-500/40 hover:bg-blue-500/[0.06] dark:hover:bg-blue-500/[0.08]" 
+                    : "bg-white/85 dark:bg-zinc-950/45 border-zinc-200 dark:border-zinc-800/80 hover:border-blue-500/20 dark:hover:border-blue-500/35 hover:bg-white dark:hover:bg-zinc-900/60 shadow-[0_8px_30px_rgba(0,0,0,0.02)]"
+                }`}
+              >
+                {/* Left: Avatar or Icon */}
+                <div className="relative shrink-0">
+                  {payload?.actor_avatar ? (
+                    <Avatar src={payload.actor_avatar} name={payload.actor_name} size="sm" />
+                  ) : (
+                    <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border ${config.bgClass} ${config.borderClass}`}>
+                      <Icon className={`h-4.5 w-4.5 ${config.colorClass}`} />
+                    </div>
+                  )}
+                  {/* Miniature indicator overlay badge for type */}
+                  {payload?.actor_avatar && (
+                    <div className={`absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-lg border border-white dark:border-zinc-950 ${config.bgClass} ${config.borderClass} shadow-sm`}>
+                      <Icon className={`h-2.5 w-2.5 ${config.colorClass}`} />
+                    </div>
+                  )}
                 </div>
-                {!n.read_at && <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-brand-600" />}
+
+                {/* Middle: Content */}
+                <div className="flex-1 min-w-0 space-y-1">
+                  <p className="text-sm font-semibold leading-relaxed text-slate-800 dark:text-zinc-200 group-hover:text-slate-900 dark:group-hover:text-white transition-colors">
+                    <span className="font-extrabold text-slate-950 dark:text-white hover:underline decoration-blue-500/50">{payload?.actor_name ?? "Someone"}</span>{" "}
+                    <span className="text-slate-600 dark:text-zinc-300 font-medium">
+                      {n.type === "connection_request" && "sent you a connection request"}
+                      {n.type === "connection_accepted" && "accepted your connection"}
+                      {n.type === "job_application" && `applied to your posting ${payload?.job_title}`}
+                      {n.type === "application_update" && `updated your application state for ${payload?.job_title}`}
+                      {n.type === "new_message" && "sent you a message in your thread"}
+                      {n.type === "startup_follow" && `followed your startup page ${payload?.startup_name}`}
+                    </span>
+                  </p>
+                  
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] font-bold text-muted-foreground">
+                      {formatRelativeTime(n.created_at)}
+                    </span>
+                    {!n.read_at && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/10 px-2 py-0.5 text-[9px] font-bold text-blue-600 dark:text-blue-400 border border-blue-500/20">
+                        New
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                {/* Right: Unread Dot Indicator */}
+                {!n.read_at && (
+                  <div className="mt-2.5 shrink-0 flex h-2.5 w-2.5 rounded-full bg-blue-500 shadow-md shadow-blue-500/50" />
+                )}
               </Link>
             );
           })
         ) : (
-          <EmptyState icon={<Bell className="h-6 w-6" />} title="No notifications" description="You're all caught up!" />
+          <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800/80 bg-white/60 dark:bg-zinc-950/20 p-16 text-center backdrop-blur-md shadow-sm">
+            <Bell className="mx-auto h-12 w-12 text-muted-foreground opacity-40 mb-4" />
+            <h4 className="text-sm font-bold text-foreground mb-1">All Caught Up!</h4>
+            <p className="text-xs text-muted-foreground max-w-xs mx-auto">
+              You don&apos;t have any notifications right now. Check back later for connections, messages, and job applications.
+            </p>
+          </div>
         )}
       </div>
     </div>
