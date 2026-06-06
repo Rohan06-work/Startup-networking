@@ -24,6 +24,7 @@ import {
   Hash,
   Cpu,
   Sparkles,
+  Lightbulb,
 } from "lucide-react";
 import { cn } from "@/lib/utils/helpers";
 import { Avatar } from "@/components/shared/Avatar";
@@ -51,6 +52,7 @@ const iconMap = {
   hash: Hash,
   cpu: Cpu,
   sparkles: Sparkles,
+  lightbulb: Lightbulb,
 } as const;
 
 type NavIconKey = keyof typeof iconMap;
@@ -75,6 +77,7 @@ const founderOsItems: Array<{ href: string; label: string; icon: NavIconKey; bad
   { href: "/dashboard/launches",      label: "Launches",       icon: "star" },
   { href: "/dashboard/ai-tools",      label: "AI Workspace",   icon: "cpu", badge: "Pro" },
   { href: "/dashboard/ai-shipyard",   label: "AI Shipyard",    icon: "sparkles" },
+  { href: "/dashboard/pitch-validator", label: "Pitch Validator", icon: "lightbulb", badge: "New" },
 ];
 
 interface SidebarProps {
