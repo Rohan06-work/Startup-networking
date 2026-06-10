@@ -30,7 +30,7 @@ vi.mock("@/lib/supabase/server", () => ({
   createClient: vi.fn().mockResolvedValue(mockSupabaseClient),
 }));
 
-import { getPitchValidations, validateAndMatchPitch } from "@/lib/actions/pitch.actions";
+import { getPitchValidations, validateAndMatchPitch, deletePitchValidation } from "@/lib/actions/pitch.actions";
 
 describe("Pitch Server Actions", () => {
   const { _mockGetUser, _mockFrom } = mockSupabaseClient;
@@ -112,5 +112,40 @@ describe("Pitch Server Actions", () => {
     expect(res.data?.validation.idea_name).toBe("TracePilot");
     expect(res.data?.teamMatches).toBeDefined();
     expect(res.data?.teamMatches[0].full_name).toBe("Match Developer");
+  });
+
+  it("deletePitchValidation returns error when not authenticated", async () => {
+    _mockGetUser.mockResolvedValue({ data: { user: null } });
+    const res = await deletePitchValidation("val-123");
+    expect(res.success).toBe(false);
+    expect(res.error).toBe("Not authenticated");
+  });
+
+  it("deletePitchValidation deletes record successfully when authenticated", async () => {
+    _mockGetUser.mockResolvedValue({ data: { user: { id: "user-123" } } });
+    
+    const mockEq2 = vi.fn().mockResolvedValue({ error: null });
+    const mockEq1 = vi.fn().mockReturnValue({
+      eq: mockEq2,
+    });
+    const mockDelete = vi.fn().mockReturnValue({
+      eq: mockEq1,
+    });
+    
+    _mockFrom.mockImplementation((table: string) => {
+      if (table === "pitch_validations") {
+        return {
+          delete: mockDelete,
+        };
+      }
+      return {};
+    });
+
+    const res = await deletePitchValidation("val-123");
+    expect(res.success).toBe(true);
+    expect(res.error).toBeNull();
+    expect(mockDelete).toHaveBeenCalled();
+    expect(mockEq1).toHaveBeenCalledWith("id", "val-123");
+    expect(mockEq2).toHaveBeenCalledWith("profile_id", "user-123");
   });
 });

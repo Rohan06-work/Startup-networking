@@ -24,7 +24,7 @@ export default async function NotificationsPage() {
   if (!user) return null;
 
   const supabase = await createClient();
-  const { data: notifications } = await (supabase as any)
+  const { data: notifications, error } = await (supabase as any)
     .from("notifications")
     .select("*")
     .eq("recipient_id", user.id)
@@ -68,13 +68,13 @@ export default async function NotificationsPage() {
             const payload = n.payload as any;
             
             // Fixed dashboard router nested paths
-            const href = n.type === "new_message" 
-              ? `/dashboard/messages/${payload?.thread_id}` 
-              : (n.type.includes("job") || n.type.includes("application"))
-              ? `/dashboard/jobs/${payload?.job_id}` 
+            const href = n.type === "new_message" && payload?.thread_id
+              ? `/dashboard/messages/${payload.thread_id}`
+              : (n.type.includes("job") || n.type.includes("application")) && payload?.job_id
+              ? `/dashboard/jobs/${payload.job_id}`
               : payload?.actor_username 
               ? `/dashboard/founders/${payload.actor_username}` 
-              : "#";
+              : "/dashboard/notifications";
 
             return (
               <Link 
@@ -136,6 +136,14 @@ export default async function NotificationsPage() {
               </Link>
             );
           })
+        ) : error ? (
+          <div className="rounded-2xl border border-amber-500/20 bg-amber-500/10 p-8 text-center backdrop-blur-md">
+            <Bell className="mx-auto h-10 w-10 text-amber-600 dark:text-amber-400 mb-4" />
+            <h4 className="text-sm font-bold text-foreground mb-1">Notifications could not load</h4>
+            <p className="text-xs text-muted-foreground max-w-xs mx-auto">
+              {error.message}
+            </p>
+          </div>
         ) : (
           <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800/80 bg-white/60 dark:bg-zinc-950/20 p-16 text-center backdrop-blur-md shadow-sm">
             <Bell className="mx-auto h-12 w-12 text-muted-foreground opacity-40 mb-4" />

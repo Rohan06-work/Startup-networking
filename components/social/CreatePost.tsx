@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import { Button } from "../ui/button";
-import { Image, Video, Zap, Send } from "lucide-react";
+import { Image as ImageIcon, Zap, Send, Trash, X } from "lucide-react";
 import { createPost } from "@/lib/actions/social.actions";
 import type { Profile } from "@/src/domain/entities/Profile";
 
@@ -33,6 +33,49 @@ export function CreatePost({
   const [stackTags, setStackTags] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [mediaUrls, setMediaUrls] = useState<string[]>([]);
+  const [isAddingPhoto, setIsAddingPhoto] = useState(false);
+  const [customPhotoUrl, setCustomPhotoUrl] = useState("");
+  const [promptIndex, setPromptIndex] = useState(0);
+
+  const MOMENTUM_PROMPTS = [
+    "What did you ship today?",
+    "Any blockers the network can help with?",
+    "Share your latest metric win...",
+    "What is your biggest learning this week?",
+    "Looking for early feedback on a feature?"
+  ];
+
+  useEffect(() => {
+    if (isAiBuild) return;
+    const interval = setInterval(() => {
+      setPromptIndex((prev) => (prev + 1) % MOMENTUM_PROMPTS.length);
+    }, 5000);
+    return () => clearInterval(interval);
+  }, [isAiBuild]);
+
+  const STOCK_IMAGES = [
+    {
+      name: "Workspace",
+      url: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=800&q=80",
+      preview: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=120&q=80",
+    },
+    {
+      name: "Developer",
+      url: "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=800&q=80",
+      preview: "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=120&q=80",
+    },
+    {
+      name: "Metrics",
+      url: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80",
+      preview: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=120&q=80",
+    },
+    {
+      name: "Success",
+      url: "https://images.unsplash.com/photo-1531403009284-440f080d1e12?auto=format&fit=crop&w=800&q=80",
+      preview: "https://images.unsplash.com/photo-1531403009284-440f080d1e12?auto=format&fit=crop&w=120&q=80",
+    },
+  ];
   const quickTemplates = [
     "Need feedback: I am building [tool] for [audience]. My blocker is [problem]. Looking for advice on [topic].",
     "Repo review request: Here is my repo + stack. Please review architecture/perf/security and suggest next priorities.",
@@ -43,7 +86,7 @@ export function CreatePost({
     if (!content.trim()) return;
     setIsSubmitting(true);
     setError(null);
-    
+
     const formData = new FormData();
     formData.append("content", content);
     formData.append("type", isAiBuild ? "ai_build" : "text");
@@ -54,6 +97,10 @@ export function CreatePost({
       formData.append("ai_repo_url", repoUrl);
       formData.append("ai_stack_tags", stackTags);
     }
+
+    mediaUrls.forEach((url) => {
+      formData.append("media_urls", url);
+    });
     
     const result = await createPost(formData);
 
@@ -69,6 +116,9 @@ export function CreatePost({
     setDemoUrl("");
     setRepoUrl("");
     setStackTags("");
+    setMediaUrls([]);
+    setIsAddingPhoto(false);
+    setCustomPhotoUrl("");
     setIsSubmitting(false);
     onPostSubmitted?.();
   };
@@ -103,9 +153,9 @@ export function CreatePost({
                 placeholder ||
                 (isAiBuild
                   ? "Share the problem, outcome, and why your AI build matters..."
-                  : "Start a builder post...")
+                  : MOMENTUM_PROMPTS[promptIndex])
               }
-              className="w-full min-h-[110px] resize-none border-0 bg-transparent px-3 py-2 text-sm text-foreground placeholder:text-slate-400 dark:placeholder:text-zinc-500 outline-none focus:ring-0"
+              className="w-full min-h-[110px] resize-none border-0 bg-transparent px-3 py-2 text-sm text-foreground placeholder:text-slate-400/80 dark:placeholder:text-zinc-500/80 placeholder:transition-opacity outline-none focus:ring-0"
             />
           </div>
 
@@ -158,6 +208,90 @@ export function CreatePost({
               </div>
             </div>
           )}
+
+          {isAddingPhoto && (
+            <div className="mt-4 p-4 rounded-2xl border border-border bg-slate-500/[0.01] dark:bg-zinc-900/30 space-y-4 relative z-10 text-left">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 flex items-center gap-1.5">
+                  <ImageIcon className="h-3.5 w-3.5 text-blue-500" />
+                  Attach Builder Photo
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setIsAddingPhoto(false)}
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {/* URL Input */}
+              <div className="flex gap-2">
+                <input
+                  type="url"
+                  placeholder="Paste any image URL (https://...)"
+                  value={customPhotoUrl}
+                  onChange={(e) => setCustomPhotoUrl(e.target.value)}
+                  className="flex-1 rounded-xl border border-border/80 bg-background/55 px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground/60 outline-none focus:border-blue-500/30"
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => {
+                    if (customPhotoUrl.trim()) {
+                      setMediaUrls((prev) => [...prev, customPhotoUrl.trim()]);
+                      setCustomPhotoUrl("");
+                    }
+                  }}
+                  className="rounded-xl font-bold bg-blue-600 text-white hover:bg-blue-700 text-xs px-3.5"
+                >
+                  Add
+                </Button>
+              </div>
+
+              {/* Stock Selector */}
+              <div className="space-y-2">
+                <p className="text-[9px] uppercase tracking-wider text-muted-foreground/80 font-bold">Or select a curated startup asset:</p>
+                <div className="grid grid-cols-4 gap-2">
+                  {STOCK_IMAGES.map((img) => (
+                    <button
+                      key={img.name}
+                      type="button"
+                      onClick={() => {
+                        if (!mediaUrls.includes(img.url)) {
+                          setMediaUrls((prev) => [...prev, img.url]);
+                        }
+                      }}
+                      className="group relative rounded-xl border border-border overflow-hidden aspect-video bg-zinc-900 shadow-sm transition-all hover:scale-102 hover:border-blue-500/40"
+                    >
+                      <img src={img.preview} alt={img.name} className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-300" />
+                      <div className="absolute inset-x-0 bottom-0 bg-black/60 py-0.5 text-[8.5px] font-bold text-white text-center">
+                        {img.name}
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Attachment Previews */}
+          {mediaUrls.length > 0 && (
+            <div className="mt-4 grid grid-cols-2 gap-2 relative z-10">
+              {mediaUrls.map((url, idx) => (
+                <div key={idx} className="relative rounded-2xl overflow-hidden border border-border aspect-video bg-zinc-900 shadow-sm">
+                  <img src={url} alt="Post media preview" className="h-full w-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => setMediaUrls((prev) => prev.filter((_, i) => i !== idx))}
+                    className="absolute top-2 right-2 p-1.5 rounded-lg bg-black/60 text-white hover:bg-red-500 transition-colors"
+                  >
+                    <Trash className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
           
           <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-4">
             <div className="flex items-center gap-2 flex-wrap">
@@ -184,13 +318,19 @@ export function CreatePost({
                 <Zap className="h-3.5 w-3.5" />
                 Share AI Build
               </button>
-              <Button variant="ghost" size="sm" className="rounded-full text-muted-foreground hover:bg-muted/70 hover:text-foreground text-xs font-semibold">
-                <Image className="h-3.5 w-3.5 mr-1.5" />
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setIsAddingPhoto(!isAddingPhoto)}
+                className={`rounded-full text-xs font-semibold ${
+                  isAddingPhoto || mediaUrls.length > 0
+                    ? "bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/25"
+                    : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"
+                }`}
+              >
+                <ImageIcon className="h-3.5 w-3.5 mr-1.5" />
                 Photo
-              </Button>
-              <Button variant="ghost" size="sm" className="rounded-full text-muted-foreground hover:bg-muted/70 hover:text-foreground text-xs font-semibold">
-                <Video className="h-3.5 w-3.5 mr-1.5" />
-                Video
               </Button>
             </div>
             

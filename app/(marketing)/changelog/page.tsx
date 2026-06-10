@@ -4,6 +4,38 @@ import { Button } from "@/components/ui/button";
 
 const updates = [
   {
+    version: "v2.2.0",
+    date: "June 10, 2026",
+    title: "AI Pitch History Management, Fast Filters, and RLS Deletion Policies",
+    badge: "Minor Update",
+    icon: Code2,
+    description: "Empowering founders with full control over their validated startup ideas. Users can now search and filter their entire pitch history by keyword or industry sector, delete old or outdated analysis runs with security policies protecting their data, and see instant UI responses.",
+    highlights: [
+      "Secure Pitch History Deletion: Implemented a dedicated DELETE database policy and safe server actions to delete pitches.",
+      "Instant Deletion Refetching: The validation interface automatically selects the next latest record on delete.",
+      "Keyword History Search: Query previous idea names and taglines using the fast filter bar.",
+      "Industry Sector Filter: Instantly drill down into specific sectors (e.g. AI & SaaS, Fintech, Developer Tools).",
+      "Full Test Coverage: Added robust integration assertions ensuring deletion safety and authentication checks."
+    ],
+    howTo: "Go to Dashboard -> Pitch Validator. Use the new search bar and industry selector at the top of the sidebar history. Hover over any past validation item to see the delete (Trash) icon and click to remove."
+  },
+  {
+    version: "v2.1.0",
+    date: "June 6, 2026",
+    title: "AI Pitch Validator, Co-founder Matchmaking, and Checkout Subscriptions",
+    badge: "Major Update",
+    icon: Sparkles,
+    description: "A major release introducing the AI Pitch Validator page, synergic team matching, and dual payment gateways for premium subscriptions.",
+    highlights: [
+      "AI Pitch Critiques: Submit your concept and receive instantaneous PMF/viability scores, tech recommendations, action items, strengths, and risks.",
+      "Synergic Team Matchmaking: Algorithmic matchmaking linking your pitch details to developers and builders in the network.",
+      "Stripe and Razorpay Gateways: Seamless checkout integration supporting multiple currencies, cards, UPI, and digital wallets.",
+      "Interactive Subscription Checkout: Upgrades supporting Builder, Founder, and Recruiter tiers.",
+      "Autopilot & Founder OS Analytics: AI hiring autopilot, analytics dashboards, and developer score tracking."
+    ],
+    howTo: "Visit /checkout to subscribe to a premium plan. Visit Dashboard -> Pitch Validator to input a startup idea name, tagline, description, and sector for analysis."
+  },
+  {
     version: "v2.0.0",
     date: "May 21, 2026",
     title: "AI Job Autopilot, Dynamic Resume Tailoring, and Live Trigger Engines",

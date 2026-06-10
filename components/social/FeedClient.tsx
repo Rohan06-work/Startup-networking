@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Activity, Briefcase, PlusCircle, Radio, Rocket, Search, SlidersHorizontal, Sparkles, Users } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { CreatePost } from "./CreatePost";
 import { PostCard } from "./PostCard";
 import { useRealtimeFeed } from "@/hooks/useRealtimeFeed";
@@ -42,6 +43,7 @@ export function FeedClient({
   const [query, setQuery] = useState(initialQuery);
   const [isPosting, setIsPosting] = useState(false);
   const [activeFilter, setActiveFilter] = useState<"all" | "hiring" | "updates" | "launches" | "ai_builds">(initialFilter);
+  const [sortBy, setSortBy] = useState<"fit" | "latest" | "trending">("fit");
 
   const onPostInsert = useCallback((post: PostWithAuthor) => {
     if (post.author_id === currentUser.id) {
@@ -145,8 +147,20 @@ export function FeedClient({
       return true;
     });
 
-    // Maintain strict ranked sequencing (matchScore descending, then created_at descending)
+    // Sort logic
     return [...filtered].sort((a: any, b: any) => {
+      if (sortBy === "latest") {
+        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+      }
+
+      if (sortBy === "trending") {
+        const scoreA = (a.likes_count || 0) + (a.comments_count || 0) * 2 + (a.reposts_count || 0) * 3;
+        const scoreB = (b.likes_count || 0) + (b.comments_count || 0) * 2 + (b.reposts_count || 0) * 3;
+        if (scoreA !== scoreB) return scoreB - scoreA;
+        return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+      }
+
+      // Default: fit
       const scoreA = a.matchScore !== undefined ? a.matchScore : 0.5;
       const scoreB = b.matchScore !== undefined ? b.matchScore : 0.5;
       if (scoreA !== scoreB) {
@@ -154,7 +168,53 @@ export function FeedClient({
       }
       return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
     });
-  }, [posts, query, activeFilter]);
+  }, [posts, query, activeFilter, sortBy]);
+
+  const liveBuilders = useMemo(() => {
+    const builders = new Map<
+      string,
+      {
+        id: string;
+        username: string;
+        name: string;
+        avatar_url: string | null;
+        postCount: number;
+        lastPostAt: string;
+        focus: string;
+      }
+    >();
+
+    posts.forEach((post) => {
+      const existing = builders.get(post.author.id);
+      const current = {
+        id: post.author.id,
+        username: post.author.username,
+        name: post.author.full_name || post.author.username,
+        avatar_url: post.author.avatar_url ?? null,
+        postCount: (existing?.postCount ?? 0) + 1,
+        lastPostAt:
+          !existing || new Date(post.created_at) > new Date(existing.lastPostAt)
+            ? post.created_at
+            : existing.lastPostAt,
+        focus:
+          post.type === "ai_build"
+            ? "AI build"
+            : post.type === "hiring"
+            ? "Hiring"
+            : post.type === "launch"
+            ? "Launch"
+            : "Update",
+      };
+      builders.set(post.author.id, current);
+    });
+
+    return Array.from(builders.values())
+      .sort((a, b) => {
+        if (b.postCount !== a.postCount) return b.postCount - a.postCount;
+        return new Date(b.lastPostAt).getTime() - new Date(a.lastPostAt).getTime();
+      })
+      .slice(0, 8);
+  }, [posts]);
 
   return (
     <div className="space-y-4">
@@ -223,36 +283,41 @@ export function FeedClient({
             Momentum Radar
           </span>
           <span className="text-[10px] font-bold text-muted-foreground uppercase">
-            Shippers Online
+            Active builders
           </span>
         </div>
-        <div className="hide-scrollbar -mx-4 flex gap-5 overflow-x-auto px-4 py-1">
-          {[
-            { username: "alex_dev", name: "Alex Chen", avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80", streak: 12, status: "Shipping AI" },
-            { username: "sarah_codes", name: "Sarah Jenkins", avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=100&q=80", streak: 9, status: "Refactoring RLS" },
-            { username: "james_gtm", name: "James Wilson", avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=100&q=80", streak: 15, status: "First 10 Users" },
-            { username: "clara_design", name: "Clara Croft", avatar: "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=100&q=80", streak: 7, status: "Pixel Perfecting" },
-            { username: "dev_rohan", name: "Rohan Kumar", avatar: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=100&q=80", streak: 4, status: "Supabase Hooks" }
-          ].map((founder) => (
+        <div className="hide-scrollbar -mx-4 flex gap-4 overflow-x-auto px-4 py-1">
+          {(liveBuilders.length > 0 ? liveBuilders : [{
+            id: currentUser.id,
+            username: currentUser.username,
+            name: currentUser.full_name || currentUser.username,
+            avatar_url: currentUser.avatar_url,
+            postCount: 0,
+            lastPostAt: new Date().toISOString(),
+            focus: "Ready",
+          }]).map((founder) => (
             <Link
-              key={founder.username}
+              key={founder.id}
               href={`/dashboard/founders/${founder.username}`}
               className="flex flex-col items-center shrink-0 group text-center"
             >
               <div className="relative">
                 <span className="absolute -inset-0.5 rounded-full bg-emerald-500/20 opacity-75 group-hover:opacity-100 group-hover:scale-105 animate-momentum-pulse transition-all duration-300 pointer-events-none" />
-                <div className="relative h-12 w-12 rounded-full border-2 border-emerald-500 bg-zinc-900 overflow-hidden shadow-md">
-                  <img src={founder.avatar} alt={founder.name} className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-300" />
-                </div>
-                <div className="absolute -bottom-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-amber-500 border border-zinc-950 px-1 text-[8.5px] font-black text-white shadow-xs">
-                  🔥{founder.streak}
+                <Avatar className="relative h-12 w-12 border-2 border-emerald-500 bg-background shadow-md">
+                  <AvatarImage src={founder.avatar_url || ""} />
+                  <AvatarFallback className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-bold">
+                    {founder.name[0]?.toUpperCase() || "B"}
+                  </AvatarFallback>
+                </Avatar>
+                <div className="absolute -bottom-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-emerald-600 border border-background px-1 text-[8.5px] font-black text-white shadow-xs">
+                  {founder.postCount}
                 </div>
               </div>
               <span className="mt-2 text-[10.5px] font-extrabold text-foreground group-hover:text-blue-400 transition-colors max-w-[76px] truncate">
                 {founder.name.split(" ")[0]}
               </span>
               <span className="text-[8px] font-bold text-muted-foreground/80 max-w-[76px] truncate">
-                {founder.status}
+                {founder.focus}
               </span>
             </Link>
           ))}
@@ -294,6 +359,27 @@ export function FeedClient({
               {filter.label}
             </button>
           ))}
+
+          <div className="ml-auto flex items-center bg-white/40 dark:bg-zinc-900/40 p-1 rounded-full border border-border/60">
+            {[
+              { key: "fit", label: "Fit" },
+              { key: "latest", label: "Latest" },
+              { key: "trending", label: "Trending" },
+            ].map((sortOption) => (
+              <button
+                key={sortOption.key}
+                type="button"
+                onClick={() => setSortBy(sortOption.key as typeof sortBy)}
+                className={`rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider transition-all duration-200 ${
+                  sortBy === sortOption.key
+                    ? "bg-white dark:bg-zinc-800 text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground hover:bg-white/50 dark:hover:bg-zinc-800/50"
+                }`}
+              >
+                {sortOption.label}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -324,9 +410,26 @@ export function FeedClient({
         {filteredPosts.length > 0 ? (
           filteredPosts.map((post) => <PostCard key={post.id} post={post} />)
         ) : (
-          <div className="premium-card rounded-2xl p-8 text-center">
-            <p className="text-sm font-semibold text-foreground">No posts match this filter yet</p>
-            <p className="mt-1 text-xs text-muted-foreground">Try switching filter or post an update to start momentum.</p>
+          <div className="premium-card rounded-2xl p-10 text-center flex flex-col items-center justify-center min-h-[250px]">
+            <div className="h-16 w-16 bg-blue-500/10 rounded-full flex items-center justify-center mb-4">
+              <Sparkles className="h-8 w-8 text-blue-500" />
+            </div>
+            <p className="text-lg font-bold text-foreground mb-1">No posts match your filters</p>
+            <p className="text-sm text-muted-foreground mb-6 max-w-sm">
+              Try adjusting your search or filters, or be the first to start the momentum.
+            </p>
+            <Button
+              onClick={() => {
+                setQuery("");
+                setActiveFilter("all");
+                window.scrollTo({ top: 0, behavior: "smooth" });
+                // Focus the create post textarea by finding it (hacky but works for UX)
+                document.querySelector("textarea")?.focus();
+              }}
+              className="bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-[0_8px_16px_-6px_rgba(37,99,235,0.4)]"
+            >
+              Clear Filters & Post
+            </Button>
           </div>
         )}
       </div>

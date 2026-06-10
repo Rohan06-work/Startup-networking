@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Channel } from "@/src/domain/entities/Channel";
-import { Hash, Lock, Plus, Settings, X, Loader2, Search, Sparkles } from "lucide-react";
+import { Hash, Lock, Plus, Settings, X, Loader2, Search, Sparkles, MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { createChannel } from "@/lib/actions/community.actions";
@@ -74,15 +74,15 @@ export function ChannelList({ channels, currentChannel }: ChannelListProps) {
 
   return (
     <>
-      <div className="flex-1 flex flex-col p-4 overflow-y-auto custom-scrollbar">
+      <div className="flex-1 flex flex-col p-4 overflow-y-auto custom-scrollbar bg-card/30">
         <div className="flex items-center justify-between mb-6 px-2">
-          <h2 className="text-sm font-bold text-white uppercase tracking-widest">Channels</h2>
+          <h2 className="text-sm font-bold text-foreground uppercase tracking-widest">Channels</h2>
           <Button
             type="button"
             variant="ghost"
             size="icon"
             onClick={() => setIsOpen(true)}
-            className="h-6 w-6 rounded-md hover:bg-white/5 text-muted-foreground hover:text-white"
+            className="h-7 w-7 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
             title="Create a Channel"
           >
             <Plus className="h-4 w-4" />
@@ -97,7 +97,7 @@ export function ChannelList({ channels, currentChannel }: ChannelListProps) {
             placeholder="Search channels..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full rounded-xl border border-white/10 bg-white/5 pl-9 pr-3 py-2 text-xs text-white placeholder:text-muted-foreground/60 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/10 transition-all"
+            className="w-full rounded-xl border border-border/80 bg-background/55 pl-9 pr-3 py-2 text-xs text-foreground placeholder:text-muted-foreground/60 focus:border-blue-500/40 focus:outline-none focus:ring-2 focus:ring-blue-500/10 transition-all"
           />
         </div>
 
@@ -114,16 +114,16 @@ export function ChannelList({ channels, currentChannel }: ChannelListProps) {
                   href={`/dashboard/community?channel=${channel.slug}`}
                   className={`flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium transition-all group ${
                     currentChannel?.id === channel.id
-                      ? "bg-brand-500/20 text-brand-400 font-semibold"
-                      : "text-muted-foreground hover:text-zinc-200 hover:bg-white/5"
+                      ? "bg-blue-500/10 text-blue-700 dark:text-blue-400 font-semibold"
+                      : "text-muted-foreground hover:text-foreground hover:bg-muted/70"
                   }`}
                 >
                   <span className="flex items-center gap-2">
-                    <Hash className={`h-4 w-4 ${currentChannel?.id === channel.id ? "text-brand-400" : "text-muted-foreground group-hover:text-zinc-400"}`} />
+                    <Hash className={`h-4 w-4 ${currentChannel?.id === channel.id ? "text-blue-600 dark:text-blue-400" : "text-muted-foreground group-hover:text-foreground"}`} />
                     {channel.name}
                   </span>
-                  <span className="text-[9px] font-bold bg-violet-500/15 border border-violet-500/20 text-violet-400 rounded-full px-2 py-0.5 scale-90 group-hover:scale-95 transition-transform">
-                    94% Match
+                  <span className="text-[9px] font-bold bg-violet-500/10 border border-violet-500/20 text-violet-600 dark:text-violet-400 rounded-full px-2 py-0.5 scale-90 group-hover:scale-95 transition-transform">
+                    Match
                   </span>
                 </Link>
               ))}
@@ -132,44 +132,68 @@ export function ChannelList({ channels, currentChannel }: ChannelListProps) {
         )}
 
         <div className="space-y-8">
-          {categories.map(cat => (
-            <div key={cat}>
-              <h3 className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em] mb-3 px-2 flex items-center justify-between group">
-                {cat}
-                <Plus
-                  onClick={() => {
-                    setCategory(cat);
-                    setIsOpen(true);
-                  }}
-                  className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer text-muted-foreground hover:text-white"
-                />
-              </h3>
-              <div className="space-y-1">
-                {filteredChannels.filter(c => c.category === cat).map(channel => (
-                  <Link
-                    key={channel.id}
-                    href={`/dashboard/community?channel=${channel.slug}`}
-                    className={`flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium transition-all group ${
-                      currentChannel?.id === channel.id
-                        ? "bg-brand-500/20 text-brand-400 font-semibold"
-                        : "text-muted-foreground hover:text-zinc-200 hover:bg-white/5"
-                    }`}
-                  >
-                    {channel.is_private ? (
-                      <Lock className="h-4 w-4 opacity-70" />
-                    ) : (
-                      <Hash className={`h-4 w-4 ${currentChannel?.id === channel.id ? "text-brand-400" : "text-muted-foreground group-hover:text-zinc-400"}`} />
-                    )}
-                    {channel.name}
-                  </Link>
-                ))}
+          {categories.length > 0 ? (
+            categories.map(cat => (
+              <div key={cat}>
+                <h3 className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em] mb-3 px-2 flex items-center justify-between group">
+                  {cat}
+                  <Plus
+                    onClick={() => {
+                      setCategory(cat);
+                      setIsOpen(true);
+                    }}
+                    className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer text-muted-foreground hover:text-foreground"
+                  />
+                </h3>
+                <div className="space-y-1">
+                  {filteredChannels.filter(c => c.category === cat).map(channel => (
+                    <Link
+                      key={channel.id}
+                      href={`/dashboard/community?channel=${channel.slug}`}
+                      className={`flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium transition-all group ${
+                        currentChannel?.id === channel.id
+                          ? "bg-blue-500/10 text-blue-700 dark:text-blue-400 font-semibold"
+                          : "text-muted-foreground hover:text-foreground hover:bg-muted/70"
+                      }`}
+                    >
+                      {channel.is_private ? (
+                        <Lock className="h-4 w-4 opacity-70" />
+                      ) : (
+                        <Hash className={`h-4 w-4 ${currentChannel?.id === channel.id ? "text-blue-600 dark:text-blue-400" : "text-muted-foreground group-hover:text-foreground"}`} />
+                      )}
+                      {channel.name}
+                    </Link>
+                  ))}
+                </div>
               </div>
+            ))
+          ) : (
+            <div className="mx-2 rounded-2xl border border-dashed border-border bg-background/55 p-5 text-center">
+              <div className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                <MessageSquare className="h-5 w-5" />
+              </div>
+              <p className="text-sm font-bold text-foreground">
+                {searchTerm ? "No channels found" : "No channels yet"}
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                {searchTerm ? "Try a different search term." : "Create the first room for founder updates and support."}
+              </p>
+              {!searchTerm && (
+                <Button
+                  type="button"
+                  onClick={() => setIsOpen(true)}
+                  className="mt-4 h-9 rounded-xl bg-blue-600 px-3 text-xs font-bold text-white hover:bg-blue-700"
+                >
+                  <Plus className="mr-1.5 h-3.5 w-3.5" />
+                  Create Channel
+                </Button>
+              )}
             </div>
-          ))}
+          )}
         </div>
 
-        <div className="mt-auto pt-6 border-t border-white/5">
-          <Button variant="ghost" className="w-full justify-start gap-3 rounded-xl text-muted-foreground hover:text-white hover:bg-white/5 font-medium px-3">
+        <div className="mt-auto pt-6 border-t border-border/70">
+          <Button variant="ghost" className="w-full justify-start gap-3 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted font-medium px-3">
             <Settings className="h-4 w-4" /> Community Settings
           </Button>
         </div>
@@ -191,14 +215,14 @@ export function ChannelList({ channels, currentChannel }: ChannelListProps) {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 15 }}
               transition={{ type: "spring", duration: 0.35 }}
-              className="relative w-full max-w-md overflow-hidden rounded-3xl border border-white/10 bg-zinc-950/90 p-6 shadow-2xl backdrop-blur-xl text-white"
+              className="relative w-full max-w-md overflow-hidden rounded-3xl border border-border bg-card p-6 text-foreground shadow-2xl backdrop-blur-xl"
             >
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-xl font-bold tracking-tight text-white">Create a Channel</h3>
+                <h3 className="text-xl font-bold tracking-tight text-foreground">Create a Channel</h3>
                 <button
                   type="button"
                   onClick={() => setIsOpen(false)}
-                  className="rounded-full p-1 text-muted-foreground hover:text-white hover:bg-white/10 transition-colors"
+                  className="rounded-full p-1 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -223,7 +247,7 @@ export function ChannelList({ channels, currentChannel }: ChannelListProps) {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="e.g. general, announcements, hiring"
-                    className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-zinc-500 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/10"
+                    className="w-full rounded-2xl border border-border bg-background/65 px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/65 focus:border-blue-500/45 focus:outline-none focus:ring-4 focus:ring-blue-500/10"
                   />
                 </div>
 
@@ -237,7 +261,7 @@ export function ChannelList({ channels, currentChannel }: ChannelListProps) {
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="What is this channel about?"
                     rows={3}
-                    className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-zinc-500 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/10 resize-none"
+                    className="w-full rounded-2xl border border-border bg-background/65 px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/65 focus:border-blue-500/45 focus:outline-none focus:ring-4 focus:ring-blue-500/10 resize-none"
                   />
                 </div>
 
@@ -253,7 +277,7 @@ export function ChannelList({ channels, currentChannel }: ChannelListProps) {
                       value={category}
                       onChange={(e) => setCategory(e.target.value)}
                       placeholder="e.g. General, Social"
-                      className="w-full rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-zinc-500 focus:border-brand-500 focus:outline-none focus:ring-4 focus:ring-brand-500/10"
+                      className="w-full rounded-2xl border border-border bg-background/65 px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/65 focus:border-blue-500/45 focus:outline-none focus:ring-4 focus:ring-blue-500/10"
                     />
                   </div>
 
@@ -263,9 +287,9 @@ export function ChannelList({ channels, currentChannel }: ChannelListProps) {
                         type="checkbox"
                         checked={isPrivate}
                         onChange={(e) => setIsPrivate(e.target.checked)}
-                        className="h-4 w-4 rounded border-white/10 bg-white/5 text-brand-500 focus:ring-brand-500/10 focus:ring-offset-0"
+                        className="h-4 w-4 rounded border-border bg-background text-blue-600 focus:ring-blue-500/10 focus:ring-offset-0"
                       />
-                      <span className="text-sm font-medium text-white">Private Channel</span>
+                      <span className="text-sm font-medium text-foreground">Private Channel</span>
                     </label>
                   </div>
                 </div>
@@ -275,7 +299,7 @@ export function ChannelList({ channels, currentChannel }: ChannelListProps) {
                     type="button"
                     variant="ghost"
                     onClick={() => setIsOpen(false)}
-                    className="rounded-2xl text-muted-foreground hover:text-white hover:bg-white/5"
+                    className="rounded-2xl text-muted-foreground hover:text-foreground hover:bg-muted"
                   >
                     Cancel
                   </Button>

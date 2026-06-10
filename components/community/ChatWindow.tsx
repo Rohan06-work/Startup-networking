@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { Channel, ChannelMessageWithSender } from "@/src/domain/entities/Channel";
 import { Profile } from "@/src/domain/entities/Profile";
 import { createClient } from "@/lib/supabase/client";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Hash, Send, Plus, Smile, Image as ImageIcon, AtSign } from "lucide-react";
+import { Hash, Send, Plus, Smile, Image as ImageIcon, AtSign, AlertCircle, Radio, Users } from "lucide-react";
 import { format } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -19,14 +18,19 @@ interface ChatWindowProps {
 export function ChatWindow({ channel, user }: ChatWindowProps) {
   const [messages, setMessages] = useState<ChannelMessageWithSender[]>([]);
   const [content, setContent] = useState("");
-  const [isTyping, setIsTyping] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
 
   useEffect(() => {
+    setIsLoading(true);
+    setError(null);
+    setMessages([]);
+
     // Initial fetch
     const fetchMessages = async () => {
-      const { data } = await supabase
+      const { data, error: fetchError } = await supabase
         .from("channel_messages")
         .select(`
           *,
@@ -36,7 +40,12 @@ export function ChatWindow({ channel, user }: ChatWindowProps) {
         .order("created_at", { ascending: true })
         .limit(50);
       
-      if (data) setMessages(data as any);
+      if (fetchError) {
+        setError(fetchError.message);
+      } else if (data) {
+        setMessages(data as any);
+      }
+      setIsLoading(false);
     };
 
     fetchMessages();
@@ -74,12 +83,16 @@ export function ChatWindow({ channel, user }: ChatWindowProps) {
           });
         }
       )
-      .subscribe();
+      .subscribe((status) => {
+        if (status === "CHANNEL_ERROR") {
+          setError("Realtime updates could not connect. Messages can still be sent, but live sync may be delayed.");
+        }
+      });
 
     return () => {
       supabase.removeChannel(subscription);
     };
-  }, [channel.id]);
+  }, [channel.id, supabase]);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -123,84 +136,100 @@ export function ChatWindow({ channel, user }: ChatWindowProps) {
 
       if (error) throw error;
     } catch (error) {
-      console.error("Message Error:", error);
+      const message = error instanceof Error ? error.message : "Message could not be sent.";
+      setError(message);
       // Remove optimistic message on write failure
       setMessages((prev) => prev.filter((m) => m.id !== tempId));
     }
   };
 
   return (
-    <div className="flex-1 flex flex-col min-h-0 bg-zinc-950/20">
+    <div className="flex-1 flex flex-col min-h-0 bg-background/35">
       {/* Chat Header */}
-      <div className="h-16 flex items-center justify-between px-6 border-b border-white/5 bg-background/30 backdrop-blur-xl">
-        <div className="flex items-center gap-3">
-          <div className="h-10 w-10 rounded-xl bg-white/5 flex items-center justify-center border border-white/5">
-            <Hash className="h-5 w-5 text-brand-400" />
+      <div className="flex min-h-16 items-center justify-between gap-3 border-b border-border/70 bg-card/55 px-4 py-3 backdrop-blur-xl sm:px-6">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-blue-500/20 bg-blue-500/10">
+            <Hash className="h-5 w-5 text-blue-600 dark:text-blue-400" />
           </div>
-          <div>
+          <div className="min-w-0 text-left">
             <div className="flex items-center gap-2">
-              <h1 className="text-sm font-bold text-white">{channel.name}</h1>
+              <h1 className="truncate text-sm font-bold text-foreground">{channel.name}</h1>
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
               </span>
-              <span className="inline-flex items-center rounded-full bg-emerald-500/10 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wider text-emerald-400 border border-emerald-500/20">
+              <span className="inline-flex items-center rounded-full bg-emerald-500/10 px-1.5 py-0.5 text-[8px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                 Live Sync
               </span>
             </div>
-            <p className="text-[10px] text-muted-foreground">{channel.description}</p>
+            <p className="truncate text-[10px] text-muted-foreground">{channel.description || "Open workspace for focused founder discussion."}</p>
           </div>
         </div>
-        <div className="flex items-center gap-4">
-          <div className="hidden sm:flex -space-x-2">
-            {[1, 2, 3].map(i => (
-              <div key={i} className="h-6 w-6 rounded-full bg-zinc-800 border-2 border-background" />
-            ))}
-            <div className="h-6 w-6 rounded-full bg-brand-500/10 border-2 border-background flex items-center justify-center text-[8px] font-bold text-brand-400">
-              +12
-            </div>
-          </div>
+        <div className="hidden items-center gap-2 rounded-xl border border-border/70 bg-background/45 px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground sm:flex">
+          <Users className="h-3.5 w-3.5" />
+          {messages.length} messages
         </div>
       </div>
+
+      {error && (
+        <div className="border-b border-amber-500/20 bg-amber-500/10 px-4 py-2 text-left text-xs font-semibold text-amber-700 dark:text-amber-300 sm:px-6">
+          <span className="inline-flex items-center gap-2">
+            <AlertCircle className="h-4 w-4" />
+            {error}
+          </span>
+        </div>
+      )}
 
       {/* Messages Area */}
       <div 
         ref={scrollRef}
         className="flex-1 overflow-y-auto p-6 space-y-6 custom-scrollbar"
       >
-        {messages.length === 0 ? (
+        {isLoading ? (
+          <div className="space-y-4 py-4">
+            {[1, 2, 3].map((item) => (
+              <div key={item} className="flex gap-4">
+                <div className="h-10 w-10 animate-pulse rounded-xl bg-muted" />
+                <div className="flex-1 space-y-2">
+                  <div className="h-3 w-32 animate-pulse rounded-full bg-muted" />
+                  <div className="h-4 w-4/5 animate-pulse rounded-full bg-muted" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : messages.length === 0 ? (
           <div className="flex flex-col items-center justify-center text-center py-16 px-4">
             <div className="relative mb-6">
-              {/* Pulsing neon backing rings */}
-              <div className="absolute inset-0 rounded-full bg-brand-500/10 blur-2xl animate-pulse" />
-              <div className="relative h-20 w-20 rounded-3xl bg-brand-500/10 flex items-center justify-center border border-brand-500/20 shadow-[0_8px_30px_rgba(99,102,241,0.15)]">
-                <Hash className="h-10 w-10 text-brand-400 animate-bounce" />
+              <div className="absolute inset-0 rounded-full bg-blue-500/10 blur-2xl animate-pulse" />
+              <div className="relative h-20 w-20 rounded-3xl bg-blue-500/10 flex items-center justify-center border border-blue-500/20 shadow-[0_8px_30px_rgba(37,99,235,0.15)]">
+                <Hash className="h-10 w-10 text-blue-600 dark:text-blue-400" />
               </div>
             </div>
-            <h2 className="text-2xl font-black text-white tracking-tight mb-2">
-              Welcome to #{channel.name}!
+            <h2 className="text-2xl font-black text-foreground tracking-tight mb-2">
+              Start #{channel.name}
             </h2>
             <p className="text-xs text-muted-foreground max-w-sm leading-relaxed mb-6">
-              This is the very beginning of the #{channel.name} channel. Be the first to start the momentum and connect with fellow builders!
+              Start with a specific ask, a shipped update, or a useful resource for the next builder who lands here.
             </p>
             <div className="flex gap-2">
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-brand-400 bg-brand-500/10 px-3 py-1.5 rounded-full border border-brand-500/20">
-                🚀 Seed Momentum
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400 bg-blue-500/10 px-3 py-1.5 rounded-full border border-blue-500/20">
+                <Radio className="h-3 w-3" />
+                Seed Momentum
               </span>
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 px-3 py-1.5 rounded-full border border-emerald-500/20">
-                💬 Real-time Active
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-3 py-1.5 rounded-full border border-emerald-500/20">
+                Real-time Active
               </span>
             </div>
-            <div className="h-px w-full bg-gradient-to-r from-white/5 to-transparent mt-12" />
+            <div className="h-px w-full bg-gradient-to-r from-border to-transparent mt-12" />
           </div>
         ) : (
           <div className="pb-4">
-            <div className="h-14 w-14 rounded-2xl bg-brand-500/10 flex items-center justify-center mb-4 border border-brand-500/20">
-              <Hash className="h-7 w-7 text-brand-400" />
+            <div className="h-14 w-14 rounded-2xl bg-blue-500/10 flex items-center justify-center mb-4 border border-blue-500/20">
+              <Hash className="h-7 w-7 text-blue-600 dark:text-blue-400" />
             </div>
-            <h2 className="text-xl font-bold text-white mb-1">Ecosystem Channel #{channel.name}</h2>
+            <h2 className="text-xl font-bold text-foreground mb-1">#{channel.name}</h2>
             <p className="text-xs text-muted-foreground">Historical records loaded. Direct communication is active.</p>
-            <div className="h-px w-full bg-gradient-to-r from-white/5 to-transparent mt-6" />
+            <div className="h-px w-full bg-gradient-to-r from-border to-transparent mt-6" />
           </div>
         )}
 
@@ -218,9 +247,9 @@ export function ChatWindow({ channel, user }: ChatWindowProps) {
               >
                 <div className="w-10 flex-shrink-0">
                   {showAvatar ? (
-                    <Avatar className="h-10 w-10 rounded-xl border border-white/5">
+                    <Avatar className="h-10 w-10 rounded-xl border border-border">
                       <AvatarImage src={msg.sender?.avatar_url || ""} />
-                      <AvatarFallback className="bg-brand-500/10 text-brand-400 text-xs">
+                      <AvatarFallback className="bg-blue-500/10 text-blue-600 dark:text-blue-400 text-xs">
                         {msg.sender?.username?.[0] || msg.sender?.full_name?.[0] || "?"}
                       </AvatarFallback>
                     </Avatar>
@@ -233,7 +262,7 @@ export function ChatWindow({ channel, user }: ChatWindowProps) {
                 <div className="flex-1 min-w-0">
                   {showAvatar && (
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="text-sm font-bold text-white hover:underline cursor-pointer">
+                      <span className="text-sm font-bold text-foreground hover:underline cursor-pointer">
                         {msg.sender?.full_name || (msg.sender?.username ? `@${msg.sender.username}` : "Deleted User")}
                       </span>
                       <span className="text-[10px] text-muted-foreground">
@@ -241,7 +270,7 @@ export function ChatWindow({ channel, user }: ChatWindowProps) {
                       </span>
                     </div>
                   )}
-                  <p className="text-sm text-zinc-300 leading-relaxed break-words">
+                  <p className="text-sm text-foreground/80 leading-relaxed break-words">
                     {msg.content}
                   </p>
                 </div>
@@ -255,10 +284,10 @@ export function ChatWindow({ channel, user }: ChatWindowProps) {
       <div className="p-6 pt-0">
         <form 
           onSubmit={handleSendMessage}
-          className="relative glass-panel rounded-2xl border border-white/5 p-2 bg-white/5 focus-within:border-brand-500/30 transition-all shadow-[0_24px_70px_-48px_rgba(15,23,42,0.35)]"
+          className="relative glass-panel rounded-2xl border border-border/80 p-2 bg-card/80 focus-within:border-blue-500/30 transition-all shadow-[0_24px_70px_-48px_rgba(15,23,42,0.35)]"
         >
           <div className="flex items-end gap-2">
-            <Button type="button" variant="ghost" size="icon" className="h-10 w-10 rounded-xl text-muted-foreground hover:text-white hover:bg-white/5">
+            <Button type="button" variant="ghost" size="icon" className="h-10 w-10 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted">
               <Plus className="h-5 w-5" />
             </Button>
             
@@ -272,12 +301,12 @@ export function ChatWindow({ channel, user }: ChatWindowProps) {
                 }
               }}
               placeholder={`Message #${channel.name}`}
-              className="flex-1 bg-transparent border-none focus:ring-0 text-white placeholder:text-muted-foreground text-sm py-2.5 resize-none max-h-32 min-h-[44px] custom-scrollbar"
+              className="flex-1 bg-transparent border-none focus:ring-0 text-foreground placeholder:text-muted-foreground text-sm py-2.5 resize-none max-h-32 min-h-[44px] custom-scrollbar outline-none"
               rows={1}
             />
 
             <div className="flex items-center gap-1">
-              <Button type="button" variant="ghost" size="icon" className="h-10 w-10 rounded-xl text-muted-foreground hover:text-white hover:bg-white/5">
+              <Button type="button" variant="ghost" size="icon" className="h-10 w-10 rounded-xl text-muted-foreground hover:text-foreground hover:bg-muted">
                 <Smile className="h-5 w-5" />
               </Button>
               <Button 
@@ -286,7 +315,7 @@ export function ChatWindow({ channel, user }: ChatWindowProps) {
                 className={`h-10 w-10 rounded-xl transition-all ${
                   content.trim() 
                     ? "bg-blue-600 text-white hover:bg-blue-700 scale-110"
-                    : "bg-white/5 text-muted-foreground"
+                    : "bg-muted text-muted-foreground"
                 }`}
               >
                 <Send className="h-5 w-5" />

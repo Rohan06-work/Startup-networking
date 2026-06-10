@@ -3,13 +3,12 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { PostWithAuthor } from "@/src/domain/entities/Post";
-import { Heart, MessageCircle, Share2, Bookmark, MoreHorizontal, Zap, Repeat2, ExternalLink, Sparkles, Orbit } from "lucide-react";
+import { Heart, MessageCircle, Share2, Bookmark, MoreHorizontal, Zap, Repeat2, ExternalLink, Sparkles, Orbit, Rocket, BriefcaseBusiness, Activity } from "lucide-react";
 import { Button } from "../ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import { likePost, unlikePost, toggleRepost } from "@/lib/actions/social.actions";
 import { formatDistanceToNow } from "date-fns";
 import Link from "next/link";
-import Image from "next/image";
 
 interface PostCardProps {
   post: PostWithAuthor & {
@@ -24,6 +23,9 @@ export function PostCard({ post }: PostCardProps) {
   const [hasReposted, setHasReposted] = useState(post.has_reposted);
   const [repostsCount, setRepostsCount] = useState(post.reposts_count || 0);
   const [showMatchTelemetry, setShowMatchTelemetry] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  const isLongContent = post.content.length > 250 || post.content.split('\n').length > 4;
 
   useEffect(() => {
     setLikesCount(post.likes_count);
@@ -121,22 +123,26 @@ export function PostCard({ post }: PostCardProps) {
               </Link>
               {post.type === "ai_build" && (
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-black tracking-widest bg-violet-500/10 text-violet-600 dark:text-violet-400 border border-violet-500/25 uppercase animate-pulse">
-                  🤖 AI APP
+                  <Zap className="h-2.5 w-2.5" />
+                  AI App
                 </span>
               )}
               {post.type === "launch" && (
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-black tracking-widest bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/25 uppercase">
-                  🚀 LAUNCH
+                  <Rocket className="h-2.5 w-2.5" />
+                  Launch
                 </span>
               )}
               {post.type === "hiring" && (
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-black tracking-widest bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 uppercase">
-                  🔥 HIRING
+                  <BriefcaseBusiness className="h-2.5 w-2.5" />
+                  Hiring
                 </span>
               )}
               {post.type === "update" && (
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-black bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/25 uppercase">
-                  🔥 12d Streak
+                  <Activity className="h-2.5 w-2.5" />
+                  Update
                 </span>
               )}
               {post.startup && (
@@ -217,9 +223,23 @@ export function PostCard({ post }: PostCardProps) {
 
       {/* Post Content */}
       <div className="mb-5 pl-1 relative z-10">
-        <p className="text-slate-800 dark:text-zinc-200 leading-relaxed whitespace-pre-wrap font-medium text-[14.5px]">
-          {post.content}
-        </p>
+        <div className={`relative ${!isExpanded && isLongContent ? "max-h-[120px] overflow-hidden" : ""}`}>
+          <p className="text-slate-800 dark:text-zinc-200 leading-relaxed whitespace-pre-wrap font-medium text-[14.5px]">
+            {post.content}
+          </p>
+          {!isExpanded && isLongContent && (
+            <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-white dark:from-zinc-950/90 to-transparent pointer-events-none" />
+          )}
+        </div>
+
+        {isLongContent && (
+          <button
+            onClick={() => setIsExpanded(!isExpanded)}
+            className="mt-2 text-[11px] font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 transition-colors"
+          >
+            {isExpanded ? "Show less" : "Read more"}
+          </button>
+        )}
 
         {(post.type === "ai_build" || post.ai_tool_name || post.ai_use_case || post.ai_demo_url || post.ai_repo_url) && (
           <div className="mt-4 relative overflow-hidden rounded-2xl border border-blue-500/10 dark:border-blue-400/15 bg-gradient-to-b from-blue-50/20 to-blue-50/[0.02] dark:from-blue-950/10 dark:to-blue-950/[0.02] p-5 backdrop-blur-md shadow-sm">
@@ -274,11 +294,18 @@ export function PostCard({ post }: PostCardProps) {
           </div>
         )}
         
-        {post.media_urls.length > 0 && (
-          <div className="mt-4 grid grid-cols-1 gap-2 rounded-2xl overflow-hidden border border-slate-200 dark:border-zinc-800 shadow-sm">
+        {post.media_urls && post.media_urls.length > 0 && (
+          <div className={`mt-4 grid gap-2 rounded-2xl overflow-hidden border border-slate-200 dark:border-zinc-800/80 shadow-sm ${
+            post.media_urls.length > 1 ? "grid-cols-2" : "grid-cols-1"
+          }`}>
             {post.media_urls.map((url, i) => (
-              <div key={i} className="relative aspect-video w-full">
-                <Image src={url} alt="Post media" fill className="object-cover hover:scale-102 transition-transform duration-500" />
+              <div key={i} className="relative aspect-video w-full overflow-hidden group/img">
+                <img
+                  src={url}
+                  alt="Post media"
+                  className="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.025]"
+                  loading="lazy"
+                />
               </div>
             ))}
           </div>
@@ -288,17 +315,23 @@ export function PostCard({ post }: PostCardProps) {
       {/* Post Actions */}
       <div className="flex flex-wrap items-center justify-between gap-2 pt-3.5 border-t border-slate-100 dark:border-zinc-800/80 relative z-10">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full">
-          <button
+          <motion.button
+            whileTap={{ scale: 0.9 }}
             onClick={handleLike}
-            className={`inline-flex items-center justify-center gap-2 text-xs font-bold rounded-xl px-3 py-2.5 transition-all duration-300 border active:scale-95 whitespace-nowrap ${
+            className={`inline-flex items-center justify-center gap-2 text-xs font-bold rounded-xl px-3 py-2.5 transition-all duration-300 border whitespace-nowrap group ${
               isLiked
                 ? "bg-rose-500/10 text-rose-500 border-rose-500/20 shadow-sm"
                 : "text-muted-foreground hover:text-rose-500 hover:bg-rose-500/5 dark:hover:bg-rose-500/10 border-transparent hover:border-rose-500/15"
             }`}
           >
-            <Heart className={`h-4 w-4 transition-transform duration-300 ${isLiked ? "fill-current scale-110 text-rose-500" : ""}`} />
+            <motion.div
+              animate={isLiked ? { scale: [1, 1.3, 1] } : { scale: 1 }}
+              transition={{ duration: 0.3 }}
+            >
+              <Heart className={`h-4 w-4 transition-transform duration-300 group-hover:scale-110 ${isLiked ? "fill-current text-rose-500" : ""}`} />
+            </motion.div>
             Like {likesCount > 0 ? `(${likesCount})` : ""}
-          </button>
+          </motion.button>
           
           <Link
             href={`/dashboard/feed/${post.id}`}
@@ -308,17 +341,23 @@ export function PostCard({ post }: PostCardProps) {
             Comment {post.comments_count > 0 ? `(${post.comments_count})` : ""}
           </Link>
           
-          <button
+          <motion.button
+            whileTap={{ scale: 0.9 }}
             onClick={handleRepost}
-            className={`inline-flex items-center justify-center gap-2 text-xs font-bold rounded-xl px-3 py-2.5 transition-all duration-300 border active:scale-95 whitespace-nowrap ${
+            className={`inline-flex items-center justify-center gap-2 text-xs font-bold rounded-xl px-3 py-2.5 transition-all duration-300 border whitespace-nowrap group ${
               hasReposted
                 ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20 shadow-sm"
                 : "text-muted-foreground hover:text-emerald-500 hover:bg-emerald-500/5 dark:hover:bg-emerald-500/10 border-transparent hover:border-emerald-500/15"
             }`}
           >
-            <Repeat2 className="h-4 w-4" />
+            <motion.div
+              animate={hasReposted ? { rotate: [0, 180, 360] } : { rotate: 0 }}
+              transition={{ duration: 0.5, ease: "easeOut" }}
+            >
+              <Repeat2 className={`h-4 w-4 transition-transform duration-300 group-hover:rotate-180`} />
+            </motion.div>
             Repost {repostsCount > 0 ? `(${repostsCount})` : ""}
-          </button>
+          </motion.button>
 
           <button className="inline-flex items-center justify-center gap-2 text-xs font-bold text-muted-foreground hover:text-violet-500 hover:bg-violet-500/5 dark:hover:bg-violet-500/10 border border-transparent hover:border-violet-500/15 rounded-xl px-3 py-2.5 active:scale-95 transition-all duration-300 whitespace-nowrap">
             <Share2 className="h-4 w-4" />

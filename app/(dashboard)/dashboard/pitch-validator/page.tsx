@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { getPitchValidations, validateAndMatchPitch } from "@/lib/actions/pitch.actions";
+import { getPitchValidations, validateAndMatchPitch, deletePitchValidation } from "@/lib/actions/pitch.actions";
 import { sendConnectionRequest } from "@/lib/actions/profile.actions";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -30,6 +30,8 @@ export default function PitchValidatorPage() {
   const [matchedTeam, setMatchedTeam] = useState<any[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [connectionStates, setConnectionStates] = useState<Record<string, "idle" | "sending" | "sent">>({});
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filterIndustry, setFilterIndustry] = useState("All");
 
   const [loadingPhase, setLoadingPhase] = useState(0);
 
@@ -86,6 +88,35 @@ export default function PitchValidatorPage() {
       }
     });
   };
+
+  const handleDelete = async (e: React.MouseEvent, validationId: string) => {
+    e.stopPropagation();
+    if (!confirm("Are you sure you want to delete this pitch validation?")) return;
+
+    const res = await deletePitchValidation(validationId);
+    if (res.error) {
+      alert(res.error);
+    } else {
+      setHistory((prev) => prev.filter((item) => item.id !== validationId));
+      if (selectedValidation?.id === validationId) {
+        const remaining = history.filter((item) => item.id !== validationId);
+        if (remaining.length > 0) {
+          setSelectedValidation(remaining[0]);
+          setMatchedTeam([]);
+        } else {
+          setSelectedValidation(null);
+          setMatchedTeam([]);
+        }
+      }
+    }
+  };
+
+  const filteredHistory = history.filter((val) => {
+    const matchesSearch = val.idea_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (val.tagline && val.tagline.toLowerCase().includes(searchQuery.toLowerCase()));
+    const matchesIndustry = filterIndustry === "All" || val.industry === filterIndustry;
+    return matchesSearch && matchesIndustry;
+  });
 
   const handleConnect = async (profileId: string) => {
     setConnectionStates((prev) => ({ ...prev, [profileId]: "sending" }));
@@ -225,33 +256,68 @@ export default function PitchValidatorPage() {
               <Clock className="h-4 w-4 text-muted-foreground" />
               Pitch History
             </h3>
-            {history.length === 0 ? (
-              <p className="text-xs text-muted-foreground italic">No validated pitches yet.</p>
+
+            <div className="space-y-2">
+              <Input
+                placeholder="Search pitches..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="h-9 text-xs rounded-lg bg-white/50 dark:bg-white/5"
+              />
+              <select
+                value={filterIndustry}
+                onChange={(e) => setFilterIndustry(e.target.value)}
+                className="flex h-9 w-full rounded-lg border border-input bg-white/50 dark:bg-white/5 px-2 py-1 text-xs ring-offset-background focus-visible:outline-none"
+              >
+                <option value="All">All Industries</option>
+                <option value="AI & SaaS">AI &amp; SaaS</option>
+                <option value="Fintech">Fintech</option>
+                <option value="Healthtech">Healthtech</option>
+                <option value="Developer Tools">Developer Tools</option>
+                <option value="E-commerce">E-commerce</option>
+                <option value="Web3 & Crypto">Web3 &amp; Crypto</option>
+                <option value="Edtech">Edtech</option>
+              </select>
+            </div>
+
+            {filteredHistory.length === 0 ? (
+              <p className="text-xs text-muted-foreground italic">No matching pitches found.</p>
             ) : (
               <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
-                {history.map((val) => (
-                  <button
+                {filteredHistory.map((val) => (
+                  <div
                     key={val.id}
-                    onClick={() => {
-                      setSelectedValidation(val);
-                      setMatchedTeam([]);
-                    }}
-                    className={`w-full text-left p-3 rounded-xl border text-xs font-semibold transition-all flex items-center justify-between ${
-                      selectedValidation?.id === val.id
-                        ? "border-blue-500 bg-blue-500/10 text-blue-700 dark:text-blue-400"
-                        : "border-border/80 dark:border-white/10 hover:border-blue-500/50 bg-card"
-                    }`}
+                    className="relative group/item"
                   >
-                    <div className="truncate pr-2">
-                      <p className="font-black truncate">{val.idea_name}</p>
-                      <p className="text-[10px] text-muted-foreground truncate">{val.tagline || val.industry}</p>
-                    </div>
-                    <div className="flex gap-1.5 items-center shrink-0">
-                      <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-muted">
-                        V: {val.viability_score}%
-                      </span>
-                    </div>
-                  </button>
+                    <button
+                      onClick={() => {
+                        setSelectedValidation(val);
+                        setMatchedTeam([]);
+                      }}
+                      className={`w-full text-left p-3 pr-10 rounded-xl border text-xs font-semibold transition-all flex items-center justify-between ${
+                        selectedValidation?.id === val.id
+                          ? "border-blue-500 bg-blue-500/10 text-blue-700 dark:text-blue-400"
+                          : "border-border/80 dark:border-white/10 hover:border-blue-500/50 bg-card"
+                      }`}
+                    >
+                      <div className="truncate pr-2">
+                        <p className="font-black truncate">{val.idea_name}</p>
+                        <p className="text-[10px] text-muted-foreground truncate">{val.tagline || val.industry}</p>
+                      </div>
+                      <div className="flex gap-1.5 items-center shrink-0">
+                        <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-muted">
+                          V: {val.viability_score}%
+                        </span>
+                      </div>
+                    </button>
+                    <button
+                      onClick={(e) => handleDelete(e, val.id)}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-400 hover:text-red-500 dark:text-zinc-500 dark:hover:text-red-400 bg-transparent hover:bg-slate-100 dark:hover:bg-white/5 opacity-0 group-hover/item:opacity-100 focus:opacity-100 transition-all duration-150"
+                      title="Delete pitch validation"
+                    >
+                      <Trash className="h-4 w-4" />
+                    </button>
+                  </div>
                 ))}
               </div>
             )}

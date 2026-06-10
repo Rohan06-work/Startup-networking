@@ -173,3 +173,25 @@ export async function validateAndMatchPitch(formData: FormData) {
     return { data: null, error: error.message };
   }
 }
+
+export async function deletePitchValidation(id: string) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { success: false, error: "Not authenticated" };
+
+  try {
+    const { error } = await (supabase as any)
+      .from("pitch_validations")
+      .delete()
+      .eq("id", id)
+      .eq("profile_id", user.id);
+
+    if (error) throw error;
+
+    revalidatePath("/dashboard/pitch-validator");
+    return { success: true, error: null };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
