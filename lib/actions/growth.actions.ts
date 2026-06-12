@@ -9,6 +9,7 @@ import { getCurrentUser } from "@/lib/actions/auth.actions";
 import type { ActionResult } from "@/types/app.types";
 import { z } from "zod";
 import type { GrowthFormState } from "@/lib/actions/growth.form-state";
+import { generateOpenAIText, hasOpenAIKey, type OpenAIGenerationOptions } from "@/lib/ai/openai";
 
 function startOfWeek(date = new Date()) {
   const d = new Date(date);
@@ -59,6 +60,26 @@ const aiToolInputSchema = z.object({
   tool: z.string().min(2).max(80),
   context: z.string().min(20).max(5000),
 });
+
+async function generateAiTextWithFallback(
+  prompt: string,
+  system?: string,
+  options: OpenAIGenerationOptions = {}
+) {
+  if (hasOpenAIKey()) {
+    return generateOpenAIText(prompt, system, { tier: "low", ...options });
+  }
+
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    return "AI provider is not configured. Add OPENAI_API_KEY to .env.local and restart the dev server.";
+  }
+
+  const genAI = new GoogleGenerativeAI(apiKey);
+  const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+  const result = await model.generateContent(prompt);
+  return result.response.text();
+}
 
 const distributionCampaignInputSchema = z.object({
   title: z.string().min(3).max(160),
@@ -281,6 +302,25 @@ export async function updateMatchStatus(id: string, status: "accepted" | "dismis
   revalidatePath("/dashboard/matches");
 }
 
+export async function correctMatch(id: string, feedback: string) {
+  const user = await getCurrentUser();
+  if (!user) return { error: "Not authenticated" };
+
+  const supabase = await createClient();
+  // Update match status to dismissed and append feedback to reasons to inform future AI context
+  const { data: match } = await (supabase as any).from("match_recommendations").select("reasons").eq("id", id).single();
+  const oldReasons = match?.reasons || [];
+  
+  await (supabase as any).from("match_recommendations").update({ 
+    status: "dismissed",
+    reasons: [...oldReasons, `User Correction: ${feedback}`]
+  }).eq("id", id).eq("profile_id", user.id);
+
+  await logGrowthEvent(supabase, user.id, "match_corrected", "match", id, { feedback });
+  revalidatePath("/dashboard/matches");
+  return { ok: true };
+}
+
 export async function joinChallenge(challengeId: string): Promise<ActionResult<{ ok: true }>> {
   const user = await getCurrentUser();
   if (!user) return { data: null, error: "Not authenticated" };
@@ -312,17 +352,12 @@ export async function generateAiFounderAsset(formData: FormData): Promise<Action
   const tool = parsed.data.tool;
   const context = parsed.data.context;
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return { data: null, error: "GEMINI_API_KEY is not configured" };
-
-  const genAI = new GoogleGenerativeAI(apiKey);
-  const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
-
   const prompt = `You are a startup operator AI. Generate a high-signal ${tool} output.
 Context:\n${context}\n\nRequirements:\n- practical\n- concise\n- execution-focused\n- include bullet points and next 3 steps`;
 
-  const result = await model.generateContent(prompt);
-  const output = result.response.text();
+  const output = await generateAiTextWithFallback(prompt, "You are a concise startup operator AI.", {
+    maxOutputTokens: 900,
+  });
 
   const title = `${tool.split(" ").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ")} (${new Date().toLocaleDateString()})`;
 
@@ -709,7 +744,7 @@ export async function regenerateMatchesForUser(
     }
 
     // 9. Log growth event
-    await logGrowthEvent(adminSupabase, userId, "matches_regenerated", "profile", userId, { count: allMatches.length });
+    await logGrowthEvent(adminSupabase as any, userId, "matches_regenerated", "profile", userId, { count: allMatches.length });
 
     return { success: true, createdCount: allMatches.length, error: null };
   } catch (err: any) {
@@ -791,12 +826,6 @@ export async function refineAiFounderAsset(
       return { data: null, error: "Asset not found" };
     }
 
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) return { data: null, error: "GEMINI_API_KEY is not configured" };
-
-    const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
-
     const prompt = `You are a startup operator AI. We have a document of type ${asset.tool} titled "${asset.title}".
 Current Content:
 ${asset.output}
@@ -805,8 +834,9 @@ Refinement request: ${instruction}
 
 Update the content while preserving the core context and format. Return the updated markdown text. Do not add any introductory or concluding text, only return the updated document content.`;
 
-    const result = await model.generateContent(prompt);
-    const newOutput = result.response.text();
+    const newOutput = await generateAiTextWithFallback(prompt, "You are a concise startup operator AI.", {
+      maxOutputTokens: 900,
+    });
 
     await assetRepository.updateAsset(id, { output: newOutput });
     revalidatePath("/dashboard/ai-tools");
@@ -852,13 +882,7 @@ export async function draftAiOutreachMessage(matchId: string): Promise<ActionRes
     const senderTags = (senderTagsRes.data || []).map((t: any) => t.tags?.name).filter(Boolean);
     const targetTags = (targetTagsRes.data || []).map((t: any) => t.tags?.name).filter(Boolean);
 
-    // 4. Generate outreach via Gemini
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) return { data: null, error: "GEMINI_API_KEY is not configured" };
-
-    const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
-
+    // 4. Generate outreach via AI provider
     const prompt = `You are an elite cofounder matching assistant. Draft a hyper-personalized, compelling outreach message.
 Sender Name: ${user.full_name || user.username}
 Sender Bio: ${user.bio || "None"}
@@ -877,8 +901,11 @@ Requirements:
 - Mention how your skills or interests align or match.
 - Ask a soft question about their current focus to kick off the thread.`;
 
-    const result = await model.generateContent(prompt);
-    const draft = result.response.text().trim();
+    const draft = (
+      await generateAiTextWithFallback(prompt, "You draft short, warm networking messages.", {
+        maxOutputTokens: 250,
+      })
+    ).trim();
 
     return { data: { draft }, error: null };
   } catch (err: any) {
@@ -934,7 +961,8 @@ export async function sendAiOutreachMessage(
     const threadId = await findOrCreateThread(user.id, targetUserId);
 
     // 4. Send message
-    const { error: msgErr } = await supabase.from("messages").insert({
+    const adminSupabase = await createAdminClient();
+    const { error: msgErr } = await (adminSupabase as any).from("messages").insert({
       thread_id: threadId,
       sender_id: user.id,
       body: customMessage,
@@ -943,7 +971,7 @@ export async function sendAiOutreachMessage(
     if (msgErr) return { data: null, error: msgErr.message };
 
     // 5. Update thread updated_at
-    await supabase
+    await (adminSupabase as any)
       .from("message_threads")
       .update({ updated_at: new Date().toISOString() })
       .eq("id", threadId);
@@ -974,5 +1002,3 @@ export async function sendAiOutreachMessage(
     return { data: null, error: err.message || "Failed to establish connection" };
   }
 }
-
-

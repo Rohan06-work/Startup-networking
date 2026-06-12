@@ -2,6 +2,7 @@ import { SynergyService } from "../domain/services/SynergyService";
 import { MomentumService } from "../domain/services/MomentumService";
 import { PlatformIntelligenceService } from "../domain/services/PlatformIntelligenceService";
 import { GeminiAdapter } from "../infra/adapters/GeminiAdapter";
+import { OpenAIAdapter } from "../infra/adapters/OpenAIAdapter";
 import { SupabaseStartupRepository } from "../infra/db/SupabaseStartupRepository";
 import { SupabaseJobRepository } from "../infra/db/SupabaseJobRepository";
 import { SupabaseProfileRepository } from "../infra/db/SupabaseProfileRepository";
@@ -12,9 +13,10 @@ import { SupabaseLaunchRepository } from "../infra/db/SupabaseLaunchRepository";
 import { SupabaseAssetRepository } from "../infra/db/SupabaseAssetRepository";
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || "";
+const OPENAI_API_KEY = process.env.OPENAI_API_KEY || "";
 
 // Adapters
-const synergyAdapter = new GeminiAdapter(GEMINI_API_KEY);
+const synergyAdapter = OPENAI_API_KEY ? new OpenAIAdapter() : new GeminiAdapter(GEMINI_API_KEY);
 
 // Services
 export const synergyService = new SynergyService(synergyAdapter);

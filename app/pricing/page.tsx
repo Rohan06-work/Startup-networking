@@ -327,6 +327,48 @@ export default function PricingPage() {
             </div>
           </div>
 
+          {/* ── Feature Comparison Matrix ───────────────────────────────────── */}
+          <div className="mb-24">
+            <div className="text-center mb-12">
+              <h2 className="text-3xl font-black text-slate-900 dark:text-white mb-4">Detailed Comparison</h2>
+              <p className="text-muted-foreground">See exactly what's included in each tier.</p>
+            </div>
+            <div className="saas-card overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="border-b border-border/50 bg-muted/20">
+                      <th className="p-6 font-display font-bold text-muted-foreground uppercase tracking-widest text-xs w-2/5">Feature</th>
+                      <th className="p-6 font-bold text-center w-1/5">Builder</th>
+                      <th className="p-6 font-bold text-center w-1/5 text-blue-600 dark:text-blue-400">Founder</th>
+                      <th className="p-6 font-bold text-center w-1/5">Recruiter</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/30">
+                    {[
+                      { name: "Startup Discovery", builder: <Check className="h-5 w-5 mx-auto text-emerald-500" />, founder: <Check className="h-5 w-5 mx-auto text-emerald-500" />, recruiter: <Check className="h-5 w-5 mx-auto text-emerald-500" /> },
+                      { name: "Direct Messaging", builder: <span className="text-sm font-semibold text-muted-foreground">5/day</span>, founder: <span className="text-sm font-bold text-blue-600 dark:text-blue-400">Unlimited</span>, recruiter: <span className="text-sm font-bold text-violet-600 dark:text-violet-400">Unlimited</span> },
+                      { name: "Job Applications", builder: <Check className="h-5 w-5 mx-auto text-emerald-500" />, founder: <Check className="h-5 w-5 mx-auto text-emerald-500" />, recruiter: <Check className="h-5 w-5 mx-auto text-emerald-500" /> },
+                      { name: "AI Candidate Matching", builder: <X className="h-5 w-5 mx-auto text-muted-foreground/30" />, founder: <Check className="h-5 w-5 mx-auto text-emerald-500" />, recruiter: <Check className="h-5 w-5 mx-auto text-emerald-500" /> },
+                      { name: "Analytics Dashboard", builder: <X className="h-5 w-5 mx-auto text-muted-foreground/30" />, founder: <Check className="h-5 w-5 mx-auto text-emerald-500" />, recruiter: <Check className="h-5 w-5 mx-auto text-emerald-500" /> },
+                      { name: "Priority Placement", builder: <X className="h-5 w-5 mx-auto text-muted-foreground/30" />, founder: <X className="h-5 w-5 mx-auto text-muted-foreground/30" />, recruiter: <Check className="h-5 w-5 mx-auto text-emerald-500" /> },
+                      { name: "API Access", builder: <X className="h-5 w-5 mx-auto text-muted-foreground/30" />, founder: <X className="h-5 w-5 mx-auto text-muted-foreground/30" />, recruiter: <Check className="h-5 w-5 mx-auto text-emerald-500" /> },
+                      { name: "Custom Branding", builder: <X className="h-5 w-5 mx-auto text-muted-foreground/30" />, founder: <X className="h-5 w-5 mx-auto text-muted-foreground/30" />, recruiter: <Check className="h-5 w-5 mx-auto text-emerald-500" /> },
+                      { name: "Dedicated Support", builder: <X className="h-5 w-5 mx-auto text-muted-foreground/30" />, founder: <X className="h-5 w-5 mx-auto text-muted-foreground/30" />, recruiter: <Check className="h-5 w-5 mx-auto text-emerald-500" /> },
+                    ].map((row, i) => (
+                      <tr key={i} className="hover:bg-muted/10 transition-colors">
+                        <td className="p-6 font-medium text-sm">{row.name}</td>
+                        <td className="p-6 text-center">{row.builder}</td>
+                        <td className="p-6 text-center bg-blue-500/5">{row.founder}</td>
+                        <td className="p-6 text-center">{row.recruiter}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
           {/* ── Guarantee Banner ──────────────────────────────────────────── */}
           <div className="mb-24 rounded-[2rem] bg-gradient-to-r from-green-50 via-emerald-50 to-teal-50 dark:from-green-950/30 dark:via-emerald-950/20 dark:to-teal-950/20 border border-green-200/60 dark:border-green-800/30 p-10 text-center">
             <div className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-green-100 dark:bg-green-900/40 mb-5">
@@ -351,6 +393,10 @@ export default function PricingPage() {
                 { q: "Is there a free trial on paid plans?", a: "Yes — 14-day full-access trial on both Founder and Recruiter plans. No credit card needed." },
                 { q: "What payment methods do you accept?", a: "We'll support cards, UPI, and net banking via Razorpay/Stripe once the gateway is live." },
                 { q: "Do you offer startup accelerator plans?", a: "Yes! For incubators and YC/Antler-backed cohorts, contact us for custom pricing." },
+                { q: "What happens when my trial ends?", a: "Your account automatically converts to the free Builder plan. No charges unless you explicitly upgrade." },
+                { q: "Can I get a demo before subscribing?", a: "Absolutely! Book a 15-minute walkthrough with our team. Email founders@startupsync.app." },
+                { q: "Do you support team billing?", a: "Yes — Recruiter plans include multi-seat billing. Each additional seat is discounted 25%." },
+                { q: "Is my data portable?", a: "Yes. You can export all your data (profile, connections, applications) anytime from Dashboard Settings." },
               ].map((item, idx) => (
                 <div key={idx} className="rounded-2xl border border-border/60 dark:border-white/8 bg-card/50 dark:bg-white/[0.02] p-6 backdrop-blur-sm hover:border-blue-500/20 transition-colors group">
                   <h4 className="font-black text-slate-900 dark:text-white mb-2 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">{item.q}</h4>

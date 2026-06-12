@@ -67,7 +67,7 @@ export async function createCircleAction(formData: FormData): Promise<ActionResu
   }
 }
 
-export async function joinCircleAction(circleId: string): Promise<ActionResult> {
+export async function joinCircleAction(circleId: string): Promise<ActionResult<null>> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { data: null, error: "Not authenticated" };
@@ -84,13 +84,13 @@ export async function joinCircleAction(circleId: string): Promise<ActionResult> 
     if (error) return { data: null, error: error.message };
 
     revalidatePath("/dashboard/communities");
-    return { data: undefined, error: null };
+    return { data: null, error: null };
   } catch (err: any) {
     return { data: null, error: err?.message || "Failed to join circle." };
   }
 }
 
-export async function leaveCircleAction(circleId: string): Promise<ActionResult> {
+export async function leaveCircleAction(circleId: string): Promise<ActionResult<null>> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { data: null, error: "Not authenticated" };
@@ -105,7 +105,7 @@ export async function leaveCircleAction(circleId: string): Promise<ActionResult>
     if (error) return { data: null, error: error.message };
 
     revalidatePath("/dashboard/communities");
-    return { data: undefined, error: null };
+    return { data: null, error: null };
   } catch (err: any) {
     return { data: null, error: err?.message || "Failed to leave circle." };
   }

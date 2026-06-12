@@ -1,12 +1,18 @@
 import { createClient } from "@/lib/supabase/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/types/database.types";
+import type { QueryData } from "@supabase/supabase-js";
 import type { FilterParams, JobWithStartup, PaginatedResult, Job } from "@/types/app.types";
 
 const JOB_SELECT = `
   *,
-  startup:startups!startup_id(id, slug, name, logo_url),
+  startup:startups!startup_id!inner(id, slug, name, logo_url, stage, team_size, industry),
   tags:job_tags!job_id(tag:tags(*)),
   application_count:applications(count)
 ` as const;
+
+const getJobQuery = (client: SupabaseClient<Database>) => client.from("jobs").select(JOB_SELECT);
+type JobRow = QueryData<ReturnType<typeof getJobQuery>>[number];
 
 function extractCount(value: unknown): number {
   if (typeof value === "number") return value;
@@ -21,41 +27,95 @@ function extractCount(value: unknown): number {
   return 0;
 }
 
-function normalizeJob(job: any): JobWithStartup {
+function normalizeJob(job: JobRow): JobWithStartup {
   return {
     ...job,
-    tags: job.tags?.map((item: any) => item?.tag).filter(Boolean) ?? [],
+    tags: (job.tags || []).map((item) => item.tag).filter(Boolean),
     application_count: extractCount(job.application_count),
-  } as JobWithStartup;
+  } as unknown as JobWithStartup;
 }
 
 export async function getJobs(
   filters: FilterParams = {}
 ): Promise<PaginatedResult<JobWithStartup>> {
   const supabase = await createClient();
-  const { search, is_remote, page = 1, limit = 20 } = filters;
+  const {
+    search,
+    is_remote,
+    type,
+    location,
+    salary_min,
+    equity_min,
+    stage,
+    skills,
+    sort_by = "newest",
+    page = 1,
+    limit = 20,
+  } = filters;
   const from = (page - 1) * limit;
 
   let query = supabase
     .from("jobs")
     .select(JOB_SELECT, { count: "exact" })
-    .eq("status", "open")
-    .order("created_at", { ascending: false })
-    .range(from, from + limit - 1);
+    .eq("status", "open");
 
   if (search) {
     query = query.or(`title.ilike.%${search}%,description.ilike.%${search}%`);
   }
   if (is_remote !== undefined) query = query.eq("is_remote", is_remote);
+  if (type) query = query.eq("type", type);
+  if (location) query = query.ilike("location", `%${location}%`);
+
+  if (salary_min !== undefined && salary_min > 0) {
+    query = query.or(`salary_max.gte.${salary_min},salary_min.gte.${salary_min}`);
+  }
+  if (equity_min !== undefined && equity_min > 0) {
+    query = query.or(`equity_max.gte.${equity_min},equity_min.gte.${equity_min}`);
+  }
+  if (stage) {
+    query = query.eq("startup.stage", stage);
+  }
+
+  // Sort options
+  if (sort_by === "salary_desc") {
+    query = query.order("salary_max", { ascending: false, nullsFirst: false });
+  } else if (sort_by === "equity_desc") {
+    query = query.order("equity_max", { ascending: false, nullsFirst: false });
+  } else {
+    query = query.order("created_at", { ascending: false });
+  }
+
+  query = query.range(from, from + limit - 1);
 
   const { data, error, count } = await query;
   if (error) throw new Error(error.message);
 
+  let resultJobs = (data || []).map(normalizeJob);
+
+  // Filter by skills if provided (match tags)
+  if (skills && skills.length > 0) {
+    const lowerSkills = skills.map((s) => s.toLowerCase());
+    resultJobs = resultJobs.filter((job) =>
+      job.tags?.some((t: any) => lowerSkills.includes(t.name.toLowerCase()))
+    );
+  }
+
   return {
-    data: ((data ?? []) as any[]).map(normalizeJob),
+    data: resultJobs,
     count: count ?? 0,
     hasMore: from + limit < (count ?? 0),
   };
+}
+
+export async function getUserBookmarks(userId: string): Promise<string[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("bookmarks")
+    .select("item_id")
+    .eq("profile_id", userId)
+    .eq("item_type", "job");
+  if (error) return [];
+  return (data ?? []).map((b) => b.item_id);
 }
 
 export async function getJobById(id: string): Promise<JobWithStartup | null> {
@@ -65,7 +125,7 @@ export async function getJobById(id: string): Promise<JobWithStartup | null> {
     .select(JOB_SELECT)
     .eq("id", id)
     .single();
-  if (error) return null;
+  if (error || !data) return null;
   return normalizeJob(data);
 }
 

@@ -6,7 +6,7 @@ import { messageSchema } from "@/lib/validations/schemas";
 import { findOrCreateThread } from "@/lib/queries/message.queries";
 import type { ActionResult } from "@/types/app.types";
 
-export async function sendMessage(formData: FormData): Promise<ActionResult> {
+export async function sendMessage(formData: FormData): Promise<ActionResult<null>> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { data: null, error: "Not authenticated" };
@@ -74,7 +74,7 @@ export async function sendMessage(formData: FormData): Promise<ActionResult> {
   }
 
   revalidatePath(`/messages/${parsed.data.thread_id}`);
-  return { data: undefined, error: null };
+  return { data: null, error: null };
 }
 
 export async function startConversation(

@@ -27,14 +27,36 @@ export default async function MessageThreadPage({ params }: Props) {
 
   if (!participant) notFound();
 
-  // Get participants
+  // Get participants - select full profile columns for PlatformIntelligence calculations
   const { data: participants } = await supabase
     .from("thread_participants")
-    .select("profile:profiles(id, username, full_name, avatar_url)")
+    .select("profile:profiles(*)")
     .eq("thread_id", threadId)
     .neq("profile_id", user.id);
 
-  const otherParticipants = (participants ?? []).map((p) => (p as { profile: { id: string; username: string; full_name: string | null; avatar_url: string | null } }).profile);
+  const participantIds = (participants ?? []).map((p: any) => p.profile.id);
+
+  // Fetch tags for current user and other participants
+  const { data: tagsData } = await supabase
+    .from("profile_tags")
+    .select("profile_id, tag:tags(name)")
+    .in("profile_id", [...participantIds, user.id]);
+
+  const tagsMap: Record<string, string[]> = {};
+  (tagsData ?? []).forEach((item: any) => {
+    if (!tagsMap[item.profile_id]) tagsMap[item.profile_id] = [];
+    if (item.tag?.name) tagsMap[item.profile_id].push(item.tag.name);
+  });
+
+  const otherParticipants = (participants ?? []).map((p: any) => ({
+    ...p.profile,
+    tags: tagsMap[p.profile.id] ?? [],
+  }));
+
+  const currentUserWithTags = {
+    ...user,
+    tags: tagsMap[user.id] ?? [],
+  };
 
   const messages = await getMessagesForThread(threadId);
 
@@ -45,10 +67,11 @@ export default async function MessageThreadPage({ params }: Props) {
     <div className="h-full">
       <MessageThread
         threadId={threadId}
-        initialMessages={messages}
-        currentUser={user}
-        otherParticipants={otherParticipants}
+        initialMessages={messages as any}
+        currentUser={currentUserWithTags as any}
+        otherParticipants={otherParticipants as any}
       />
     </div>
   );
 }
+

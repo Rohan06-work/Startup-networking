@@ -25,6 +25,8 @@ import {
   Cpu,
   Sparkles,
   Lightbulb,
+  UserPlus,
+  Telescope,
 } from "lucide-react";
 import { cn } from "@/lib/utils/helpers";
 import { Avatar } from "@/components/shared/Avatar";
@@ -53,6 +55,8 @@ const iconMap = {
   cpu: Cpu,
   sparkles: Sparkles,
   lightbulb: Lightbulb,
+  userPlus: UserPlus,
+  telescope: Telescope,
 } as const;
 
 type NavIconKey = keyof typeof iconMap;
@@ -70,6 +74,8 @@ const founderOsItems: Array<{ href: string; label: string; icon: NavIconKey; bad
   { href: "/dashboard/founders",      label: "Founders",       icon: "users" },
   { href: "/dashboard/startups",      label: "Startups",       icon: "rocket" },
   { href: "/dashboard/jobs",          label: "Jobs",           icon: "briefcase", badge: "🔥 Hiring" },
+  { href: "/dashboard/recruiting",    label: "Hiring Room",    icon: "userPlus" },
+  { href: "/dashboard/scout",         label: "Investor Scout", icon: "telescope" },
   { href: "/dashboard/communities",   label: "Founder Circles", icon: "network" },
   { href: "/dashboard/matches",       label: "Smart Matches",  icon: "userRoundSearch" },
   { href: "/dashboard/warm-intros",   label: "Warm Intros",    icon: "handshake" },

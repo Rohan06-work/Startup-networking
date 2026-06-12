@@ -5,7 +5,7 @@ import { FilterParams, PaginatedResult } from "../../domain/types";
 
 const JOB_SELECT = `
   *,
-  startup:startups!startup_id(id, slug, name, logo_url),
+  startup:startups!startup_id!inner(id, slug, name, logo_url, stage, team_size, industry),
   tags:job_tags!job_id(tag:tags(*)),
   application_count:applications(count)
 ` as const;
@@ -34,15 +34,25 @@ function normalizeJob(job: any): JobWithStartup {
 export class SupabaseJobRepository implements IJobRepository {
   async getJobs(filters: FilterParams): Promise<PaginatedResult<JobWithStartup>> {
     const supabase = await createClient();
-    const { search, is_remote, type, location, page = 1, limit = 20 } = filters;
+    const {
+      search,
+      is_remote,
+      type,
+      location,
+      salary_min,
+      equity_min,
+      stage,
+      skills,
+      sort_by = "newest",
+      page = 1,
+      limit = 20,
+    } = filters;
     const from = (page - 1) * limit;
 
     let query = supabase
       .from("jobs")
       .select(JOB_SELECT, { count: "exact" })
-      .eq("status", "open")
-      .order("created_at", { ascending: false })
-      .range(from, from + limit - 1);
+      .eq("status", "open");
 
     if (search) {
       query = query.or(`title.ilike.%${search}%,description.ilike.%${search}%`);
@@ -51,11 +61,42 @@ export class SupabaseJobRepository implements IJobRepository {
     if (type) query = query.eq("type", type);
     if (location) query = query.ilike("location", `%${location}%`);
 
+    if (salary_min !== undefined && salary_min > 0) {
+      query = query.or(`salary_max.gte.${salary_min},salary_min.gte.${salary_min}`);
+    }
+    if (equity_min !== undefined && equity_min > 0) {
+      query = query.or(`equity_max.gte.${equity_min},equity_min.gte.${equity_min}`);
+    }
+    if (stage) {
+      query = query.eq("startup.stage", stage);
+    }
+
+    // Sort options
+    if (sort_by === "salary_desc") {
+      query = query.order("salary_max", { ascending: false, nullsFirst: false });
+    } else if (sort_by === "equity_desc") {
+      query = query.order("equity_max", { ascending: false, nullsFirst: false });
+    } else {
+      query = query.order("created_at", { ascending: false });
+    }
+
+    query = query.range(from, from + limit - 1);
+
     const { data, error, count } = await query;
     if (error) throw new Error(error.message);
 
+    let resultJobs = ((data ?? []) as any[]).map(normalizeJob);
+
+    // Filter by skills if provided (match tags)
+    if (skills && skills.length > 0) {
+      const lowerSkills = skills.map((s) => s.toLowerCase());
+      resultJobs = resultJobs.filter((job) =>
+        job.tags?.some((t) => lowerSkills.includes(t.name.toLowerCase()))
+      );
+    }
+
     return {
-      data: ((data ?? []) as any[]).map(normalizeJob),
+      data: resultJobs,
       count: count ?? 0,
       hasMore: from + limit < (count ?? 0),
     };

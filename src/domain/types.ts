@@ -5,6 +5,10 @@ export type FilterParams = {
   location?: string;
   is_remote?: boolean;
   type?: string;
+  salary_min?: number;
+  equity_min?: number;
+  skills?: string[];
+  sort_by?: "best_match" | "salary_desc" | "equity_desc" | "newest";
   page?: number;
   limit?: number;
 };

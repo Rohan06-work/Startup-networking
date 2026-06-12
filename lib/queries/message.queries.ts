@@ -61,6 +61,27 @@ export async function findOrCreateThread(
 
   const supabase = await createClient();
 
+  const { data: rpcThreadId, error: rpcError } = await (supabase as any).rpc(
+    "find_or_create_message_thread",
+    { p_other_profile_id: otherUserId }
+  );
+
+  if (!rpcError && rpcThreadId) {
+    return rpcThreadId as string;
+  }
+
+  const rpcMissing =
+    rpcError?.code === "42883" ||
+    rpcError?.message?.includes("find_or_create_message_thread") ||
+    rpcError?.message?.includes("Could not find the function");
+
+  if (rpcError && !rpcMissing) {
+    throw new Error(rpcError.message || "Failed to create thread");
+  }
+
+  const { createAdminClient } = await import("@/lib/supabase/server");
+  const adminClient = await createAdminClient();
+
   // Check if thread already exists between these two users
   const { data: myThreads } = await supabase
     .from("thread_participants")
@@ -83,7 +104,7 @@ export async function findOrCreateThread(
   // Create new thread with a known UUID. This avoids relying on RETURNING + SELECT
   // visibility under RLS before participants are inserted.
   const threadId = randomUUID();
-  const { error: threadError } = await (supabase as any)
+  const { error: threadError } = await (adminClient as any)
     .from("message_threads")
     .insert({ id: threadId });
 
@@ -91,7 +112,7 @@ export async function findOrCreateThread(
     throw new Error(threadError.message || "Failed to create thread");
   }
 
-  const { error: participantError } = await (supabase as any).from("thread_participants").insert([
+  const { error: participantError } = await (adminClient as any).from("thread_participants").insert([
     { thread_id: threadId, profile_id: userId },
     { thread_id: threadId, profile_id: otherUserId },
   ]);

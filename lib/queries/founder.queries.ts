@@ -1,4 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/types/database.types";
+import type { QueryData } from "@supabase/supabase-js";
 import type { FilterParams, FounderWithDetails, PaginatedResult } from "@/types/app.types";
 
 const FOUNDER_SELECT = `
@@ -11,12 +14,15 @@ const FOUNDER_SELECT = `
   )
 ` as const;
 
-function normalizeFounder(founder: any): FounderWithDetails {
-  if (!founder) return founder;
+const getFounderQuery = (client: SupabaseClient<Database>) => client.from("profiles").select(FOUNDER_SELECT);
+type FounderRow = QueryData<ReturnType<typeof getFounderQuery>>[number];
+
+function normalizeFounder(founder: FounderRow): FounderWithDetails {
+  if (!founder) return founder as unknown as FounderWithDetails;
   return {
     ...founder,
-    tags: founder.tags?.map((item: any) => item?.tag).filter(Boolean) ?? [],
-    startups: founder.startups?.map((item: any) => item?.startup).filter(Boolean) ?? [],
+    tags: (founder.tags || []).map((item) => item.tag).filter(Boolean),
+    startups: (founder.startups || []).map((item) => item.startup).filter(Boolean),
   } as unknown as FounderWithDetails;
 }
 
@@ -43,7 +49,7 @@ export async function getFounders(
   if (error) throw new Error(error.message);
 
   return {
-    data: ((data ?? []) as any[]).map(normalizeFounder),
+    data: (data || []).map(normalizeFounder),
     count: count ?? 0,
     hasMore: from + limit < (count ?? 0),
   };
@@ -82,7 +88,7 @@ export async function getConnectionStatus(
       `and(requester_id.eq.${requesterId},addressee_id.eq.${addresseeId}),and(requester_id.eq.${addresseeId},addressee_id.eq.${requesterId})`
     )
     .maybeSingle();
-  return ((data as any)?.status ?? "none") as "none" | "pending" | "accepted" | "blocked";
+  return (data?.status ?? "none") as "none" | "pending" | "accepted" | "blocked";
 }
 
 export async function getFollowStatus(
@@ -90,11 +96,11 @@ export async function getFollowStatus(
   followingFounderId: string
 ): Promise<boolean> {
   const supabase = await createClient();
-  const { data } = await (supabase.from("follows") as any)
+  const { data } = await supabase
+    .from("follows")
     .select("id")
     .eq("follower_id", followerId)
     .eq("following_founder_id", followingFounderId)
     .maybeSingle();
   return !!data;
 }
-

@@ -1,6 +1,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/actions/auth.actions";
 import { WarmIntroForm } from "./warm-intro-form";
+import { BountyBoard } from "@/components/bounties/BountyBoard";
+import { Handshake } from "lucide-react";
 
 export default async function WarmIntrosPage() {
   const user = await getCurrentUser();
@@ -21,27 +23,38 @@ export default async function WarmIntrosPage() {
     .order("created_at", { ascending: false })
     .limit(20);
 
+  const { data: bounties } = await (supabase as any)
+    .from("warm_intro_bounties")
+    .select("*, requester:profiles(full_name, username, avatar_url, role)")
+    .order("created_at", { ascending: false });
+
   return (
-    <div className="mx-auto max-w-5xl px-6 py-8">
-      <h1 className="text-3xl font-bold">Warm Intros</h1>
-      <p className="mt-2 text-sm text-muted-foreground">Ask trusted connectors to introduce you to the right founders.</p>
-
-      <WarmIntroForm founders={(founders || []) as any[]} />
-
-      <div className="mt-6 space-y-3">
-        {(intros || []).map((intro: any) => (
-          <div key={intro.id} className="rounded-xl border bg-card p-4">
-            <p className="text-xs text-muted-foreground">{intro.status} • {new Date(intro.created_at).toLocaleDateString()}</p>
-            <p className="mt-1 text-sm">Connector: <strong>{intro.connector?.full_name || intro.connector?.username}</strong> → Target: <strong>{intro.target?.full_name || intro.target?.username}</strong></p>
-            <p className="mt-2 text-sm text-muted-foreground">{intro.message}</p>
+    <div className="w-full px-4 py-6 sm:px-6 lg:px-8 2xl:mx-auto 2xl:max-w-[1520px] animate-rise-in text-left">
+      <div className="mb-10 rounded-3xl border border-white/50 bg-white/40 p-6 sm:p-8 md:p-10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] backdrop-blur-2xl dark:border-zinc-800/50 dark:bg-zinc-900/40 relative overflow-hidden group">
+        <div className="absolute top-0 left-0 w-full h-1/2 bg-gradient-to-b from-indigo-500/5 to-transparent dark:from-indigo-500/10 opacity-50 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
+        
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between relative z-10">
+          <div>
+            <span className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-indigo-500/20 bg-indigo-500/10 px-3 py-1 text-[10px] uppercase tracking-widest font-black text-indigo-700 dark:text-indigo-400">
+              <Handshake className="h-3.5 w-3.5 text-indigo-500" />
+              Trusted Network
+            </span>
+            <h1 className="font-display font-black text-slate-900 dark:text-white text-3xl tracking-tight sm:text-4xl">
+              Warm Intro Marketplace
+            </h1>
+            <p className="mt-2 text-sm text-slate-500 dark:text-zinc-400 font-semibold max-w-xl leading-relaxed">
+              Leverage the network graph. Ask trusted connectors for introductions, or fulfill bounties by brokering high-leverage connections for other founders.
+            </p>
           </div>
-        ))}
-        {(intros || []).length === 0 && (
-          <div className="rounded-xl border bg-card p-6 text-sm text-muted-foreground">
-            No intro requests yet. Ask for your first warm intro and build trust-based networking.
-          </div>
-        )}
+        </div>
       </div>
+
+      <BountyBoard 
+        founders={(founders || []) as any[]} 
+        intros={intros || []} 
+        bounties={bounties || []}
+        currentUserId={user.id}
+      />
     </div>
   );
 }

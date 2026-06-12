@@ -4,6 +4,24 @@ import { Button } from "@/components/ui/button";
 
 const updates = [
   {
+    version: "v2.3.0",
+    date: "June 12, 2026",
+    title: "Platform-Wide UI Overhaul, Rich Blog Engine & Page Redesigns",
+    badge: "Major Release",
+    icon: Sparkles,
+    description: "A sweeping visual upgrade across the entire StartupSync platform. Every marketing page has been redesigned with premium ambient effects, rich micro-animations, and polished layouts. The blog engine now features 8 in-depth articles with reading progress bars, author bios, social sharing, and related post recommendations. Careers, Community, and Events pages have been completely rebuilt from stubs into full-featured premium experiences.",
+    highlights: [
+      "Blog Engine Expansion: 8 rich articles with premium detail pages, reading progress bars, author bio cards, social sharing, and related post recommendations.",
+      "Careers Page Redesign: Full culture values, perks & benefits grid, and life-at-StartupSync section replacing the previous stub.",
+      "Community Landing Page: New community stats dashboard, featured discussions, guidelines preview, and animated join CTA.",
+      "Events Page Overhaul: Upcoming events with countdown cards, past events archive, speaker highlights, and premium hover effects.",
+      "About, Features, Contact, Pricing Polish: Enhanced sections, richer content, additional FAQ items, and founder story narratives.",
+      "Privacy & Terms Refresh: Expanded compliance sections, updated dates, and improved navigation with table of contents.",
+      "Error State Premium Design: Redesigned 404, error, and loading pages with branded animations and ambient effects."
+    ],
+    howTo: "Browse any page on the platform to experience the redesigned UI. Visit /blog to explore the expanded article library with rich detail pages. Check /careers, /community, and /events for the new full-featured pages."
+  },
+  {
     version: "v2.2.0",
     date: "June 10, 2026",
     title: "AI Pitch History Management, Fast Filters, and RLS Deletion Policies",

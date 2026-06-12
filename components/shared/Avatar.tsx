@@ -18,6 +18,7 @@ const sizeMap = {
 
 export function Avatar({ src, name, size = "md", className }: AvatarProps) {
   const { container, text } = sizeMap[size];
+  const shouldSkipOptimization = isSvgImage(src);
 
   return (
     <div
@@ -34,6 +35,7 @@ export function Avatar({ src, name, size = "md", className }: AvatarProps) {
           fill
           className="object-cover"
           sizes="80px"
+          unoptimized={shouldSkipOptimization}
         />
       ) : (
         <div
@@ -48,4 +50,8 @@ export function Avatar({ src, name, size = "md", className }: AvatarProps) {
       )}
     </div>
   );
+}
+
+function isSvgImage(src?: string | null) {
+  return !!src && (src.includes(".svg") || src.includes("/svg?"));
 }

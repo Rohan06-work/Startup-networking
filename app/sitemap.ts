@@ -1,33 +1,29 @@
-import type { MetadataRoute } from "next";
-
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://startupsync.app";
-
-const staticRoutes = [
-  "",
-  "/about",
-  "/contact",
-  "/pricing",
-  "/features",
-  "/startups",
-  "/founders",
-  "/jobs",
-  "/blog",
-  "/privacy",
-  "/terms",
-  "/cookies",
-  "/community",
-  "/events",
-  "/docs",
-  "/changelog",
-  "/careers",
-];
+import { MetadataRoute } from 'next'
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const now = new Date();
-  return staticRoutes.map((route) => ({
-    url: `${siteUrl}${route}`,
-    lastModified: now,
-    changeFrequency: route === "" ? "daily" : "weekly",
-    priority: route === "" ? 1 : 0.7,
+  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://startupsync.app';
+
+  const routes = [
+    '',
+    '/about',
+    '/features',
+    '/pricing',
+    '/blog',
+    '/jobs',
+    '/startups',
+    '/founders',
+    '/community',
+    '/events',
+    '/careers',
+    '/contact',
+    '/privacy',
+    '/terms',
+  ];
+
+  return routes.map((route) => ({
+    url: `${baseUrl}${route}`,
+    lastModified: new Date(),
+    changeFrequency: route === '' || route === '/blog' || route === '/jobs' ? 'daily' : 'weekly',
+    priority: route === '' ? 1 : 0.8,
   }));
 }

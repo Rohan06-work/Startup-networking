@@ -8,12 +8,22 @@ const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "*.supabase.co" },
+      { protocol: "https", hostname: "api.dicebear.com" },
       { protocol: "https", hostname: "avatars.githubusercontent.com" },
       { protocol: "https", hostname: "lh3.googleusercontent.com" },
     ],
   },
   experimental: {
     serverActions: { bodySizeLimit: "5mb" },
+  },
+  webpack: (config, { isServer, nextRuntime }) => {
+    if (isServer && nextRuntime === "edge") {
+      config.ignoreWarnings = [
+        ...(config.ignoreWarnings || []),
+        /A Node\.js API is used \(process\.version/
+      ];
+    }
+    return config;
   },
   async headers() {
     return [

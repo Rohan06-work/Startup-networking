@@ -269,7 +269,7 @@ export default async function DashboardPage() {
             </Link>
           </div>
           <div className="space-y-3">
-            {(recentJobs || []).map((job: { id: string; title: string; created_at: string; startup: { name: string } | null }) => (
+            {(recentJobs || []).map((job: any) => (
               <Link
                 key={job.id}
                 href={`/dashboard/jobs/${job.id}`}
@@ -281,7 +281,7 @@ export default async function DashboardPage() {
                     <p className="text-xs text-muted-foreground mt-1.5 font-semibold flex items-center gap-2">
                       <span className="font-bold text-foreground/80">{job.startup?.name || "Unknown Startup"}</span>
                       <span>•</span>
-                      <span>{formatRelativeTime(job.created_at)}</span>
+                      <span>{formatRelativeTime(job.created_at || "")}</span>
                     </p>
                   </div>
                   <span className="text-muted-foreground group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-all duration-200 group-hover:translate-x-1 font-bold">

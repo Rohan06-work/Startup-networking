@@ -8,6 +8,9 @@ import { getJobsByStartup } from "@/lib/queries/job.queries";
 import { Badge } from "@/components/shared/Badge";
 import { Avatar } from "@/components/shared/Avatar";
 import { formatDate } from "@/lib/utils/helpers";
+import { getCurrentUser } from "@/lib/actions/auth.actions";
+import { platformIntelligenceService, profileRepository } from "@/src/config/dependencies";
+import { StartupSynergyWidget } from "@/components/startups/StartupSynergyWidget";
 
 interface Props { params: Promise<{ id: string }> }
 
@@ -24,6 +27,34 @@ export default async function StartupDetailPage({ params }: Props) {
   if (!startup) notFound();
 
   const jobs = await getJobsByStartup(startup.id);
+
+  const currentUser = await getCurrentUser();
+  const currentUserProfile = currentUser ? await profileRepository.getFounderDetails(currentUser.id) : null;
+
+  let matchResult = null;
+  if (currentUserProfile) {
+    const userSignal = {
+      id: currentUserProfile.id,
+      role: currentUserProfile.role as any,
+      bio: currentUserProfile.bio,
+      location: currentUserProfile.location,
+      open_to_connect: currentUserProfile.open_to_connect,
+      tags: currentUserProfile.tags?.map((t: any) => t.name) || [],
+    };
+    const startupSignal = {
+      id: startup.id,
+      name: startup.name,
+      tagline: startup.tagline,
+      description: startup.description,
+      industry: startup.industry,
+      stage: startup.stage as any,
+      location: "Remote",
+      tags: startup.tags?.map((t: any) => t.name) || [],
+      open_jobs_count: jobs.length,
+      member_count: startup.member_count ?? 1,
+    };
+    matchResult = platformIntelligenceService.scoreStartupMatch(userSignal, startupSignal);
+  }
 
   const STAGE_LABELS: Record<string, string> = { 
     idea: "Idea Stage", 
@@ -185,6 +216,21 @@ export default async function StartupDetailPage({ params }: Props) {
         {/* Right Column: Founder & Open Roles */}
         <div className="space-y-6">
           
+          {/* Synergy Match Widget */}
+          {matchResult && currentUserProfile && (
+            <StartupSynergyWidget
+              score={matchResult.score}
+              reasons={matchResult.reasons}
+              userRole={currentUserProfile.role}
+              userTags={currentUserProfile.tags?.map((t: any) => t.name) || []}
+              startupTags={startup.tags?.map((t: any) => t.name) || []}
+              startupStage={startup.stage}
+              startupLocation="Remote"
+              userLocation={currentUserProfile.location}
+              openJobsCount={jobs.length}
+            />
+          )}
+
           {/* Active Founder block */}
           <div className="premium-glass-card rounded-[2rem] p-6 text-left">
             <span className="text-[9px] font-black uppercase tracking-widest text-zinc-500">Owner Profile</span>

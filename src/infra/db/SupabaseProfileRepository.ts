@@ -33,7 +33,7 @@ export class SupabaseProfileRepository implements IProfileRepository {
       .select(`
         *,
         startups:startup_members!profile_id(
-          startup:startups(id, slug, name, logo_url, stage)
+          startup:startups(id, slug, name, logo_url, stage, tagline)
         ),
         tags:profile_tags!profile_id(
           tag:tags(*)

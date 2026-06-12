@@ -1,4 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/types/database.types";
+import type { QueryData } from "@supabase/supabase-js";
 import type { FilterParams, PaginatedResult, StartupWithOwner } from "@/types/app.types";
 
 const STARTUP_SELECT = `
@@ -8,6 +11,9 @@ const STARTUP_SELECT = `
   members:startup_members(count),
   open_jobs:jobs(count)
 ` as const;
+
+const getStartupQuery = (client: SupabaseClient<Database>) => client.from("startups").select(STARTUP_SELECT);
+type StartupRow = QueryData<ReturnType<typeof getStartupQuery>>[number];
 
 function extractCount(value: unknown): number {
   if (typeof value === "number") return value;
@@ -22,13 +28,13 @@ function extractCount(value: unknown): number {
   return 0;
 }
 
-function normalizeStartup(startup: any): StartupWithOwner {
+function normalizeStartup(startup: StartupRow): StartupWithOwner {
   return {
     ...startup,
-    tags: startup.tags?.map((item: any) => item?.tag).filter(Boolean) ?? [],
+    tags: (startup.tags || []).map((item) => item.tag).filter(Boolean),
     member_count: extractCount(startup.members),
     open_jobs_count: extractCount(startup.open_jobs),
-  } as StartupWithOwner;
+  } as unknown as StartupWithOwner;
 }
 
 export async function getStartups(
@@ -55,7 +61,7 @@ export async function getStartups(
   if (error) throw new Error(error.message);
 
   return {
-    data: ((data ?? []) as any[]).map(normalizeStartup),
+    data: (data || []).map(normalizeStartup),
     count: count ?? 0,
     hasMore: from + limit < (count ?? 0),
   };
@@ -71,7 +77,7 @@ export async function getStartupBySlug(
     .eq("slug", slug)
     .single();
 
-  if (error) return null;
+  if (error || !data) return null;
   return normalizeStartup(data);
 }
 
@@ -85,7 +91,7 @@ export async function getStartupById(
     .eq("id", id)
     .single();
 
-  if (error) return null;
+  if (error || !data) return null;
   return normalizeStartup(data);
 }
 

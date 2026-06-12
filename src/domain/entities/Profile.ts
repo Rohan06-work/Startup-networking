@@ -22,6 +22,7 @@ export interface FounderWithDetails extends Profile {
     name: string;
     logo_url: string | null;
     stage: string | null;
+    tagline: string | null;
   }[];
   tags: { id: string; name: string; slug: string }[];
   connection_status: "none" | "pending" | "accepted" | "blocked";

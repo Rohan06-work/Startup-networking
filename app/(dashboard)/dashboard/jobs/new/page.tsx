@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getCurrentUser } from "@/lib/actions/auth.actions";
 import { getStartupsByOwner } from "@/lib/queries/startup.queries";
 import { JobFormClient } from "./job-form";
+import { FileText, Plus } from "lucide-react";
 
 export const metadata: Metadata = { title: "Post a Job" };
 
@@ -15,19 +16,49 @@ export default async function NewJobPage() {
 
   if (startups.length === 0) {
     return (
-      <div className="mx-auto max-w-2xl px-6 py-8 text-center">
-        <h1 className="text-2xl font-bold">Post a Job</h1>
-        <p className="mt-4 text-muted-foreground">You need to create a startup first before posting jobs.</p>
-        <Link href="/dashboard/startups/new" className="mt-6 inline-block rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-medium text-white hover:bg-blue-700">Create Startup</Link>
+      <div className="flex h-full w-full items-center justify-center p-8">
+        <div className="max-w-md rounded-3xl border border-white/40 bg-white/30 p-10 text-center backdrop-blur-2xl dark:border-zinc-800/50 dark:bg-zinc-900/30">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+            <FileText className="h-8 w-8" />
+          </div>
+          <h2 className="mt-6 font-display text-2xl font-black text-slate-900 dark:text-white">Post a Job</h2>
+          <p className="mt-3 text-sm leading-relaxed text-slate-500 dark:text-zinc-400">
+            You need to create a startup profile before you can post open roles.
+          </p>
+          <Link
+            href="/dashboard/startups/new"
+            className="mt-8 flex h-12 items-center justify-center gap-2 rounded-xl bg-indigo-600 font-bold text-white transition-all hover:bg-indigo-700 hover:-translate-y-1 hover:shadow-lg hover:shadow-indigo-500/25"
+          >
+            <Plus className="h-4 w-4" />
+            Create Startup
+          </Link>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-2xl px-6 py-8">
-      <h1 className="text-2xl font-bold">Post a Job</h1>
-      <p className="mt-1 text-sm text-muted-foreground">Find the right talent for your startup</p>
-      <div className="mt-8">
+    <div className="w-full px-4 py-6 sm:px-6 lg:px-8 2xl:mx-auto 2xl:max-w-[1520px] animate-rise-in text-left">
+      <div className="mb-10 rounded-3xl border border-indigo-500/20 bg-gradient-to-br from-indigo-500/[0.05] via-transparent to-emerald-500/[0.05] p-6 sm:p-8 md:p-10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] backdrop-blur-2xl dark:border-indigo-500/20 dark:from-indigo-950/30 relative overflow-hidden group">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/10 blur-[80px] rounded-full pointer-events-none" />
+        
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between relative z-10">
+          <div>
+            <span className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50/80 dark:border-indigo-900/40 dark:bg-indigo-950/40 px-3 py-1.5 text-[10px] uppercase tracking-wider font-extrabold text-indigo-700 dark:text-indigo-400">
+              <FileText className="h-3.5 w-3.5 text-indigo-500" />
+              Role Blueprint
+            </span>
+            <h1 className="font-display font-black text-slate-900 dark:text-white text-3xl tracking-tight sm:text-4xl">
+              Post a Transparent Role
+            </h1>
+            <p className="mt-2 text-sm text-slate-500 dark:text-zinc-400 font-semibold max-w-xl leading-relaxed">
+              Top 1% talent demands transparency. Roles with clear equity and salary bands receive 4x higher signal applications.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-6xl mx-auto">
         <JobFormClient startups={startups} />
       </div>
     </div>

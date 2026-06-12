@@ -66,7 +66,7 @@ export async function createJob(
 export async function applyToJob(
   jobId: string,
   formData: FormData
-): Promise<ActionResult> {
+): Promise<ActionResult<null>> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { data: null, error: "Not authenticated" };
@@ -125,13 +125,13 @@ export async function applyToJob(
   }
 
   revalidatePath(`/jobs/${jobId}`);
-  return { data: undefined, error: null };
+  return { data: null, error: null };
 }
 
 export async function updateApplicationStatus(
   applicationId: string,
   status: "reviewing" | "accepted" | "rejected"
-): Promise<ActionResult> {
+): Promise<ActionResult<null>> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { data: null, error: "Not authenticated" };
@@ -165,5 +165,48 @@ export async function updateApplicationStatus(
   if (notificationError) return { data: null, error: notificationError.message };
 
   revalidatePath(`/jobs/${app.job_id}`);
-  return { data: undefined, error: null };
+  return { data: null, error: null };
+}
+
+export async function toggleJobBookmark(
+  jobId: string
+): Promise<ActionResult<{ bookmarked: boolean }>> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { data: null, error: "Not authenticated" };
+
+  const { data: existing, error: findError } = await (supabase as any)
+    .from("bookmarks")
+    .select("id")
+    .eq("profile_id", user.id)
+    .eq("target_type", "job")
+    .eq("target_id", jobId)
+    .maybeSingle();
+
+  if (findError) return { data: null, error: findError.message };
+
+  if (existing) {
+    const { error: deleteError } = await (supabase as any)
+      .from("bookmarks")
+      .delete()
+      .eq("id", (existing as any).id);
+    if (deleteError) return { data: null, error: deleteError.message };
+    revalidatePath("/jobs");
+    revalidatePath(`/jobs/${jobId}`);
+    revalidatePath("/dashboard/jobs");
+    return { data: { bookmarked: false }, error: null };
+  } else {
+    const { error: insertError } = await (supabase as any)
+      .from("bookmarks")
+      .insert({
+        profile_id: user.id,
+        target_type: "job",
+        target_id: jobId,
+      });
+    if (insertError) return { data: null, error: insertError.message };
+    revalidatePath("/jobs");
+    revalidatePath(`/jobs/${jobId}`);
+    revalidatePath("/dashboard/jobs");
+    return { data: { bookmarked: true }, error: null };
+  }
 }

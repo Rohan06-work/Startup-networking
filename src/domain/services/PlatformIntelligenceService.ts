@@ -261,6 +261,101 @@ export class PlatformIntelligenceService {
       .map((founder) => this.scoreFounderMatch(user, founder))
       .sort((a, b) => b.score - a.score);
   }
+
+  generateIcebreakers(user: ProfileSignal, other: ProfileSignal): string[] {
+    const userRole = user.role;
+    const otherRole = other.role;
+    const commonTags = user.tags?.filter((t) => other.tags?.includes(t)) ?? [];
+
+    const icebreakers: string[] = [];
+
+    // Rule 1: Shared skills/technologies
+    if (commonTags.length > 0) {
+      const techList = commonTags.slice(0, 2).join(" & ");
+      icebreakers.push(`I noticed we both work with ${techList}. What projects are you building with them?`);
+    }
+
+    // Rule 2: Founder to Candidate synergy
+    if (userRole === "founder" && otherRole === "candidate") {
+      icebreakers.push(`As a founder, I'm always looking for builders. What roles or techs are you looking to work with next?`);
+      icebreakers.push(`I saw your skill in ${other.tags?.slice(0, 2).join(", ") || "development"}. What's your favorite project you've shipped recently?`);
+    } else if (userRole === "candidate" && otherRole === "founder") {
+      icebreakers.push(`Hi! I'm interested in the startup space. Could you tell me more about what you're building at your startup?`);
+    }
+
+    // Rule 3: Founder to Founder collaboration
+    if (userRole === "founder" && otherRole === "founder") {
+      icebreakers.push(`Since we're both founders, I'd love to swap stories on early traction, fundraising, or growth hacks. What's your focus?`);
+      icebreakers.push(`What is the biggest challenge or bottleneck you are solving in your startup journey right now?`);
+    }
+
+    // Rule 4: Investor to Founder synergy
+    if (userRole === "investor" && otherRole === "founder") {
+      icebreakers.push(`I'm investing in early-stage startups. I'd love to hear your elevator pitch and learn about your milestones.`);
+    } else if (userRole === "founder" && otherRole === "investor") {
+      icebreakers.push(`We're scaling our startup. I'd love to share our pitch deck and get your feedback on our stage.`);
+    }
+
+    // General fallback icebreakers
+    if (icebreakers.length < 3) {
+      if (other.location) {
+        icebreakers.push(`Hey! How is the startup ecosystem in ${other.location} right now? Are you working remote or hybrid?`);
+      }
+      icebreakers.push(`I saw your profile on StartupSync and wanted to connect! What is the main project you're working on right now?`);
+    }
+
+    return icebreakers.slice(0, 3);
+  }
+
+  generateSmartReplies(messageText: string): string[] {
+    const text = messageText.toLowerCase();
+    
+    if (text.includes("free") || text.includes("meet") || text.includes("call") || text.includes("schedule") || text.includes("zoom")) {
+      return [
+        "Sure! I'm free. What time works?",
+        "Sounds good, send me an invite!",
+        "How about tomorrow afternoon?"
+      ];
+    }
+    
+    if (text.includes("building") || text.includes("work on") || text.includes("project") || text.includes("startup")) {
+      return [
+        "We are building a real-time developer hub.",
+        "It's a platform for startup networking.",
+        "I'd love to share our pitch deck!"
+      ];
+    }
+
+    if (text.includes("hiring") || text.includes("job") || text.includes("role") || text.includes("position") || text.includes("open to")) {
+      return [
+        "Yes, we are actively hiring for engineering!",
+        "I'd love to review your resume.",
+        "Let's schedule a brief intro call!"
+      ];
+    }
+
+    if (text.includes("hi") || text.includes("hello") || text.includes("hey") || text.includes("connect")) {
+      return [
+        "Hey! Great to connect. What are you up to?",
+        "Hi! Thanks for reaching out. What are you building?",
+        "Likewise! I'd love to learn more."
+      ];
+    }
+
+    if (text.includes("thank") || text.includes("thanks") || text.includes("appreciate")) {
+      return [
+        "You're welcome! Happy to help.",
+        "Anytime! Let's keep in touch.",
+        "No problem, glad we connected!"
+      ];
+    }
+
+    return [
+      "Interesting! Tell me more about it.",
+      "Sounds good! Let's stay in touch.",
+      "Got it. Let's schedule a chat soon!"
+    ];
+  }
 }
 
 function signalTokens(text?: string | null, tags: string[] = []): Set<string> {

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createClient as createSimpleClient } from "@supabase/supabase-js";
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import { generateOpenAIJson, hasOpenAIKey, stripJsonFence } from "@/lib/ai/openai";
 
 export async function getAutopilotPreferences() {
   const supabase = await createClient();
@@ -146,16 +147,17 @@ async function generateTailoredOutreachAndResume(
   startupName: string,
   outreachTone: string
 ) {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
+  if (!hasOpenAIKey() && !process.env.GEMINI_API_KEY) {
     return {
       bullet: `• Implemented scalable solutions aligned with the core requirements of the ${jobTitle} role.`,
-      outreach: `Hi Founder,\n\nI saw the opening for a ${jobTitle} at ${startupName} and wanted to reach out. I would love to connect and discuss how my skills align with your goals.`
+      outreach: `Hi Founder,\n\nI saw the opening for a ${jobTitle} at ${startupName} and wanted to reach out. I would love to connect and discuss how my skills align with your goals.`,
+      interview_prep: [
+        `How do you handle scaling bottlenecks for a ${jobTitle}?`,
+        `What is your approach to rapid MVP iteration?`,
+        `Describe a time you resolved a major production incident.`
+      ]
     };
   }
-
-  const genAI = new GoogleGenerativeAI(apiKey);
-  const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
 
   const prompt = `
     Job Title: ${jobTitle}
@@ -166,25 +168,43 @@ async function generateTailoredOutreachAndResume(
     Perform the following tasks:
     1. Generate a single highly custom resume bullet point tailored exactly to this job.
     2. Write a personalized 3-sentence outreach referral email to a recruiter or founder at ${startupName} about this role. Keep it concise.
+    3. Generate 3 highly technical or behavioral interview questions the candidate should prepare to answer for this specific role at this specific startup.
 
     Return the result strictly as a valid JSON object in this format:
     {
       "bullet": "tailored resume bullet here",
-      "outreach": "custom outreach email here"
+      "outreach": "custom outreach email here",
+      "interview_prep": ["question 1", "question 2", "question 3"]
     }
   `;
 
   try {
+    if (hasOpenAIKey()) {
+      return await generateOpenAIJson<{ bullet: string; outreach: string; interview_prep: string[] }>(
+        prompt,
+        "You tailor concise startup job outreach, resume bullets, and interview prep.",
+        { tier: "low", maxOutputTokens: 650 }
+      );
+    }
+
+    const apiKey = process.env.GEMINI_API_KEY!;
+    const genAI = new GoogleGenerativeAI(apiKey);
+    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
     const result = await model.generateContent(prompt);
     const response = await result.response;
     const text = response.text().trim();
-    const cleanText = text.replace(/^```json/, "").replace(/```$/, "").trim();
+    const cleanText = stripJsonFence(text);
     return JSON.parse(cleanText);
   } catch (error) {
     console.error("AI Error:", error);
     return {
       bullet: `• Architected high-performance applications matching ${jobTitle} specifications.`,
-      outreach: `Hi Team,\n\nI noticed the ${jobTitle} opportunity at ${startupName} and believe my experience would be a great fit. Looking forward to discussing this with you.`
+      outreach: `Hi Team,\n\nI noticed the ${jobTitle} opportunity at ${startupName} and believe my experience would be a great fit. Looking forward to discussing this with you.`,
+      interview_prep: [
+        "Tell us about a time you led a major technical pivot.",
+        "How do you prioritize tech debt vs feature velocity?",
+        "What excites you most about our startup's mission?"
+      ]
     };
   }
 }
@@ -221,7 +241,7 @@ async function runBackgroundAutopilotCycle(
     await new Promise((resolve) => setTimeout(resolve, 800));
 
     // Phase 2: Call Gemini API (expensive LLM call)
-    const { bullet, outreach } = await generateTailoredOutreachAndResume(
+    const { bullet, outreach, interview_prep } = await generateTailoredOutreachAndResume(
       job.title,
       job.description || "",
       job.startup?.name || "Startup",
@@ -230,6 +250,7 @@ async function runBackgroundAutopilotCycle(
 
     logSteps.push(`📝 Tailored bullet: "${bullet}"`);
     logSteps.push(`✉️ Drafting personalized outreach with ${prefs.outreach_tone} tone...`);
+    logSteps.push(`💡 Generated 3 custom interview prep questions for ${job.startup?.name}.`);
     
     // Update progress in database
     await supabase

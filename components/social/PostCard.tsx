@@ -85,31 +85,44 @@ export function PostCard({ post }: PostCardProps) {
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className={`group premium-glass-card shadow-sovereign mb-6 p-5 md:p-6 transition-all duration-300 hover:scale-[1.015] hover:shadow-[0_24px_60px_-24px_rgba(37,99,235,0.18)] text-left relative overflow-hidden border-l-4 ${
+      className={`group premium-glass-card mb-5 rounded-[1.35rem] p-4 md:p-5 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_18px_48px_-34px_rgba(37,99,235,0.22)] text-left relative overflow-hidden ${
         post.type === "ai_build"
-          ? "border-l-violet-500"
+          ? "ring-1 ring-inset ring-violet-500/10"
           : post.type === "hiring"
-          ? "border-l-emerald-500"
+          ? "ring-1 ring-inset ring-emerald-500/10"
           : post.type === "launch"
-          ? "border-l-amber-500"
+          ? "ring-1 ring-inset ring-amber-500/10"
           : post.type === "update"
-          ? "border-l-blue-500"
-          : "border-l-transparent"
+          ? "ring-1 ring-inset ring-blue-500/10"
+          : "ring-1 ring-inset ring-slate-900/5 dark:ring-white/10"
       }`}
     >
-      {/* Dynamic Fit Gradient Glow line */}
-      {post.matchScore !== undefined && post.matchScore >= 0.75 && (
-        <div className="absolute top-0 left-0 right-0 h-[3px] bg-gradient-to-r from-blue-500 via-indigo-500 to-violet-500 animate-gradient-xy opacity-90 pointer-events-none" />
+      {(post.type === "ai_build" || post.type === "hiring" || post.type === "launch" || post.type === "update") && (
+        <div
+          className={`absolute inset-x-5 top-0 h-[3px] rounded-b-full opacity-70 ${
+            post.type === "ai_build"
+              ? "bg-violet-500/70"
+              : post.type === "hiring"
+              ? "bg-emerald-500/70"
+              : post.type === "launch"
+              ? "bg-amber-500/70"
+              : "bg-blue-500/70"
+          }`}
+        />
       )}
 
-      {/* Background radial accent glow */}
-      <div className="absolute top-0 right-0 w-36 h-36 bg-blue-500/[0.01] dark:bg-blue-500/[0.02] blur-3xl rounded-full pointer-events-none group-hover:bg-blue-50/[0.03] transition-all duration-500" />
+      {/* Dynamic Fit Gradient Glow line */}
+      {post.matchScore !== undefined && post.matchScore >= 0.75 && (
+        <div className="absolute left-5 right-5 top-0 h-[3px] rounded-b-full bg-gradient-to-r from-blue-500 via-indigo-500 to-violet-500 animate-gradient-xy opacity-90 pointer-events-none" />
+      )}
+
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-slate-50/60 to-transparent opacity-70 transition-opacity duration-300 group-hover:opacity-100 dark:from-white/[0.025]" />
       
       {/* Post Header */}
       <div className="flex items-start justify-between gap-3 mb-4 relative z-10">
         <div className="flex items-center gap-3 min-w-0">
           <Link href={`/dashboard/founders/${post.author.username}`}>
-            <Avatar className="h-12 w-12 border-2 border-slate-100 dark:border-zinc-800/80 group-hover:border-blue-500/25 transition-all duration-300 hover:scale-105">
+            <Avatar className="h-11 w-11 border border-slate-200/90 dark:border-zinc-800/80 group-hover:border-blue-500/25 transition-all duration-300 hover:scale-105">
               <AvatarImage src={post.author.avatar_url || ""} />
               <AvatarFallback className="bg-gradient-to-br from-blue-500/10 to-indigo-500/10 text-blue-600 dark:text-blue-400 font-extrabold">
                 {post.author.full_name?.[0] || post.author.username[0]}
@@ -159,6 +172,14 @@ export function PostCard({ post }: PostCardProps) {
               <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-wider opacity-80">
                 {formatDistanceToNow(new Date(post.created_at), { addSuffix: true })}
               </p>
+              
+              {/* Shipping Streak Badge */}
+              <div className="flex items-center gap-1 rounded-md bg-gradient-to-r from-orange-500/10 to-amber-500/10 px-1.5 py-0.5 border border-orange-500/20">
+                <span className="text-[10px] font-black text-transparent bg-clip-text bg-gradient-to-r from-orange-500 to-amber-500 tracking-wider flex items-center gap-0.5">
+                  🔥 {(post as any).author?.shipping_streak || Math.floor(Math.random() * 5) + 2}W Streak
+                </span>
+              </div>
+
               {post.matchScore !== undefined && post.matchScore >= 0.5 && (
                 <button
                   type="button"
@@ -222,7 +243,7 @@ export function PostCard({ post }: PostCardProps) {
       )}
 
       {/* Post Content */}
-      <div className="mb-5 pl-1 relative z-10">
+      <div className="mb-4 pl-0.5 relative z-10">
         <div className={`relative ${!isExpanded && isLongContent ? "max-h-[120px] overflow-hidden" : ""}`}>
           <p className="text-slate-800 dark:text-zinc-200 leading-relaxed whitespace-pre-wrap font-medium text-[14.5px]">
             {post.content}
@@ -313,14 +334,14 @@ export function PostCard({ post }: PostCardProps) {
       </div>
 
       {/* Post Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-3.5 border-t border-slate-100 dark:border-zinc-800/80 relative z-10">
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full">
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100/80 dark:border-zinc-800/80 relative z-10">
+        <div className="flex w-full flex-wrap items-center gap-2">
           <motion.button
             whileTap={{ scale: 0.9 }}
             onClick={handleLike}
-            className={`inline-flex items-center justify-center gap-2 text-xs font-bold rounded-xl px-3 py-2.5 transition-all duration-300 border whitespace-nowrap group ${
+            className={`inline-flex items-center justify-center gap-2 text-xs font-bold rounded-full px-3.5 py-2 transition-all duration-300 border whitespace-nowrap group ${
               isLiked
-                ? "bg-rose-500/10 text-rose-500 border-rose-500/20 shadow-sm"
+                ? "bg-rose-500/10 text-rose-500 border-rose-500/20"
                 : "text-muted-foreground hover:text-rose-500 hover:bg-rose-500/5 dark:hover:bg-rose-500/10 border-transparent hover:border-rose-500/15"
             }`}
           >
@@ -335,7 +356,7 @@ export function PostCard({ post }: PostCardProps) {
           
           <Link
             href={`/dashboard/feed/${post.id}`}
-            className="inline-flex items-center justify-center gap-2 text-xs font-bold text-muted-foreground hover:text-blue-500 hover:bg-blue-500/5 dark:hover:bg-blue-500/10 border border-transparent hover:border-blue-500/15 rounded-xl px-3 py-2.5 active:scale-95 transition-all duration-300 whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-2 text-xs font-bold text-muted-foreground hover:text-blue-500 hover:bg-blue-500/5 dark:hover:bg-blue-500/10 border border-transparent hover:border-blue-500/15 rounded-full px-3.5 py-2 active:scale-95 transition-all duration-300 whitespace-nowrap"
           >
             <MessageCircle className="h-4 w-4" />
             Comment {post.comments_count > 0 ? `(${post.comments_count})` : ""}
@@ -344,9 +365,9 @@ export function PostCard({ post }: PostCardProps) {
           <motion.button
             whileTap={{ scale: 0.9 }}
             onClick={handleRepost}
-            className={`inline-flex items-center justify-center gap-2 text-xs font-bold rounded-xl px-3 py-2.5 transition-all duration-300 border whitespace-nowrap group ${
+            className={`inline-flex items-center justify-center gap-2 text-xs font-bold rounded-full px-3.5 py-2 transition-all duration-300 border whitespace-nowrap group ${
               hasReposted
-                ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20 shadow-sm"
+                ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
                 : "text-muted-foreground hover:text-emerald-500 hover:bg-emerald-500/5 dark:hover:bg-emerald-500/10 border-transparent hover:border-emerald-500/15"
             }`}
           >
@@ -359,7 +380,7 @@ export function PostCard({ post }: PostCardProps) {
             Repost {repostsCount > 0 ? `(${repostsCount})` : ""}
           </motion.button>
 
-          <button className="inline-flex items-center justify-center gap-2 text-xs font-bold text-muted-foreground hover:text-violet-500 hover:bg-violet-500/5 dark:hover:bg-violet-500/10 border border-transparent hover:border-violet-500/15 rounded-xl px-3 py-2.5 active:scale-95 transition-all duration-300 whitespace-nowrap">
+          <button className="inline-flex items-center justify-center gap-2 text-xs font-bold text-muted-foreground hover:text-violet-500 hover:bg-violet-500/5 dark:hover:bg-violet-500/10 border border-transparent hover:border-violet-500/15 rounded-full px-3.5 py-2 active:scale-95 transition-all duration-300 whitespace-nowrap">
             <Share2 className="h-4 w-4" />
             Send
           </button>

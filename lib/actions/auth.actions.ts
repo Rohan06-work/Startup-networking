@@ -7,7 +7,7 @@ import { signUpSchema, signInSchema } from "@/lib/validations/schemas";
 import type { ActionResult } from "@/types/app.types";
 import { profileRepository } from "@/src/config/dependencies";
 
-export async function signUp(formData: FormData): Promise<ActionResult> {
+export async function signUp(formData: FormData): Promise<ActionResult<null>> {
   const raw = {
     email: formData.get("email"),
     password: formData.get("password"),
@@ -48,10 +48,10 @@ export async function signUp(formData: FormData): Promise<ActionResult> {
 
   if (error) return { data: null, error: error.message };
 
-  return { data: undefined, error: null };
+  return { data: null, error: null };
 }
 
-export async function signIn(formData: FormData): Promise<ActionResult | never> {
+export async function signIn(formData: FormData): Promise<ActionResult<null> | never> {
   const raw = {
     email: formData.get("email"),
     password: formData.get("password"),

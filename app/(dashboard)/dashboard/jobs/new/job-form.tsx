@@ -4,12 +4,31 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createJob } from "@/lib/actions/job.actions";
 import { cn } from "@/lib/utils/helpers";
+import { ShieldCheck, Info, CheckCircle2, AlertTriangle, XCircle, Sparkles, Building2, Zap, LayoutTemplate } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 const JOB_TYPES = [
   { value: "full-time", label: "Full-time" },
   { value: "part-time", label: "Part-time" },
   { value: "contract", label: "Contract" },
   { value: "internship", label: "Internship" },
+];
+
+const TEMPLATES = [
+  {
+    name: "Founding Engineer",
+    title: "Founding Engineer (Full-Stack)",
+    description: "You will be the first engineering hire, working directly alongside the founders to architect, build, and scale the core product from 0 to 1.",
+    responsibilities: "- Architect scalable backend systems and high-performance frontend interfaces.\n- Own the technical roadmap and make core infrastructure decisions.\n- Set engineering standards and eventually hire/mentor the V1 team.",
+    requirements: "- 4+ years of production experience (Next.js, TypeScript, PostgreSQL).\n- Previously built features end-to-end at an early-stage startup.\n- Extreme ownership and bias for action.",
+  },
+  {
+    name: "Head of Growth",
+    title: "Head of Growth (GTM & Marketing)",
+    description: "We are looking for a relentless Head of Growth to build our GTM motion from scratch, experiment with acquisition channels, and drive our early revenue.",
+    responsibilities: "- Launch and scale outbound sequences and inbound content engines.\n- Run weekly growth experiments and report on CAC/LTV metrics.\n- Talk to users daily to refine messaging and positioning.",
+    requirements: "- Proven track record of scaling an early B2B SaaS from $0 to $1M ARR.\n- Strong copywriting and analytical skills.\n- Scrappy, highly autonomous execution style.",
+  }
 ];
 
 interface Props {
@@ -22,27 +41,64 @@ export function JobFormClient({ startups }: Props) {
   const [loading, setLoading] = useState(false);
   const [selectedStartup, setSelectedStartup] = useState(startups[0]?.id ?? "");
 
+  // Form State
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [responsibilities, setResponsibilities] = useState("");
+  const [requirements, setRequirements] = useState("");
+  
+  const [salaryMin, setSalaryMin] = useState<number | "">("");
+  const [salaryMax, setSalaryMax] = useState<number | "">("");
+  const [equityMin, setEquityMin] = useState<number | "">("");
+  const [equityMax, setEquityMax] = useState<number | "">("");
+
+  const applyTemplate = (t: typeof TEMPLATES[0]) => {
+    setTitle(t.title);
+    setDescription(t.description);
+    setResponsibilities(t.responsibilities);
+    setRequirements(t.requirements);
+  };
+
+  // Equity Calculator / Fairness Metric
+  const hasSalary = salaryMin !== "" && salaryMax !== "" && Number(salaryMax) >= Number(salaryMin);
+  const hasEquity = equityMin !== "" && equityMax !== "" && Number(equityMax) >= Number(equityMin);
+  
+  let transparencyScore = 0;
+  if (hasSalary) transparencyScore += 50;
+  if (hasEquity) transparencyScore += 50;
+
+  let equityFairness = "unknown";
+  if (hasEquity) {
+    const avgEquity = (Number(equityMin) + Number(equityMax)) / 2;
+    if (avgEquity > 2.0) equityFairness = "generous";
+    else if (avgEquity >= 0.5) equityFairness = "fair";
+    else equityFairness = "low";
+  }
+
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!selectedStartup) return;
     setError(null);
     setLoading(true);
     const fd = new FormData(e.currentTarget);
+    
+    // Compile description
     const roleOverview = String(fd.get("description") ?? "").trim();
-    const responsibilities = String(fd.get("responsibilities") ?? "").trim();
-    const requirements = String(fd.get("requirements") ?? "").trim();
+    const resp = String(fd.get("responsibilities") ?? "").trim();
+    const reqs = String(fd.get("requirements") ?? "").trim();
     const niceToHave = String(fd.get("nice_to_have") ?? "").trim();
     const benefits = String(fd.get("benefits") ?? "").trim();
 
     const sections = [
       roleOverview ? `## Role Overview\n${roleOverview}` : "",
-      responsibilities ? `## Key Responsibilities\n${responsibilities}` : "",
-      requirements ? `## Requirements\n${requirements}` : "",
+      resp ? `## Key Responsibilities\n${resp}` : "",
+      reqs ? `## Requirements\n${reqs}` : "",
       niceToHave ? `## Nice to Have\n${niceToHave}` : "",
       benefits ? `## Benefits & Perks\n${benefits}` : "",
     ].filter(Boolean);
 
     fd.set("description", sections.join("\n\n"));
+    
     const result = await createJob(selectedStartup, fd);
     setLoading(false);
     if (result.error) { setError(result.error); return; }
@@ -50,115 +106,183 @@ export function JobFormClient({ startups }: Props) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      {error && <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">{error}</div>}
+    <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      
+      <div className="lg:col-span-8">
+        <form onSubmit={handleSubmit} className="premium-glass-card rounded-[2rem] p-6 md:p-8 space-y-8 relative overflow-hidden backdrop-blur-3xl animate-in fade-in slide-in-from-bottom-4 duration-500">
+          {error && <div className="rounded-xl bg-red-500/10 border border-red-500/20 px-4 py-3 text-sm font-bold text-red-500 animate-shake">{error}</div>}
 
-      <div className="space-y-1.5">
-        <label className="text-sm font-medium">Startup</label>
-        <select value={selectedStartup} onChange={(e) => setSelectedStartup(e.target.value)} className={inputCls}>
-          {startups.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-        </select>
+          {/* Core Info */}
+          <div className="space-y-6">
+            <h3 className="font-display font-black text-xl border-b border-white/10 pb-2">Core Identity</h3>
+            
+            <div className="grid gap-6 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label className="text-[12px] font-bold uppercase tracking-wider text-slate-500">Startup</label>
+                <select value={selectedStartup} onChange={(e) => setSelectedStartup(e.target.value)} className={inputCls}>
+                  {startups.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[12px] font-bold uppercase tracking-wider text-slate-500">Job title *</label>
+                <input name="title" value={title} onChange={e => setTitle(e.target.value)} required placeholder="e.g. Founding Engineer" className={inputCls} />
+              </div>
+            </div>
+
+            <div className="grid gap-6 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label className="text-[12px] font-bold uppercase tracking-wider text-slate-500">Type</label>
+                <select name="type" defaultValue="full-time" className={inputCls}>
+                  {JOB_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[12px] font-bold uppercase tracking-wider text-slate-500">Location</label>
+                <input name="location" placeholder="e.g. San Francisco or Remote" className={inputCls} />
+              </div>
+            </div>
+            <div className="flex items-center gap-3 bg-white/5 border border-white/10 p-4 rounded-xl">
+              <input type="checkbox" name="is_remote" value="true" id="is_remote" className="h-4 w-4 rounded border-border text-brand-600" />
+              <label htmlFor="is_remote" className="text-sm font-bold">This is a Remote position</label>
+            </div>
+          </div>
+
+          {/* Details */}
+          <div className="space-y-6">
+            <h3 className="font-display font-black text-xl border-b border-white/10 pb-2">Role Blueprint</h3>
+            
+            <div className="space-y-1.5">
+              <label className="text-[12px] font-bold uppercase tracking-wider text-slate-500">Role overview *</label>
+              <textarea name="description" value={description} onChange={e => setDescription(e.target.value)} rows={4} required minLength={20} placeholder="What is this role about, who will they work with, and why now?" className={inputCls} />
+            </div>
+
+            <div className="grid gap-6">
+              <div className="space-y-1.5">
+                <label className="text-[12px] font-bold uppercase tracking-wider text-slate-500">Key responsibilities</label>
+                <textarea
+                  name="responsibilities"
+                  value={responsibilities}
+                  onChange={e => setResponsibilities(e.target.value)}
+                  rows={4}
+                  placeholder={"- Own feature delivery from ideation to launch\n- Collaborate with product and design"}
+                  className={inputCls}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[12px] font-bold uppercase tracking-wider text-slate-500">Requirements</label>
+                <textarea
+                  name="requirements"
+                  value={requirements}
+                  onChange={e => setRequirements(e.target.value)}
+                  rows={4}
+                  placeholder={"- 3+ years building production web apps\n- Strong React/TypeScript fundamentals"}
+                  className={inputCls}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Compensation */}
+          <div className="space-y-6">
+            <h3 className="font-display font-black text-xl border-b border-white/10 pb-2 flex items-center justify-between">
+              Compensation Transparency
+              <span className={`text-[10px] uppercase tracking-wider font-black px-2 py-0.5 rounded-full ${transparencyScore === 100 ? "bg-emerald-500/10 text-emerald-500" : transparencyScore > 0 ? "bg-amber-500/10 text-amber-500" : "bg-red-500/10 text-red-500"}`}>
+                {transparencyScore}% Transparent
+              </span>
+            </h3>
+            
+            <div className="grid gap-6 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label className="text-[12px] font-bold uppercase tracking-wider text-slate-500">Min salary ($)</label>
+                <input name="salary_min" value={salaryMin} onChange={e => setSalaryMin(e.target.value ? Number(e.target.value) : "")} type="number" min={0} placeholder="e.g. 80000" className={inputCls} />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[12px] font-bold uppercase tracking-wider text-slate-500">Max salary ($)</label>
+                <input name="salary_max" value={salaryMax} onChange={e => setSalaryMax(e.target.value ? Number(e.target.value) : "")} type="number" min={0} placeholder="e.g. 120000" className={inputCls} />
+              </div>
+            </div>
+
+            <div className="grid gap-6 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label className="text-[12px] font-bold uppercase tracking-wider text-slate-500">Min equity (%)</label>
+                <input name="equity_min" value={equityMin} onChange={e => setEquityMin(e.target.value ? Number(e.target.value) : "")} type="number" min={0} max={100} step={0.1} placeholder="e.g. 0.5" className={inputCls} />
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[12px] font-bold uppercase tracking-wider text-slate-500">Max equity (%)</label>
+                <input name="equity_max" value={equityMax} onChange={e => setEquityMax(e.target.value ? Number(e.target.value) : "")} type="number" min={0} max={100} step={0.1} placeholder="e.g. 2.0" className={inputCls} />
+              </div>
+            </div>
+          </div>
+
+          <input type="hidden" name="status" value="open" />
+
+          <div className="flex gap-3 pt-6 border-t border-white/10">
+            <button type="button" onClick={() => router.back()} className="flex-1 rounded-xl border border-white/10 px-4 py-3 text-sm font-bold hover:bg-white/5 transition-colors">Cancel</button>
+            <button type="submit" disabled={loading} className="flex-1 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-50 transition-all hover:-translate-y-0.5 shadow-lg shadow-indigo-500/25">
+              {loading ? "Posting…" : "Launch Job Post"}
+            </button>
+          </div>
+        </form>
       </div>
 
-      <div className="space-y-1.5">
-        <label className="text-sm font-medium">Job title *</label>
-        <input name="title" required placeholder="e.g. Senior Frontend Engineer" className={inputCls} />
-      </div>
+      <div className="lg:col-span-4 space-y-6">
+        
+        {/* Equity Fairness Widget */}
+        <div className="premium-card p-6 border border-indigo-500/20 bg-indigo-500/5">
+          <h4 className="font-display font-black flex items-center gap-2 mb-4">
+            <ShieldCheck className="h-5 w-5 text-indigo-500" /> Fairness Calculator
+          </h4>
+          
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-slate-500">Transparency Score</span>
+              <span className="text-sm font-black">{transparencyScore}/100</span>
+            </div>
+            <div className="h-2 w-full bg-slate-200 dark:bg-zinc-800 rounded-full overflow-hidden">
+              <div className={`h-full transition-all duration-500 ${transparencyScore === 100 ? "bg-emerald-500" : transparencyScore > 0 ? "bg-amber-500" : "bg-red-500"}`} style={{ width: `${Math.max(5, transparencyScore)}%` }} />
+            </div>
 
-      <div className="space-y-1.5">
-        <label className="text-sm font-medium">Role overview *</label>
-        <textarea name="description" rows={5} required minLength={20} placeholder="What is this role about, who will they work with, and why now?" className={inputCls} />
-      </div>
+            <div className="pt-4 border-t border-white/10">
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-xs font-bold text-slate-500">Equity Rating</span>
+                {equityFairness === "generous" && <span className="text-xs font-black text-emerald-500 flex items-center gap-1"><CheckCircle2 className="h-3 w-3" /> Generous</span>}
+                {equityFairness === "fair" && <span className="text-xs font-black text-blue-500 flex items-center gap-1"><CheckCircle2 className="h-3 w-3" /> Fair Market</span>}
+                {equityFairness === "low" && <span className="text-xs font-black text-amber-500 flex items-center gap-1"><AlertTriangle className="h-3 w-3" /> Below Market</span>}
+                {equityFairness === "unknown" && <span className="text-xs font-black text-slate-500 flex items-center gap-1"><Info className="h-3 w-3" /> Pending Input</span>}
+              </div>
+              <p className="text-[10px] text-slate-500 font-medium">
+                We compare your equity bands against standard founding engineer and early employee compensation benchmarks. 
+              </p>
+            </div>
+          </div>
+        </div>
 
-      <div className="grid gap-6">
-        <div className="space-y-1.5">
-          <label className="text-sm font-medium">Key responsibilities</label>
-          <textarea
-            name="responsibilities"
-            rows={4}
-            placeholder={"Add 3-7 bullet points\n- Own feature delivery from ideation to launch\n- Collaborate with product and design"}
-            className={inputCls}
-          />
-        </div>
-        <div className="space-y-1.5">
-          <label className="text-sm font-medium">Requirements</label>
-          <textarea
-            name="requirements"
-            rows={4}
-            placeholder={"Add must-have qualifications\n- 3+ years building production web apps\n- Strong React/TypeScript fundamentals"}
-            className={inputCls}
-          />
-        </div>
-        <div className="space-y-1.5">
-          <label className="text-sm font-medium">Nice to have</label>
-          <textarea
-            name="nice_to_have"
-            rows={3}
-            placeholder={"Optional qualifications\n- Startup experience\n- Supabase / Next.js background"}
-            className={inputCls}
-          />
-        </div>
-        <div className="space-y-1.5">
-          <label className="text-sm font-medium">Benefits & perks</label>
-          <textarea
-            name="benefits"
-            rows={3}
-            placeholder={"What candidates get\n- Health insurance\n- Learning budget\n- Flexible working hours"}
-            className={inputCls}
-          />
-        </div>
-      </div>
-
-      <div className="grid gap-6 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <label className="text-sm font-medium">Type</label>
-          <select name="type" defaultValue="full-time" className={inputCls}>
-            {JOB_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
-          </select>
-        </div>
-        <div className="space-y-1.5">
-          <label className="text-sm font-medium">Location</label>
-          <input name="location" placeholder="e.g. San Francisco" className={inputCls} />
+        {/* Quick Start Templates */}
+        <div className="premium-card p-6">
+          <h4 className="font-display font-black flex items-center gap-2 mb-4">
+            <LayoutTemplate className="h-5 w-5 text-blue-500" /> Quick Templates
+          </h4>
+          <p className="text-[11px] text-slate-500 font-medium mb-4">
+            Start from a proven blueprint for common founding roles.
+          </p>
+          <div className="space-y-3">
+            {TEMPLATES.map((t) => (
+              <button
+                key={t.name}
+                type="button"
+                onClick={() => applyTemplate(t)}
+                className="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 hover:border-blue-500/30 transition-all text-left group"
+              >
+                <span className="text-xs font-bold text-slate-700 dark:text-zinc-200 group-hover:text-blue-500">{t.name}</span>
+                <Zap className="h-3.5 w-3.5 text-slate-400 group-hover:text-blue-500" />
+              </button>
+            ))}
+          </div>
         </div>
       </div>
-
-      <div className="flex items-center gap-3">
-        <input type="checkbox" name="is_remote" value="true" id="is_remote" className="h-4 w-4 rounded border-border text-brand-600" />
-        <label htmlFor="is_remote" className="text-sm">Remote position</label>
-      </div>
-
-      <div className="grid gap-6 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <label className="text-sm font-medium">Min salary ($)</label>
-          <input name="salary_min" type="number" min={0} placeholder="e.g. 80000" className={inputCls} />
-        </div>
-        <div className="space-y-1.5">
-          <label className="text-sm font-medium">Max salary ($)</label>
-          <input name="salary_max" type="number" min={0} placeholder="e.g. 120000" className={inputCls} />
-        </div>
-      </div>
-
-      <div className="grid gap-6 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <label className="text-sm font-medium">Min equity (%)</label>
-          <input name="equity_min" type="number" min={0} max={100} step={0.1} placeholder="e.g. 0.5" className={inputCls} />
-        </div>
-        <div className="space-y-1.5">
-          <label className="text-sm font-medium">Max equity (%)</label>
-          <input name="equity_max" type="number" min={0} max={100} step={0.1} placeholder="e.g. 2.0" className={inputCls} />
-        </div>
-      </div>
-
-      <input type="hidden" name="status" value="open" />
-
-      <div className="flex gap-3 pt-2">
-        <button type="button" onClick={() => router.back()} className="flex-1 rounded-xl border px-4 py-2.5 text-sm font-medium hover:bg-muted transition-colors">Cancel</button>
-        <button type="submit" disabled={loading} className="flex-1 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50 transition-colors">
-          {loading ? "Posting…" : "Post Job"}
-        </button>
-      </div>
-    </form>
+      
+    </div>
   );
 }
 
-const inputCls = "w-full rounded-xl border bg-background px-4 py-2.5 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-brand-500 transition-shadow";
+const inputCls = "w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-white/50 dark:bg-zinc-950/50 px-4 py-3.5 text-sm font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 hover:border-indigo-500/30 transition-all backdrop-blur-sm";

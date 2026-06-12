@@ -5,6 +5,7 @@ import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import type { ActionResult } from "@/types/app.types";
 import { posts as staticPosts, type BlogPost } from "@/app/blog/posts";
+import { generateOpenAIJson, hasOpenAIKey, stripJsonFence } from "@/lib/ai/openai";
 
 // Helper to check if a user is an admin
 function isAdminEmail(email: string | null | undefined): boolean {
@@ -252,13 +253,12 @@ export async function deleteBlogPost(id: string): Promise<ActionResult<{ id: str
   }
 }
 
-// 6. Generate Blog Draft with AI Assistant (Gemini)
+// 6. Generate Blog Draft with AI Assistant
 export async function generateBlogPostAI(prompt: string): Promise<ActionResult<Omit<BlogPost, "id" | "date">>> {
   const { error: adminErr } = await assertAdmin();
   if (adminErr) return { data: null, error: adminErr };
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
+  if (!hasOpenAIKey() && !process.env.GEMINI_API_KEY) {
     // Graceful fallback with rich mocked post matching the prompt topic
     console.warn("GEMINI_API_KEY is not set. Using rich mock fallback.");
     const mockPost = {
@@ -277,13 +277,10 @@ export async function generateBlogPostAI(prompt: string): Promise<ActionResult<O
   }
 
   try {
-    const genAI = new GoogleGenerativeAI(apiKey);
-    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
-
     const aiPrompt = `
       You are an expert startup strategist and technology blogger.
       Write a compelling, highly insightful blog post about this topic: "${prompt}".
-      
+
       Generate details matching the typical audience of founders, builders, and recruiters.
       Provide the result strictly as a valid JSON object in this format:
       {
@@ -299,13 +296,25 @@ export async function generateBlogPostAI(prompt: string): Promise<ActionResult<O
           "Fourth paragraph providing a clear, inspiring conclusion (2-3 sentences)"
         ]
       }
-      Do not return any markdown code block wrap, only return the clean JSON string.
     `;
+
+    if (hasOpenAIKey()) {
+      const data = await generateOpenAIJson<Omit<BlogPost, "id" | "date">>(
+        aiPrompt,
+        "You are a precise editorial assistant for a startup networking platform.",
+        { tier: "low", maxOutputTokens: 1400 }
+      );
+      return { data, error: null };
+    }
+
+    const apiKey = process.env.GEMINI_API_KEY!;
+    const genAI = new GoogleGenerativeAI(apiKey);
+    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
 
     const result = await model.generateContent(aiPrompt);
     const response = await result.response;
     const text = response.text().trim();
-    const cleanText = text.replace(/^```json/, "").replace(/```$/, "").trim();
+    const cleanText = stripJsonFence(text);
     const data = JSON.parse(cleanText);
 
     return { data, error: null };

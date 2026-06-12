@@ -21,7 +21,13 @@ export interface JobWithStartup extends Job {
     slug: string;
     name: string;
     logo_url: string | null;
+    stage: "idea" | "pre-seed" | "seed" | "series-a" | "series-b" | "growth" | null;
+    team_size: number | null;
+    industry: string | null;
+    website: string | null;
   };
   tags: { id: string; name: string; slug: string }[];
   application_count: number;
+  matchScore?: number;
+  matchReasons?: string[];
 }

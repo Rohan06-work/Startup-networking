@@ -2,11 +2,11 @@
 
 import React, { useState, useTransition } from "react";
 import { 
-  Sparkles, User, Building2, ArrowUpRight, Loader2, Send, X, Check, Handshake
+  Sparkles, User, Building2, ArrowUpRight, Loader2, Send, X, ShieldCheck, Activity
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
-import { draftAiOutreachMessage, sendAiOutreachMessage } from "@/lib/actions/growth.actions";
+import { draftAiOutreachMessage, sendAiOutreachMessage, updateMatchStatus } from "@/lib/actions/growth.actions";
 
 interface MatchItemProps {
   match: {
@@ -53,21 +53,19 @@ export function MatchItem({ match, onActionComplete }: MatchItemProps) {
     ? match.target_profile?.full_name || `@${match.target_profile?.username}` 
     : match.target_startup?.name || "Suggested Startup";
 
-  // Triggered when opening connection dialog
   const handleOpenConnectModal = () => {
     setIsModalOpen(true);
     setDraftMessage("");
     startDraftingTransition(async () => {
       const res = await draftAiOutreachMessage(match.id);
       if (res.error || !res.data) {
-        setDraftMessage(`Hi ${isProfile ? match.target_profile?.full_name?.split(" ")[0] || "there" : "team"}, I saw our fit similarity is ${matchPercent}% and I would love to connect and explore synergies!`);
+        setDraftMessage(`Hi ${isProfile ? match.target_profile?.full_name?.split(" ")[0] || "there" : "team"}, based on our ${matchPercent}% fit score, I think we have strong synergies. Let's connect!`);
       } else {
         setDraftMessage(res.data.draft);
       }
     });
   };
 
-  // Submit AI outreach connection
   const handleSendOutreach = () => {
     if (!draftMessage.trim()) return;
     startConnectingTransition(async () => {
@@ -81,78 +79,76 @@ export function MatchItem({ match, onActionComplete }: MatchItemProps) {
     });
   };
 
-  // Skip AI outreach and connect directly
-  const handleDirectConnect = () => {
-    startConnectingTransition(async () => {
-      const fallbackMsg = `Hi! Let's connect on StartupSync.`;
-      const res = await sendAiOutreachMessage(match.id, fallbackMsg);
-      if (res.error) {
-        alert("Failed to connect: " + res.error);
-      } else {
-        setIsModalOpen(false);
-        onActionComplete(match.id, "accepted");
-      }
-    });
-  };
-
-  // Handle dismiss recommendation
   const handleDismiss = (e: React.FormEvent) => {
     e.preventDefault();
     startDismissingTransition(async () => {
-      // Inline update database (revalidate is done inside actions, but we hide it in state immediately)
-      // Since updateMatchStatus in growth.actions doesn't return value but revalidates path, we trigger callback
-      const { updateMatchStatus } = await import("@/lib/actions/growth.actions");
       await updateMatchStatus(match.id, "dismissed");
       onActionComplete(match.id, "dismissed");
     });
   };
 
+  // Telemetry Visualizer logic
+  const circumference = 2 * Math.PI * 24;
+  const strokeDashoffset = circumference - (matchPercent / 100) * circumference;
+
   return (
     <>
-      <div className="premium-glass-card rounded-2xl p-5 sm:p-6 relative overflow-hidden border border-zinc-200/50 dark:border-white/5 hover:border-blue-500/20 transition-all duration-300 text-left">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-5 relative z-10">
-          <div className="flex items-start gap-4 flex-1">
+      <div className="group premium-glass-card rounded-[2rem] p-6 relative overflow-hidden border border-white/10 dark:border-zinc-800/50 hover:border-indigo-500/30 transition-all duration-500 text-left bg-white/40 dark:bg-zinc-900/40 hover:bg-white/60 dark:hover:bg-zinc-900/60 hover:shadow-2xl hover:shadow-indigo-500/10 backdrop-blur-3xl">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/5 blur-[60px] rounded-full pointer-events-none group-hover:bg-indigo-500/10 transition-colors duration-500" />
+        
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
+          <div className="flex items-center gap-6 flex-1">
             
-            {/* Left Avatar / Logo Image */}
-            <div className="shrink-0">
-              {image ? (
-                <img 
-                  src={image} 
-                  className={`h-12 w-12 object-cover border border-zinc-200 dark:border-zinc-800 shadow-sm ${
-                    isProfile ? "rounded-full" : "rounded-xl"
-                  }`} 
-                  alt="Match Logo" 
+            {/* Synergy Radar / Telemetry Ring */}
+            <div className="relative shrink-0 flex items-center justify-center">
+              <svg className="w-[84px] h-[84px] -rotate-90 transform absolute">
+                <circle cx="42" cy="42" r="24" className="stroke-slate-200 dark:stroke-zinc-800" strokeWidth="3" fill="none" />
+                <circle 
+                  cx="42" cy="42" r="24" 
+                  className="stroke-indigo-500 transition-all duration-1000 ease-out" 
+                  strokeWidth="3" 
+                  fill="none" 
+                  strokeDasharray={circumference} 
+                  strokeDashoffset={strokeDashoffset} 
+                  strokeLinecap="round" 
                 />
-              ) : (
-                <div className={`flex h-12 w-12 items-center justify-center border shadow-sm ${
-                  isProfile 
-                    ? "rounded-full bg-blue-50/10 border-blue-500/20 text-blue-500" 
-                    : "rounded-xl bg-emerald-50/10 border-emerald-500/20 text-emerald-500"
-                }`}>
-                  {isProfile ? <User className="h-5 w-5" /> : <Building2 className="h-5 w-5" />}
-                </div>
-              )}
+              </svg>
+              <div className="relative z-10 w-16 h-16 rounded-full overflow-hidden border-2 border-white dark:border-zinc-900 shadow-md">
+                {image ? (
+                  <img src={image} className="w-full h-full object-cover" alt="Match Logo" />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center bg-indigo-50 dark:bg-indigo-900/20 text-indigo-500">
+                    {isProfile ? <User className="h-6 w-6" /> : <Building2 className="h-6 w-6" />}
+                  </div>
+                )}
+              </div>
+              <div className="absolute -bottom-1 bg-indigo-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full shadow-lg border border-indigo-500/50">
+                {matchPercent}%
+              </div>
             </div>
 
-            <div className="space-y-1.5 flex-1 min-w-0">
+            <div className="space-y-2 flex-1 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 text-[9px] font-black uppercase text-blue-600 dark:text-blue-400 tracking-wide">
+                <span className="rounded-full bg-indigo-500/10 border border-indigo-500/20 px-2.5 py-0.5 text-[9px] font-black uppercase text-indigo-600 dark:text-indigo-400 tracking-wider flex items-center gap-1">
+                  <Activity className="h-3 w-3" />
                   {matchLabel}
                 </span>
-                <span className="rounded bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 text-[9px] font-black uppercase text-emerald-600 dark:text-emerald-400 tracking-wide animate-pulse">
-                  {matchPercent}% Fit
-                </span>
+                {matchPercent > 90 && (
+                  <span className="rounded-full bg-amber-500/10 border border-amber-500/20 px-2.5 py-0.5 text-[9px] font-black uppercase text-amber-600 dark:text-amber-500 tracking-wider flex items-center gap-1">
+                    <Sparkles className="h-3 w-3" />
+                    High Signal
+                  </span>
+                )}
               </div>
               
-              <h3 className="font-display text-lg font-black text-slate-900 dark:text-white leading-tight truncate">
+              <h3 className="font-display text-xl font-black text-slate-900 dark:text-white leading-tight truncate">
                 {titleName}
               </h3>
               
-              {/* Reasons list */}
-              <div className="flex flex-wrap gap-1.5 pt-1">
+              <div className="flex flex-wrap gap-2 pt-1">
                 {(match.reasons || ["Baseline relevance alignment matches key stacks"]).map((reason, i) => (
-                  <span key={i} className="inline-flex items-center gap-1 rounded bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-white/5 px-2.5 py-1 text-[10.5px] text-zinc-650 dark:text-zinc-400 font-semibold shadow-xs">
-                    <span className="h-1.5 w-1.5 rounded-full bg-blue-500 animate-ping" />
+                  <span key={i} className="inline-flex items-center gap-1.5 rounded-lg bg-white dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 px-2.5 py-1 text-[10px] text-slate-600 dark:text-zinc-400 font-bold shadow-sm">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                     {reason}
                   </span>
                 ))}
@@ -161,40 +157,38 @@ export function MatchItem({ match, onActionComplete }: MatchItemProps) {
           </div>
 
           {/* Action buttons */}
-          <div className="flex flex-wrap items-center gap-2 sm:shrink-0 pl-16 md:pl-0">
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              onClick={handleDismiss}
+              disabled={isDismissing}
+              className="h-12 w-12 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white/50 dark:bg-zinc-900/50 text-slate-500 hover:text-slate-800 dark:hover:text-white flex items-center justify-center transition-all hover:bg-slate-100 dark:hover:bg-zinc-800 disabled:opacity-50"
+            >
+              {isDismissing ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-5 w-5" />}
+            </button>
+
             <button
               onClick={handleOpenConnectModal}
               disabled={isConnecting}
-              className="h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-all shadow-sm active:scale-95 disabled:opacity-50 cursor-pointer flex items-center gap-1.5"
+              className="h-12 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold transition-all shadow-[0_4px_15px_-3px_rgba(79,70,229,0.4)] hover:shadow-[0_8px_20px_-6px_rgba(79,70,229,0.5)] hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50 flex items-center gap-2"
             >
-              <Sparkles className="h-3.5 w-3.5" />
-              Connect
+              <Sparkles className="h-4 w-4" />
+              1-Click Intro
             </button>
             
-            <form onSubmit={handleDismiss}>
-              <button
-                type="submit"
-                disabled={isDismissing}
-                className="h-10 px-4 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-900/40 text-zinc-650 dark:text-zinc-400 hover:border-zinc-300 dark:hover:border-zinc-700 hover:text-slate-900 dark:hover:text-white text-xs font-bold transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
-              >
-                {isDismissing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Dismiss"}
-              </button>
-            </form>
-
             {isProfile && match.target_profile?.username && (
               <Link 
-                className="h-10 px-4 rounded-xl border border-zinc-200 dark:border-white/5 bg-zinc-50 dark:bg-zinc-900/60 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 text-xs font-bold transition-all active:scale-95 flex items-center gap-1 cursor-pointer" 
+                className="h-12 w-12 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white/50 dark:bg-zinc-900/50 text-slate-700 dark:text-zinc-300 flex items-center justify-center transition-all hover:bg-slate-100 dark:hover:bg-zinc-800" 
                 href={`/dashboard/founders/${match.target_profile.username}`}
               >
-                Profile <ArrowUpRight className="h-3.5 w-3.5" />
+                <ArrowUpRight className="h-5 w-5" />
               </Link>
             )}
             {!isProfile && match.target_startup?.id && (
               <Link 
-                className="h-10 px-4 rounded-xl border border-zinc-200 dark:border-white/5 bg-zinc-50 dark:bg-zinc-900/60 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 text-xs font-bold transition-all active:scale-95 flex items-center gap-1 cursor-pointer" 
+                className="h-12 w-12 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white/50 dark:bg-zinc-900/50 text-slate-700 dark:text-zinc-300 flex items-center justify-center transition-all hover:bg-slate-100 dark:hover:bg-zinc-800" 
                 href={`/dashboard/startups/${match.target_startup.id}`}
               >
-                Startup <ArrowUpRight className="h-3.5 w-3.5" />
+                <ArrowUpRight className="h-5 w-5" />
               </Link>
             )}
           </div>
@@ -205,119 +199,85 @@ export function MatchItem({ match, onActionComplete }: MatchItemProps) {
       <AnimatePresence>
         {isModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            
-            {/* Dark glass backdrop overlay */}
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-background/80 backdrop-blur-sm"
+              className="absolute inset-0 bg-slate-900/60 backdrop-blur-md"
               onClick={() => setIsModalOpen(false)}
             />
 
-            {/* Modal Box */}
             <motion.div
               initial={{ opacity: 0, scale: 0.95, y: 15 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 15 }}
-              className="relative w-full max-w-lg overflow-hidden rounded-[2rem] border border-blue-500/20 bg-card p-6 shadow-2xl z-10 text-left"
+              className="relative w-full max-w-xl overflow-hidden rounded-[2rem] border border-white/10 bg-white dark:bg-zinc-950 p-6 md:p-8 shadow-2xl z-10 text-left"
             >
-              {/* Header */}
-              <div className="flex items-start justify-between border-b pb-4">
-                <div className="flex items-center gap-2">
-                  <div className="h-9 w-9 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-600 dark:text-blue-400">
-                    <Handshake className="h-5 w-5" />
+              <div className="flex items-start justify-between mb-6">
+                <div className="flex items-center gap-4">
+                  <div className="h-12 w-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+                    <Sparkles className="h-6 w-6" />
                   </div>
                   <div>
-                    <h3 className="font-display text-lg font-black text-foreground">Connect with {titleName}</h3>
-                    <p className="text-[10px] text-muted-foreground font-semibold">Initiate conversation thread with smart outreach drafting.</p>
+                    <h3 className="font-display text-2xl font-black text-slate-900 dark:text-white">AI-Assisted Pitch</h3>
+                    <p className="text-xs text-slate-500 dark:text-zinc-400 font-bold mt-1 uppercase tracking-wider">Target: {titleName}</p>
                   </div>
                 </div>
                 <button 
                   onClick={() => setIsModalOpen(false)}
-                  className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                  className="rounded-full p-2 bg-slate-100 dark:bg-zinc-900 text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors"
                 >
-                  <X className="h-4 w-4" />
+                  <X className="h-5 w-5" />
                 </button>
               </div>
 
-              {/* Message Draft Area */}
-              <div className="mt-5 space-y-4">
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground flex items-center gap-1">
-                      <Sparkles className="h-3.5 w-3.5 text-blue-500 animate-pulse" />
-                      AI Outreach Draft Message
-                    </span>
-                    {isDrafting && (
-                      <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400 animate-pulse flex items-center gap-1">
-                        <Loader2 className="h-3 w-3 animate-spin" /> Drafting...
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="relative">
-                    <textarea
-                      value={draftMessage}
-                      onChange={(e) => setDraftMessage(e.target.value)}
-                      rows={5}
-                      disabled={isDrafting || isConnecting}
-                      className="w-full rounded-xl border border-border bg-background/55 p-4 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60"
-                      placeholder="Generating personalized outreach message based on your mutual skills..."
-                    />
-                    
-                    {isDrafting && (
-                      <div className="absolute inset-0 bg-background/30 flex items-center justify-center rounded-xl">
-                        <div className="flex items-center gap-2 bg-card border px-3 py-1.5 rounded-lg shadow-sm">
-                          <Loader2 className="h-4 w-4 animate-spin text-blue-600" />
-                          <span className="text-[10px] font-black text-muted-foreground">Reading profiles...</span>
-                        </div>
+              <div className="space-y-4">
+                <div className="relative">
+                  <textarea
+                    value={draftMessage}
+                    onChange={(e) => setDraftMessage(e.target.value)}
+                    rows={6}
+                    disabled={isDrafting || isConnecting}
+                    className="w-full rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900/50 p-5 text-sm font-medium text-slate-700 dark:text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all disabled:opacity-60 resize-none leading-relaxed"
+                    placeholder="Generating highly contextual pitch based on your proof-of-work..."
+                  />
+                  
+                  {isDrafting && (
+                    <div className="absolute inset-0 bg-white/50 dark:bg-zinc-950/50 backdrop-blur-sm flex items-center justify-center rounded-2xl">
+                      <div className="flex items-center gap-3 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 px-4 py-2.5 rounded-xl shadow-lg">
+                        <Loader2 className="h-5 w-5 animate-spin text-indigo-600" />
+                        <span className="text-xs font-black text-slate-700 dark:text-zinc-300 tracking-wide uppercase">Analyzing Synergy...</span>
                       </div>
-                    )}
-                  </div>
+                    </div>
+                  )}
                 </div>
 
-                <div className="rounded-xl border border-blue-500/10 bg-blue-500/[0.01] p-3 text-[10px] text-muted-foreground font-semibold flex items-center gap-2 leading-relaxed">
-                  <Sparkles className="h-4 w-4 text-blue-500 shrink-0" />
-                  <span>Connecting opens a shared conversation thread and forwards your custom drafted introduction instantly.</span>
+                <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-4 flex items-start gap-3">
+                  <ShieldCheck className="h-5 w-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                  <p className="text-[11px] text-emerald-800 dark:text-emerald-300 font-bold leading-relaxed">
+                    This pitch highlights your specific proof-of-work alignment with {titleName}. You can edit the text above before sending the introduction.
+                  </p>
                 </div>
               </div>
 
-              {/* Action Buttons */}
-              <div className="mt-6 flex flex-wrap justify-between gap-3 pt-3 border-t">
+              <div className="mt-8 flex justify-end gap-3">
                 <button
-                  onClick={handleDirectConnect}
-                  disabled={isConnecting}
-                  className="rounded-xl border border-border px-4 py-2.5 text-xs font-bold text-muted-foreground hover:bg-muted hover:text-foreground transition-all disabled:opacity-50 active:scale-95"
+                  onClick={() => setIsModalOpen(false)}
+                  className="rounded-xl px-6 py-3 text-sm font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-zinc-900 transition-all active:scale-95"
                 >
-                  Connect Direct (No Message)
+                  Cancel
                 </button>
-
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => setIsModalOpen(false)}
-                    className="rounded-xl border border-border px-4.5 py-2.5 text-xs font-bold text-muted-foreground hover:bg-muted transition-all active:scale-95"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    onClick={handleSendOutreach}
-                    disabled={isConnecting || isDrafting || !draftMessage.trim()}
-                    className="flex items-center gap-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white px-5 py-2.5 text-xs font-bold shadow-md shadow-blue-500/10 transition-all disabled:opacity-50 active:scale-95"
-                  >
-                    {isConnecting ? (
-                      <>
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                        Connecting...
-                      </>
-                    ) : (
-                      <>
-                        <Send className="h-3.5 w-3.5 text-white" />
-                        Send & Connect
-                      </>
-                    )}
-                  </button>
-                </div>
+                <button
+                  onClick={handleSendOutreach}
+                  disabled={isConnecting || isDrafting || !draftMessage.trim()}
+                  className="flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-3 text-sm font-bold shadow-[0_8px_20px_-6px_rgba(79,70,229,0.5)] transition-all hover:-translate-y-0.5 disabled:opacity-50 active:scale-95 disabled:hover:translate-y-0"
+                >
+                  {isConnecting ? (
+                    <><Loader2 className="h-4 w-4 animate-spin" /> Sending...</>
+                  ) : (
+                    <><Send className="h-4 w-4" /> 1-Click Send</>
+                  )}
+                </button>
               </div>
             </motion.div>
           </div>

@@ -20,9 +20,12 @@ export const posts: BlogPost[] = [
     date: "May 10, 2026",
     readTime: "8 min read",
     content: [
-      "Your first ten hires define your startup culture more than any manifesto.",
-      "Start with role scorecards: outcomes, constraints, and collaboration patterns. Then recruit for mission fit and execution evidence.",
-      "Use a structured loop: sourcing, async work sample, values interview, and paid trial where possible.",
+      "Your first ten hires define your startup culture more than any manifesto. They are the foundation upon which your entire organization will be built. If you hire missionaries, they will attract other missionaries. If you hire mercenaries, the culture will fracture under the pressure of finding product-market fit.",
+      "Start with role scorecards: outcomes, constraints, and collaboration patterns. Do not rely on generic job descriptions. Define exactly what this person needs to achieve in the first 30, 90, and 180 days. Then recruit for mission fit and execution evidence.",
+      "Use a structured loop: sourcing, async work sample, values interview, and paid trial where possible. A paid trial of 2-4 weeks is the ultimate de-risker. It allows both parties to assess the working dynamic in the real world, rather than extrapolating from a 45-minute hypothetical conversation.",
+      "Equity is your best filter. Founders often make the mistake of competing purely on cash compensation. But cash attracts people looking for stability. Equity attracts builders who want to own the upside of their hard work. Be generous, but make sure they understand the math.",
+      "When evaluating candidates, look for the 'slope' rather than the 'y-intercept'. A candidate with an incredible trajectory of learning and adapting will outpace someone with years of stagnant experience. Your early team needs to evolve rapidly as the company pivots.",
+      "Finally, do not compromise. It is better to have an empty seat than the wrong person in the seat. The wrong early hire will slow down the entire team, introduce toxic dynamics, and cost you invaluable months. Take the time to get the first ten right."
     ],
   },
   {
@@ -35,9 +38,12 @@ export const posts: BlogPost[] = [
     date: "May 8, 2026",
     readTime: "12 min read",
     content: [
-      "The decentralized AI stack is converging around open model governance, edge inference, and verifiable compute.",
-      "Winning teams combine model quality with developer ergonomics and predictable cost.",
-      "In practice, founders should focus on one real workflow where latency and trust matter.",
+      "The decentralized AI stack is converging around open model governance, edge inference, and verifiable compute. In 2026, the narrative has shifted away from massive, monolithic AGI models controlled by three megacorporations toward highly specialized, federated clusters.",
+      "Winning teams combine model quality with developer ergonomics and predictable cost. The breakthroughs aren't just happening in parameter counts; they are happening in quantization, making it possible to run 100B+ parameter models on consumer hardware without catastrophic degradation.",
+      "In practice, founders should focus on one real workflow where latency and trust matter. Decentralized AI shines in use cases requiring absolute data sovereignty—healthcare, legal tech, and personal finance. If you can guarantee that a user's data never leaves their local device while still benefiting from state-of-the-art inference, you have a massive wedge.",
+      "We are also seeing the rise of verifiable compute networks. Using zero-knowledge proofs, edge nodes can prove they executed an inference task correctly without revealing the underlying proprietary model weights or the user's private data. This unlocks a global marketplace for spare GPU cycles.",
+      "However, the infrastructure remains brittle. Startups building the orchestration layer—the tools that handle routing, failover, and load balancing across heterogenous edge networks—are currently capturing the most value. It's the classic 'selling pickaxes during a gold rush' scenario.",
+      "Looking ahead to 2027, expect the lines between local inference and cloud fallback to blur completely. Operating systems will natively orchestrate this routing, making decentralized AI the default compute fabric for the next generation of applications."
     ],
   },
   {
@@ -50,9 +56,102 @@ export const posts: BlogPost[] = [
     date: "May 5, 2026",
     readTime: "6 min read",
     content: [
-      "Building in public compounds credibility long before your launch day.",
-      "Share decisions, tradeoffs, and lessons, not just wins. People follow conviction and clarity.",
-      "Consistency beats virality: a weekly cadence can outperform sporadic polished campaigns.",
+      "Building in public compounds credibility long before your launch day. In an era where trust is the scarcest currency, transparency is a massive competitive advantage. When users see the humans behind the code, they are vastly more forgiving of early bugs.",
+      "Share decisions, tradeoffs, and lessons, not just wins. People follow conviction and clarity. If you only post when you hit a revenue milestone, you're just bragging. If you post about a catastrophic database migration failure and how you fixed it, you're teaching. Teaching builds followers.",
+      "Consistency beats virality: a weekly cadence can outperform sporadic polished campaigns. Set a schedule. Every Friday, post a thread about what you built, what broke, and what you learned. Over 52 weeks, this creates an undeniable narrative of momentum.",
+      "Many founders fear that building in public will allow competitors to steal their ideas. The reality is that execution is a thousand times harder than ideation. Your competitors are too busy dealing with their own fires to successfully pivot and copy your exact roadmap.",
+      "Your audience is also your best QA team and product steering committee. When you involve them in the design process—sharing Figma files or polling for feature priority—they develop a sense of ownership over the product. They become your evangelists.",
+      "Start today. Don't wait until you have a polished beta. Start with the problem you're trying to solve. Document the customer interviews. Document the messy early prototypes. The story is what sells."
     ],
   },
+  {
+    id: "4",
+    title: "From Side Project to Series A: The 18-Month Playbook",
+    excerpt:
+      "How to transition your weekend hackathon project into a venture-backed company.",
+    category: "Fundraising",
+    author: "Maya Patel",
+    date: "June 2, 2026",
+    readTime: "10 min read",
+    content: [
+      "The leap from a weekend side project to a venture-backed startup is the most precarious transition a founder can make. It requires a fundamental shift in mindset from 'tinkering' to 'company building'.",
+      "Month 1-3 is all about raw validation. Don't write code unless it's necessary to prove a hypothesis. Use no-code tools, manual processes, and high-touch onboarding to get your first 10 paying customers. If you can't convince people to pay for a scrappy MVP, you won't convince them to pay for a polished one.",
+      "Month 4-6 is the 'burn the boats' phase. Once you have a clear signal of product-market fit, you have to commit. Quit your job, incorporate properly, and set up your cap table. This is also when you should start cultivating relationships with angel investors, not asking for money, but asking for advice.",
+      "Month 7-12 is the pre-seed execution sprint. With a small amount of angel capital, your goal is to build the core engine. Focus relentlessly on one specific ICP (Ideal Customer Profile). Ignore feature requests from outside this profile. Your goal is to show a repeatable acquisition channel.",
+      "Month 13-18 is the Series A setup. Investors at this stage aren't funding a dream; they are funding a machine. They want to pour $10M into the top of the funnel and know exactly how much ARR will come out the bottom. You need airtight metrics, a clear GTM motion, and a stellar core team.",
+      "The biggest trap during this 18-month sprint is premature scaling. Hiring ahead of product-market fit or spending on paid acquisition before your funnel is optimized will drain your runway. Stay lean, stay paranoid, and keep talking to users."
+    ],
+  },
+  {
+    id: "5",
+    title: "The Async-First Remote Startup: A Culture Handbook",
+    excerpt:
+      "How to build a high-performing remote team without descending into Zoom fatigue.",
+    category: "Remote Work",
+    author: "Liam Zhang",
+    date: "May 28, 2026",
+    readTime: "7 min read",
+    content: [
+      "Remote work failed for many companies because they tried to map a synchronous office culture onto a distributed team. Back-to-back Zoom meetings are not 'remote work'—they are just digital micromanagement. The future belongs to async-first organizations.",
+      "Async-first means that writing is the primary medium of collaboration. If a decision is made, it must be documented. If a project is scoped, it must be written down. This forces clarity of thought and creates an automatic, searchable history of the company's evolution.",
+      "Meetings should be reserved for the three C's: Collaboration (brainstorming), Connection (1-on-1s, team bonding), and Conflict resolution. Status updates should never be meetings. If a meeting can be replaced by a well-structured document and a comment thread, it should be.",
+      "To make this work, you must adopt the '24-hour rule'. When you send a message, you should not expect a reply for 24 hours. This allows your team in Europe to collaborate seamlessly with your team in California. It protects deep work blocks and eliminates the anxiety of the 'always-on' Slack culture.",
+      "Tooling matters. You need a single source of truth for documentation (Notion, Linear, etc.) and strict conventions on how to use it. Direct messages should be discouraged in favor of public channels, so the ambient knowledge of the company is accessible to everyone.",
+      "Finally, remote does not mean isolated. You must intentionally manufacture serendipity. Bring the whole team together physically at least twice a year for high-bandwidth connection. Use these retreats for relationship building, not tactical planning."
+    ],
+  },
+  {
+    id: "6",
+    title: "AI-Powered Recruiting: How Smart Founders Save 40 Hours a Week",
+    excerpt:
+      "Stop drowning in resumes. How to automate the top of your hiring funnel.",
+    category: "AI Tools",
+    author: "Aisha Rahman",
+    date: "May 22, 2026",
+    readTime: "9 min read",
+    content: [
+      "Founders spend an absurd amount of time on top-of-funnel recruiting. Sourcing candidates, screening resumes, and sending cold outreach sequences can easily consume 40 hours a week. In 2026, failing to automate this is a competitive disadvantage.",
+      "The first step is programmatic sourcing. Modern AI tools can ingest your ideal candidate profile and autonomously crawl GitHub, Twitter, and professional networks to build a curated pipeline. They evaluate open-source contributions and technical discussions, not just resume keywords.",
+      "Next is the automated screening layer. Instead of manually reviewing 500 inbound applications, use LLMs to score applicants against your specific role rubrics. The key is to design the rubric carefully—prompt the AI to look for evidence of extreme ownership and specific technical achievements, not generic buzzwords.",
+      "Personalized outreach is where AI truly shines. A generic recruiter spam message has a 2% reply rate. An AI-generated message that references a candidate's specific blog post or recent open-source commit can achieve a 40% reply rate. Scale personalization without scaling headcount.",
+      "However, AI should never make the final hiring decision. The goal of these tools is to get the founder to the interview stage faster, with higher-quality candidates. Once you are in the interview, human judgment, empathy, and cultural assessment are irreplaceable.",
+      "Implementing this stack requires a weekend of setup but yields massive compound interest. By freeing up 30-40 hours a week, founders can return to what they do best: building the product and selling the vision."
+    ],
+  },
+  {
+    id: "7",
+    title: "Equity Transparency: Why Hiding Comp Kills Hiring",
+    excerpt:
+      "The era of the 'black box' offer letter is over. Top talent demands transparency.",
+    category: "Hiring",
+    author: "Carlos Mendez",
+    date: "May 18, 2026",
+    readTime: "6 min read",
+    content: [
+      "For decades, startups have treated equity compensation as a dark art. Candidates receive an offer for '10,000 options' with no context on the total outstanding shares, the strike price, or the preferred preference stack. Top talent in 2026 will simply reject these offers.",
+      "Transparency is now a baseline requirement. When you make an offer, you must provide the denominator. Tell the candidate exactly what percentage of the fully diluted company they are being offered. Explain the strike price, the current 409A valuation, and the vesting schedule.",
+      "Go further: provide scenario modeling. Show them what their equity is worth if the company exits at $50M, $200M, or $1B, accounting for standard dilution in future rounds. This demonstrates respect and treats the candidate like a true partner in the business.",
+      "Hiding compensation ranges on job descriptions is equally damaging. It wastes everyone's time and signals that you are trying to get away with paying the absolute minimum. Publish your compensation bands. It filters out misaligned candidates immediately.",
+      "When you adopt a transparent compensation philosophy, you are forced to be internally equitable. You can't have wild, unjustified disparities between engineers of the same level if you know the framework will eventually be visible. It creates a healthier culture.",
+      "Ultimately, equity is about shared ownership. If you want a team that acts like owners, you must treat them like owners during the hiring process. Open the books, explain the math, and win the trust of the best builders."
+    ],
+  },
+  {
+    id: "8",
+    title: "Startup Metrics That Actually Matter in 2026",
+    excerpt:
+      "Stop obsessing over vanity metrics. Here is what investors are actually looking at.",
+    category: "Startup Growth",
+    author: "Elena Volkov",
+    date: "May 12, 2026",
+    readTime: "11 min read",
+    content: [
+      "The era of raising $20M on the promise of user growth with zero revenue is dead. The zero-interest-rate phenomenon warped our understanding of startup physics. Today, efficiency and unit economics are the only metrics that guarantee survival.",
+      "Burn Multiple is the single most important metric for early-stage companies. How much cash are you burning to generate one net new dollar of ARR? A Burn Multiple under 1.5x is excellent; over 3x is a severe red flag indicating highly inefficient growth.",
+      "Net Revenue Retention (NRR) has replaced gross churn as the ultimate indicator of product-market fit. If your NRR is over 120%, your company grows even if you acquire zero new customers. It proves that your product is so sticky that existing users are expanding their usage.",
+      "CAC Payback Period must be measured in months, not years. If it takes you 24 months to earn back the cost of acquiring a customer, you are effectively a bank lending money at terrible rates. Aim for a payback period of under 12 months for SMBs and under 18 months for Enterprise.",
+      "Rule of 40 (Growth Rate + Profit Margin) is now being applied much earlier in a company's lifecycle. While early startups will inherently have negative margins, the trajectory must show a clear path to breaching the 40% threshold as the company scales.",
+      "Finally, ignore absolute headcount. Revenue per Employee is the new flex. The most successful AI-native startups are crossing $10M ARR with teams of fewer than 15 people. Automation is decoupling revenue from headcount. Measure your leverage, not your empire."
+    ],
+  }
 ];

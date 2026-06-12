@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
+import { cn } from "@/lib/utils";
 import { Calendar, Globe, Linkedin, MapPin, Twitter, Users, Briefcase, Sparkles, Orbit, Handshake, ArrowLeft, ArrowUpRight, Flame, Trophy, Award, Zap } from "lucide-react";
 import { getConnectionStatus, getProfileByUsername, getFollowStatus } from "@/lib/queries/founder.queries";
 import { getCurrentUser } from "@/lib/actions/auth.actions";
@@ -230,31 +231,38 @@ export default async function FounderProfilePage({ params }: Props) {
             </div>
           </div>
 
-          {/* 2. Interactive Shipped Heatmap Grid */}
-          <div className="premium-glass-card rounded-[2.5rem] p-6 text-left relative overflow-hidden">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="font-display font-black text-white text-base flex items-center gap-2">
-                <Flame className="h-5 w-5 text-amber-500" /> Shipped Sprints Heatmap
+          {/* 2. Interactive Execution Velocity Grid */}
+          <div className="rounded-3xl border border-white/50 bg-white/40 p-6 sm:p-8 md:p-10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] backdrop-blur-2xl dark:border-zinc-800/50 dark:bg-zinc-900/40 relative overflow-hidden group">
+            <div className="flex items-center justify-between mb-8">
+              <h2 className="font-display text-2xl font-black text-slate-900 dark:text-white flex items-center gap-3">
+                <Flame className="h-6 w-6 text-orange-500" /> Execution Velocity
               </h2>
-              <span className="text-[10px] font-black uppercase tracking-widest text-zinc-500">
-                Weekly shipping activity
+              <span className="flex items-center gap-1.5 rounded-full border border-orange-500/20 bg-orange-500/10 px-3 py-1.5 text-xs font-black uppercase tracking-wider text-orange-600 dark:text-orange-400 shadow-[0_0_15px_rgba(249,115,22,0.15)]">
+                Active Streak: 12 Days
               </span>
             </div>
-            
-            <div className="flex flex-wrap gap-2.5 p-3 rounded-2xl bg-zinc-950/40 border border-white/5">
-              {heatmapDays.map((day, idx) => (
-                <div 
-                  key={idx}
-                  className={`h-7 w-7 rounded-lg transition-all hover:scale-110 cursor-pointer ${
-                    day.active 
-                      ? day.count >= 4 
-                        ? "bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.6)]" 
-                        : "bg-blue-600/50"
-                      : "bg-zinc-900 border border-white/5"
-                  }`}
-                  title={`${day.count} updates shipped`}
-                />
-              ))}
+            <div className="rounded-2xl border border-slate-200/50 bg-white/30 p-6 backdrop-blur-xl dark:border-zinc-800/50 dark:bg-zinc-900/30">
+              <div className="grid grid-cols-8 gap-2.5 sm:grid-cols-16">
+                {heatmapDays.map((day, idx) => (
+                  <div
+                    key={idx}
+                    className={cn(
+                      "group relative h-10 rounded-md border transition-all duration-300 cursor-crosshair",
+                      day.active
+                        ? day.count >= 4
+                          ? "border-indigo-400/50 bg-indigo-500 shadow-[0_0_15px_rgba(99,102,241,0.5)] hover:scale-125 hover:z-10 hover:shadow-[0_0_25px_rgba(99,102,241,0.8)]"
+                          : "border-indigo-400/40 bg-indigo-400/80 hover:scale-110 hover:z-10 hover:bg-indigo-400 hover:shadow-[0_0_15px_rgba(99,102,241,0.4)]"
+                        : "border-slate-200/80 bg-slate-100/60 dark:border-zinc-800/80 dark:bg-zinc-800/40 hover:bg-slate-200 dark:hover:bg-zinc-700"
+                    )}
+                    title={`${day.count} updates shipped`}
+                  >
+                    {/* Tooltip on hover */}
+                    <div className="pointer-events-none absolute -top-12 left-1/2 -translate-x-1/2 rounded-lg bg-slate-900 px-3 py-2 text-[11px] font-bold tracking-wide text-white opacity-0 transition-opacity group-hover:opacity-100 dark:bg-white dark:text-slate-900 whitespace-nowrap shadow-xl">
+                      {day.count} updates
+                    </div>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
 

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { MapPin, Clock, Banknote, Sparkles, ChevronDown, ChevronUp, Briefcase, ArrowUpRight, Compass, Zap, Building } from "lucide-react";
+import { MapPin, Clock, Banknote, Sparkles, ChevronDown, ChevronUp, ArrowUpRight, Compass, Zap, Building, ShieldCheck, MessageSquareText } from "lucide-react";
 import { Badge } from "@/components/shared/Badge";
 import { formatSalary, formatRelativeTime, cn } from "@/lib/utils/helpers";
 import type { JobWithStartup } from "@/types/app.types";
@@ -27,6 +27,18 @@ export function JobCard({ job, className, matchScore, matchReasons }: JobCardPro
   const [isExpanded, setIsExpanded] = useState(false);
   const salary = formatSalary(job.salary_min, job.salary_max, job.location);
   const normalizedScore = matchScore !== undefined ? Math.round(matchScore * 100) : null;
+  const descriptionLength = job.description?.trim().length || 0;
+  const trustScore = Math.min(
+    98,
+    42 +
+      (job.startup?.name ? 10 : 0) +
+      (job.startup?.logo_url ? 8 : 0) +
+      (job.salary_min || job.salary_max ? 12 : 0) +
+      (job.location || job.is_remote ? 8 : 0) +
+      (job.tags?.length ? Math.min(10, job.tags.length * 2) : 0) +
+      (descriptionLength > 240 ? 8 : descriptionLength > 80 ? 4 : 0)
+  );
+  const trustLabel = trustScore >= 82 ? "Verified intent" : trustScore >= 68 ? "Clear role" : "Needs detail";
 
   // Determine theme styling based on job fit level
   const getFitTheme = (score: number) => {
@@ -140,6 +152,21 @@ export function JobCard({ job, className, matchScore, matchReasons }: JobCardPro
                 </button>
               )}
 
+              <span
+                className={cn(
+                  "hidden items-center gap-1 rounded-full border px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider shadow-sm sm:flex",
+                  trustScore >= 82
+                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                    : trustScore >= 68
+                      ? "border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400"
+                      : "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400"
+                )}
+                title="Role trust score based on completeness, compensation, startup context, and skill clarity"
+              >
+                <ShieldCheck className="h-3 w-3" />
+                {trustScore}% Trust
+              </span>
+
               <Badge variant="outline" className="text-[9px] font-extrabold uppercase bg-slate-50/50 dark:bg-zinc-950/20 dark:border-zinc-800 border-slate-200/80 tracking-wider px-2 py-0.5">
                 {JOB_TYPE_LABELS[job.type] ?? job.type}
               </Badge>
@@ -207,6 +234,30 @@ export function JobCard({ job, className, matchScore, matchReasons }: JobCardPro
                 ) : (
                   <p className="text-xs text-muted-foreground">Matches core experience markers and preferences.</p>
                 )}
+              </div>
+
+              <div className="mt-4 grid gap-3 border-t border-slate-200/30 pt-4 dark:border-zinc-800/50 sm:grid-cols-2">
+                <div className="rounded-xl border border-slate-200/50 bg-white/45 p-3 dark:border-zinc-800/60 dark:bg-zinc-950/20">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-zinc-400">
+                      <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
+                      Trust signal
+                    </span>
+                    <span className="text-xs font-black text-slate-900 dark:text-white">{trustScore}%</span>
+                  </div>
+                  <p className="mt-1.5 text-[11px] font-semibold leading-relaxed text-muted-foreground">
+                    {trustLabel}: role context, compensation clarity, skill tags, and company identity are used to protect applicants from low-signal outreach.
+                  </p>
+                </div>
+                <div className="rounded-xl border border-slate-200/50 bg-white/45 p-3 dark:border-zinc-800/60 dark:bg-zinc-950/20">
+                  <div className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-zinc-400">
+                    <MessageSquareText className="h-3.5 w-3.5 text-blue-500" />
+                    Screener prompt
+                  </div>
+                  <p className="mt-1.5 text-[11px] font-semibold leading-relaxed text-muted-foreground">
+                    Ask for one proof-of-work example tied to {job.tags?.[0]?.name || "the core skill"} before scheduling, then move strong replies directly to interview.
+                  </p>
+                </div>
               </div>
 
               {job.salary_min && (

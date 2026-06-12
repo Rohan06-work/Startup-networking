@@ -131,7 +131,13 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
               >
                 <div className="h-full w-full rounded-2xl bg-card flex items-center justify-center overflow-hidden relative">
                   {profile?.avatar_url ? (
-                    <Image src={profile.avatar_url} alt="" fill className="object-cover" />
+                    <Image
+                      src={profile.avatar_url}
+                      alt=""
+                      fill
+                      className="object-cover"
+                      unoptimized={isSvgImage(profile.avatar_url)}
+                    />
                   ) : (
                     <div className="h-full w-full bg-blue-500/10 flex items-center justify-center text-blue-500 font-black text-2xl font-display">
                       {profile?.username?.charAt(0).toUpperCase()}
@@ -308,4 +314,8 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
       </div>
     </div>
   );
+}
+
+function isSvgImage(src?: string | null) {
+  return !!src && (src.includes(".svg") || src.includes("/svg?"));
 }

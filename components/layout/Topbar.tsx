@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState, useRef } from "react";
 import { Menu, Bell, Zap, MessageSquare, Plus, Compass } from "lucide-react";
 import { useUIStore } from "@/stores/useUIStore";
 import { useUserStore } from "@/stores/useUserStore";
@@ -8,6 +9,8 @@ import { GlobalSearch } from "../search/GlobalSearch";
 import { Button } from "../ui/button";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { Avatar } from "@/components/shared/Avatar";
+import { NotificationBellPopover } from "./NotificationBellPopover";
+import { NotificationToastContainer } from "./NotificationToastContainer";
 import type { Profile } from "@/types/app.types";
 
 interface TopbarProps {
@@ -17,6 +20,8 @@ interface TopbarProps {
 export function Topbar({ profile }: TopbarProps) {
   const { setSidebarOpen, setCommandPaletteOpen } = useUIStore();
   const { notificationCount } = useUserStore();
+  const [popoverOpen, setPopoverOpen] = useState(false);
+  const bellRef = useRef<HTMLButtonElement>(null);
 
   return (
     <header className="sticky top-0 z-30 flex h-24 items-center justify-between bg-transparent px-4 md:px-6">
@@ -67,17 +72,26 @@ export function Topbar({ profile }: TopbarProps) {
             <ThemeToggle />
           </div>
 
-          <Link
-            href="/dashboard/notifications"
-            className="group relative rounded-xl border border-border/80 bg-card/60 p-2.5 text-muted-foreground shadow-sm transition-all hover:border-primary/25 hover:text-foreground"
-          >
-            <Bell className="h-5 w-5 transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-12" />
-            {notificationCount > 0 && (
-              <span className="absolute right-1.5 top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-blue-600 px-1 text-[10px] font-bold text-white">
-                {notificationCount > 9 ? "9+" : notificationCount}
-              </span>
-            )}
-          </Link>
+          <div className="relative">
+            <button
+              ref={bellRef}
+              onClick={() => setPopoverOpen((prev) => !prev)}
+              aria-label="Toggle notifications menu"
+              className="group relative rounded-xl border border-border/80 bg-card/60 p-2.5 text-muted-foreground shadow-sm transition-all hover:border-primary/25 hover:text-foreground"
+            >
+              <Bell className="h-5 w-5 transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-12" />
+              {notificationCount > 0 && (
+                <span className="absolute right-1.5 top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-blue-600 px-1 text-[10px] font-bold text-white">
+                  {notificationCount > 9 ? "9+" : notificationCount}
+                </span>
+              )}
+            </button>
+            <NotificationBellPopover
+              isOpen={popoverOpen}
+              onClose={() => setPopoverOpen(false)}
+              triggerRef={bellRef}
+            />
+          </div>
 
           <Link
             href="/dashboard/settings"
@@ -89,6 +103,8 @@ export function Topbar({ profile }: TopbarProps) {
           </Link>
         </div>
       </div>
+      <NotificationToastContainer />
     </header>
   );
 }
+

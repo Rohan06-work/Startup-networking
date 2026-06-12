@@ -16,17 +16,30 @@ export function useRealtimeMessages(threadId: string) {
       .on(
         "postgres_changes",
         {
-          event: "INSERT",
+          event: "*", // Listen to INSERT, UPDATE, etc.
           schema: "public",
           table: "messages",
           filter: `thread_id=eq.${threadId}`,
         },
         (payload) => {
-          const newMessage = payload.new as Message;
-          queryClient.setQueryData(
-            ["messages", threadId],
-            (old: Message[] | undefined) => [...(old ?? []), newMessage]
-          );
+          if (payload.eventType === "INSERT") {
+            const newMessage = payload.new as Message;
+            queryClient.setQueryData(
+              ["messages", threadId],
+              (old: Message[] | undefined) => {
+                // Prevent duplicate inserts
+                if (old?.some((m) => m.id === newMessage.id)) return old;
+                return [...(old ?? []), newMessage];
+              }
+            );
+          } else if (payload.eventType === "UPDATE") {
+            const updatedMessage = payload.new as Message;
+            queryClient.setQueryData(
+              ["messages", threadId],
+              (old: Message[] | undefined) =>
+                old?.map((m) => (m.id === updatedMessage.id ? updatedMessage : m)) ?? []
+            );
+          }
         }
       )
       .subscribe();
@@ -38,3 +51,4 @@ export function useRealtimeMessages(threadId: string) {
     };
   }, [threadId, queryClient, supabase]);
 }
+
