@@ -31,19 +31,69 @@ export async function getFounders(
   currentUserId?: string
 ): Promise<PaginatedResult<FounderWithDetails>> {
   const supabase = await createClient();
-  const { search, page = 1, limit = 24 } = filters;
+  const { search, location, open, startup, tag, sort, page = 1, limit = 24 } = filters;
   const from = (page - 1) * limit;
 
   let query = supabase
     .from("profiles")
     .select(FOUNDER_SELECT, { count: "exact" })
-    .eq("role", "founder")
-    .order("created_at", { ascending: false })
-    .range(from, from + limit - 1);
+    .eq("role", "founder");
+
+  // Sorting
+  if (sort === "open") {
+    query = query.order("open_to_connect", { ascending: false }).order("created_at", { ascending: false });
+  } else {
+    query = query.order("created_at", { ascending: false });
+  }
 
   if (search) {
     query = query.or(`full_name.ilike.%${search}%,username.ilike.%${search}%,bio.ilike.%${search}%`);
   }
+
+  if (location) {
+    query = query.ilike("location", `%${location}%`);
+  }
+
+  if (open !== undefined) {
+    query = query.eq("open_to_connect", open);
+  }
+
+  if (tag) {
+    const { data: tagData } = await supabase
+      .from("tags")
+      .select("id")
+      .ilike("name", `%${tag}%`);
+    
+    if (tagData && tagData.length > 0) {
+      const tagIds = tagData.map(t => t.id);
+      const { data: profileTagData } = await supabase
+        .from("profile_tags")
+        .select("profile_id")
+        .in("tag_id", tagIds);
+      const profileIds = (profileTagData || []).map(pt => pt.profile_id);
+      if (profileIds.length > 0) {
+        query = query.in("id", profileIds);
+      } else {
+        query = query.in("id", ["00000000-0000-0000-0000-000000000000"]);
+      }
+    } else {
+      query = query.in("id", ["00000000-0000-0000-0000-000000000000"]);
+    }
+  }
+
+  if (startup) {
+    const { data: memberData } = await supabase
+      .from("startup_members")
+      .select("profile_id");
+    const profileIds = Array.from(new Set((memberData || []).map(m => m.profile_id)));
+    if (profileIds.length > 0) {
+      query = query.in("id", profileIds);
+    } else {
+      query = query.in("id", ["00000000-0000-0000-0000-000000000000"]);
+    }
+  }
+
+  query = query.range(from, from + limit - 1);
 
   const { data, error, count } = await query;
   if (error) throw new Error(error.message);

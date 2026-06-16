@@ -27,7 +27,20 @@ import { JobsDashboardClient } from "@/components/jobs/JobsDashboardClient";
 
 export const metadata: Metadata = { title: "Explore Roles | StartupSync" };
 
-interface Props { searchParams: Promise<{ search?: string; is_remote?: string; page?: string }> }
+interface Props {
+  searchParams: Promise<{
+    search?: string;
+    is_remote?: string;
+    type?: string;
+    location?: string;
+    salary_min?: string;
+    equity_min?: string;
+    stage?: string;
+    skills?: string;
+    sort_by?: string;
+    page?: string;
+  }>;
+}
 
 function formatCompactCurrency(value: number | null) {
   if (!value) return "Open";
@@ -46,7 +59,21 @@ function median(values: number[]) {
   return sorted.length % 2 === 0 ? Math.round((sorted[middle - 1] + sorted[middle]) / 2) : sorted[middle];
 }
 
-export default async function JobsPage() {
+export default async function JobsPage({ searchParams }: Props) {
+  const params = await searchParams;
+  const filters = {
+    search: params.search || undefined,
+    is_remote: params.is_remote === "true" ? true : params.is_remote === "false" ? false : undefined,
+    type: params.type || undefined,
+    location: params.location || undefined,
+    salary_min: params.salary_min ? Number(params.salary_min) : undefined,
+    equity_min: params.equity_min ? Number(params.equity_min) : undefined,
+    stage: params.stage || undefined,
+    skills: params.skills ? params.skills.split(",").filter(Boolean) : undefined,
+    sort_by: (params.sort_by as any) || undefined,
+    limit: 100,
+  };
+
   const currentUser = await getCurrentUser();
   const currentUserProfile = currentUser ? await profileRepository.getFounderDetails(currentUser.id) : null;
   const bookmarks = currentUser ? await getUserBookmarks(currentUser.id) : [];
@@ -55,9 +82,7 @@ export default async function JobsPage() {
   const { data: tagsData } = await supabase.from("tags").select("id, name, slug").order("name");
   const allTags = tagsData || [];
 
-  const { data: jobs } = await getJobs({
-    limit: 100,
-  });
+  const { data: jobs } = await getJobs(filters);
 
   let rankedJobs = jobs.map((job) => {
     if (currentUserProfile) {

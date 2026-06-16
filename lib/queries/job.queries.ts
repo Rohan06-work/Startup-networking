@@ -85,20 +85,35 @@ export async function getJobs(
     query = query.order("created_at", { ascending: false });
   }
 
+  if (skills && skills.length > 0) {
+    const { data: tagData } = await supabase
+      .from("tags")
+      .select("id")
+      .in("name", skills);
+    
+    if (tagData && tagData.length > 0) {
+      const tagIds = tagData.map((t) => t.id);
+      const { data: jobTagData } = await supabase
+        .from("job_tags")
+        .select("job_id")
+        .in("tag_id", tagIds);
+      const jobIds = (jobTagData || []).map((jt) => jt.job_id);
+      if (jobIds.length > 0) {
+        query = query.in("id", jobIds);
+      } else {
+        query = query.in("id", ["00000000-0000-0000-0000-000000000000"]);
+      }
+    } else {
+      query = query.in("id", ["00000000-0000-0000-0000-000000000000"]);
+    }
+  }
+
   query = query.range(from, from + limit - 1);
 
   const { data, error, count } = await query;
   if (error) throw new Error(error.message);
 
   let resultJobs = (data || []).map(normalizeJob);
-
-  // Filter by skills if provided (match tags)
-  if (skills && skills.length > 0) {
-    const lowerSkills = skills.map((s) => s.toLowerCase());
-    resultJobs = resultJobs.filter((job) =>
-      job.tags?.some((t: any) => lowerSkills.includes(t.name.toLowerCase()))
-    );
-  }
 
   return {
     data: resultJobs,

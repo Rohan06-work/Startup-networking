@@ -32,20 +32,17 @@ export default async function FoundersDirectoryPage({
   const tag = typeof params.tag === "string" ? params.tag : "";
   const sort = typeof params.sort === "string" ? params.sort : "relevant";
 
-  const { data: founders } = await getFounders({ search: query, limit: 24 });
-
-  const filtered = founders.filter((founder) => {
-    if (location && !(founder.location || "").toLowerCase().includes(location.toLowerCase())) return false;
-    if (openOnly && !founder.open_to_connect) return false;
-    if (hasStartup && !(founder.startups?.length > 0)) return false;
-    if (tag) {
-      const hasMatchingTag = (founder.tags || []).some((t) => t.name.toLowerCase().includes(tag.toLowerCase()));
-      if (!hasMatchingTag) return false;
-    }
-    return true;
+  const { data: founders } = await getFounders({
+    search: query || undefined,
+    location: location || undefined,
+    open: openOnly ? true : undefined,
+    startup: hasStartup ? true : undefined,
+    tag: tag || undefined,
+    sort: sort || undefined,
+    limit: 50,
   });
 
-  const profiles = [...filtered].sort((a, b) => {
+  const profiles = [...founders].sort((a, b) => {
     if (sort === "open") return Number(b.open_to_connect) - Number(a.open_to_connect);
     if (sort === "startups") return (b.startups?.length || 0) - (a.startups?.length || 0);
     if (sort === "new") return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();

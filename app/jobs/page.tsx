@@ -13,7 +13,36 @@ export const metadata: Metadata = {
   alternates: { canonical: "/jobs" },
 };
 
-export default async function JobsPage() {
+interface Props {
+  searchParams: Promise<{
+    search?: string;
+    is_remote?: string;
+    type?: string;
+    location?: string;
+    salary_min?: string;
+    equity_min?: string;
+    stage?: string;
+    skills?: string;
+    sort_by?: string;
+    page?: string;
+  }>;
+}
+
+export default async function JobsPage({ searchParams }: Props) {
+  const params = await searchParams;
+  const filters = {
+    search: params.search || undefined,
+    is_remote: params.is_remote === "true" ? true : params.is_remote === "false" ? false : undefined,
+    type: params.type || undefined,
+    location: params.location || undefined,
+    salary_min: params.salary_min ? Number(params.salary_min) : undefined,
+    equity_min: params.equity_min ? Number(params.equity_min) : undefined,
+    stage: params.stage || undefined,
+    skills: params.skills ? params.skills.split(",").filter(Boolean) : undefined,
+    sort_by: (params.sort_by as any) || undefined,
+    limit: 100,
+  };
+
   const supabase = await createClient();
   const currentUser = await getCurrentUser();
   const profile = currentUser ? await profileRepository.getFounderDetails(currentUser.id) : null;
@@ -27,10 +56,8 @@ export default async function JobsPage() {
   
   const allTags = tagsData || [];
 
-  // Fetch initial batch of jobs (limit 100 to allow smooth client-side filtering)
-  const { data: jobs } = await jobRepository.getJobs({
-    limit: 100,
-  });
+  // Fetch initial batch of jobs
+  const { data: jobs } = await jobRepository.getJobs(filters);
 
   const rankedJobs = jobs.map((job) => {
     if (profile) {
