@@ -300,7 +300,7 @@ export async function scoutCandidatesAction(
     // Filter and score candidates
     const scored = (rawCandidates || []).map((c: any) => {
       const tags = c.profile_tags?.map((pt: any) => pt.tags?.name).filter(Boolean) || [];
-      const fs = c.founder_scores?.[0] || {};
+      const fs = Array.isArray(c.founder_scores) ? (c.founder_scores[0] || {}) : (c.founder_scores || {});
       
       const powInput = {
         role: "candidate" as const,
@@ -400,11 +400,12 @@ export async function getCandidateAnalysisAction(
       throw new Error(fetchError?.message || "Candidate not found");
     }
 
-    const candidateName = candidate.full_name || "Candidate";
-    const candidateBio = candidate.bio || "";
-    const candidateTags = candidate.profile_tags?.map((pt: any) => pt.tags?.name).filter(Boolean) || [];
-    const fs = candidate.founder_scores?.[0] || {};
-    const availability = candidate.availability_mode || [];
+    const candAny = candidate as any;
+    const candidateName = candAny.full_name || "Candidate";
+    const candidateBio = candAny.bio || "";
+    const candidateTags = candAny.profile_tags?.map((pt: any) => pt.tags?.name).filter(Boolean) || [];
+    const fs = Array.isArray(candAny.founder_scores) ? (candAny.founder_scores[0] || {}) : (candAny.founder_scores || {});
+    const availability = candAny.availability_mode || [];
 
     // Fetch job details if provided
     let jobTitle = "General Startup Role";
@@ -424,8 +425,9 @@ export async function getCandidateAnalysisAction(
     }
 
     const skillGap = analyzeSkillGap(candidateTags, jobTags);
+    const remotePreference = candAny.location?.toLowerCase().includes("remote") ? "remote" : "any";
     const cultureFit = estimateCultureFit(
-      { bio: candidateBio, tags: candidateTags, remotePreference: candidate.remotePreference || "any" },
+      { bio: candidateBio, tags: candidateTags, remotePreference },
       { description: jobDescription, tags: jobTags, stage: "seed" }
     );
 

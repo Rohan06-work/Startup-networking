@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { Avatar } from "@/components/shared/Avatar";
 import { Button } from "@/components/ui/button";
+import { createClient } from "@/lib/supabase/client";
 import { 
   updatePipelineStage, 
   getAiOutreachDraft, 
@@ -165,7 +166,7 @@ export function HiringKanban({ startups, activeJobs, initialPipeline, currentUse
     } else {
       // Re-fetch pipeline from database
       const supabase = createClient();
-      const { data: newPipeline } = await (await supabase)
+      const { data: newPipeline } = await supabase
         .from("candidate_pipeline")
         .select(`
           *,
