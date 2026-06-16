@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Send, Image as ImageIcon, Smile, MoreVertical, Check, CheckCheck, Target, ExternalLink, Github, Trophy, Calendar } from "lucide-react";
+import { Send, Image as ImageIcon, Smile, MoreVertical, Check, CheckCheck, Target, ExternalLink, Github, Trophy, Calendar, ChevronLeft } from "lucide-react";
 import { Avatar } from "@/components/shared/Avatar";
 import { useRealtimeMessages } from "@/hooks/useRealtimeMessages";
 import { useRealtimePresence } from "@/hooks/useRealtimePresence";
@@ -152,6 +152,12 @@ export function MessageThread({
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-200/60 dark:border-zinc-800/60 px-6 py-4 relative z-10 bg-white/50 dark:bg-zinc-900/40 backdrop-blur-3xl">
           <div className="flex items-center gap-4">
+            <Link 
+              href="/dashboard/messages" 
+              className="md:hidden p-2 -ml-2 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-800 text-slate-500 transition-colors mr-1"
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </Link>
             <div className="flex -space-x-3">
               {otherParticipants.slice(0, 2).map((p) => (
                 <ProfileHoverCard key={p.id} profile={p as any}>
