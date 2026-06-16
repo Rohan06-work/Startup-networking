@@ -116,12 +116,12 @@ export default async function DashboardPage() {
   const profileCompletionScore = getProfileCompletionScore(profile);
 
   const liveStats = [
-    { label: "Founders Registered", value: foundersCount ?? 0, icon: Users },
-    { label: "Live Startups Launched", value: startupsCount ?? 0, icon: Building2 },
-    { label: "Open Roles", value: jobsCount ?? 0, icon: Briefcase },
-    { label: "Skills Tagged", value: skillsCount ?? 0, icon: Sparkles },
-    { label: "My Active Network", value: acceptedConnectionsCount ?? 0, icon: Users },
-    { label: "Unread Messages", value: unreadMessages?.length ?? 0, icon: MessageSquare },
+    { label: "Founders Registered", value: foundersCount ?? 0, icon: "users" as const },
+    { label: "Live Startups Launched", value: startupsCount ?? 0, icon: "building" as const },
+    { label: "Open Roles", value: jobsCount ?? 0, icon: "briefcase" as const },
+    { label: "Skills Tagged", value: skillsCount ?? 0, icon: "sparkles" as const },
+    { label: "My Active Network", value: acceptedConnectionsCount ?? 0, icon: "users" as const },
+    { label: "Unread Messages", value: unreadMessages?.length ?? 0, icon: "message" as const },
   ];
 
   const actionQueue = [

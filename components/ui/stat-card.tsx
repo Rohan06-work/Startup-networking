@@ -1,15 +1,36 @@
 "use client";
 
 import * as React from "react";
-import { type LucideIcon } from "lucide-react";
+import { 
+  Users, 
+  Building2, 
+  Briefcase, 
+  Sparkles, 
+  MessageSquare, 
+  Shield, 
+  CheckCircle2, 
+  CircleDashed,
+  type LucideIcon 
+} from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { AnimatedCounter } from "@/components/ui/animated-counter";
 import { cn } from "@/lib/utils";
 
+const iconMap = {
+  users: Users,
+  building: Building2,
+  briefcase: Briefcase,
+  sparkles: Sparkles,
+  message: MessageSquare,
+  shield: Shield,
+  check: CheckCircle2,
+  circle: CircleDashed,
+};
+
 interface StatCardProps {
   label: string;
   value: number;
-  icon: LucideIcon;
+  icon: keyof typeof iconMap | LucideIcon;
   trend?: { value: number; label: string; direction: "up" | "down" | "neutral" };
   format?: "number" | "percentage" | "currency";
   className?: string;
@@ -18,11 +39,13 @@ interface StatCardProps {
 export function StatCard({
   label,
   value,
-  icon: Icon,
+  icon,
   trend,
   format = "number",
   className,
 }: StatCardProps) {
+  const Icon = typeof icon === "string" ? (iconMap[icon] || Shield) : icon;
+
   return (
     <Card variant="glass" className={cn("group hover-glow-blue relative overflow-hidden", className)}>
       {/* Decorative gradient orb */}
