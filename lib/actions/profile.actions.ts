@@ -213,3 +213,27 @@ export async function toggleFollowFounder(
     return { data: null, error: error.message };
   }
 }
+
+export async function removeConnection(
+  connectionId: string
+): Promise<ActionResult<any>> {
+  try {
+    const supabase = await createClient();
+    const user = await getCurrentUser();
+    if (!user) return { data: null, error: "Not authenticated" };
+
+    const { error } = await supabase
+      .from("connections")
+      .delete()
+      .eq("id", connectionId)
+      .or(`requester_id.eq.${user.id},addressee_id.eq.${user.id}`);
+
+    if (error) return { data: null, error: error.message };
+
+    revalidatePath("/dashboard/connections");
+    revalidatePath("/dashboard/founders");
+    return { data: null, error: null };
+  } catch (err: any) {
+    return { data: null, error: err.message };
+  }
+}

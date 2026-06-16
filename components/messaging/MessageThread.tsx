@@ -144,7 +144,7 @@ export function MessageThread({
   const matchScore = 85 + ((targetProfile?.id?.charCodeAt(2) || 0) % 15 || 0);
 
   return (
-    <div className="flex h-[calc(100vh-6rem)] w-full gap-6 relative">
+    <div className="flex h-full w-full gap-4 sm:gap-6 relative">
       {/* Main Chat Area */}
       <div className="flex-1 flex flex-col bg-white/70 dark:bg-zinc-900/40 border border-slate-200/60 dark:border-zinc-800/60 rounded-[2rem] overflow-hidden shadow-[0_24px_70px_-48px_rgba(15,23,42,0.15)] dark:shadow-[0_24px_70px_-48px_rgba(0,0,0,0.4)] relative">
         <div className="absolute inset-0 bg-gradient-to-b from-indigo-50/50 via-transparent to-rose-50/50 dark:from-indigo-950/20 dark:to-rose-950/20 pointer-events-none" />

@@ -14,7 +14,7 @@ export default async function MessagesLayout({ children }: Props) {
   const threads = await getThreadsForUser(user.id);
 
   return (
-    <div className="flex h-[calc(100vh-6rem)] w-full gap-6 overflow-hidden">
+    <div className="flex h-[calc(100vh-6rem)] w-full gap-2 sm:gap-6 overflow-hidden">
       {/* Thread list on the left */}
       <ThreadsList initialThreads={threads} currentUserId={user.id} />
       

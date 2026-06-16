@@ -28,6 +28,7 @@ import {
   Lightbulb,
   UserPlus,
   Telescope,
+  UserCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils/helpers";
 import { Avatar } from "@/components/shared/Avatar";
@@ -59,6 +60,7 @@ const iconMap = {
   userPlus: UserPlus,
   telescope: Telescope,
   bookOpenCheck: BookOpenCheck,
+  userCheck: UserCheck,
 } as const;
 
 type NavIconKey = keyof typeof iconMap;
@@ -66,6 +68,7 @@ type NavIconKey = keyof typeof iconMap;
 // ── Core navigation (high-frequency social & engagement habit loop) ──────────
 const coreNavItems: Array<{ href: string; label: string; icon: NavIconKey; badge?: string }> = [
   { href: "/dashboard/feed",          label: "Feed",           icon: "dashboard" },
+  { href: "/dashboard/connections",   label: "My Network",     icon: "userCheck" },
   { href: "/dashboard/community",     label: "Community Chat", icon: "hash" },
   { href: "/dashboard/messages",      label: "Messages",       icon: "message" },
   { href: "/dashboard/notifications", label: "Notifications",  icon: "bell" },
