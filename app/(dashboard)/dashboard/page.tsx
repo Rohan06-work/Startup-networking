@@ -26,6 +26,7 @@ import { StatCard } from "@/components/ui/stat-card";
 import { Progress } from "@/components/ui/progress";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { generateMatchSuggestionNotification } from "@/lib/actions/notification.actions";
+import { CheckoutSuccessHandler } from "@/components/dashboard/CheckoutSuccessHandler";
 
 function getProfileCompletionScore(profile: {
   full_name: string | null;
@@ -178,6 +179,7 @@ export default async function DashboardPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-8 animate-card-in">
+      <CheckoutSuccessHandler />
       <header className="mb-8 flex flex-col gap-6 border-b border-border/60 pb-7 md:flex-row md:items-end md:justify-between text-left">
         <div>
           <span className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50/80 dark:border-blue-900/40 dark:bg-blue-950/40 px-3 py-1.5 text-xs font-bold text-blue-700 dark:text-blue-400">

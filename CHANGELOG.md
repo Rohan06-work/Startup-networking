@@ -2,6 +2,24 @@
 
 All notable changes to the StartupSync platform are documented in this file.
 
+## [1.3.0] - 2026-06-16
+
+### Added
+- **Premium Subscription & Stripe Upgrades**:
+  - Integrated billing tier updates (`builder` (Free), `founder` ($49/mo), and `recruiter` ($199/mo)).
+  - Upgraded the `/checkout` page to process successful demo mode purchases and persist the billing tier to the database.
+  - Implemented client-side `CheckoutSuccessHandler` component to automatically intercept Stripe/Razorpay success query parameters on `/dashboard`, upgrade the user's tier, and show a celebrate modal.
+- **Feature Gating & Trial Limits**:
+  - **Direct Messaging Limit**: Restricts free `builder` profiles to 5 messages per day, prompting a custom glassmorphic Paywall Modal upon exhaustion.
+  - **Job Posting Restriction**: Restricts free builders from posting jobs, rendering a paywall blueprint block on the job creation page.
+  - **AI Matchmaker Query Limit**: Restricts free builders to 3 search queries, tracked via a new `ai_usage_logs` database table.
+  - **Pitch Validator Limit**: Caps free builder validations to 3 total critique reports.
+  - **AI Workspace Document Generator Limit**: Restricts builders to 3 total saved dynamic assets/documents.
+- **Platform Telemetry & Admin Overrides**:
+  - Upgraded the admin control dashboard with active MRR (Monthly Recurring Revenue), active paid subscriber counts, and total revenue calculators.
+  - Displayed billing tier badges in the administrative user controls list.
+  - Added quick manual overrides (`setUserBillingTier`) for administrators to upgrade or demote user billing tiers on the fly.
+
 ## [1.2.0] - 2026-06-15
 
 ### Added

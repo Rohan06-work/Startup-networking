@@ -434,6 +434,31 @@ export async function generateAiFounderAsset(formData: FormData): Promise<Action
   const user = await getCurrentUser();
   if (!user) return { data: null, error: "Not authenticated" };
 
+  const supabase = await createClient();
+  // Enforce Builder billing tier limits (3 documents max)
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("billing_tier")
+    .eq("id", user.id)
+    .single();
+
+  const billingTier = (profile as any)?.billing_tier || "builder";
+  if (billingTier === "builder") {
+    const { count, error: countError } = await supabase
+      .from("founder_assets")
+      .select("id", { count: "exact", head: true })
+      .eq("profile_id", user.id);
+
+    if (countError) {
+      console.error("Failed to check asset limit:", countError);
+    } else if (count !== null && count >= 3) {
+      return { 
+        data: null, 
+        error: "LIMIT_REACHED: AI Workspace document limit (3 documents) reached for Builder tier. Please upgrade to unlock unlimited documents!" 
+      };
+    }
+  }
+
   const raw = {
     tool: String(formData.get("tool") || "").trim(),
     context: String(formData.get("context") || "").trim(),

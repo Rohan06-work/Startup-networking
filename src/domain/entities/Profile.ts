@@ -11,6 +11,7 @@ export interface Profile {
   role: "founder" | "investor" | "candidate";
   open_to_connect: boolean;
   onboarding_goal?: string | null;
+  billing_tier?: "builder" | "founder" | "recruiter";
   created_at: string;
   updated_at: string;
 }

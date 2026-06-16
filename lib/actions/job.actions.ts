@@ -16,6 +16,21 @@ export async function createJob(
   const user = await getCurrentUser();
   if (!user) return { data: null, error: "Not authenticated" };
 
+  // Enforce Builder billing tier limits (0 jobs allowed)
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("billing_tier")
+    .eq("id", user.id)
+    .single();
+
+  const billingTier = (profile as any)?.billing_tier || "builder";
+  if (billingTier === "builder") {
+    return { 
+      data: null, 
+      error: "LIMIT_REACHED: Job postings are only available for Founder and Recruiter tiers. Upgrade now to publish jobs!" 
+    };
+  }
+
   // Verify ownership
   const startup = await startupRepository.getStartupById(startupId);
   if (!startup || startup.owner_id !== user.id) {

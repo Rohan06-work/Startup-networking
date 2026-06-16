@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, Suspense } from "react";
+import { useState, Suspense, useEffect } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/navigation/footer";
-import { createStripeSession } from "@/lib/actions/payment.actions";
+import { createStripeSession, upgradeBillingTier } from "@/lib/actions/payment.actions";
 
 function loadRazorpayScript(): Promise<boolean> {
   return new Promise((resolve) => {
@@ -84,6 +84,22 @@ function CheckoutInner() {
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<"stripe" | "razorpay">("stripe");
+
+  const successParam = searchParams.get("success");
+  const planParam = searchParams.get("plan");
+
+  useEffect(() => {
+    if (successParam === "true" && planParam) {
+      upgradeBillingTier(planParam).then((res) => {
+        if (!res.error) {
+          setDone(true);
+        }
+      });
+      // Clear URL parameters quietly
+      const newUrl = `${window.location.pathname}?plan=${planParam}`;
+      window.history.replaceState({ ...window.history.state, as: newUrl, url: newUrl }, "", newUrl);
+    }
+  }, [successParam, planParam]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

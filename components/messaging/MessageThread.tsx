@@ -8,6 +8,7 @@ import { useRealtimePresence } from "@/hooks/useRealtimePresence";
 import { SmartSynergyCompanion } from "./SmartSynergyCompanion";
 import { ProfileHoverCard } from "@/components/shared/ProfileHoverCard";
 import { sendMessage } from "@/lib/actions/message.actions";
+import { PaywallModal } from "@/components/shared/PaywallModal";
 import { formatRelativeTime, cn } from "@/lib/utils/helpers";
 import { PlatformIntelligenceService } from "@/src/domain/services/PlatformIntelligenceService";
 import type { Profile } from "@/types/app.types";
@@ -38,6 +39,7 @@ export function MessageThread({
   const bottomRef = useRef<HTMLDivElement>(null);
   const [sending, setSending] = useState(false);
   const [inputValue, setInputValue] = useState("");
+  const [showPaywall, setShowPaywall] = useState(false);
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const [messages, setMessages] = useState<Message[]>(initialMessages);
@@ -105,7 +107,11 @@ export function MessageThread({
     const res = await sendMessage(fd);
     if (res.error) {
       console.error("Failed to send message:", res.error);
-      alert(`Failed to send message: ${res.error}`);
+      if (res.error.includes("LIMIT_REACHED")) {
+        setShowPaywall(true);
+      } else {
+        alert(`Failed to send message: ${res.error}`);
+      }
     } else {
       setInputValue("");
     }
@@ -373,6 +379,14 @@ export function MessageThread({
           </div>
         </div>
       )}
+      
+      <PaywallModal
+        open={showPaywall}
+        onOpenChange={setShowPaywall}
+        featureRequested="Direct Messaging"
+        title="Upgrade to send more messages"
+        description="Free tier users can send at most 5 direct messages per day. Upgrade to Founder to get unlimited connection pitches and messages!"
+      />
     </div>
   );
 }

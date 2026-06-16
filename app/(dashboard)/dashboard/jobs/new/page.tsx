@@ -4,13 +4,52 @@ import Link from "next/link";
 import { getCurrentUser } from "@/lib/actions/auth.actions";
 import { getStartupsByOwner } from "@/lib/queries/startup.queries";
 import { JobFormClient } from "./job-form";
-import { FileText, Plus } from "lucide-react";
+import { FileText, Plus, Zap, Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = { title: "Post a Job" };
 
 export default async function NewJobPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+
+  if (!user.billing_tier || user.billing_tier === "builder") {
+    return (
+      <div className="flex h-full w-full items-center justify-center p-8">
+        <div className="max-w-xl rounded-[2.5rem] border border-blue-500/20 bg-zinc-950/80 p-10 text-center backdrop-blur-2xl dark:border-zinc-800/40 text-white relative overflow-hidden shadow-2xl">
+          <div className="absolute inset-0 bg-gradient-to-b from-blue-500/10 via-transparent to-transparent pointer-events-none" />
+          <div className="absolute -top-12 -left-12 w-36 h-36 bg-blue-500/10 blur-3xl rounded-full pointer-events-none" />
+          <div className="absolute -bottom-12 -right-12 w-36 h-36 bg-indigo-500/10 blur-3xl rounded-full pointer-events-none" />
+          
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-lg mb-6">
+            <Zap className="h-8 w-8 text-white animate-pulse" />
+          </div>
+
+          <span className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-blue-500/30 bg-blue-500/10 px-3 py-1.5 text-[10px] uppercase tracking-wider font-extrabold text-blue-400">
+            <Sparkles className="h-3.5 w-3.5" /> Job Blueprints Gate
+          </span>
+
+          <h2 className="mt-4 font-display text-3xl font-black tracking-tight">Post open roles on StartupSync</h2>
+          <p className="mt-3 text-sm leading-relaxed text-zinc-400 font-semibold max-w-sm mx-auto">
+            Job postings and hiring tools are premium features restricted to Founder and Recruiter tiers. Upgrade to start reviewing candidates.
+          </p>
+
+          <div className="mt-8 flex flex-col sm:flex-row gap-4 justify-center">
+            <Link href="/checkout?plan=founder" className="w-full sm:w-auto">
+              <Button className="h-12 w-full sm:px-8 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold shadow-lg shadow-blue-500/20">
+                Upgrade to Founder ($49/mo)
+              </Button>
+            </Link>
+            <Link href="/pricing" className="w-full sm:w-auto">
+              <Button variant="ghost" className="h-12 w-full sm:px-8 rounded-xl border border-white/5 bg-white/[0.02] hover:bg-white/[0.06] text-zinc-300 font-bold">
+                View pricing plans
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const startups = await getStartupsByOwner(user.id);
 

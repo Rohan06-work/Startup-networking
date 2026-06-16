@@ -104,7 +104,16 @@ describe("Message Server Actions", () => {
       }
       if (table === "profiles") {
         return {
-          select: mockSelectProfile,
+          select: vi.fn().mockImplementation((fields: string) => {
+            if (fields === "billing_tier") {
+              return {
+                eq: vi.fn().mockReturnValue({
+                  single: vi.fn().mockResolvedValue({ data: { billing_tier: "founder" }, error: null })
+                })
+              };
+            }
+            return mockSelectProfile();
+          })
         };
       }
       return {};

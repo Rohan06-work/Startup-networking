@@ -49,6 +49,32 @@ export async function queryAiMatchmaker(userQuery: string): Promise<MatchmakerRe
 
     if (!currentUser) return { success: false, matches: [], error: "User profile not found" };
 
+    // Enforce Builder billing tier limits (3 queries max)
+    const billingTier = (currentUser as any)?.billing_tier || "builder";
+    if (billingTier === "builder") {
+      const { count, error: countError } = await supabase
+        .from("ai_usage_logs")
+        .select("id", { count: "exact", head: true })
+        .eq("profile_id", user.id)
+        .eq("tool_name", "matchmaker");
+
+      if (countError) {
+        console.error("Failed to check matchmaker limit:", countError);
+      } else if (count !== null && count >= 3) {
+        return { 
+          success: false, 
+          matches: [], 
+          error: "LIMIT_REACHED: AI Matchmaker limit (3 queries) reached for Builder tier. Please upgrade to unlock unlimited queries!" 
+        };
+      }
+
+      // Log this search query
+      await (supabase as any).from("ai_usage_logs").insert({
+        profile_id: user.id,
+        tool_name: "matchmaker",
+      });
+    }
+
     const currentUserSignal = {
       id: currentUser.id,
       role: (currentUser.role as any) || "candidate",

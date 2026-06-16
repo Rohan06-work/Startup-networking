@@ -83,17 +83,26 @@ describe("Pitch Server Actions", () => {
       }
       if (table === "profiles") {
         return {
-          select: vi.fn().mockReturnValue({
-            eq: vi.fn().mockReturnValue({
-              neq: vi.fn().mockReturnValue({
-                limit: vi.fn().mockResolvedValue({
-                  data: [
-                    { id: "user-456", full_name: "Match Developer", role: "candidate", bio: "AI SaaS software engineer" },
-                  ],
-                  error: null,
+          select: vi.fn().mockImplementation((fields: string) => {
+            if (fields === "billing_tier") {
+              return {
+                eq: vi.fn().mockReturnValue({
+                  single: vi.fn().mockResolvedValue({ data: { billing_tier: "founder" }, error: null })
+                })
+              };
+            }
+            return {
+              eq: vi.fn().mockReturnValue({
+                neq: vi.fn().mockReturnValue({
+                  limit: vi.fn().mockResolvedValue({
+                    data: [
+                      { id: "user-456", full_name: "Match Developer", role: "candidate", bio: "AI SaaS software engineer" },
+                    ],
+                    error: null,
+                  }),
                 }),
               }),
-            }),
+            };
           }),
         };
       }

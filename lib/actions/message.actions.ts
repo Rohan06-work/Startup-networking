@@ -21,6 +21,33 @@ export async function sendMessage(formData: FormData): Promise<ActionResult<null
     return { data: null, error: parsed.error.errors[0].message };
   }
 
+  // Enforce Builder billing tier limits (5 messages/day)
+  const { data: profileData } = await supabase
+    .from("profiles")
+    .select("billing_tier")
+    .eq("id", user.id)
+    .single();
+
+  const billingTier = (profileData as any)?.billing_tier || "builder";
+  if (billingTier === "builder") {
+    const today = new Date();
+    today.setUTCHours(0, 0, 0, 0);
+    const { count, error: countError } = await supabase
+      .from("messages")
+      .select("id", { count: "exact", head: true })
+      .eq("sender_id", user.id)
+      .gte("created_at", today.toISOString());
+
+    if (countError) {
+      console.error("Failed to check message limits:", countError);
+    } else if (count !== null && count >= 5) {
+      return { 
+        data: null, 
+        error: "LIMIT_REACHED: Daily message limit (5) reached for Builder tier. Please upgrade to send unlimited messages!" 
+      };
+    }
+  }
+
   // Verify user is a participant
   const { data: participant, error: participantError } = await supabase
     .from("thread_participants")

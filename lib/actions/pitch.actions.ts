@@ -188,6 +188,30 @@ export async function validateAndMatchPitch(formData: FormData) {
     return { data: null, error: "Idea name and description are required." };
   }
 
+  // Enforce Builder billing tier limits (3 validations max)
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("billing_tier")
+    .eq("id", user.id)
+    .single();
+
+  const billingTier = (profile as any)?.billing_tier || "builder";
+  if (billingTier === "builder") {
+    const { count, error: countError } = await (supabase as any)
+      .from("pitch_validations")
+      .select("id", { count: "exact", head: true })
+      .eq("profile_id", user.id);
+
+    if (countError) {
+      console.error("Failed to check pitch validation limit:", countError);
+    } else if (count !== null && count >= 3) {
+      return { 
+        data: null, 
+        error: "LIMIT_REACHED: Pitch validation limit (3) reached for Builder tier. Please upgrade to unlock unlimited validations!" 
+      };
+    }
+  }
+
   try {
     // 1. Run AI analysis
     const aiResult = await callAiValidation(ideaName, tagline, industry, description);

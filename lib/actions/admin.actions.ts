@@ -116,3 +116,24 @@ export async function setUserOpenToConnect(
   revalidatePath("/founders");
   return { data: { profileId, openToConnect }, error: null };
 }
+
+export async function setUserBillingTier(
+  profileId: string,
+  billingTier: "builder" | "founder" | "recruiter"
+): Promise<ActionResult<{ profileId: string; billingTier: "builder" | "founder" | "recruiter" }>> {
+  const { supabase, error } = await assertAdmin();
+  if (error) return { data: null, error };
+
+  const { error: updateError } = await (supabase as any)
+    .from("profiles")
+    .update({ billing_tier: billingTier, updated_at: new Date().toISOString() })
+    .eq("id", profileId);
+
+  if (updateError) return { data: null, error: updateError.message };
+
+  revalidatePath("/dashboard/admin");
+  revalidatePath("/dashboard/founders");
+  revalidatePath("/founders");
+  return { data: { profileId, billingTier }, error: null };
+}
+

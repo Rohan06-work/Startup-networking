@@ -68,7 +68,7 @@ export async function createStripeSession(planId: string) {
         profileId: user.id,
         planId: planId,
       },
-      success_url: `${SITE_URL}/dashboard?checkout_success=true&session_id={CHECKOUT_SESSION_ID}`,
+      success_url: `${SITE_URL}/dashboard?checkout_success=true&plan=${planId}&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${SITE_URL}/checkout?plan=${planId}&canceled=true`,
     });
 
@@ -76,5 +76,32 @@ export async function createStripeSession(planId: string) {
   } catch (error: any) {
     console.error("Stripe Checkout Error:", error);
     return { url: null, error: error.message };
+  }
+}
+
+export async function upgradeBillingTier(planId: string): Promise<{ data: string | null; error: string | null }> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) {
+    return { data: null, error: "Authentication required" };
+  }
+
+  if (planId !== "builder" && planId !== "founder" && planId !== "recruiter") {
+    return { data: null, error: "Invalid plan ID" };
+  }
+
+  try {
+    const { error } = await (supabase as any)
+      .from("profiles")
+      .update({ billing_tier: planId, updated_at: new Date().toISOString() })
+      .eq("id", user.id);
+
+    if (error) throw error;
+
+    return { data: planId, error: null };
+  } catch (error: any) {
+    console.error("Failed to upgrade billing tier:", error);
+    return { data: null, error: error.message };
   }
 }

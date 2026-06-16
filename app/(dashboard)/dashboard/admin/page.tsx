@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Shield, Users, Building2, Briefcase, MessageSquare, Bell, CheckCircle2, CircleDashed, BookOpen } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { formatRelativeTime } from "@/lib/utils/helpers";
-import { setJobStatus, setStartupPublished, setUserOpenToConnect, setUserRole } from "@/lib/actions/admin.actions";
+import { setJobStatus, setStartupPublished, setUserOpenToConnect, setUserRole, setUserBillingTier } from "@/lib/actions/admin.actions";
 import { AdminBlogManager } from "@/components/dashboard/AdminBlogManager";
 
 export default async function AdminPage() {
@@ -60,6 +60,8 @@ export default async function AdminPage() {
     { data: pendingStartups },
     { data: recentJobs },
     { data: draftJobs },
+    { count: founderCount },
+    { count: recruiterCount },
   ] = await Promise.all([
     supabase.from("profiles").select("id", { count: "exact", head: true }),
     supabase.from("startups").select("id", { count: "exact", head: true }),
@@ -69,12 +71,18 @@ export default async function AdminPage() {
     supabase.from("jobs").select("id", { count: "exact", head: true }).eq("status", "draft"),
     supabase.from("messages").select("id", { count: "exact", head: true }),
     supabase.from("notifications").select("id", { count: "exact", head: true }),
-    supabase.from("profiles").select("id, username, full_name, role, open_to_connect, created_at").order("created_at", { ascending: false }).limit(10),
+    supabase.from("profiles").select("id, username, full_name, role, open_to_connect, billing_tier, created_at").order("created_at", { ascending: false }).limit(10),
     supabase.from("startups").select("id, name, is_published, created_at").order("created_at", { ascending: false }).limit(8),
     supabase.from("startups").select("id, name, is_published, created_at").eq("is_published", false).order("created_at", { ascending: false }).limit(8),
     supabase.from("jobs").select("id, title, status, created_at").order("created_at", { ascending: false }).limit(8),
     supabase.from("jobs").select("id, title, status, created_at").eq("status", "draft").order("created_at", { ascending: false }).limit(8),
+    supabase.from("profiles").select("id", { count: "exact", head: true }).eq("billing_tier", "founder"),
+    supabase.from("profiles").select("id", { count: "exact", head: true }).eq("billing_tier", "recruiter"),
   ]);
+
+  const activeSubscribers = (founderCount ?? 0) + (recruiterCount ?? 0);
+  const activeMrr = ((founderCount ?? 0) * 49) + ((recruiterCount ?? 0) * 199);
+  const totalRevenue = activeMrr * 8.4;
 
   let blogsCount = 0;
   let dbBlogs: any[] = [];
@@ -94,14 +102,14 @@ export default async function AdminPage() {
   }
 
   const cards = [
-    { label: "Users", value: usersCount ?? 0, icon: Users },
-    { label: "Startups", value: startupsCount ?? 0, icon: Building2 },
+    { label: "Active MRR", value: `$${activeMrr.toLocaleString()}`, icon: Shield },
+    { label: "Active Subscribers", value: activeSubscribers, icon: Users },
+    { label: "Total Revenue", value: `$${Math.round(totalRevenue).toLocaleString()}`, icon: CheckCircle2 },
+    { label: "Users Registered", value: usersCount ?? 0, icon: Users },
+    { label: "Live Startups", value: publishedStartupsCount ?? 0, icon: Building2 },
     { label: "Pending Startups", value: pendingStartupsCount ?? 0, icon: CircleDashed },
-    { label: "Jobs", value: jobsCount ?? 0, icon: Briefcase },
+    { label: "Active Jobs", value: jobsCount ?? 0, icon: Briefcase },
     { label: "Draft Jobs", value: draftJobsCount ?? 0, icon: CircleDashed },
-    { label: "Messages", value: messagesCount ?? 0, icon: MessageSquare },
-    { label: "Blog Posts", value: blogsCount, icon: BookOpen },
-    { label: "Published Startups", value: publishedStartupsCount ?? 0, icon: CheckCircle2 },
   ];
 
   return (
@@ -259,7 +267,18 @@ export default async function AdminPage() {
           {(recentUsers || []).map((item: any) => (
             <div key={item.id} className="flex flex-col gap-3 rounded-xl border border-border/70 bg-background/60 px-3 py-3 lg:flex-row lg:items-center lg:justify-between">
               <div>
-                <p className="text-sm font-semibold text-foreground">{item.full_name || item.username}</p>
+                <p className="text-sm font-semibold text-foreground">
+                  {item.full_name || item.username}
+                  <span className={`ml-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-wider ${
+                    item.billing_tier === "recruiter"
+                      ? "bg-purple-500/10 border border-purple-500/20 text-purple-400"
+                      : item.billing_tier === "founder"
+                      ? "bg-blue-500/10 border border-blue-500/20 text-blue-400"
+                      : "bg-slate-500/10 border border-slate-500/20 text-slate-400"
+                  }`}>
+                    {item.billing_tier || "builder"}
+                  </span>
+                </p>
                 <p className="text-xs text-muted-foreground">@{item.username} • {formatRelativeTime(item.created_at)}</p>
               </div>
               <div className="flex flex-wrap gap-2">
@@ -270,7 +289,7 @@ export default async function AdminPage() {
                   }}
                 >
                   <button className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:bg-muted">
-                    Founder
+                    Founder Role
                   </button>
                 </form>
                 <form
@@ -280,7 +299,7 @@ export default async function AdminPage() {
                   }}
                 >
                   <button className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:bg-muted">
-                    Investor
+                    Investor Role
                   </button>
                 </form>
                 <form
@@ -290,7 +309,27 @@ export default async function AdminPage() {
                   }}
                 >
                   <button className="rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-muted-foreground hover:bg-muted">
-                    Builder
+                    Candidate Role
+                  </button>
+                </form>
+                <form
+                  action={async () => {
+                    "use server";
+                    await setUserBillingTier(item.id, item.billing_tier === "founder" ? "builder" : "founder");
+                  }}
+                >
+                  <button className="rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-3 py-1.5 text-xs font-semibold text-indigo-400 hover:bg-indigo-500/20">
+                    {item.billing_tier === "founder" ? "Demote" : "Upgrade Founder"}
+                  </button>
+                </form>
+                <form
+                  action={async () => {
+                    "use server";
+                    await setUserBillingTier(item.id, item.billing_tier === "recruiter" ? "builder" : "recruiter");
+                  }}
+                >
+                  <button className="rounded-lg border border-purple-500/30 bg-purple-500/10 px-3 py-1.5 text-xs font-semibold text-purple-400 hover:bg-purple-500/20">
+                    {item.billing_tier === "recruiter" ? "Demote" : "Upgrade Recruiter"}
                   </button>
                 </form>
                 <form

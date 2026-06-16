@@ -116,6 +116,35 @@ export type Database = {
           },
         ]
       }
+      ai_usage_logs: {
+        Row: {
+          id: string
+          profile_id: string | null
+          tool_name: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          profile_id?: string | null
+          tool_name: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          profile_id?: string | null
+          tool_name?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_usage_logs_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          }
+        ]
+      }
       autopilot_preferences: {
         Row: {
           created_at: string | null
@@ -1529,6 +1558,7 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null
+          billing_tier: string | null
           bio: string | null
           created_at: string | null
           full_name: string | null
@@ -1545,6 +1575,7 @@ export type Database = {
         }
         Insert: {
           avatar_url?: string | null
+          billing_tier?: string | null
           bio?: string | null
           created_at?: string | null
           full_name?: string | null
@@ -1561,6 +1592,7 @@ export type Database = {
         }
         Update: {
           avatar_url?: string | null
+          billing_tier?: string | null
           bio?: string | null
           created_at?: string | null
           full_name?: string | null

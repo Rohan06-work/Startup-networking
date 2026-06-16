@@ -11,6 +11,7 @@ import { sendConnectionRequest } from "@/lib/actions/profile.actions";
 import { getUserKeysState } from "@/lib/actions/key.actions";
 import { motion, AnimatePresence } from "framer-motion";
 import { cn } from "@/lib/utils/helpers";
+import { PaywallModal } from "@/components/shared/PaywallModal";
 
 const SUGGESTIONS = [
   "React developer in SF open to seed startups",
@@ -35,6 +36,7 @@ export function AiMatchmaker() {
   const [connectionStates, setConnectionStates] = useState<Record<string, "idle" | "sending" | "sent">>({});
   const [phase, setPhase] = useState(0);
   const [hasKeys, setHasKeys] = useState<boolean | null>(null);
+  const [showPaywall, setShowPaywall] = useState(false);
 
   useEffect(() => {
     getUserKeysState().then((res) => {
@@ -59,7 +61,11 @@ export function AiMatchmaker() {
       if (res.success) {
         setResults(res.matches);
       } else {
-        setError(res.error || "Failed to find matches");
+        if (res.error?.includes("LIMIT_REACHED")) {
+          setShowPaywall(true);
+        } else {
+          setError(res.error || "Failed to find matches");
+        }
       }
     });
   };
@@ -376,6 +382,13 @@ export function AiMatchmaker() {
         </AnimatePresence>
       </div>
       </div>
+      <PaywallModal
+        open={showPaywall}
+        onOpenChange={setShowPaywall}
+        featureRequested="AI Matchmaker"
+        title="Upgrade to search more candidates"
+        description="Free tier users can run at most 3 AI Matchmaker queries. Upgrade to Founder or Recruiter to get unlimited AI matches!"
+      />
     </section>
   );
 }
