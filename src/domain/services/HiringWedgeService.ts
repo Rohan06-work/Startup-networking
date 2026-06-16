@@ -90,6 +90,20 @@ export interface TrustedConnectorScore extends TrustedConnectorInput {
   reasons: string[];
 }
 
+export interface SkillGapResult {
+  matched: string[];
+  missing: string[];
+  bonus: string[];
+  gapScore: number; // 0-1
+}
+
+export interface CultureFitResult {
+  score: number;
+  reasons: string[];
+}
+
+export type TierBadge = 'diamond' | 'gold' | 'silver' | 'bronze' | 'newcomer';
+
 export function calculateProofOfWorkScore(input: ProofOfWorkInput): ProofOfWorkScore {
   const multipliers = input.role === "candidate"
     ? {
@@ -243,6 +257,170 @@ export function availabilityFitScore(candidateMode?: AvailabilityMode | null, jo
   return 0.42;
 }
 
+export function analyzeSkillGap(candidateTags: string[] = [], jobTags: string[] = []): SkillGapResult {
+  const cTags = candidateTags.map(t => t.toLowerCase().trim());
+  const jTags = jobTags.map(t => t.toLowerCase().trim());
+
+  const matched: string[] = [];
+  const missing: string[] = [];
+  const bonus: string[] = [];
+
+  for (const jt of jTags) {
+    // Check direct matching or partial matching
+    const matchIndex = cTags.findIndex(ct => ct === jt || ct.includes(jt) || jt.includes(ct));
+    if (matchIndex !== -1) {
+      // Find the original tag capitalization from candidate
+      matched.push(candidateTags[matchIndex]);
+    } else {
+      // Find original capitalization from job tags
+      const originalJobTag = jobTags[jTags.indexOf(jt)];
+      missing.push(originalJobTag);
+    }
+  }
+
+  for (const ct of cTags) {
+    const isMatched = jTags.some(jt => ct === jt || ct.includes(jt) || jt.includes(ct));
+    if (!isMatched) {
+      bonus.push(candidateTags[cTags.indexOf(ct)]);
+    }
+  }
+
+  const denominator = matched.length + missing.length * 0.6;
+  const gapScore = denominator === 0 ? 0 : matched.length / denominator;
+
+  return {
+    matched,
+    missing,
+    bonus,
+    gapScore: Math.round(gapScore * 100) / 100
+  };
+}
+
+export function estimateCultureFit(
+  candidate: { bio?: string | null; tags?: string[]; remotePreference?: string },
+  startup: { description?: string | null; tags?: string[]; stage?: string | null; location?: string | null }
+): CultureFitResult {
+  const reasons: string[] = [];
+  let scoreSum = 0;
+  let scoreWeights = 0;
+
+  // 1. Bio / Description similarity
+  if (candidate.bio && startup.description) {
+    const cTokens = new Set(tokenize(candidate.bio));
+    const sTokens = new Set(tokenize(startup.description));
+    if (cTokens.size > 0 && sTokens.size > 0) {
+      let overlap = 0;
+      for (const t of cTokens) {
+        if (sTokens.has(t)) overlap++;
+      }
+      const similarity = overlap / (cTokens.size + sTokens.size - overlap);
+      
+      scoreSum += similarity * 1.5; // weight 1.5
+      scoreWeights += 1.5;
+
+      if (similarity >= 0.15) {
+        reasons.push("Strong bio language and interest alignment");
+      }
+    }
+  }
+
+  // 2. Tag overlap
+  if (candidate.tags && candidate.tags.length > 0 && startup.tags && startup.tags.length > 0) {
+    const cTags = candidate.tags.map(t => t.toLowerCase().trim());
+    const sTags = startup.tags.map(t => t.toLowerCase().trim());
+    let overlap = 0;
+    for (const t of cTags) {
+      if (sTags.some(st => t === st || t.includes(st) || st.includes(t))) overlap++;
+    }
+    const tagSimilarity = overlap / Math.max(1, cTags.length);
+    scoreSum += tagSimilarity * 1.0;
+    scoreWeights += 1.0;
+
+    if (tagSimilarity >= 0.3) {
+      reasons.push("Multiple shared industry tags");
+    }
+  }
+
+  // 3. Stage Fit
+  if (startup.stage) {
+    let stageFit = 0.6;
+    const descLower = (startup.description ?? "").toLowerCase();
+    const bioLower = (candidate.bio ?? "").toLowerCase();
+
+    const isEarlyStartup = startup.stage === "idea" || startup.stage === "pre-seed" || startup.stage === "seed";
+    const userLikesEarly = bioLower.includes("early") || bioLower.includes("zero to one") || bioLower.includes("co-founder") || bioLower.includes("founding");
+    const userLikesGrowth = bioLower.includes("scale") || bioLower.includes("growth") || bioLower.includes("series");
+
+    if (isEarlyStartup) {
+      if (userLikesEarly) stageFit = 0.95;
+      else if (userLikesGrowth) stageFit = 0.4;
+    } else {
+      if (userLikesGrowth) stageFit = 0.95;
+      else if (userLikesEarly) stageFit = 0.4;
+    }
+
+    scoreSum += stageFit * 0.8;
+    scoreWeights += 0.8;
+
+    if (stageFit >= 0.8) {
+      reasons.push(`Preferred startup growth stage matches ${startup.stage}`);
+    }
+  }
+
+  // 4. Remote/Location Fit
+  if (candidate.remotePreference && startup.location) {
+    let remoteFit = 0.5;
+    const pref = candidate.remotePreference.toLowerCase();
+    const loc = startup.location.toLowerCase();
+
+    if (pref === "any") {
+      remoteFit = 0.9;
+    } else if (pref === "remote" && loc.includes("remote")) {
+      remoteFit = 1.0;
+      reasons.push("Both support remote collaboration");
+    } else if (pref === "onsite" && !loc.includes("remote")) {
+      remoteFit = 0.85;
+      reasons.push("Onsite workplace preferences match");
+    } else if (pref === "hybrid") {
+      remoteFit = 0.8;
+    }
+
+    scoreSum += remoteFit * 0.7;
+    scoreWeights += 0.7;
+  }
+
+  const finalScore = scoreWeights === 0 ? 0.5 : scoreSum / scoreWeights;
+  if (reasons.length === 0) {
+    reasons.push("Moderate general alignment with startup objectives");
+  }
+
+  return {
+    score: Math.round(clamp(finalScore, 0, 1) * 100) / 100,
+    reasons
+  };
+}
+
+export function calculatePercentile(score: number, allScores: number[]): number {
+  if (allScores.length === 0) return 100;
+  const below = allScores.filter(s => s < score).length;
+  const equal = allScores.filter(s => s === score).length;
+  return ((below + 0.5 * equal) / allScores.length) * 100;
+}
+
+export function getTierBadge(percentile: number): { tier: TierBadge; emoji: string; label: string } {
+  if (percentile >= 95) {
+    return { tier: 'diamond', emoji: '💎', label: 'Diamond' };
+  } else if (percentile >= 90) {
+    return { tier: 'gold', emoji: '🥇', label: 'Gold' };
+  } else if (percentile >= 75) {
+    return { tier: 'silver', emoji: '🥈', label: 'Silver' };
+  } else if (percentile >= 50) {
+    return { tier: 'bronze', emoji: '🥉', label: 'Bronze' };
+  } else {
+    return { tier: 'newcomer', emoji: '🌱', label: 'Newcomer' };
+  }
+}
+
 function item(value = 0, multiplier: number): ScoreBreakdownItem {
   const count = Math.max(0, value);
   return {
@@ -269,4 +447,14 @@ function compactReasons(reasons: string[]): string[] {
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
+}
+
+function tokenize(value: string): string[] {
+  const stopWords = new Set(["a", "an", "and", "are", "as", "at", "be", "by", "for", "from", "in", "is", "it", "of", "on", "or", "that", "the", "to", "with"]);
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9+#\s-]/g, " ")
+    .split(/[\s-/]+/)
+    .map((token) => token.trim())
+    .filter((token) => token.length > 1 && !stopWords.has(token));
 }

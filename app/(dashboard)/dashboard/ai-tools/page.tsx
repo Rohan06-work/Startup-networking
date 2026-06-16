@@ -1,4 +1,5 @@
 import { WorkspaceContainer } from "@/components/shared/WorkspaceContainer";
+import { AiConnectionBanner } from "@/components/shared/AiConnectionBanner";
 import { getCurrentUser } from "@/lib/actions/auth.actions";
 import { assetRepository } from "@/src/config/dependencies";
 import { redirect } from "next/navigation";
@@ -50,6 +51,9 @@ export default async function AIToolsPage() {
           </Link>
         </div>
       </header>
+
+      {/* AI Connection State Alert */}
+      <AiConnectionBanner />
 
       {/* Main Workspace UI */}
       <WorkspaceContainer initialAssets={assets} userId={profile.id} />

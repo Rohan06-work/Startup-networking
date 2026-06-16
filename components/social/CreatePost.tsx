@@ -262,7 +262,7 @@ export function CreatePost({
                           setMediaUrls((prev) => [...prev, img.url]);
                         }
                       }}
-                      className="group relative rounded-xl border border-border overflow-hidden aspect-video bg-zinc-900 shadow-sm transition-all hover:scale-102 hover:border-blue-500/40"
+                      className="group relative rounded-xl border border-border overflow-hidden aspect-video bg-zinc-900 shadow-sm transition-all hover:scale-[1.02] hover:border-blue-500/40"
                     >
                       <img src={img.preview} alt={img.name} className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-300" />
                       <div className="absolute inset-x-0 bottom-0 bg-black/60 py-0.5 text-[8.5px] font-bold text-white text-center">
@@ -298,6 +298,7 @@ export function CreatePost({
               <button
                 type="button"
                 onClick={() => setIsAiBuild(false)}
+                aria-pressed={!isAiBuild}
                 className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-all border ${
                   !isAiBuild
                     ? "border-blue-600/20 bg-blue-500/10 text-blue-600 dark:text-blue-400"
@@ -309,6 +310,7 @@ export function CreatePost({
               <button
                 type="button"
                 onClick={() => setIsAiBuild(true)}
+                aria-pressed={isAiBuild}
                 className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all border ${
                   isAiBuild
                     ? "border-blue-600 bg-blue-600 text-white shadow-[0_8px_16px_-8px_rgba(37,99,235,0.95)]"
@@ -335,9 +337,10 @@ export function CreatePost({
             </div>
             
             <button
+              type="button"
               onClick={handleSubmit}
               disabled={isSubmitting || !content.trim()}
-              className="rounded-xl font-bold bg-blue-600 hover:bg-blue-700 disabled:bg-blue-600/50 disabled:cursor-not-allowed text-white shadow-[0_12px_20px_-14px_rgba(37,99,235,0.95)] px-6 py-2.5 inline-flex items-center text-xs transition-all active:scale-98"
+              className="rounded-xl font-bold bg-blue-600 hover:bg-blue-700 disabled:bg-blue-600/50 disabled:cursor-not-allowed text-white shadow-[0_12px_20px_-14px_rgba(37,99,235,0.95)] px-6 py-2.5 inline-flex items-center text-xs transition-all active:scale-[0.98]"
             >
               {isSubmitting ? (
                 <div className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -355,9 +358,10 @@ export function CreatePost({
                 key={template}
                 type="button"
                 onClick={() => setContent(template)}
+                title={template}
                 className="rounded-full border border-border/80 bg-background/55 px-3 py-1.5 text-[10px] font-bold text-muted-foreground transition-all hover:border-blue-600/35 hover:text-foreground"
               >
-                T{index + 1}
+                Template {index + 1}
               </button>
             ))}
           </div>

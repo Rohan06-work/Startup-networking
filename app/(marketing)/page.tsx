@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/server";
 import { LiveStats } from "@/components/marketing/LiveStats";
 import { InteractiveDemo } from "@/components/shared/InteractiveDemo";
+import { SynergyCalculator } from "@/components/marketing/SynergyCalculator";
 import {
   features,
   categories,
@@ -105,6 +106,10 @@ export default async function LandingPage() {
 
           <div className="relative mx-auto mt-10 max-w-5xl">
             <InteractiveDemo />
+          </div>
+
+          <div className="relative">
+            <SynergyCalculator />
           </div>
         </div>
       </section>

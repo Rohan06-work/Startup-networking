@@ -128,11 +128,49 @@ export class SupabasePostRepository implements IPostRepository {
           .single();
 
         if (fallbackError) throw new Error(fallbackError.message);
+        this.triggerPostNotification(fallbackPost);
         return fallbackPost as Post;
       }
       throw new Error(error.message);
     }
+    this.triggerPostNotification(post);
     return post as Post;
+  }
+
+  private async triggerPostNotification(post: any) {
+    if (!post || !post.author_id) return;
+    try {
+      const supabase = await createClient();
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("full_name, username, avatar_url")
+        .eq("id", post.author_id)
+        .single();
+
+      const { data: followers } = await supabase
+        .from("follows")
+        .select("follower_id")
+        .eq("following_founder_id", post.author_id);
+
+      if (followers && followers.length > 0) {
+        const notifications = followers.map((f: any) => ({
+          recipient_id: f.follower_id,
+          type: "new_post",
+          payload: {
+            actor_name: profile?.full_name,
+            actor_username: profile?.username,
+            actor_avatar: profile?.avatar_url,
+            post_id: post.id,
+            excerpt: post.content ? post.content.substring(0, 60) : "",
+          },
+        }));
+        const { createAdminClient } = await import("@/lib/supabase/server");
+        const adminSupabase = await createAdminClient();
+        await adminSupabase.from("notifications").insert(notifications);
+      }
+    } catch (err) {
+      console.error("Failed to generate new_post notifications:", err);
+    }
   }
 
   async likePost(postId: string, profileId: string): Promise<void> {

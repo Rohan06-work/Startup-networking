@@ -6,6 +6,7 @@ import { profileSchema } from "@/lib/validations/schemas";
 import type { ActionResult } from "@/types/app.types";
 import { profileRepository } from "@/src/config/dependencies";
 import { getCurrentUser } from "./auth.actions";
+import { createNotification } from "@/lib/actions/notification.actions";
 
 export async function updateProfile(formData: FormData): Promise<ActionResult<any>> {
   try {
@@ -113,7 +114,7 @@ export async function sendConnectionRequest(
     .eq("id", user.id)
     .single();
 
-  const { error: notificationError } = await (supabase as any).from("notifications").insert({
+  const notificationError = await createNotification({
     recipient_id: addresseeId,
     type: "connection_request",
     payload: {
@@ -122,7 +123,7 @@ export async function sendConnectionRequest(
       actor_avatar: (profile as any)?.avatar_url,
     },
   });
-  if (notificationError) return { data: null, error: notificationError.message };
+  if (notificationError) return { data: null, error: notificationError };
 
   revalidatePath("/founders");
   return { data: null, error: null };
@@ -158,7 +159,7 @@ export async function respondToConnection(
       .eq("id", user.id)
       .single();
 
-    const { error: notificationError } = await (supabase as any).from("notifications").insert({
+    const notificationError = await createNotification({
       recipient_id: (conn as any).requester_id,
       type: "connection_accepted",
       payload: {
@@ -167,7 +168,7 @@ export async function respondToConnection(
         actor_avatar: (profile as any)?.avatar_url,
       },
     });
-    if (notificationError) return { data: null, error: notificationError.message };
+    if (notificationError) return { data: null, error: notificationError };
   }
 
   revalidatePath("/dashboard/notifications");

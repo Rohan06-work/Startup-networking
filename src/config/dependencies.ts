@@ -1,6 +1,7 @@
 import { SynergyService } from "../domain/services/SynergyService";
 import { MomentumService } from "../domain/services/MomentumService";
 import { PlatformIntelligenceService } from "../domain/services/PlatformIntelligenceService";
+import { NetworkGraphService } from "../domain/services/NetworkGraphService";
 import { GeminiAdapter } from "../infra/adapters/GeminiAdapter";
 import { OpenAIAdapter } from "../infra/adapters/OpenAIAdapter";
 import { SupabaseStartupRepository } from "../infra/db/SupabaseStartupRepository";
@@ -22,6 +23,7 @@ const synergyAdapter = OPENAI_API_KEY ? new OpenAIAdapter() : new GeminiAdapter(
 export const synergyService = new SynergyService(synergyAdapter);
 export const momentumService = new MomentumService();
 export const platformIntelligenceService = new PlatformIntelligenceService();
+export const networkGraphService = new NetworkGraphService();
 export const startupRepository = new SupabaseStartupRepository();
 export const jobRepository = new SupabaseJobRepository();
 export const profileRepository = new SupabaseProfileRepository();

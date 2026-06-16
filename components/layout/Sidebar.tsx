@@ -13,6 +13,7 @@ import {
   Shield,
   Settings,
   Plus,
+  BookOpenCheck,
   ChevronLeft,
   Zap,
   Trophy,
@@ -57,6 +58,7 @@ const iconMap = {
   lightbulb: Lightbulb,
   userPlus: UserPlus,
   telescope: Telescope,
+  bookOpenCheck: BookOpenCheck,
 } as const;
 
 type NavIconKey = keyof typeof iconMap;
@@ -77,6 +79,7 @@ const founderOsItems: Array<{ href: string; label: string; icon: NavIconKey; bad
   { href: "/dashboard/recruiting",    label: "Hiring Room",    icon: "userPlus" },
   { href: "/dashboard/scout",         label: "Investor Scout", icon: "telescope" },
   { href: "/dashboard/communities",   label: "Founder Circles", icon: "network" },
+  { href: "/dashboard/resources",     label: "Resources",      icon: "bookOpenCheck", badge: "Guide" },
   { href: "/dashboard/matches",       label: "Smart Matches",  icon: "userRoundSearch" },
   { href: "/dashboard/warm-intros",   label: "Warm Intros",    icon: "handshake" },
   { href: "/dashboard/build-log",     label: "Build Log",      icon: "scroll" },

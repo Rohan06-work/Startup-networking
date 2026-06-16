@@ -12,6 +12,28 @@ import { useRealtimeFeed } from "@/hooks/useRealtimeFeed";
 import type { PostWithAuthor } from "@/src/domain/entities/Post";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 
+const feedFilters = [
+  { key: "all", label: "All", icon: Radio },
+  { key: "hiring", label: "Hiring", icon: Briefcase },
+  { key: "updates", label: "Updates", icon: Activity },
+  { key: "launches", label: "Launches", icon: Rocket },
+  { key: "ai_builds", label: "AI Builds", icon: Sparkles },
+] as const;
+
+const sortOptions = [
+  { key: "fit", label: "Fit" },
+  { key: "latest", label: "Latest" },
+  { key: "trending", label: "Trending" },
+] as const;
+
+const mobileNavItems = [
+  { href: "/dashboard/feed", label: "Feed" },
+  { href: "/dashboard/community", label: "Network" },
+  { href: "/dashboard/startups", label: "Startups" },
+  { href: "/dashboard/jobs", label: "Jobs" },
+  { href: "/dashboard/ai-shipyard", label: "AI Shipyard" },
+] as const;
+
 interface FeedClientProps {
   initialPosts: PostWithAuthor[];
   currentUser: {
@@ -247,21 +269,19 @@ export function FeedClient({
           </div>
         </div>
         <div className="hide-scrollbar mt-4 flex gap-2 overflow-x-auto">
-          <Link href="/dashboard/feed" className="shrink-0 rounded-xl border border-border bg-muted/30 px-4 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-muted/60">
-            Feed
-          </Link>
-          <Link href="/dashboard/community" className="shrink-0 rounded-xl border border-border bg-muted/30 px-4 py-2 text-xs font-semibold text-foreground hover:bg-muted/60 transition-colors">
-            Network
-          </Link>
-          <Link href="/dashboard/startups" className="shrink-0 rounded-xl border border-border bg-muted/30 px-4 py-2 text-xs font-semibold text-foreground hover:bg-muted/60 transition-colors">
-            Startups
-          </Link>
-          <Link href="/dashboard/jobs" className="shrink-0 rounded-xl border border-border bg-muted/30 px-4 py-2 text-xs font-semibold text-foreground hover:bg-muted/60 transition-colors">
-            Jobs
-          </Link>
-          <Link href="/dashboard/ai-shipyard" className="shrink-0 rounded-xl border border-border bg-muted/30 px-4 py-2 text-xs font-semibold text-foreground hover:bg-muted/60 transition-colors">
-            AI Shipyard
-          </Link>
+          {mobileNavItems.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className={`shrink-0 rounded-xl border px-4 py-2 text-xs font-semibold transition-colors ${
+                item.href === "/dashboard/feed"
+                  ? "border-blue-500/20 bg-blue-500/10 text-blue-700 dark:text-blue-300"
+                  : "border-border bg-muted/30 text-foreground hover:bg-muted/60"
+              }`}
+            >
+              {item.label}
+            </Link>
+          ))}
         </div>
       </div>
 
@@ -324,8 +344,8 @@ export function FeedClient({
         </div>
       </div>
 
-      <div className="premium-card px-5 py-4">
-        <div className="flex items-center justify-between text-xs font-bold uppercase tracking-widest text-muted-foreground">
+      <div className="premium-card px-5 py-4 text-left">
+        <div className="flex flex-col gap-2 text-xs font-bold uppercase tracking-widest text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
           <span>{filteredPosts.length} posts in view</span>
           <span className="inline-flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold">
             <span className="relative flex h-2 w-2">
@@ -335,41 +355,38 @@ export function FeedClient({
             Live connection established
           </span>
         </div>
-        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border/60 pt-3.5">
-          <span className="mr-2 inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+        <div className="mt-4 flex flex-col gap-3 border-t border-border/60 pt-3.5">
+          <div className="flex flex-wrap items-center gap-2">
+          <span className="mr-1 inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
             <SlidersHorizontal className="h-3.5 w-3.5" /> Filter
           </span>
-          {[
-            { key: "all", label: "All" },
-            { key: "hiring", label: "Hiring" },
-            { key: "updates", label: "Updates" },
-            { key: "launches", label: "Launches" },
-            { key: "ai_builds", label: "AI Builds" },
-          ].map((filter) => (
+          {feedFilters.map((filter) => (
             <button
               key={filter.key}
               type="button"
               onClick={() => setActiveFilter(filter.key as typeof activeFilter)}
-              className={`rounded-full px-4 py-2 text-xs font-bold transition-all duration-200 active:scale-95 border ${
+              aria-pressed={activeFilter === filter.key}
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition-all duration-200 active:scale-95 border ${
                 activeFilter === filter.key
                   ? "border-blue-600/20 bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-[0_6px_16px_rgba(37,99,235,0.25)]"
                   : "border-zinc-200 dark:border-zinc-800/80 bg-white/50 dark:bg-zinc-900/50 text-muted-foreground hover:text-foreground hover:bg-white dark:hover:bg-zinc-900 hover:border-zinc-300 dark:hover:border-zinc-700"
               }`}
             >
+              <filter.icon className="h-3.5 w-3.5" />
               {filter.label}
             </button>
           ))}
+          </div>
 
-          <div className="ml-auto flex items-center bg-white/40 dark:bg-zinc-900/40 p-1 rounded-full border border-border/60">
-            {[
-              { key: "fit", label: "Fit" },
-              { key: "latest", label: "Latest" },
-              { key: "trending", label: "Trending" },
-            ].map((sortOption) => (
+          <div className="flex w-full items-center justify-between gap-3 rounded-2xl border border-border/60 bg-white/40 p-1.5 dark:bg-zinc-900/40 sm:ml-auto sm:w-auto sm:justify-start sm:rounded-full">
+            <span className="pl-2 text-[10px] font-black uppercase tracking-wider text-muted-foreground sm:hidden">Sort</span>
+            <div className="flex items-center gap-1">
+            {sortOptions.map((sortOption) => (
               <button
                 key={sortOption.key}
                 type="button"
                 onClick={() => setSortBy(sortOption.key as typeof sortBy)}
+                aria-pressed={sortBy === sortOption.key}
                 className={`rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider transition-all duration-200 ${
                   sortBy === sortOption.key
                     ? "bg-white dark:bg-zinc-800 text-foreground shadow-sm"
@@ -379,6 +396,7 @@ export function FeedClient({
                 {sortOption.label}
               </button>
             ))}
+            </div>
           </div>
         </div>
       </div>

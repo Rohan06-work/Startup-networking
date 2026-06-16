@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { Send, Image as ImageIcon, Smile, MoreVertical, Check, CheckCheck, Target, ExternalLink, Github, Trophy, Calendar } from "lucide-react";
 import { Avatar } from "@/components/shared/Avatar";
 import { useRealtimeMessages } from "@/hooks/useRealtimeMessages";
@@ -41,13 +40,13 @@ export function MessageThread({
   const [inputValue, setInputValue] = useState("");
   const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
+  const [messages, setMessages] = useState<Message[]>(initialMessages);
   const [searchQuery, setSearchQuery] = useState("");
 
-  const { data: messages = initialMessages } = useQuery({
-    queryKey: ["messages", threadId],
-    initialData: initialMessages,
-    staleTime: Infinity, // Only updated via realtime
-  });
+  // Sync with prop updates
+  useEffect(() => {
+    setMessages(initialMessages);
+  }, [initialMessages]);
 
   const filteredMessages = searchQuery.trim()
     ? messages.filter((m) => m.body.toLowerCase().includes(searchQuery.toLowerCase()))
@@ -60,7 +59,21 @@ export function MessageThread({
     ? platformIntelligenceService.generateSmartReplies(lastMessage.body)
     : [];
 
-  useRealtimeMessages(threadId);
+  useRealtimeMessages(
+    threadId,
+    (newMessage) => {
+      setMessages((prev) => {
+        if (prev.some((m) => m.id === newMessage.id)) return prev;
+        return [...prev, newMessage];
+      });
+    },
+    (updatedMessage) => {
+      setMessages((prev) =>
+        prev.map((m) => (m.id === updatedMessage.id ? updatedMessage : m))
+      );
+    }
+  );
+
 
   const { onlineUsers, typingUsers, setTyping } = useRealtimePresence(
     `thread:${threadId}`,
@@ -79,7 +92,6 @@ export function MessageThread({
     if (!body) return;
     
     setSending(true);
-    setInputValue("");
     setTyping(false);
 
     if (typingTimeoutRef.current) {
@@ -90,7 +102,13 @@ export function MessageThread({
     fd.append("thread_id", threadId);
     fd.append("body", body);
 
-    await sendMessage(fd);
+    const res = await sendMessage(fd);
+    if (res.error) {
+      console.error("Failed to send message:", res.error);
+      alert(`Failed to send message: ${res.error}`);
+    } else {
+      setInputValue("");
+    }
     setSending(false);
   }
 

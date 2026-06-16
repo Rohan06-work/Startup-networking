@@ -37,9 +37,14 @@ export function useRealtimeFeed(currentUserId: string | undefined, handlers: Rea
       return data as PostWithAuthor;
     };
 
-    const channel = supabase
-      .channel("feed:realtime")
-      .on(
+    let channel: any = null;
+
+    const setup = async () => {
+      await supabase.auth.getSession();
+
+      channel = supabase
+        .channel("feed:realtime")
+        .on(
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "posts" },
         async (payload) => {
@@ -111,9 +116,14 @@ export function useRealtimeFeed(currentUserId: string | undefined, handlers: Rea
         }
       )
       .subscribe();
+    };
+
+    setup();
 
     return () => {
-      supabase.removeChannel(channel);
+      if (channel) {
+        supabase.removeChannel(channel);
+      }
     };
   }, [currentUserId, handlers, supabase]);
 }

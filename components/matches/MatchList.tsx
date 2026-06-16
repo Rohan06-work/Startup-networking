@@ -7,9 +7,10 @@ import { AnimatePresence, motion } from "framer-motion";
 
 interface MatchListProps {
   initialMatches: any[];
+  currentUserTags: string[];
 }
 
-export function MatchList({ initialMatches }: MatchListProps) {
+export function MatchList({ initialMatches, currentUserTags }: MatchListProps) {
   const [items, setItems] = useState<any[]>(initialMatches);
 
   const handleActionComplete = (id: string, newStatus: "accepted" | "dismissed") => {
@@ -27,7 +28,7 @@ export function MatchList({ initialMatches }: MatchListProps) {
             exit={{ opacity: 0, y: -15, scale: 0.95 }}
             transition={{ duration: 0.2 }}
           >
-            <MatchItem match={match} onActionComplete={handleActionComplete} />
+            <MatchItem match={match} currentUserTags={currentUserTags} onActionComplete={handleActionComplete} />
           </motion.div>
         ))}
       </AnimatePresence>

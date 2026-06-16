@@ -9,8 +9,9 @@ import { Badge } from "@/components/shared/Badge";
 import { Avatar } from "@/components/shared/Avatar";
 import { formatDate } from "@/lib/utils/helpers";
 import { getCurrentUser } from "@/lib/actions/auth.actions";
-import { platformIntelligenceService, profileRepository } from "@/src/config/dependencies";
+import { platformIntelligenceService, profileRepository, launchRepository } from "@/src/config/dependencies";
 import { StartupSynergyWidget } from "@/components/startups/StartupSynergyWidget";
+import { TractionRoadmap } from "@/components/startups/TractionRoadmap";
 
 interface Props { params: Promise<{ id: string }> }
 
@@ -65,13 +66,9 @@ export default async function StartupDetailPage({ params }: Props) {
     growth: "Growth Stage" 
   };
 
-  // Curated Mock Milestones for execution velocity visual storytelling
-  const milestones = [
-    { title: "Alpha V1 Launch", date: "Jan 2026", status: "completed", desc: "Successfully deployed basic sandbox framework." },
-    { title: "First 100 Builders Joined", date: "Mar 2026", status: "completed", desc: "Crossed double-digit daily active team usage." },
-    { title: "Supabase Hooks Integration", date: "May 2026", status: "active", desc: "Calibrating real-time socket synchronizations." },
-    { title: "Seed Round Alignment", date: "Sep 2026", status: "planned", desc: "Unlocking institutional builder capital pipeline." }
-  ];
+  const milestones = await launchRepository.getMilestones(startup.id);
+  const isOwner = currentUser?.id === startup.owner_id;
+
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8 animate-rise-in text-left">
@@ -173,43 +170,12 @@ export default async function StartupDetailPage({ params }: Props) {
             </div>
           )}
 
-          {/* Sprints & Shipping Roadmap */}
-          <div className="premium-glass-card rounded-[2rem] p-6 text-left">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="font-display text-lg font-black text-white tracking-tight flex items-center gap-2">
-                <Trophy className="h-4.5 w-4.5 text-amber-500" /> Traction Roadmap
-              </h2>
-              <span className="text-[10px] font-black uppercase tracking-widest text-emerald-400">
-                Live Velocity
-              </span>
-            </div>
-            
-            <div className="relative border-l border-zinc-800 ml-3.5 pl-6 space-y-6">
-              {milestones.map((m, idx) => (
-                <div key={idx} className="relative group text-left">
-                  {/* Status Indicator nodes */}
-                  <span className={`absolute -left-[31px] top-1 h-3.5 w-3.5 rounded-full border-2 border-zinc-950 transition-all ${
-                    m.status === "completed"
-                      ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]"
-                      : m.status === "active"
-                      ? "bg-blue-500 animate-pulse shadow-[0_0_10px_rgba(59,130,246,0.8)]"
-                      : "bg-zinc-800"
-                  }`} />
-                  <div>
-                    <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-zinc-500">
-                      {m.date}
-                    </span>
-                    <h4 className="font-bold text-white text-sm mt-0.5 group-hover:text-blue-400 transition-colors">
-                      {m.title}
-                    </h4>
-                    <p className="text-xs text-zinc-500 mt-1 font-semibold leading-relaxed">
-                      {m.desc}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+          <TractionRoadmap
+            startupId={startup.id}
+            initialMilestones={milestones}
+            isOwner={isOwner}
+            currentStage={startup.stage}
+          />
 
         </div>
 

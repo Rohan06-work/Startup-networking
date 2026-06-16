@@ -6,6 +6,7 @@ import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { platformIntelligenceService, assetRepository } from "@/src/config/dependencies";
 import { findOrCreateThread } from "@/lib/queries/message.queries";
 import { getCurrentUser } from "@/lib/actions/auth.actions";
+import { createNotification } from "@/lib/actions/notification.actions";
 import type { ActionResult } from "@/types/app.types";
 import { z } from "zod";
 import type { GrowthFormState } from "@/lib/actions/growth.form-state";
@@ -64,15 +65,53 @@ const aiToolInputSchema = z.object({
 async function generateAiTextWithFallback(
   prompt: string,
   system?: string,
-  options: OpenAIGenerationOptions = {}
+  options: OpenAIGenerationOptions = {},
+  tool?: string,
+  context?: string
 ) {
-  if (hasOpenAIKey()) {
-    return generateOpenAIText(prompt, system, { tier: "low", ...options });
+  // Resolve user-specific keys
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  const userKeys = user ? await import("@/lib/actions/key.actions") : null;
+  const userGeminiKey = user && userKeys ? await userKeys.getEffectiveGeminiApiKey(user.id) : null;
+  const userOpenAiKey = user && userKeys ? await userKeys.getEffectiveOpenAiApiKey(user.id) : null;
+
+  if (hasOpenAIKey(userOpenAiKey)) {
+    return generateOpenAIText(prompt, system, { apiKey: userOpenAiKey, tier: "low", ...options });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  const apiKey = userGeminiKey || process.env.GEMINI_API_KEY;
+
   if (!apiKey) {
-    return "AI provider is not configured. Add OPENAI_API_KEY to .env.local and restart the dev server.";
+    // 1. Explicit tool and context provided
+    if (tool && context) {
+      const { generateHeuristicAsset } = await import("@/lib/ai/heuristics");
+      return generateHeuristicAsset(tool, context);
+    }
+    
+    // 2. Intercept Document Refinements
+    if (prompt.includes("refinement request:") || prompt.includes("Refinement request:")) {
+      const { generateHeuristicRefinement } = await import("@/lib/ai/heuristics");
+      
+      const instructionMatch = prompt.match(/(?:refinement request|Refinement request)\s*:\s*([\s\S]+)/i);
+      const instruction = instructionMatch ? instructionMatch[1].trim() : "";
+      
+      const currentContentMatch = prompt.match(/(?:Current Content|current content)\s*:\s*([\s\S]+?)(?=(?:refinement request|Refinement request)\s*:)/i);
+      const currentContent = currentContentMatch ? currentContentMatch[1].trim() : "";
+
+      const toolMatch = prompt.match(/(?:document of type|document type)\s*([^\n\t\r]+?)(?=\s+titled)/i);
+      const docTool = toolMatch ? toolMatch[1].trim() : "";
+
+      return generateHeuristicRefinement(currentContent, instruction, docTool);
+    }
+
+    // 3. Intercept Outreach Messages
+    if (prompt.includes("Outreach Message") || prompt.includes("outreach message") || prompt.includes("Recipient Name:")) {
+      const { generateHeuristicOutreach } = await import("@/lib/ai/heuristics");
+      return generateHeuristicOutreach(prompt);
+    }
+
+    return "AI sandbox active. Configure your Gemini API Key in the settings page to unlock live LLM generations.";
   }
 
   const genAI = new GoogleGenerativeAI(apiKey);
@@ -103,15 +142,25 @@ function computeFounderScore(input: {
   collaborations: number;
   openSourcePoints: number;
   buildStreakDays: number;
+  recentActivityDays7?: number;   // activities in last 7 days
+  recentActivityDays30?: number;  // activities in last 30 days
+  totalActivityDays90?: number;   // activities in last 90 days
 }) {
-  const weighted =
+  const baseWeighted =
     input.launchesCount * 20 +
     input.hires * 25 +
     input.endorsements * 10 +
     input.collaborations * 18 +
     input.openSourcePoints * 2 +
     input.buildStreakDays * 1.5;
-  return Math.round(weighted * 100) / 100;
+
+  // Time-weighted recency bonus
+  const recencyBonus =
+    (input.recentActivityDays7 ?? 0) * 3.0 +   // 3x multiplier for last 7 days
+    (input.recentActivityDays30 ?? 0) * 1.5 +   // 1.5x for last 30 days
+    (input.totalActivityDays90 ?? 0) * 0.4;     // 0.4x for last 90 days
+
+  return Math.round((baseWeighted + recencyBonus) * 100) / 100;
 }
 
 export async function refreshFounderScore(): Promise<ActionResult<{ score: number }>> {
@@ -119,7 +168,12 @@ export async function refreshFounderScore(): Promise<ActionResult<{ score: numbe
   if (!user) return { data: null, error: "Not authenticated" };
 
   const supabase = await createClient();
-  const [launches, hires, endorsements, collaborations, streak] = await Promise.all([
+  const now = new Date();
+  const date7 = new Date(); date7.setDate(now.getDate() - 7);
+  const date30 = new Date(); date30.setDate(now.getDate() - 30);
+  const date90 = new Date(); date90.setDate(now.getDate() - 90);
+
+  const [launches, hires, endorsements, collaborations, streak, logs7, logs30, logs90] = await Promise.all([
     supabase.from("launches").select("id", { count: "exact", head: true }).eq("founder_id", user.id),
     supabase
       .from("applications")
@@ -141,6 +195,9 @@ export async function refreshFounderScore(): Promise<ActionResult<{ score: numbe
       .eq("status", "accepted")
       .or(`requester_id.eq.${user.id},addressee_id.eq.${user.id}`),
     supabase.from("build_logs").select("created_at").eq("profile_id", user.id).order("created_at", { ascending: false }).limit(30),
+    supabase.from("build_logs").select("id", { count: "exact", head: true }).eq("profile_id", user.id).gte("created_at", date7.toISOString()),
+    supabase.from("build_logs").select("id", { count: "exact", head: true }).eq("profile_id", user.id).gte("created_at", date30.toISOString()),
+    supabase.from("build_logs").select("id", { count: "exact", head: true }).eq("profile_id", user.id).gte("created_at", date90.toISOString()),
   ]);
 
   const dates = (streak.data || []).map((row: any) => new Date(row.created_at).toDateString());
@@ -159,6 +216,9 @@ export async function refreshFounderScore(): Promise<ActionResult<{ score: numbe
     collaborations: collaborations.count || 0,
     openSourcePoints: 0,
     buildStreakDays,
+    recentActivityDays7: logs7.count || 0,
+    recentActivityDays30: logs30.count || 0,
+    totalActivityDays90: logs90.count || 0,
   });
 
   await (supabase as any).from("founder_scores").upsert({
@@ -223,6 +283,39 @@ export async function addBuildLog(formData: FormData): Promise<ActionResult<{ ok
   });
 
   if (error) return { data: null, error: error.message };
+
+  // Trigger notifications for followers of the builder
+  try {
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("full_name, username, avatar_url")
+      .eq("id", user.id)
+      .single();
+
+    const { data: followers } = await supabase
+      .from("follows")
+      .select("follower_id")
+      .eq("following_founder_id", user.id);
+
+    if (followers && followers.length > 0) {
+      const { createNotifications } = await import("@/lib/actions/notification.actions");
+      await createNotifications(
+        followers.map((f: any) => ({
+          recipient_id: f.follower_id,
+          type: "build_log_update",
+          payload: {
+            actor_name: profile?.full_name,
+            actor_username: profile?.username,
+            actor_avatar: profile?.avatar_url,
+            title: title,
+          },
+        }))
+      );
+    }
+  } catch (err) {
+    console.error("Failed to generate build_log_update notifications:", err);
+  }
+
   await logGrowthEvent(supabase, user.id, "build_log_created", "build_log", undefined, {
     stage,
     has_metric: Boolean(metricName),
@@ -357,7 +450,7 @@ Context:\n${context}\n\nRequirements:\n- practical\n- concise\n- execution-focus
 
   const output = await generateAiTextWithFallback(prompt, "You are a concise startup operator AI.", {
     maxOutputTokens: 900,
-  });
+  }, tool, context);
 
   const title = `${tool.split(" ").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ")} (${new Date().toLocaleDateString()})`;
 
@@ -719,11 +812,9 @@ export async function regenerateMatchesForUser(
       };
     });
 
-    // 6. Combine and sort all matches by score descending
-    const allMatches = [...profileMatches, ...startupMatches]
-      .filter((m) => m.score > 25)
-      .sort((a, b) => b.score - a.score)
-      .slice(0, 15);
+    // 6. Combine and sort all matches by score descending with diversity constraint
+    const combinedMatches = [...profileMatches, ...startupMatches].filter((m) => m.score > 25);
+    const allMatches = applyDiversityConstraint(combinedMatches, 15);
 
     // 7. Clear out existing 'new' matches to avoid duplicates
     await adminSupabase
@@ -983,7 +1074,7 @@ export async function sendAiOutreachMessage(
       .eq("id", user.id)
       .single();
 
-    await supabase.from("notifications").insert({
+    const notificationError = await createNotification({
       recipient_id: targetUserId,
       type: "new_message",
       payload: {
@@ -993,6 +1084,7 @@ export async function sendAiOutreachMessage(
         thread_id: threadId,
       },
     });
+    if (notificationError) return { data: null, error: notificationError };
 
     revalidatePath("/dashboard/matches");
     revalidatePath("/dashboard/messages");
@@ -1000,5 +1092,262 @@ export async function sendAiOutreachMessage(
     return { data: { threadId }, error: null };
   } catch (err: any) {
     return { data: null, error: err.message || "Failed to establish connection" };
+  }
+}
+
+export async function updateRoadmapItemStatus(
+  itemId: string,
+  status: 'planned' | 'in_progress' | 'done' | 'blocked'
+): Promise<ActionResult<{ ok: true }>> {
+  const user = await getCurrentUser();
+  if (!user) return { data: null, error: "Not authenticated" };
+
+  try {
+    const supabase = await createClient();
+
+    // Verify ownership of the roadmap item
+    const { data: item, error: fetchError } = await supabase
+      .from("startup_roadmap_items")
+      .select("owner_id")
+      .eq("id", itemId)
+      .single();
+
+    if (fetchError || !item) {
+      return { data: null, error: "Roadmap item not found" };
+    }
+
+    if (item.owner_id !== user.id) {
+      return { data: null, error: "Not authorized" };
+    }
+
+    const { error } = await supabase
+      .from("startup_roadmap_items")
+      .update({ status, updated_at: new Date().toISOString() })
+      .eq("id", itemId);
+
+    if (error) throw error;
+
+    revalidatePath("/dashboard/roadmap");
+    return { data: { ok: true }, error: null };
+  } catch (error: any) {
+    console.error("updateRoadmapItemStatus error:", error);
+    return { data: null, error: error.message };
+  }
+}
+
+export async function deleteRoadmapItem(
+  itemId: string
+): Promise<ActionResult<{ ok: true }>> {
+  const user = await getCurrentUser();
+  if (!user) return { data: null, error: "Not authenticated" };
+
+  try {
+    const supabase = await createClient();
+
+    // Verify ownership of the roadmap item
+    const { data: item, error: fetchError } = await supabase
+      .from("startup_roadmap_items")
+      .select("owner_id")
+      .eq("id", itemId)
+      .single();
+
+    if (fetchError || !item) {
+      return { data: null, error: "Roadmap item not found" };
+    }
+
+    if (item.owner_id !== user.id) {
+      return { data: null, error: "Not authorized" };
+    }
+
+    const { error } = await supabase
+      .from("startup_roadmap_items")
+      .delete()
+      .eq("id", itemId);
+
+    if (error) throw error;
+
+    revalidatePath("/dashboard/roadmap");
+    return { data: { ok: true }, error: null };
+  } catch (error: any) {
+    console.error("deleteRoadmapItem error:", error);
+    return { data: null, error: error.message };
+  }
+}
+
+function applyDiversityConstraint(
+  matches: Array<{ match_type: string; score: number; [key: string]: any }>,
+  limit: number
+): typeof matches {
+  const byType = new Map<string, typeof matches>();
+  for (const m of matches) {
+    const arr = byType.get(m.match_type) || [];
+    arr.push(m);
+    byType.set(m.match_type, arr);
+  }
+  
+  const result: typeof matches = [];
+  const types = [...byType.keys()];
+  let round = 0;
+  
+  while (result.length < limit) {
+    let added = false;
+    for (const type of types) {
+      const arr = byType.get(type)!;
+      if (round < arr.length) {
+        result.push(arr[round]);
+        added = true;
+        if (result.length >= limit) break;
+      }
+    }
+    if (!added) break;
+    round++;
+  }
+  
+  return result.sort((a, b) => b.score - a.score);
+}
+
+export async function getFounderInsights(): Promise<ActionResult<{
+  buildStreak: number;
+  streakPercentile: string;
+  networkGrowthRate: number;
+  engagementMultiplier: number;
+  insights: string[];
+}>> {
+  const user = await getCurrentUser();
+  if (!user) return { data: null, error: "Not authenticated" };
+
+  try {
+    const supabase = await createClient();
+
+    // 1. Fetch user's build streak and all scores for percentile
+    const { data: scoresData } = await supabase
+      .from("founder_scores")
+      .select("profile_id, score, build_streak_days");
+
+    const allScores = scoresData?.map(s => s.score) || [];
+    const userScoreRow = scoresData?.find(s => s.profile_id === user.id) || { score: 0, build_streak_days: 0 };
+    const userScore = userScoreRow.score;
+    const buildStreak = userScoreRow.build_streak_days;
+
+    // Calculate percentile
+    let percentileVal = 100;
+    if (allScores.length > 0) {
+      const below = allScores.filter(s => s < userScore).length;
+      const equal = allScores.filter(s => s === userScore).length;
+      percentileVal = Math.round(((below + 0.5 * equal) / allScores.length) * 100);
+    }
+    const streakPercentile = `top ${Math.max(1, 100 - percentileVal)}%`;
+
+    // 2. Count connections in last 30 days vs previous 30 days
+    const now = new Date();
+    const date30 = new Date(); date30.setDate(now.getDate() - 30);
+    const date60 = new Date(); date60.setDate(now.getDate() - 60);
+
+    const { count: connRecent } = await supabase
+      .from("connections")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "accepted")
+      .gte("created_at", date30.toISOString())
+      .or(`requester_id.eq.${user.id},addressee_id.eq.${user.id}`);
+
+    const { count: connPrev } = await supabase
+      .from("connections")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "accepted")
+      .lt("created_at", date30.toISOString())
+      .gte("created_at", date60.toISOString())
+      .or(`requester_id.eq.${user.id},addressee_id.eq.${user.id}`);
+
+    const recentCount = connRecent || 0;
+    const prevCount = connPrev || 0;
+    let networkGrowthRate = 0;
+    if (prevCount > 0) {
+      networkGrowthRate = Math.round(((recentCount - prevCount) / prevCount) * 100);
+    } else if (recentCount > 0) {
+      networkGrowthRate = 100;
+    }
+
+    // 3. Count engagement on user posts vs platform average
+    const { data: userPosts } = await supabase
+      .from("posts")
+      .select("likes_count, comments_count")
+      .eq("author_id", user.id)
+      .limit(10);
+
+    const { data: allPosts } = await supabase
+      .from("posts")
+      .select("likes_count, comments_count")
+      .limit(100);
+
+    const calcAvgEngagement = (postsArr: any[]) => {
+      if (!postsArr || postsArr.length === 0) return 0;
+      const sum = postsArr.reduce((s, p) => s + (p.likes_count ?? 0) + (p.comments_count ?? 0) * 2, 0);
+      return sum / postsArr.length;
+    };
+
+    const userAvg = calcAvgEngagement(userPosts || []);
+    const platformAvg = calcAvgEngagement(allPosts || []);
+    const engagementMultiplier = platformAvg === 0 ? 1 : Math.round((userAvg / platformAvg) * 10) / 10;
+
+    // 4. Generate insights
+    const insights: string[] = [];
+    if (buildStreak > 0) {
+      insights.push(`Your build streak is ${buildStreak} days — putting you in the ${streakPercentile} of active founders!`);
+    } else {
+      insights.push("You haven't posted a build log recently. Start a streak to increase your network visibility!");
+    }
+
+    if (networkGrowthRate > 0) {
+      insights.push(`Your network connections grew by ${networkGrowthRate}% in the last 30 days.`);
+    } else if (recentCount > 0) {
+      insights.push(`You added ${recentCount} new connection${recentCount > 1 ? 's' : ''} to your network this month.`);
+    } else {
+      insights.push("Your network growth was quiet this month. Try sending out intro messages to recommended matches.");
+    }
+
+    if (engagementMultiplier > 1.2) {
+      insights.push(`Your posts receive ${engagementMultiplier}x more engagement than the platform average.`);
+    }
+
+    // Day of week activity insight
+    const { data: buildLogs } = await supabase
+      .from("build_logs")
+      .select("created_at")
+      .eq("profile_id", user.id)
+      .limit(50);
+
+    if (buildLogs && buildLogs.length > 0) {
+      const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+      const dayCounts = new Array(7).fill(0);
+      for (const log of buildLogs) {
+        if (log.created_at) {
+          const d = new Date(log.created_at).getDay();
+          dayCounts[d]++;
+        }
+      }
+      let maxDayIdx = 0;
+      let maxCount = 0;
+      for (let i = 0; i < 7; i++) {
+        if (dayCounts[i] > maxCount) {
+          maxCount = dayCounts[i];
+          maxDayIdx = i;
+        }
+      }
+      insights.push(`You've been most active on ${days[maxDayIdx]}s.`);
+    }
+
+    return {
+      data: {
+        buildStreak,
+        streakPercentile,
+        networkGrowthRate,
+        engagementMultiplier,
+        insights
+      },
+      error: null
+    };
+  } catch (error: any) {
+    console.error("getFounderInsights error:", error);
+    return { data: null, error: error.message };
   }
 }

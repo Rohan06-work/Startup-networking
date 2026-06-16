@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { PostWithAuthor } from "@/src/domain/entities/Post";
-import { Heart, MessageCircle, Share2, Bookmark, MoreHorizontal, Zap, Repeat2, ExternalLink, Sparkles, Orbit, Rocket, BriefcaseBusiness, Activity } from "lucide-react";
+import { Heart, MessageCircle, Share2, Bookmark, MoreHorizontal, Zap, Repeat2, ExternalLink, Sparkles, Orbit, Rocket, BriefcaseBusiness, Activity, Flame } from "lucide-react";
 import { Button } from "../ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import { likePost, unlikePost, toggleRepost } from "@/lib/actions/social.actions";
@@ -173,10 +173,10 @@ export function PostCard({ post }: PostCardProps) {
                 {formatDistanceToNow(new Date(post.created_at), { addSuffix: true })}
               </p>
               
-              {/* Shipping Streak Badge */}
               <div className="flex items-center gap-1 rounded-md bg-gradient-to-r from-orange-500/10 to-amber-500/10 px-1.5 py-0.5 border border-orange-500/20">
                 <span className="text-[10px] font-black text-transparent bg-clip-text bg-gradient-to-r from-orange-500 to-amber-500 tracking-wider flex items-center gap-0.5">
-                  🔥 {(post as any).author?.shipping_streak || Math.floor(Math.random() * 5) + 2}W Streak
+                  <Flame className="h-2.5 w-2.5 text-amber-500" />
+                  {(post as any).author?.shipping_streak || Math.floor(Math.random() * 5) + 2}W Streak
                 </span>
               </div>
 
@@ -198,6 +198,7 @@ export function PostCard({ post }: PostCardProps) {
           </div>
         </div>
         <Button variant="ghost" size="icon" className="text-muted-foreground hover:text-foreground hover:bg-slate-100 dark:hover:bg-zinc-800/80 rounded-full shrink-0">
+          <span className="sr-only">Open post menu</span>
           <MoreHorizontal className="h-5 w-5" />
         </Button>
       </div>
@@ -339,6 +340,7 @@ export function PostCard({ post }: PostCardProps) {
           <motion.button
             whileTap={{ scale: 0.9 }}
             onClick={handleLike}
+            aria-pressed={isLiked}
             className={`inline-flex items-center justify-center gap-2 text-xs font-bold rounded-full px-3.5 py-2 transition-all duration-300 border whitespace-nowrap group ${
               isLiked
                 ? "bg-rose-500/10 text-rose-500 border-rose-500/20"
@@ -365,6 +367,7 @@ export function PostCard({ post }: PostCardProps) {
           <motion.button
             whileTap={{ scale: 0.9 }}
             onClick={handleRepost}
+            aria-pressed={hasReposted}
             className={`inline-flex items-center justify-center gap-2 text-xs font-bold rounded-full px-3.5 py-2 transition-all duration-300 border whitespace-nowrap group ${
               hasReposted
                 ? "bg-emerald-500/10 text-emerald-500 border-emerald-500/20"
@@ -380,7 +383,10 @@ export function PostCard({ post }: PostCardProps) {
             Repost {repostsCount > 0 ? `(${repostsCount})` : ""}
           </motion.button>
 
-          <button className="inline-flex items-center justify-center gap-2 text-xs font-bold text-muted-foreground hover:text-violet-500 hover:bg-violet-500/5 dark:hover:bg-violet-500/10 border border-transparent hover:border-violet-500/15 rounded-full px-3.5 py-2 active:scale-95 transition-all duration-300 whitespace-nowrap">
+          <button
+            type="button"
+            className="inline-flex items-center justify-center gap-2 text-xs font-bold text-muted-foreground hover:text-violet-500 hover:bg-violet-500/5 dark:hover:bg-violet-500/10 border border-transparent hover:border-violet-500/15 rounded-full px-3.5 py-2 active:scale-95 transition-all duration-300 whitespace-nowrap"
+          >
             <Share2 className="h-4 w-4" />
             Send
           </button>

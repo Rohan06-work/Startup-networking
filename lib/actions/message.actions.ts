@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { messageSchema } from "@/lib/validations/schemas";
 import { findOrCreateThread } from "@/lib/queries/message.queries";
+import { createNotifications } from "@/lib/actions/notification.actions";
 import type { ActionResult } from "@/types/app.types";
 
 export async function sendMessage(formData: FormData): Promise<ActionResult<null>> {
@@ -21,14 +22,22 @@ export async function sendMessage(formData: FormData): Promise<ActionResult<null
   }
 
   // Verify user is a participant
-  const { data: participant } = await supabase
+  const { data: participant, error: participantError } = await supabase
     .from("thread_participants")
     .select("thread_id")
     .eq("thread_id", parsed.data.thread_id)
     .eq("profile_id", user.id)
     .maybeSingle();
 
-  if (!participant) return { data: null, error: "Not a thread participant" };
+  if (participantError) {
+    console.error("Participant verification query failed:", participantError);
+    return { data: null, error: `Verification failed: ${participantError.message}` };
+  }
+
+  if (!participant) {
+    console.warn(`Participant verification returned empty. User ID: ${user.id}, Thread ID: ${parsed.data.thread_id}`);
+    return { data: null, error: "Not a thread participant" };
+  }
 
   const { error } = await (supabase as any).from("messages").insert({
     thread_id: parsed.data.thread_id,
@@ -58,7 +67,7 @@ export async function sendMessage(formData: FormData): Promise<ActionResult<null
       .eq("id", user.id)
       .single();
 
-    const { error: notificationError } = await (supabase as any).from("notifications").insert(
+    const notificationError = await createNotifications(
       (participants as any[]).map((p) => ({
         recipient_id: p.profile_id,
         type: "new_message",
@@ -70,7 +79,7 @@ export async function sendMessage(formData: FormData): Promise<ActionResult<null
         },
       }))
     );
-    if (notificationError) return { data: null, error: notificationError.message };
+    if (notificationError) return { data: null, error: notificationError };
   }
 
   revalidatePath(`/messages/${parsed.data.thread_id}`);
@@ -117,4 +126,18 @@ export async function markNotificationsRead(): Promise<void> {
     .is("read_at", null);
 
   revalidatePath("/dashboard/notifications");
+}
+
+export async function fetchThreadsAction(): Promise<ActionResult<any[]>> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { data: null, error: "Not authenticated" };
+
+  try {
+    const { getThreadsForUser } = await import("@/lib/queries/message.queries");
+    const threads = await getThreadsForUser(user.id);
+    return { data: threads as any[], error: null };
+  } catch (e: any) {
+    return { data: null, error: e.message || "Failed to fetch threads" };
+  }
 }

@@ -7,6 +7,7 @@ export type OpenAIReasoningEffort = "none" | "low" | "medium";
 export type OpenAIVerbosity = "low" | "medium";
 
 export type OpenAIGenerationOptions = {
+  apiKey?: string | null;
   model?: string;
   tier?: OpenAIModelTier;
   maxOutputTokens?: number;
@@ -30,8 +31,8 @@ type OpenAIResponse = {
   error?: { message?: string };
 };
 
-export function hasOpenAIKey() {
-  return Boolean(process.env.OPENAI_API_KEY);
+export function hasOpenAIKey(apiKey?: string | null) {
+  return Boolean(apiKey || process.env.OPENAI_API_KEY);
 }
 
 export function getOpenAIModel(options: OpenAIGenerationOptions = {}) {
@@ -70,7 +71,7 @@ async function createOpenAIResponse(
   system?: string,
   options: OpenAIGenerationOptions = {}
 ): Promise<OpenAIResponse> {
-  const apiKey = process.env.OPENAI_API_KEY;
+  const apiKey = options.apiKey || process.env.OPENAI_API_KEY;
   if (!apiKey) {
     throw new Error("OPENAI_API_KEY is not configured");
   }

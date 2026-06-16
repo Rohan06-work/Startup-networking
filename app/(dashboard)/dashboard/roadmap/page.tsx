@@ -1,6 +1,7 @@
 import { getCurrentUser } from "@/lib/actions/auth.actions";
 import { getOwnedStartups, getRoadmapItems } from "@/lib/queries/growth.queries";
 import { RoadmapForm } from "./roadmap-form";
+import { RoadmapItemCard } from "@/components/roadmap/RoadmapItemCard";
 import {
   Activity,
   ArrowUpRight,
@@ -201,56 +202,12 @@ export default async function RoadmapPage() {
           </div>
 
           {enrichedItems.map((item: any) => (
-            <article key={item.id} className="group relative overflow-hidden rounded-2xl border border-border/70 bg-card/80 p-5 backdrop-blur-xl transition-all hover:border-blue-500/25 hover:bg-card">
-              <div className="absolute right-0 top-0 h-40 w-40 rounded-full bg-blue-500/[0.035] blur-3xl transition-transform group-hover:scale-125" />
-              <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-              <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className={`rounded-full border px-2.5 py-1 text-[10px] font-black uppercase tracking-wider ${statusClass(item.status)}`}>
-                      {item.status.replace("_", " ")}
-                    </span>
-                    <span className="rounded-full border border-blue-500/20 bg-blue-500/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-blue-600 dark:text-blue-400">
-                      {item.signal.label}
-                    </span>
-                  </div>
-                  <h3 className="mt-3 text-lg font-black tracking-tight text-slate-900 dark:text-white">{item.title}</h3>
-                  <p className="mt-1 flex flex-wrap items-center gap-2 text-xs font-semibold text-muted-foreground">
-                  {item.startup?.name || "Unknown startup"}
-                    <span className="text-border">/</span>
-                    <span className="inline-flex items-center gap-1">
-                      <CalendarClock className="h-3.5 w-3.5" />
-                      {formatTarget(item.signal.daysUntil, item.target_date)}
-                    </span>
-                </p>
-              </div>
-                <div className="flex items-center gap-3 sm:min-w-44 sm:justify-end">
-                  <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted sm:w-28 sm:flex-none">
-                    <div
-                      className="h-full rounded-full bg-gradient-to-r from-blue-500 via-emerald-500 to-amber-500"
-                      style={{ width: `${item.signal.score}%` }}
-                    />
-                  </div>
-                  <span className="text-xl font-black text-slate-900 dark:text-white">{item.signal.score}%</span>
-                </div>
-            </div>
-            {item.description && (
-                <p className="relative z-10 mt-4 text-sm font-medium leading-relaxed text-muted-foreground">{item.description}</p>
-              )}
-              <div className="relative z-10 mt-4 grid gap-3 md:grid-cols-[1fr_auto] md:items-end">
-                <div className="grid gap-2">
-                  {item.signal.reasons.map((reason: string) => (
-                    <div key={reason} className="flex items-start gap-2 text-xs font-semibold leading-relaxed text-slate-600 dark:text-zinc-300">
-                      <Sparkles className="mt-0.5 h-3.5 w-3.5 shrink-0 text-blue-500" />
-                      <span>{reason}</span>
-                    </div>
-                  ))}
-                </div>
-                <div className="inline-flex w-fit items-center gap-2 rounded-xl border border-border/70 bg-background/70 px-3 py-2 text-xs font-black uppercase tracking-wider text-slate-700 dark:text-zinc-200">
-                  {item.signal.nextAction}
-                  <ArrowUpRight className="h-3.5 w-3.5" />
-                </div>
-              </div>
-            </article>
+            <RoadmapItemCard
+              key={item.id}
+              item={item}
+              statusClass={statusClass}
+              formatTarget={formatTarget}
+            />
           ))}
           {enrichedItems.length === 0 && (
             <div className="premium-glass-card rounded-[2rem] p-8 text-center">

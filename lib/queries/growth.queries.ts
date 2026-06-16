@@ -56,7 +56,17 @@ export async function getMyMatches(profileId: string, page = 1, limit = 20) {
   const to = from + limit - 1;
   const { data } = await supabase
     .from("match_recommendations")
-    .select("*, target_profile:profiles!match_recommendations_target_profile_id_fkey(id, username, full_name, role, avatar_url), target_startup:startups(id, name, stage, logo_url)")
+    .select(`
+      *,
+      target_profile:profiles!match_recommendations_target_profile_id_fkey(
+        id, username, full_name, role, avatar_url, bio,
+        tags:profile_tags!profile_id(tag:tags(name))
+      ),
+      target_startup:startups(
+        id, name, stage, logo_url, tagline, description,
+        tags:startup_tags!startup_id(tag:tags(name))
+      )
+    `)
     .eq("profile_id", profileId)
     .order("score", { ascending: false })
     .range(from, to);

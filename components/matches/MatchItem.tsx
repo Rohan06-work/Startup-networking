@@ -7,6 +7,10 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import Link from "next/link";
 import { draftAiOutreachMessage, sendAiOutreachMessage, updateMatchStatus } from "@/lib/actions/growth.actions";
+import { CircularProgress } from "@/components/ui/progress";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { analyzeSkillGap } from "@/src/domain/services/HiringWedgeService";
 
 interface MatchItemProps {
   match: {
@@ -19,14 +23,17 @@ interface MatchItemProps {
       full_name: string | null;
       avatar_url: string | null;
       bio: string | null;
+      tags?: Array<{ tag: { name: string } }>;
     } | null;
     target_startup?: {
       id: string;
       name: string;
       logo_url: string | null;
       tagline: string | null;
+      tags?: Array<{ tag: { name: string } }>;
     } | null;
   };
+  currentUserTags?: string[];
   onActionComplete: (id: string, newStatus: "accepted" | "dismissed") => void;
 }
 
@@ -38,7 +45,7 @@ const MATCH_TYPE_LABELS: Record<string, string> = {
   startup_advisor: "Advisor Alignment"
 };
 
-export function MatchItem({ match, onActionComplete }: MatchItemProps) {
+export function MatchItem({ match, currentUserTags = [], onActionComplete }: MatchItemProps) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [draftMessage, setDraftMessage] = useState("");
   const [isDrafting, startDraftingTransition] = useTransition();
@@ -52,6 +59,13 @@ export function MatchItem({ match, onActionComplete }: MatchItemProps) {
   const titleName = isProfile 
     ? match.target_profile?.full_name || `@${match.target_profile?.username}` 
     : match.target_startup?.name || "Suggested Startup";
+
+  // Skill gap analysis
+  const targetTags = isProfile 
+    ? match.target_profile?.tags?.map((t: any) => t.tag?.name).filter(Boolean) || []
+    : match.target_startup?.tags?.map((t: any) => t.tag?.name).filter(Boolean) || [];
+
+  const skillGap = analyzeSkillGap(currentUserTags, targetTags);
 
   const handleOpenConnectModal = () => {
     setIsModalOpen(true);
@@ -87,57 +101,43 @@ export function MatchItem({ match, onActionComplete }: MatchItemProps) {
     });
   };
 
-  // Telemetry Visualizer logic
-  const circumference = 2 * Math.PI * 24;
-  const strokeDashoffset = circumference - (matchPercent / 100) * circumference;
-
   return (
     <>
-      <div className="group premium-glass-card rounded-[2rem] p-6 relative overflow-hidden border border-white/10 dark:border-zinc-800/50 hover:border-indigo-500/30 transition-all duration-500 text-left bg-white/40 dark:bg-zinc-900/40 hover:bg-white/60 dark:hover:bg-zinc-900/60 hover:shadow-2xl hover:shadow-indigo-500/10 backdrop-blur-3xl">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/5 blur-[60px] rounded-full pointer-events-none group-hover:bg-indigo-500/10 transition-colors duration-500" />
+      <div className="group premium-glass-card rounded-[2rem] p-6 relative overflow-hidden border border-white/10 dark:border-zinc-800/50 hover:border-blue-500/30 transition-all duration-500 text-left bg-white/40 dark:bg-zinc-900/40 hover:bg-white/60 dark:hover:bg-zinc-900/60 hover:shadow-2xl hover:shadow-blue-500/10 backdrop-blur-3xl animate-card-in">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-blue-500/5 blur-[60px] rounded-full pointer-events-none group-hover:bg-blue-500/10 transition-colors duration-500" />
         
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
           <div className="flex items-center gap-6 flex-1">
             
-            {/* Synergy Radar / Telemetry Ring */}
+            {/* Synergy Radar / Telemetry Ring (Uses CircularProgress component) */}
             <div className="relative shrink-0 flex items-center justify-center">
-              <svg className="w-[84px] h-[84px] -rotate-90 transform absolute">
-                <circle cx="42" cy="42" r="24" className="stroke-slate-200 dark:stroke-zinc-800" strokeWidth="3" fill="none" />
-                <circle 
-                  cx="42" cy="42" r="24" 
-                  className="stroke-indigo-500 transition-all duration-1000 ease-out" 
-                  strokeWidth="3" 
-                  fill="none" 
-                  strokeDasharray={circumference} 
-                  strokeDashoffset={strokeDashoffset} 
-                  strokeLinecap="round" 
-                />
-              </svg>
-              <div className="relative z-10 w-16 h-16 rounded-full overflow-hidden border-2 border-white dark:border-zinc-900 shadow-md">
+              <CircularProgress value={matchPercent} variant="gradient" size={84} strokeWidth={4.5} showLabel={false} />
+              
+              <div className="absolute w-16 h-16 rounded-full overflow-hidden border-2 border-white dark:border-zinc-900 shadow-md">
                 {image ? (
                   <img src={image} className="w-full h-full object-cover" alt="Match Logo" />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center bg-indigo-50 dark:bg-indigo-900/20 text-indigo-500">
+                  <div className="w-full h-full flex items-center justify-center bg-blue-50 dark:bg-blue-900/20 text-blue-500">
                     {isProfile ? <User className="h-6 w-6" /> : <Building2 className="h-6 w-6" />}
                   </div>
                 )}
               </div>
-              <div className="absolute -bottom-1 bg-indigo-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full shadow-lg border border-indigo-500/50">
+              <div className="absolute -bottom-1 bg-blue-600 text-white text-[10px] font-black px-2 py-0.5 rounded-full shadow-lg border border-blue-500/50">
                 {matchPercent}%
               </div>
             </div>
 
             <div className="space-y-2 flex-1 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-indigo-500/10 border border-indigo-500/20 px-2.5 py-0.5 text-[9px] font-black uppercase text-indigo-600 dark:text-indigo-400 tracking-wider flex items-center gap-1">
-                  <Activity className="h-3 w-3" />
+                <Badge variant="gradient" size="sm">
+                  <Activity className="h-3 w-3 mr-1" />
                   {matchLabel}
-                </span>
+                </Badge>
                 {matchPercent > 90 && (
-                  <span className="rounded-full bg-amber-500/10 border border-amber-500/20 px-2.5 py-0.5 text-[9px] font-black uppercase text-amber-600 dark:text-amber-500 tracking-wider flex items-center gap-1">
-                    <Sparkles className="h-3 w-3" />
+                  <Badge variant="outline" size="sm" dot className="border-amber-500/20 text-amber-600 dark:text-amber-500">
+                    <Sparkles className="h-3 w-3 mr-1" />
                     High Signal
-                  </span>
+                  </Badge>
                 )}
               </div>
               
@@ -156,43 +156,69 @@ export function MatchItem({ match, onActionComplete }: MatchItemProps) {
             </div>
           </div>
 
-          {/* Action buttons */}
+          {/* Action buttons using upgraded Button variants */}
           <div className="flex items-center gap-3 shrink-0">
-            <button
+            <Button
+              variant="outline"
+              size="icon"
               onClick={handleDismiss}
-              disabled={isDismissing}
-              className="h-12 w-12 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white/50 dark:bg-zinc-900/50 text-slate-500 hover:text-slate-800 dark:hover:text-white flex items-center justify-center transition-all hover:bg-slate-100 dark:hover:bg-zinc-800 disabled:opacity-50"
+              loading={isDismissing}
+              className="h-12 w-12 rounded-xl text-slate-500 hover:text-slate-800 dark:hover:text-white"
             >
-              {isDismissing ? <Loader2 className="h-4 w-4 animate-spin" /> : <X className="h-5 w-5" />}
-            </button>
+              <X className="h-5 w-5" />
+            </Button>
 
-            <button
+            <Button
+              variant="gradient"
               onClick={handleOpenConnectModal}
-              disabled={isConnecting}
-              className="h-12 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold transition-all shadow-[0_4px_15px_-3px_rgba(79,70,229,0.4)] hover:shadow-[0_8px_20px_-6px_rgba(79,70,229,0.5)] hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50 flex items-center gap-2"
+              loading={isConnecting}
+              pulse={matchPercent >= 90}
+              className="h-12 px-6 rounded-xl font-bold shadow-[0_4px_15px_-3px_rgba(37,99,235,0.4)]"
             >
-              <Sparkles className="h-4 w-4" />
+              <Sparkles className="h-4 w-4 mr-2" />
               1-Click Intro
-            </button>
+            </Button>
             
             {isProfile && match.target_profile?.username && (
-              <Link 
-                className="h-12 w-12 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white/50 dark:bg-zinc-900/50 text-slate-700 dark:text-zinc-300 flex items-center justify-center transition-all hover:bg-slate-100 dark:hover:bg-zinc-800" 
-                href={`/dashboard/founders/${match.target_profile.username}`}
-              >
-                <ArrowUpRight className="h-5 w-5" />
+              <Link href={`/dashboard/founders/${match.target_profile.username}`}>
+                <Button variant="outline" size="icon" className="h-12 w-12 rounded-xl text-slate-700 dark:text-zinc-300">
+                  <ArrowUpRight className="h-5 w-5" />
+                </Button>
               </Link>
             )}
             {!isProfile && match.target_startup?.id && (
-              <Link 
-                className="h-12 w-12 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white/50 dark:bg-zinc-900/50 text-slate-700 dark:text-zinc-300 flex items-center justify-center transition-all hover:bg-slate-100 dark:hover:bg-zinc-800" 
-                href={`/dashboard/startups/${match.target_startup.id}`}
-              >
-                <ArrowUpRight className="h-5 w-5" />
+              <Link href={`/dashboard/startups/${match.target_startup.id}`}>
+                <Button variant="outline" size="icon" className="h-12 w-12 rounded-xl text-slate-700 dark:text-zinc-300">
+                  <ArrowUpRight className="h-5 w-5" />
+                </Button>
               </Link>
             )}
           </div>
         </div>
+
+        {/* Skill Gap Analysis Section */}
+        {targetTags.length > 0 && (
+          <div className="mt-5 pt-4 border-t border-border/40">
+            <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-2">Skill Alignment & Gaps</p>
+            <div className="flex flex-wrap gap-1.5">
+              {skillGap.matched.map((tag) => (
+                <Badge key={tag} variant="success" size="sm">
+                  ✓ {tag}
+                </Badge>
+              ))}
+              {skillGap.missing.slice(0, 5).map((tag) => (
+                <Badge key={tag} variant="destructive" size="sm">
+                  - {tag} (Needed)
+                </Badge>
+              ))}
+              {skillGap.bonus.slice(0, 4).map((tag) => (
+                <Badge key={tag} variant="secondary" size="sm">
+                  ★ {tag} (Bonus)
+                </Badge>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* ── CONNECTION DRAFT MODAL DIALOG ── */}
@@ -215,7 +241,7 @@ export function MatchItem({ match, onActionComplete }: MatchItemProps) {
             >
               <div className="flex items-start justify-between mb-6">
                 <div className="flex items-center gap-4">
-                  <div className="h-12 w-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+                  <div className="h-12 w-12 rounded-2xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-600 dark:text-blue-400">
                     <Sparkles className="h-6 w-6" />
                   </div>
                   <div>
@@ -238,14 +264,14 @@ export function MatchItem({ match, onActionComplete }: MatchItemProps) {
                     onChange={(e) => setDraftMessage(e.target.value)}
                     rows={6}
                     disabled={isDrafting || isConnecting}
-                    className="w-full rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900/50 p-5 text-sm font-medium text-slate-700 dark:text-zinc-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all disabled:opacity-60 resize-none leading-relaxed"
+                    className="w-full rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900/50 p-5 text-sm font-medium text-slate-700 dark:text-zinc-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all disabled:opacity-60 resize-none leading-relaxed"
                     placeholder="Generating highly contextual pitch based on your proof-of-work..."
                   />
                   
                   {isDrafting && (
                     <div className="absolute inset-0 bg-white/50 dark:bg-zinc-950/50 backdrop-blur-sm flex items-center justify-center rounded-2xl">
                       <div className="flex items-center gap-3 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 px-4 py-2.5 rounded-xl shadow-lg">
-                        <Loader2 className="h-5 w-5 animate-spin text-indigo-600" />
+                        <Loader2 className="h-5 w-5 animate-spin text-blue-600" />
                         <span className="text-xs font-black text-slate-700 dark:text-zinc-300 tracking-wide uppercase">Analyzing Synergy...</span>
                       </div>
                     </div>
@@ -261,23 +287,25 @@ export function MatchItem({ match, onActionComplete }: MatchItemProps) {
               </div>
 
               <div className="mt-8 flex justify-end gap-3">
-                <button
+                <Button
+                  variant="ghost"
                   onClick={() => setIsModalOpen(false)}
-                  className="rounded-xl px-6 py-3 text-sm font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-zinc-900 transition-all active:scale-95"
+                  className="rounded-xl px-6 py-3 text-sm font-bold text-slate-500"
                 >
                   Cancel
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="gradient"
                   onClick={handleSendOutreach}
                   disabled={isConnecting || isDrafting || !draftMessage.trim()}
-                  className="flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-3 text-sm font-bold shadow-[0_8px_20px_-6px_rgba(79,70,229,0.5)] transition-all hover:-translate-y-0.5 disabled:opacity-50 active:scale-95 disabled:hover:translate-y-0"
+                  className="flex items-center gap-2 rounded-xl text-white px-8 py-3 text-sm font-bold shadow-[0_8px_20px_-6px_rgba(37,99,235,0.5)]"
                 >
                   {isConnecting ? (
-                    <><Loader2 className="h-4 w-4 animate-spin" /> Sending...</>
+                    <>Sending...</>
                   ) : (
-                    <><Send className="h-4 w-4" /> 1-Click Send</>
+                    <><Send className="h-4 w-4 mr-2" /> 1-Click Send</>
                   )}
-                </button>
+                </Button>
               </div>
             </motion.div>
           </div>

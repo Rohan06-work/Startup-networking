@@ -17,6 +17,9 @@ const TYPE_CONFIG: Record<string, { icon: typeof Bell; colorClass: string; bgCla
   application_update: { icon: Briefcase, colorClass: "text-indigo-400", bgClass: "bg-indigo-500/10", borderClass: "border-indigo-500/25" },
   new_message: { icon: MessageSquare, colorClass: "text-amber-400", bgClass: "bg-amber-500/10", borderClass: "border-amber-500/25" },
   startup_follow: { icon: Rocket, colorClass: "text-rose-400", bgClass: "bg-rose-500/10", borderClass: "border-rose-500/25" },
+  new_post: { icon: MessageSquare, colorClass: "text-blue-400", bgClass: "bg-blue-500/10", borderClass: "border-blue-500/25" },
+  build_log_update: { icon: Rocket, colorClass: "text-indigo-400", bgClass: "bg-indigo-500/10", borderClass: "border-indigo-500/25" },
+  match_suggestion: { icon: Sparkles, colorClass: "text-amber-400", bgClass: "bg-amber-500/10", borderClass: "border-amber-500/25" },
 };
 
 export default async function NotificationsPage() {
@@ -72,6 +75,10 @@ export default async function NotificationsPage() {
               ? `/dashboard/messages/${payload.thread_id}`
               : (n.type.includes("job") || n.type.includes("application")) && payload?.job_id
               ? `/dashboard/jobs/${payload.job_id}`
+              : n.type === "new_post"
+              ? `/dashboard/feed`
+              : n.type === "build_log_update"
+              ? `/dashboard/build-log`
               : payload?.actor_username 
               ? `/dashboard/founders/${payload.actor_username}` 
               : "/dashboard/notifications";
@@ -114,6 +121,9 @@ export default async function NotificationsPage() {
                       {n.type === "application_update" && `updated your application state for ${payload?.job_title}`}
                       {n.type === "new_message" && "sent you a message in your thread"}
                       {n.type === "startup_follow" && `followed your startup page ${payload?.startup_name}`}
+                      {n.type === "new_post" && `published a new post: "${payload?.excerpt}"`}
+                      {n.type === "build_log_update" && `published a new build log: "${payload?.title}"`}
+                      {n.type === "match_suggestion" && `is suggested as a synergy partner for you! Click to connect.`}
                     </span>
                   </p>
                   

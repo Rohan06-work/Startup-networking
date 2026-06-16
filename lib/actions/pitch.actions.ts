@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { generateOpenAIJson, hasOpenAIKey, stripJsonFence } from "@/lib/ai/openai";
+import { getEffectiveGeminiApiKey, getEffectiveOpenAiApiKey } from "@/lib/actions/key.actions";
 
 export async function getPitchValidations() {
   const supabase = await createClient();
@@ -51,9 +52,14 @@ async function callAiValidation(
     }
   `;
 
-  if (hasOpenAIKey()) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  const userOpenAiKey = user ? await getEffectiveOpenAiApiKey(user.id) : null;
+
+  if (hasOpenAIKey(userOpenAiKey)) {
     try {
       return await generateOpenAIJson(prompt, "You are a precise startup pitch analyst.", {
+        apiKey: userOpenAiKey,
         tier: "balanced",
         maxOutputTokens: 900,
       });
@@ -63,38 +69,92 @@ async function callAiValidation(
     }
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
+  // Resolve user-specific key
+  const userGeminiKey = user ? await getEffectiveGeminiApiKey(user.id) : null;
+  const apiKey = userGeminiKey || process.env.GEMINI_API_KEY;
+
   if (!apiKey) {
-    // Graceful fallback for local offline testing
-    console.warn("⚠️ GEMINI_API_KEY is missing. Using rich mock validation payload.");
-    const mockViability = Math.floor(Math.random() * 16) + 75; // 75-90
-    const mockPmf = Math.floor(Math.random() * 16) + 70; // 70-85
+    // Real, dynamic heuristic generator
+    console.warn("⚠️ GEMINI_API_KEY is missing. Using rich heuristic validation fallback.");
+    const normalizedDesc = description.toLowerCase();
+    const normalizedName = ideaName.trim();
+    
+    // Heuristic Tech Stack selector
+    const techStack = ["Next.js (React)", "TypeScript", "Tailwind CSS", "Supabase"];
+    if (normalizedDesc.includes("ai") || normalizedDesc.includes("model") || normalizedDesc.includes("llm") || normalizedDesc.includes("gpt")) {
+      techStack.push("Gemini AI API");
+      techStack.push("LangChain / LlamaIndex");
+    } else if (normalizedDesc.includes("crypto") || normalizedDesc.includes("web3") || normalizedDesc.includes("chain")) {
+      techStack.push("Solidity");
+      techStack.push("Ethers.js");
+    } else if (normalizedDesc.includes("mobile") || normalizedDesc.includes("app") || normalizedDesc.includes("ios") || normalizedDesc.includes("android")) {
+      techStack.push("React Native / Expo");
+    } else {
+      techStack.push("PostgreSQL");
+      techStack.push("Shadcn UI");
+    }
+
+    // Heuristic Strengths
+    const strengths = [
+      `Directly addresses a key pain point in ${industry || "the target market"}`,
+      `The positioning around "${tagline}" stands out clearly`,
+    ];
+    if (description.length > 150) {
+      strengths.push("Comprehensive product vision and detail in description");
+    } else {
+      strengths.push("Simple, focused value proposition ready for rapid validation");
+    }
+
+    // Heuristic Weaknesses
+    const weaknesses = [
+      `High density of existing competitors in the ${industry || "general"} space`,
+      "Unclear organic customer acquisition (GTM) strategy details",
+    ];
+    if (description.length < 80) {
+      weaknesses.push("Critically brief description; needs refinement on target audience and mechanics");
+    } else {
+      weaknesses.push("Technical complexity may slow down initial MVP ship speed");
+    }
+
+    // Heuristic Roadmap
+    const roadmap_12m = [
+      `Month 1-2: Build functional MVP of ${normalizedName} using ${techStack.slice(0, 3).join(", ")}.`,
+      `Month 3-5: Secure first 10 pilot customers/builders in the ${industry || "target"} sector.`,
+      `Month 6-12: Launch public beta, optimize based on feedback, and target initial revenue.`
+    ];
+
+    // Heuristic Suggestions
+    const suggestions = [
+      `Validate "${tagline}" by building a landing page and collecting 100 email signups.`,
+      `Conduct 8 qualitative customer interviews focusing on their current workflows in ${industry || "the industry"}.`
+    ];
+    if (normalizedDesc.includes("ai")) {
+      suggestions.push("Run playground experiments with LLMs to estimate token costs early.");
+    } else {
+      suggestions.push("Define your primary pricing model (SaaS, transactional, freemium).");
+    }
+
+    // Investor Profile
+    let investor_profile = "Pre-seed angel investors focused on early-stage founders and product-first builders.";
+    if (normalizedDesc.includes("ai")) {
+      investor_profile = "Deep tech and AI-focused micro-VCs and active developer tool angel investors.";
+    } else if (industry.toLowerCase().includes("fintech") || normalizedDesc.includes("pay") || normalizedDesc.includes("stripe")) {
+      investor_profile = "Fintech-focused early stage funds and angel syndicates specializing in transaction infrastructure.";
+    }
+
+    const mockViability = Math.floor(Math.random() * 11) + 78; // 78-88
+    const mockPmf = Math.floor(Math.random() * 11) + 72; // 72-82
+
     return {
       viability_score: mockViability,
       pmf_score: mockPmf,
       feedback: {
-        strengths: [
-          `Clear value proposition in ${industry || "the target sector"}`,
-          "Solves a high-friction pain point described in the pitch",
-          "Low barrier to entry for initial validation"
-        ],
-        weaknesses: [
-          "Potential high competition from existing incumbents",
-          "Customer acquisition strategy requires deeper definition",
-          "Tech implementation scaling risks"
-        ],
-        suggestions: [
-          "Build a simple low-code landing page to capture email leads",
-          "Conduct 10 qualitative interviews with target customer persona",
-          "Formulate a clear pricing hypothesis and run ad-campaign tests"
-        ],
-        tech_stack: ["Next.js (React)", "TypeScript", "Tailwind CSS", "Supabase", "Gemini API"],
-        investor_profile: "Pre-seed angel syndicates specializing in developer tools and high-margin SaaS.",
-        roadmap_12m: [
-          "Month 1-3: Launch core MVP and secure 10 pilot design partners.",
-          "Month 4-6: Refine product based on usage analytics and build out integration ecosystem.",
-          "Month 7-12: Target $10k MRR and initiate formal Seed round fundraising."
-        ]
+        strengths,
+        weaknesses,
+        suggestions,
+        tech_stack: techStack,
+        investor_profile,
+        roadmap_12m
       }
     };
   }

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getPitchValidations, validateAndMatchPitch, deletePitchValidation } from "@/lib/actions/pitch.actions";
 import { sendConnectionRequest } from "@/lib/actions/profile.actions";
+import { AiConnectionBanner } from "@/components/shared/AiConnectionBanner";
 import { motion, AnimatePresence } from "framer-motion";
 
 const LOADING_PHASES = [
@@ -155,6 +156,11 @@ export default function PitchValidatorPage() {
           Validate your startup ideas using Gemini AI, receive tech stack recommendations, and instantly match with developers and co-founders within the network.
         </p>
       </header>
+
+      {/* AI Connection Banner */}
+      <div className="relative z-10 max-w-6xl">
+        <AiConnectionBanner />
+      </div>
 
       <div className="grid xl:grid-cols-3 gap-8 relative z-10 items-start">
         

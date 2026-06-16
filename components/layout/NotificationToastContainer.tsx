@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
-import { Bell, UserPlus, Briefcase, MessageSquare, Rocket, CheckCheck, X } from "lucide-react";
+import { Bell, UserPlus, Briefcase, MessageSquare, Rocket, CheckCheck, X, Sparkles } from "lucide-react";
 import { useNotificationStore } from "@/stores/useNotificationStore";
 import { Avatar } from "@/components/shared/Avatar";
 import { createClient } from "@/lib/supabase/client";
@@ -54,6 +54,27 @@ const TYPE_CONFIG: Record<
     borderClass: "border-rose-500/20",
     label: "New Follower",
   },
+  new_post: {
+    icon: MessageSquare,
+    colorClass: "text-blue-500 dark:text-blue-400",
+    bgClass: "bg-blue-500/10",
+    borderClass: "border-blue-500/20",
+    label: "New Post",
+  },
+  build_log_update: {
+    icon: Rocket,
+    colorClass: "text-indigo-500 dark:text-indigo-400",
+    bgClass: "bg-indigo-500/10",
+    borderClass: "border-indigo-500/20",
+    label: "Build Update",
+  },
+  match_suggestion: {
+    icon: Sparkles,
+    colorClass: "text-amber-500 dark:text-amber-400",
+    bgClass: "bg-amber-500/10",
+    borderClass: "border-amber-500/20",
+    label: "Partner Suggestion",
+  },
 };
 
 export function NotificationToastContainer() {
@@ -94,6 +115,10 @@ export function NotificationToastContainer() {
                     ? `/dashboard/messages/${payload.thread_id}`
                     : (toast.type.includes("job") || toast.type.includes("application")) && payload?.job_id
                     ? `/dashboard/jobs/${payload.job_id}`
+                    : toast.type === "new_post"
+                    ? `/dashboard/feed`
+                    : toast.type === "build_log_update"
+                    ? `/dashboard/build-log`
                     : payload?.actor_username
                     ? `/dashboard/founders/${payload.actor_username}`
                     : "/dashboard/notifications";
@@ -159,6 +184,9 @@ function ToastItem({ toast, config, Icon, payload, onClose, onClick }: ToastItem
             {toast.type === "application_update" && `updated your application status for ${payload?.job_title}`}
             {toast.type === "new_message" && "sent you a message"}
             {toast.type === "startup_follow" && `followed your startup ${payload?.startup_name}`}
+            {toast.type === "new_post" && `published: "${payload?.excerpt}"`}
+            {toast.type === "build_log_update" && `published build log: "${payload?.title}"`}
+            {toast.type === "match_suggestion" && `is suggested as a synergy partner for you!`}
           </span>
         </p>
       </div>

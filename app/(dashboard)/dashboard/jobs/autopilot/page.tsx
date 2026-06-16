@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { AiConnectionBanner } from "@/components/shared/AiConnectionBanner";
 
 export default function AutopilotDashboard() {
   const [preferences, setPreferences] = useState<any>(null);
@@ -148,6 +149,9 @@ export default function AutopilotDashboard() {
           </p>
         </div>
       </div>
+
+      {/* AI Connection Alert */}
+      <AiConnectionBanner />
 
       {message && (
         <div className={`p-4 rounded-xl mb-6 flex items-center gap-3 border ${

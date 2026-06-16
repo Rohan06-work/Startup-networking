@@ -4,7 +4,6 @@ import { getCurrentUser } from "@/lib/actions/auth.actions";
 import { getMessagesForThread } from "@/lib/queries/message.queries";
 import { markThreadRead } from "@/lib/actions/message.actions";
 import { MessageThread } from "@/components/messaging/MessageThread";
-import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Conversation" };
 
@@ -15,10 +14,11 @@ export default async function MessageThreadPage({ params }: Props) {
   const user = await getCurrentUser();
   if (!user) notFound();
 
-  const supabase = await createClient();
+  const { createAdminClient } = await import("@/lib/supabase/server");
+  const supabase = await createAdminClient();
 
-  // Verify participant
-  const { data: participant } = await supabase
+  // Verify participant (use admin client since participants are inserted via admin)
+  const { data: participant } = await (supabase as any)
     .from("thread_participants")
     .select("thread_id")
     .eq("thread_id", threadId)
@@ -28,7 +28,7 @@ export default async function MessageThreadPage({ params }: Props) {
   if (!participant) notFound();
 
   // Get participants - select full profile columns for PlatformIntelligence calculations
-  const { data: participants } = await supabase
+  const { data: participants } = await (supabase as any)
     .from("thread_participants")
     .select("profile:profiles(*)")
     .eq("thread_id", threadId)
@@ -37,7 +37,7 @@ export default async function MessageThreadPage({ params }: Props) {
   const participantIds = (participants ?? []).map((p: any) => p.profile.id);
 
   // Fetch tags for current user and other participants
-  const { data: tagsData } = await supabase
+  const { data: tagsData } = await (supabase as any)
     .from("profile_tags")
     .select("profile_id, tag:tags(name)")
     .in("profile_id", [...participantIds, user.id]);

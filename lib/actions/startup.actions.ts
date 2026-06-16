@@ -166,3 +166,111 @@ export async function toggleFollow(
 
   return { data: { following: true }, error: null };
 }
+
+export async function updateStartupStageAction(
+  startupId: string,
+  stage: string
+): Promise<ActionResult<{ ok: true }>> {
+  const user = await getCurrentUser();
+  if (!user) return { data: null, error: "Not authenticated" };
+
+  const supabase = await createClient();
+
+  // Check ownership
+  const { data: startup } = await supabase
+    .from("startups")
+    .select("owner_id")
+    .eq("id", startupId)
+    .single();
+
+  if (!startup || startup.owner_id !== user.id) {
+    return { data: null, error: "Not authorized" };
+  }
+
+  const { error } = await supabase
+    .from("startups")
+    .update({ stage, updated_at: new Date().toISOString() })
+    .eq("id", startupId);
+
+  if (error) return { data: null, error: error.message };
+
+  revalidatePath(`/dashboard/startups/${startupId}`);
+  revalidatePath(`/startups/${startupId}`);
+  return { data: { ok: true }, error: null };
+}
+
+export async function createMilestoneAction(
+  startupId: string,
+  title: string,
+  description: string,
+  type: string,
+  achievedAt: string
+): Promise<ActionResult<{ id: string }>> {
+  const user = await getCurrentUser();
+  if (!user) return { data: null, error: "Not authenticated" };
+
+  const supabase = await createClient();
+
+  // Check ownership
+  const { data: startup } = await supabase
+    .from("startups")
+    .select("owner_id")
+    .eq("id", startupId)
+    .single();
+
+  if (!startup || startup.owner_id !== user.id) {
+    return { data: null, error: "Not authorized" };
+  }
+
+  const { data: milestone, error } = await supabase
+    .from("milestones")
+    .insert({
+      startup_id: startupId,
+      title,
+      description: description || null,
+      type,
+      achieved_at: achievedAt,
+    })
+    .select("id")
+    .single();
+
+  if (error) return { data: null, error: error.message };
+
+  revalidatePath(`/dashboard/startups/${startupId}`);
+  revalidatePath(`/startups/${startupId}`);
+  return { data: { id: (milestone as any).id }, error: null };
+}
+
+export async function deleteMilestoneAction(
+  milestoneId: string,
+  startupId: string
+): Promise<ActionResult<{ ok: true }>> {
+  const user = await getCurrentUser();
+  if (!user) return { data: null, error: "Not authenticated" };
+
+  const supabase = await createClient();
+
+  // Check ownership
+  const { data: startup } = await supabase
+    .from("startups")
+    .select("owner_id")
+    .eq("id", startupId)
+    .single();
+
+  if (!startup || startup.owner_id !== user.id) {
+    return { data: null, error: "Not authorized" };
+  }
+
+  const { error } = await supabase
+    .from("milestones")
+    .delete()
+    .eq("id", milestoneId)
+    .eq("startup_id", startupId);
+
+  if (error) return { data: null, error: error.message };
+
+  revalidatePath(`/dashboard/startups/${startupId}`);
+  revalidatePath(`/startups/${startupId}`);
+  return { data: { ok: true }, error: null };
+}
+

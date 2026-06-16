@@ -6,6 +6,7 @@ import { jobSchema, applicationSchema } from "@/lib/validations/schemas";
 import type { ActionResult } from "@/types/app.types";
 import { jobRepository, startupRepository } from "@/src/config/dependencies";
 import { getCurrentUser } from "./auth.actions";
+import { createNotification } from "@/lib/actions/notification.actions";
 
 export async function createJob(
   startupId: string,
@@ -109,7 +110,7 @@ export async function applyToJob(
 
     const ownerId = jobData.startup?.owner_id;
     if (ownerId && ownerId !== user.id) {
-      const { error: notificationError } = await (supabase as any).from("notifications").insert({
+      const notificationError = await createNotification({
         recipient_id: ownerId,
         type: "job_application",
         payload: {
@@ -120,7 +121,7 @@ export async function applyToJob(
           job_id: jobId,
         },
       });
-      if (notificationError) return { data: null, error: notificationError.message };
+      if (notificationError) return { data: null, error: notificationError };
     }
   }
 
@@ -153,7 +154,7 @@ export async function updateApplicationStatus(
     .update({ status, updated_at: new Date().toISOString() })
     .eq("id", applicationId);
 
-  const { error: notificationError } = await (supabase as any).from("notifications").insert({
+  const notificationError = await createNotification({
     recipient_id: app.applicant_id,
     type: "application_update",
     payload: {
@@ -162,7 +163,7 @@ export async function updateApplicationStatus(
       status,
     },
   });
-  if (notificationError) return { data: null, error: notificationError.message };
+  if (notificationError) return { data: null, error: notificationError };
 
   revalidatePath(`/jobs/${app.job_id}`);
   return { data: null, error: null };

@@ -145,17 +145,44 @@ async function generateTailoredOutreachAndResume(
   jobTitle: string,
   jobDescription: string,
   startupName: string,
-  outreachTone: string
+  outreachTone: string,
+  geminiApiKeyOverride?: string | null,
+  openAiApiKeyOverride?: string | null
 ) {
-  if (!hasOpenAIKey() && !process.env.GEMINI_API_KEY) {
+  const apiKey = geminiApiKeyOverride || process.env.GEMINI_API_KEY;
+
+  if (!hasOpenAIKey(openAiApiKeyOverride) && !apiKey) {
+    const titleLower = jobTitle.toLowerCase();
+    const descLower = jobDescription.toLowerCase();
+
+    // Select dynamic tech keywords
+    const keywords = ["scalable architectures", "performance metrics", "cross-functional collaboration"];
+    if (titleLower.includes("frontend") || titleLower.includes("react") || titleLower.includes("ui") || descLower.includes("front")) {
+      keywords[0] = "modular UI components and fast render cycles";
+      keywords[1] = "Core Web Vitals (LCP, INP, FID) metrics";
+    } else if (titleLower.includes("backend") || titleLower.includes("node") || titleLower.includes("rust") || descLower.includes("db") || descLower.includes("api")) {
+      keywords[0] = "RESTful/GraphQL API endpoints and database indexing";
+      keywords[1] = "query throughput and latency benchmarks";
+    } else if (titleLower.includes("ai") || titleLower.includes("machine") || descLower.includes("model") || descLower.includes("llm")) {
+      keywords[0] = "LLM pipeline optimization and custom context embedding";
+      keywords[1] = "inference speed and token efficiency";
+    }
+
+    const bullet = `• Architected and shipped ${keywords[0]} aligning with the core requirements of the ${jobTitle} role, resulting in improved ${keywords[1]} and developer velocity.`;
+
+    let greeting = outreachTone === "casual" ? "Hey team," : outreachTone === "formal" ? "Dear Hiring Manager," : "Hi Founder,";
+    const outreach = `${greeting}\n\nI noticed the opening for a ${jobTitle} at ${startupName} and wanted to reach out. I recently built projects using similar patterns (specifically optimizing for ${keywords[1]}) and would love to chat about how my background aligns with your vision for ${startupName}. Let's connect!`;
+
+    const interview_prep = [
+      `Walk through how you would optimize the performance and scaling latency of ${keywords[0]} in production.`,
+      `How do you balance rapid prototyping velocity vs writing robust test coverage for a new product at ${startupName}?`,
+      `Describe a time you diagnosed and resolved a bottleneck involving ${keywords[1]} under tight deadlines.`
+    ];
+
     return {
-      bullet: `• Implemented scalable solutions aligned with the core requirements of the ${jobTitle} role.`,
-      outreach: `Hi Founder,\n\nI saw the opening for a ${jobTitle} at ${startupName} and wanted to reach out. I would love to connect and discuss how my skills align with your goals.`,
-      interview_prep: [
-        `How do you handle scaling bottlenecks for a ${jobTitle}?`,
-        `What is your approach to rapid MVP iteration?`,
-        `Describe a time you resolved a major production incident.`
-      ]
+      bullet,
+      outreach,
+      interview_prep
     };
   }
 
@@ -179,16 +206,15 @@ async function generateTailoredOutreachAndResume(
   `;
 
   try {
-    if (hasOpenAIKey()) {
+    if (hasOpenAIKey(openAiApiKeyOverride)) {
       return await generateOpenAIJson<{ bullet: string; outreach: string; interview_prep: string[] }>(
         prompt,
         "You tailor concise startup job outreach, resume bullets, and interview prep.",
-        { tier: "low", maxOutputTokens: 650 }
+        { apiKey: openAiApiKeyOverride, tier: "low", maxOutputTokens: 650 }
       );
     }
 
-    const apiKey = process.env.GEMINI_API_KEY!;
-    const genAI = new GoogleGenerativeAI(apiKey);
+    const genAI = new GoogleGenerativeAI(apiKey!);
     const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
     const result = await model.generateContent(prompt);
     const response = await result.response;
@@ -240,12 +266,19 @@ async function runBackgroundAutopilotCycle(
     // Phase 1: Tailoring starts
     await new Promise((resolve) => setTimeout(resolve, 800));
 
+    // Resolve user-specific key
+    const keyActions = await import("@/lib/actions/key.actions");
+    const geminiApiKey = await keyActions.getEffectiveGeminiApiKey(profileId);
+    const openAiApiKey = await keyActions.getEffectiveOpenAiApiKey(profileId);
+
     // Phase 2: Call Gemini API (expensive LLM call)
     const { bullet, outreach, interview_prep } = await generateTailoredOutreachAndResume(
       job.title,
       job.description || "",
       job.startup?.name || "Startup",
-      prefs.outreach_tone || "professional"
+      prefs.outreach_tone || "professional",
+      geminiApiKey,
+      openAiApiKey
     );
 
     logSteps.push(`📝 Tailored bullet: "${bullet}"`);

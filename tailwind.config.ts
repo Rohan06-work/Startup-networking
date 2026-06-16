@@ -57,6 +57,12 @@ const config: Config = {
           800: "#1e40af",
           900: "#1e3a8a",
         },
+        tier: {
+          diamond: '#3b82f6',
+          gold: '#f59e0b',
+          silver: '#94a3b8',
+          bronze: '#c2702e',
+        },
       },
       borderRadius: {
         lg: "var(--radius)",
@@ -67,6 +73,14 @@ const config: Config = {
         sans: ["var(--font-sans)"],
         display: ["var(--font-display)"],
         mono: ["var(--font-mono)"],
+      },
+      boxShadow: {
+        'depth-1': '0 8px 20px -16px rgba(15, 23, 42, 0.15)',
+        'depth-2': '0 14px 32px -22px rgba(15, 23, 42, 0.22)',
+        'depth-3': '0 20px 48px -28px rgba(15, 23, 42, 0.32)',
+        'glow-blue': '0 0 24px rgba(59, 130, 246, 0.2)',
+        'glow-emerald': '0 0 24px rgba(16, 185, 129, 0.2)',
+        'glow-purple': '0 0 24px rgba(139, 92, 246, 0.2)',
       },
       keyframes: {
         "accordion-down": {
@@ -93,6 +107,19 @@ const config: Config = {
           "0%": { backgroundPosition: "-200% 0" },
           "100%": { backgroundPosition: "200% 0" },
         },
+        'card-in': {
+          from: { opacity: '0', transform: 'translateY(24px) scale(0.96)' },
+          to: { opacity: '1', transform: 'translateY(0) scale(1)' },
+        },
+        'pulse-ring': {
+          '0%': { transform: 'scale(0.95)', boxShadow: '0 0 0 0 rgba(59, 130, 246, 0.5)' },
+          '70%': { transform: 'scale(1)', boxShadow: '0 0 0 8px rgba(59, 130, 246, 0)' },
+          '100%': { transform: 'scale(0.95)', boxShadow: '0 0 0 0 rgba(59, 130, 246, 0)' },
+        },
+        'counter-up': {
+          from: { opacity: '0', transform: 'translateY(8px)' },
+          to: { opacity: '1', transform: 'translateY(0)' },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
@@ -100,7 +127,10 @@ const config: Config = {
         "fade-in": "fade-in 0.5s ease-out forwards",
         "slide-up": "slide-up 0.5s ease-out forwards",
         "fade-in-up": "fade-in-up 0.5s ease-out forwards",
-        shimmer: "shimmer 2s infinite linear",
+        shimmer: "shimmer 1.8s infinite ease-in-out",
+        'card-in': 'card-in 500ms cubic-bezier(0.22, 1, 0.36, 1) forwards',
+        'pulse-ring': 'pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+        'counter-up': 'counter-up 400ms ease-out forwards',
       },
     },
   },

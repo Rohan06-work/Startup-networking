@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { updateProfile } from "@/lib/actions/profile.actions";
 import { signOut } from "@/lib/actions/auth.actions";
+import { getUserKeysState, saveUserKeys, type UserKeysState, validateGeminiApiKey } from "@/lib/actions/key.actions";
 import { cn } from "@/lib/utils/helpers";
 import type { FounderWithDetails } from "@/types/app.types";
 import { Sparkles, X, Plus, Info, AlertTriangle, ShieldCheck, LogOut, Code } from "lucide-react";
@@ -34,6 +35,33 @@ export function SettingsForm({
   // Bio state
   const [bioText, setBioText] = useState(profile.bio ?? "");
 
+  // API keys state
+  const [hasKeys, setHasKeys] = useState<UserKeysState>({ hasGeminiKey: false, hasOpenaiKey: false });
+  const [testingKey, setTestingKey] = useState(false);
+  const [testResult, setTestResult] = useState<{ success: boolean; error: string | null } | null>(null);
+  const [geminiKeyInput, setGeminiKeyInput] = useState("");
+
+  const handleTestKey = async () => {
+    if (!geminiKeyInput.trim()) return;
+    setTestingKey(true);
+    setTestResult(null);
+    try {
+      const res = await validateGeminiApiKey(geminiKeyInput.trim());
+      setTestResult(res);
+    } catch (e: any) {
+      setTestResult({ success: false, error: e.message || "Failed to test key" });
+    } finally {
+      setTestingKey(false);
+    }
+  };
+
+  // Load API keys state
+  useEffect(() => {
+    getUserKeysState().then((res) => {
+      if (res.data) setHasKeys(res.data);
+    });
+  }, []);
+
   // Close dropdown on outside click
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -58,11 +86,22 @@ export function SettingsForm({
       fd.append("tag_ids", t.id);
     });
 
-    const result = await updateProfile(fd);
+    const [profileRes, keysRes] = await Promise.all([
+      updateProfile(fd),
+      saveUserKeys(fd),
+    ]);
+
     setLoading(false);
-    if (result.error) {
-      setError(result.error);
+    if (profileRes.error) {
+      setError(profileRes.error);
       return;
+    }
+    if (keysRes.error) {
+      setError(keysRes.error);
+      return;
+    }
+    if (keysRes.data) {
+      setHasKeys(keysRes.data);
     }
     setSuccess(true);
     setTimeout(() => setSuccess(false), 3000);
@@ -400,6 +439,77 @@ export function SettingsForm({
             Open to new connections & collaboration invitations
           </label>
         </div>
+      </section>
+
+      {/* AI Intelligence Keys */}
+      <section className="rounded-2xl border border-slate-200/80 bg-white/80 p-6 backdrop-blur-md dark:border-zinc-800/80 dark:bg-zinc-900/60 relative overflow-hidden">
+        <h2 className="text-base font-black text-slate-800 dark:text-zinc-100 font-display flex items-center gap-2">
+          <Sparkles className="h-4.5 w-4.5 text-violet-500" />
+          AI Developer Credentials
+        </h2>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Configure your personal API keys to unlock real-time Gemini/OpenAI matchmaking and pitch critiques.
+        </p>
+
+        <div className="mt-6 grid gap-5 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <label className="text-xs font-black uppercase tracking-wider text-muted-foreground flex items-center justify-between">
+              <span className="flex items-center gap-1.5">
+                Gemini API Key
+                {hasKeys.hasGeminiKey && (
+                  <span className="text-[9px] font-black uppercase text-emerald-600 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.5 rounded">Saved</span>
+                )}
+              </span>
+            </label>
+            <div className="flex gap-2">
+              <input
+                type="password"
+                name="gemini_api_key"
+                value={geminiKeyInput}
+                onChange={(e) => {
+                  setGeminiKeyInput(e.target.value);
+                  setTestResult(null);
+                }}
+                placeholder={hasKeys.hasGeminiKey ? "••••••••••••••••••••••••••••••••" : "AIzaSy..."}
+                className={inputCls}
+              />
+              <button
+                type="button"
+                onClick={handleTestKey}
+                disabled={testingKey || !geminiKeyInput.trim()}
+                className="h-11 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white/50 dark:bg-zinc-900/50 px-4 text-xs font-bold hover:bg-slate-100 dark:hover:bg-zinc-800 transition-all active:scale-95 disabled:opacity-45 shrink-0"
+              >
+                {testingKey ? "Testing..." : "Test Key"}
+              </button>
+            </div>
+            {testResult && (
+              <p className={cn(
+                "text-[10px] font-bold mt-1.5",
+                testResult.success ? "text-emerald-500" : "text-red-500"
+              )}>
+                {testResult.success ? "✓ API Key works! Safe to save settings." : `✗ Error: ${testResult.error}`}
+              </p>
+            )}
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-xs font-black uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+              OpenAI API Key
+              {hasKeys.hasOpenaiKey && (
+                <span className="text-[9px] font-black uppercase text-emerald-600 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.5 rounded">Saved</span>
+              )}
+            </label>
+            <input
+              type="password"
+              name="openai_api_key"
+              placeholder={hasKeys.hasOpenaiKey ? "••••••••••••••••••••••••••••••••" : "sk-proj-..."}
+              className={inputCls}
+            />
+          </div>
+        </div>
+        <p className="mt-4 text-[10px] font-black text-muted-foreground flex items-center gap-1.5 uppercase tracking-wider">
+          <Info className="h-4 w-4 text-violet-500 shrink-0" />
+          Keys are stored securely using Supabase RLS and are never shared or readable by other users. Leave blank to keep existing keys.
+        </p>
       </section>
 
       {/* Form Submission Actions */}

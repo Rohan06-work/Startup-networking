@@ -19,13 +19,15 @@ export default async function StartupsPage({
 }) {
   const params = await searchParams;
   const query = typeof params.q === "string" ? params.q : "";
+  const industryParam = typeof params.industry === "string" ? params.industry : "";
+  const stageParam = typeof params.stage === "string" ? params.stage : "";
 
   const { data: startups } = await startupRepository.getStartups({
-    search: query,
-    limit: 12,
+    search: query || undefined,
+    industry: industryParam || undefined,
+    stage: stageParam || undefined,
+    limit: 24,
   });
-
-  const filters = ["Industry", "Stage", "Funding", "Team Size"];
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 dark:bg-[#0A0A0A] selection:bg-blue-500/30">
@@ -66,19 +68,59 @@ export default async function StartupsPage({
                 placeholder="Search startups by name, keyword, or industry..."
               />
             </div>
-            <div className="flex gap-3 overflow-x-auto pb-2 lg:pb-0 items-center">
-              {filters.map((filter) => (
-                <button
-                  key={filter}
-                  type="button"
-                  className="flex h-16 items-center gap-2 whitespace-nowrap rounded-2xl border border-white/50 dark:border-zinc-800/50 bg-white/40 dark:bg-zinc-900/40 px-6 text-sm font-bold text-slate-800 dark:text-white transition-all hover:border-blue-500/40 hover:bg-white/60 dark:hover:bg-zinc-900/60 shadow-sm backdrop-blur-md"
+            
+            <div className="flex flex-wrap sm:flex-nowrap gap-3 items-center">
+              {/* Industry Filter Dropdown */}
+              <div className="relative group min-w-[160px] flex-1 sm:flex-none">
+                <select
+                  name="industry"
+                  defaultValue={industryParam}
+                  className="w-full h-16 rounded-2xl border border-white/50 dark:border-zinc-800/50 bg-white/40 dark:bg-zinc-900/40 px-5 text-sm font-bold text-slate-800 dark:text-white shadow-sm backdrop-blur-md focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500/40 appearance-none cursor-pointer pr-10"
                 >
-                  {filter} <ChevronDown className="h-4 w-4 text-slate-400" />
-                </button>
-              ))}
+                  <option value="" className="dark:bg-zinc-950">All Industries</option>
+                  <option value="AI & SaaS" className="dark:bg-zinc-950">AI & SaaS</option>
+                  <option value="Fintech" className="dark:bg-zinc-950">Fintech</option>
+                  <option value="Healthtech" className="dark:bg-zinc-950">Healthtech</option>
+                  <option value="Developer Tools" className="dark:bg-zinc-950">Developer Tools</option>
+                  <option value="E-commerce" className="dark:bg-zinc-950">E-commerce</option>
+                  <option value="Web3 & Crypto" className="dark:bg-zinc-950">Web3 & Crypto</option>
+                  <option value="Edtech" className="dark:bg-zinc-950">Edtech</option>
+                </select>
+                <ChevronDown className="absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 pointer-events-none" />
+              </div>
+
+              {/* Stage Filter Dropdown */}
+              <div className="relative group min-w-[140px] flex-1 sm:flex-none">
+                <select
+                  name="stage"
+                  defaultValue={stageParam}
+                  className="w-full h-16 rounded-2xl border border-white/50 dark:border-zinc-800/50 bg-white/40 dark:bg-zinc-900/40 px-5 text-sm font-bold text-slate-800 dark:text-white shadow-sm backdrop-blur-md focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500/40 appearance-none cursor-pointer pr-10"
+                >
+                  <option value="" className="dark:bg-zinc-950">All Stages</option>
+                  <option value="Idea" className="dark:bg-zinc-950">Idea</option>
+                  <option value="MVP" className="dark:bg-zinc-950">MVP</option>
+                  <option value="Pre-Seed" className="dark:bg-zinc-950">Pre-Seed</option>
+                  <option value="Seed" className="dark:bg-zinc-950">Seed</option>
+                  <option value="Series A" className="dark:bg-zinc-950">Series A</option>
+                  <option value="Series B" className="dark:bg-zinc-950">Series B</option>
+                </select>
+                <ChevronDown className="absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 pointer-events-none" />
+              </div>
+
+              {/* Clear filters trigger if any filter is set */}
+              {(query || industryParam || stageParam) && (
+                <Link
+                  href="/startups"
+                  className="flex h-16 items-center justify-center rounded-2xl border border-red-500/20 bg-red-500/5 px-5 text-xs font-bold text-red-500 hover:bg-red-500/10 transition-colors shadow-sm"
+                  title="Clear all filters"
+                >
+                  Reset
+                </Link>
+              )}
+
               <button
                 type="submit"
-                className="flex h-16 items-center gap-2 whitespace-nowrap rounded-2xl bg-blue-600 hover:bg-blue-700 px-8 text-sm font-black text-white shadow-md shadow-blue-500/20 transition-all"
+                className="flex h-16 items-center gap-2 whitespace-nowrap rounded-2xl bg-blue-600 hover:bg-blue-700 px-8 text-sm font-black text-white shadow-md shadow-blue-500/20 transition-all hover:-translate-y-0.5 active:scale-95 flex-1 sm:flex-none justify-center"
               >
                 Search
               </button>

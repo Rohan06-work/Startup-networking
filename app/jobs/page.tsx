@@ -73,28 +73,39 @@ export default async function JobsPage() {
 
   return (
     <div className="relative flex min-h-screen flex-col bg-background overflow-hidden">
-      {/* Ambient backgrounds */}
+      {/* ── Ambient background ────────────────────────────────── */}
       <div className="pointer-events-none absolute inset-0">
-        <div className="absolute top-0 inset-x-0 h-[600px] bg-gradient-to-b from-cyan-50/60 via-blue-50/20 to-transparent dark:from-cyan-950/20 dark:via-blue-950/5 dark:to-transparent" />
-        <div className="absolute -top-40 right-0 h-[700px] w-[700px] rounded-full bg-cyan-400/10 blur-[150px] dark:bg-cyan-500/8" />
-        <div className="absolute top-60 -left-40 h-[500px] w-[500px] rounded-full bg-blue-400/8 blur-[130px]" />
+        <div className="absolute inset-x-0 top-0 h-[600px] bg-gradient-to-b from-cyan-50/50 via-blue-50/15 to-transparent dark:from-cyan-950/15 dark:via-blue-950/5 dark:to-transparent" />
+        <div className="absolute -top-40 right-0 h-[600px] w-[600px] rounded-full bg-cyan-400/8 blur-[140px] dark:bg-cyan-500/5" />
+        <div className="absolute top-60 -left-40 h-[400px] w-[400px] rounded-full bg-blue-400/6 blur-[120px]" />
       </div>
 
       <Navbar />
 
-      <main className="flex-1 pt-28 pb-24 relative z-10">
-        <div className="text-center mb-10">
-          <h1 className="text-4xl md:text-6xl font-black tracking-tight leading-[1.05] mb-4 text-slate-900 dark:text-white">
+      <main className="relative z-10 flex-1 pt-28 pb-24">
+        {/* ── Hero ──────────────────────────────────────────── */}
+        <div className="mx-auto max-w-3xl px-4 text-center mb-10">
+          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-cyan-500/20 bg-cyan-500/5 px-4 py-1.5">
+            <span className="h-1.5 w-1.5 rounded-full bg-cyan-500 animate-pulse" />
+            <span className="text-[11px] font-black uppercase tracking-widest text-cyan-700 dark:text-cyan-400">
+              {rankedJobs.length} open roles
+            </span>
+          </div>
+
+          <h1 className="text-4xl md:text-5xl lg:text-6xl font-black tracking-tight leading-[1.05] mb-4 text-slate-900 dark:text-white">
             Find your next{" "}
             <span className="bg-gradient-to-r from-cyan-500 via-blue-500 to-indigo-500 bg-clip-text text-transparent">
               mission
             </span>
           </h1>
+
           <p className="text-base text-muted-foreground leading-relaxed max-w-xl mx-auto font-semibold">
-            Discover roles at the world's most innovative startups. Work on problems that matter — and earn real equity.
+            Discover roles at the world&apos;s most innovative startups.
+            Work on problems that matter — and earn real equity.
           </p>
         </div>
 
+        {/* ── Dashboard ─────────────────────────────────────── */}
         <JobsDashboardClient
           initialJobs={rankedJobs}
           allTags={allTags}
@@ -103,6 +114,7 @@ export default async function JobsPage() {
           initialBookmarkedIds={bookmarks}
         />
       </main>
+
       <Footer />
     </div>
   );

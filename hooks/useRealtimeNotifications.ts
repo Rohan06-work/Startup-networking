@@ -15,28 +15,39 @@ export function useRealtimeNotifications(userId: string | undefined) {
   useEffect(() => {
     if (!userId) return;
 
-    const channel = supabase
-      .channel(`notifications:${userId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "notifications",
-          filter: `recipient_id=eq.${userId}`,
-        },
-        (payload: { new: Notification }) => {
-          // Sync with legacy user store count
-          incrementNotifications();
-          // Add to new state-managed notifications list (which handles toast queueing)
-          addNotification(payload.new);
-        }
-      )
-      .subscribe();
+    let channel: any = null;
+
+    const setup = async () => {
+      // Synchronize client-side auth state from cookies
+      await supabase.auth.getSession();
+
+      channel = supabase
+        .channel(`notifications:${userId}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "INSERT",
+            schema: "public",
+            table: "notifications",
+            filter: `recipient_id=eq.${userId}`,
+          },
+          (payload: { new: Notification }) => {
+            console.log("Realtime notification event received:", payload.new);
+            incrementNotifications();
+            addNotification(payload.new);
+          }
+        )
+        .subscribe((status) => {
+          console.log(`Realtime notifications subscription status: ${status} for user: ${userId}`);
+        });
+    };
+
+    setup();
 
     return () => {
-      supabase.removeChannel(channel);
+      if (channel) {
+        supabase.removeChannel(channel);
+      }
     };
   }, [userId, supabase, incrementNotifications, addNotification]);
 }
-

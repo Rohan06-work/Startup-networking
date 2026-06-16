@@ -57,4 +57,14 @@ describe("OpenAI helper", () => {
     const body = JSON.parse((fetch as any).mock.calls[0][1].body);
     expect(body.model).toBe("custom-test-model");
   });
+
+  it("uses an explicit per-user API key when provided", async () => {
+    delete process.env.OPENAI_API_KEY;
+    const { generateOpenAIText, hasOpenAIKey } = await import("@/lib/ai/openai");
+
+    expect(hasOpenAIKey("user-key")).toBe(true);
+    await generateOpenAIText("Hello", "System", { apiKey: "user-key", tier: "low" });
+
+    expect((fetch as any).mock.calls[0][1].headers.Authorization).toBe("Bearer user-key");
+  });
 });

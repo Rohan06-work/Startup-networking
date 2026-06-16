@@ -28,74 +28,103 @@ export function useRealtimePresence(
   useEffect(() => {
     if (!user || !channelKey) return;
 
-    // Create a presence channel for the specific chat room or DM thread
-    const channel = supabase.channel(`presence:${channelKey}`, {
-      config: {
-        presence: {
-          key: user.id,
+    let active = true;
+    let channel: any = null;
+
+    const setup = async () => {
+      // Synchronize client-side auth state
+      await supabase.auth.getSession();
+
+      if (!active) return;
+
+      // Clean up any existing channel with the same name to prevent "callbacks after subscribe" error
+      const existingChannels = supabase.getChannels();
+      const duplicateChannel = existingChannels.find(c => c.topic === `presence:${channelKey}`);
+      if (duplicateChannel) {
+        await supabase.removeChannel(duplicateChannel);
+      }
+
+      if (!active) return;
+
+      channel = supabase.channel(`presence:${channelKey}`, {
+        config: {
+          presence: {
+            key: user.id,
+          },
         },
-      },
-    });
+      });
 
-    channel
-      .on("presence", { event: "sync" }, () => {
-        const state = channel.presenceState();
-        const users: Record<string, PresenceUser> = {};
-        Object.entries(state).forEach(([key, presenceItems]) => {
-          if (presenceItems && presenceItems[0]) {
-            users[key] = presenceItems[0] as unknown as PresenceUser;
+      channel
+        .on("presence", { event: "sync" }, () => {
+          const state = channel.presenceState();
+          const users: Record<string, PresenceUser> = {};
+          Object.entries(state).forEach(([key, presenceItems]: [string, any]) => {
+            if (presenceItems && presenceItems[0]) {
+              users[key] = presenceItems[0] as unknown as PresenceUser;
+            }
+          });
+          setOnlineUsers(users);
+        })
+        .on("broadcast", { event: "typing" }, ({ payload }: { payload: any }) => {
+          const { userId, username, full_name, isTyping } = payload;
+
+          if (typingTimeoutRef.current[userId]) {
+            clearTimeout(typingTimeoutRef.current[userId]);
           }
-        });
-        setOnlineUsers(users);
-      })
-      .on("broadcast", { event: "typing" }, ({ payload }) => {
-        const { userId, username, full_name, isTyping } = payload;
 
-        if (typingTimeoutRef.current[userId]) {
-          clearTimeout(typingTimeoutRef.current[userId]);
-        }
+          if (isTyping) {
+            setTypingUsers((prev) => ({
+              ...prev,
+              [userId]: { userId, username, full_name, timestamp: Date.now() },
+            }));
 
-        if (isTyping) {
-          setTypingUsers((prev) => ({
-            ...prev,
-            [userId]: { userId, username, full_name, timestamp: Date.now() },
-          }));
-
-          // Automatically clear typing indicators if user stops typing (silence timeout)
-          typingTimeoutRef.current[userId] = setTimeout(() => {
+            // Automatically clear typing indicators if user stops typing (silence timeout)
+            typingTimeoutRef.current[userId] = setTimeout(() => {
+              setTypingUsers((prev) => {
+                const next = { ...prev };
+                delete next[userId];
+                return next;
+              });
+            }, 3000);
+          } else {
             setTypingUsers((prev) => {
               const next = { ...prev };
               delete next[userId];
               return next;
             });
-          }, 3000);
-        } else {
-          setTypingUsers((prev) => {
-            const next = { ...prev };
-            delete next[userId];
-            return next;
+          }
+        });
+
+      channel.subscribe(async (status: string) => {
+        console.log(`Presence channel subscription status: ${status} for channel: ${channelKey}`);
+        if (status === "SUBSCRIBED" && active) {
+          await channel.track({
+            id: user.id,
+            username: user.username,
+            full_name: user.full_name || user.username,
+            avatar_url: user.avatar_url || null,
+            online_at: new Date().toISOString(),
           });
         }
       });
 
-    channel.subscribe(async (status) => {
-      if (status === "SUBSCRIBED") {
-        await channel.track({
-          id: user.id,
-          username: user.username,
-          full_name: user.full_name || user.username,
-          avatar_url: user.avatar_url || null,
-          online_at: new Date().toISOString(),
-        });
-      }
-    });
+      channelRef.current = channel;
+    };
 
-    channelRef.current = channel;
+    setup();
 
     return () => {
+      active = false;
       // Clear all active typing timeouts for this channel session
       Object.values(typingTimeoutRef.current).forEach(clearTimeout);
-      supabase.removeChannel(channel);
+      if (channel) {
+        supabase.removeChannel(channel);
+      } else {
+        const existing = supabase.getChannels().find(c => c.topic === `presence:${channelKey}`);
+        if (existing) {
+          supabase.removeChannel(existing);
+        }
+      }
     };
   }, [channelKey, user?.id, supabase]);
 

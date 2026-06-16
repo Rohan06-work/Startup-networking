@@ -1,9 +1,14 @@
 import Link from "next/link";
 import {
+  ArrowRight,
   Bell,
+  BookOpenCheck,
   Briefcase,
   Building2,
+  CheckCircle2,
+  Gauge,
   MessageSquare,
+  PencilLine,
   Shield,
   Sparkles,
   UserRoundPlus,
@@ -14,6 +19,13 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/actions/auth.actions";
 import { startupRepository } from "@/src/config/dependencies";
 import { formatRelativeTime } from "@/lib/utils/helpers";
+import { AiMatchmaker } from "@/components/dashboard/AiMatchmaker";
+import { MomentumGraph } from "@/components/dashboard/MomentumGraph";
+import { getProfileMomentum } from "@/lib/actions/ai.actions";
+import { StatCard } from "@/components/ui/stat-card";
+import { Progress } from "@/components/ui/progress";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { generateMatchSuggestionNotification } from "@/lib/actions/notification.actions";
 
 function getProfileCompletionScore(profile: {
   full_name: string | null;
@@ -43,6 +55,11 @@ export default async function DashboardPage() {
   } = await supabase.auth.getUser();
   if (!profile || !user) return null;
 
+  // Trigger suggestion notifications in background
+  generateMatchSuggestionNotification(user.id).catch((err) => {
+    console.error("Failed to generate match suggestion:", err);
+  });
+
   const adminEmails = (process.env.ADMIN_EMAILS || "")
     .split(",")
     .map((email) => email.trim().toLowerCase())
@@ -57,6 +74,7 @@ export default async function DashboardPage() {
     { count: acceptedConnectionsCount },
     { count: pendingConnectionRequestsCount },
     { count: unreadNotificationsCount },
+    momentumDates,
   ] = await Promise.all([
     supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "founder"),
     supabase.from("startups").select("id", { count: "exact", head: true }).eq("is_published", true),
@@ -77,6 +95,7 @@ export default async function DashboardPage() {
       .select("id", { count: "exact", head: true })
       .eq("recipient_id", profile.id)
       .is("read_at", null),
+    getProfileMomentum(profile.id),
   ]);
 
   const { data: unreadMessages } = await supabase
@@ -96,13 +115,14 @@ export default async function DashboardPage() {
   const profileCompletionScore = getProfileCompletionScore(profile);
 
   const liveStats = [
-    { label: "Founders", value: foundersCount ?? 0, icon: Users },
-    { label: "Live Startups", value: startupsCount ?? 0, icon: Building2 },
-    { label: "Open Jobs", value: jobsCount ?? 0, icon: Briefcase },
-    { label: "Tagged Skills", value: skillsCount ?? 0, icon: Sparkles },
-    { label: "My Network", value: acceptedConnectionsCount ?? 0, icon: Users },
+    { label: "Founders Registered", value: foundersCount ?? 0, icon: Users },
+    { label: "Live Startups Launched", value: startupsCount ?? 0, icon: Building2 },
+    { label: "Open Roles", value: jobsCount ?? 0, icon: Briefcase },
+    { label: "Skills Tagged", value: skillsCount ?? 0, icon: Sparkles },
+    { label: "My Active Network", value: acceptedConnectionsCount ?? 0, icon: Users },
     { label: "Unread Messages", value: unreadMessages?.length ?? 0, icon: MessageSquare },
   ];
+
   const actionQueue = [
     {
       label: "Pending connection requests",
@@ -119,7 +139,7 @@ export default async function DashboardPage() {
       cta: "Open notifications",
     },
     {
-      label: "Profile completion",
+      label: "Profile completion score",
       value: `${profileCompletionScore}%`,
       href: "/dashboard/settings",
       icon: Sparkles,
@@ -127,18 +147,47 @@ export default async function DashboardPage() {
     },
   ];
 
+  const quickActions = [
+    {
+      label: "Share an update",
+      description: "Post traction, asks, blockers, or what shipped today.",
+      href: "/dashboard/feed",
+      icon: PencilLine,
+    },
+    {
+      label: "Find warm intros",
+      description: "Turn network context into the next high-trust conversation.",
+      href: "/dashboard/warm-intros",
+      icon: UserRoundPlus,
+    },
+    {
+      label: "Review matches",
+      description: "Scan founder, startup, and hiring recommendations.",
+      href: "/dashboard/matches",
+      icon: Gauge,
+    },
+    {
+      label: "Find resources",
+      description: "Use curated schemes, templates, perks, and opportunity queues.",
+      href: "/dashboard/resources",
+      icon: BookOpenCheck,
+    },
+  ];
+
+  const strongestMetric = liveStats.reduce((best, stat) => (Number(stat.value) > Number(best.value) ? stat : best), liveStats[0]);
+
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-8 animate-rise-in">
+    <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-8 animate-card-in">
       <header className="mb-8 flex flex-col gap-6 border-b border-border/60 pb-7 md:flex-row md:items-end md:justify-between text-left">
         <div>
-          <span className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50/80 dark:border-blue-900/40 dark:bg-blue-950/40 px-3 py-1 text-xs font-bold text-blue-700 dark:text-blue-400">
+          <span className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50/80 dark:border-blue-900/40 dark:bg-blue-950/40 px-3 py-1.5 text-xs font-bold text-blue-700 dark:text-blue-400">
             <span className="relative flex h-2 w-2">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-500"></span>
             </span>
             Live Ecosystem Command
           </span>
-          <h1 className="font-display text-gradient text-4xl font-black tracking-tight sm:text-5xl">
+          <h1 className="font-display text-gradient-cool text-4xl font-black tracking-tight sm:text-5xl">
             Welcome back, {profile.full_name?.split(" ")[0] || "Builder"}
           </h1>
           <p className="text-muted-foreground mt-2 text-base font-semibold">
@@ -152,7 +201,7 @@ export default async function DashboardPage() {
             </Button>
           </Link>
           <Link href="/dashboard/startups/new">
-            <Button className="h-11 rounded-xl bg-blue-600 px-5 font-bold text-white shadow-lg hover:bg-blue-700 hover:shadow-blue-500/20">
+            <Button variant="gradient" className="h-11 rounded-xl px-5 font-bold shadow-lg">
               Launch Startup
             </Button>
           </Link>
@@ -166,25 +215,81 @@ export default async function DashboardPage() {
         </div>
       </header>
 
-      {/* Live Metrics Grid */}
-      <section className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {liveStats.map((stat) => (
-          <div key={stat.label} className="premium-card group relative p-6 text-left">
-            <div className="absolute -right-6 -bottom-6 h-24 w-24 rounded-full bg-blue-500/5 dark:bg-blue-500/10 blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
-            <div className="flex items-center justify-between relative z-10">
-              <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest font-display">{stat.label}</p>
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-500/10 border border-blue-500/20 shadow-sm transition-all duration-300 group-hover:scale-105">
-                <stat.icon className="h-5 w-5 text-blue-600 dark:text-blue-400 transition-transform duration-300 group-hover:rotate-12" />
-              </div>
+      <section className="mb-8 grid gap-4 lg:grid-cols-[1.2fr_0.8fr]">
+        <Card variant="glass" className="p-5 text-left">
+          <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
+            <div>
+              <p className="text-[10px] font-black uppercase tracking-[0.18em] text-blue-600 dark:text-blue-400 mb-2">Today&apos;s Operating Loop</p>
+              <h2 className="font-display text-2xl font-black tracking-tight text-foreground">
+                Build, broadcast, and follow up from one place.
+              </h2>
+              <p className="mt-2 max-w-2xl text-sm font-medium leading-6 text-muted-foreground">
+                Start with the feed, clear your response queue, then use warm intros or matches to turn activity into useful conversations.
+              </p>
             </div>
-            <div className="mt-4 flex items-baseline gap-2.5 relative z-10">
-              <p className="font-display text-4xl font-black text-slate-900 dark:text-white tracking-tight">{stat.value}</p>
-              <span className="flex h-2 w-2 rounded-full bg-emerald-500 relative">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-              </span>
+            <div className="rounded-2xl border border-emerald-500/15 bg-emerald-500/[0.04] px-4 py-3 text-left">
+              <p className="text-[10px] font-black uppercase tracking-[0.18em] text-emerald-600 dark:text-emerald-400">Strongest signal</p>
+              <p className="mt-1 font-display text-xl font-black text-foreground">{strongestMetric.value} {strongestMetric.label.split(" ")[0]}</p>
             </div>
           </div>
+          <div className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+            {quickActions.map((action, i) => (
+              <Link
+                key={action.label}
+                href={action.href}
+                className={`group rounded-2xl border border-border/80 bg-background/55 p-4 transition-all duration-350 hover:-translate-y-1 hover:border-blue-500/30 hover:bg-card hover:shadow-lg stagger-${i + 1} animate-card-in`}
+              >
+                <div className="mb-3 flex items-center justify-between gap-3">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-blue-500/15 bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                    <action.icon className="h-4.5 w-4.5" />
+                  </span>
+                  <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-1 group-hover:text-blue-600" />
+                </div>
+                <p className="text-sm font-black text-foreground">{action.label}</p>
+                <p className="mt-1.5 text-xs font-medium leading-5 text-muted-foreground">{action.description}</p>
+              </Link>
+            ))}
+          </div>
+        </Card>
+
+        <Card variant="glass" className="p-5 text-left flex flex-col justify-between">
+          <div>
+            <div className="mb-4 flex items-center justify-between">
+              <div>
+                <h2 className="font-display text-lg font-black tracking-tight text-foreground">Readiness Gauge</h2>
+                <p className="text-xs font-medium text-muted-foreground">Profile quality drives match accuracy.</p>
+              </div>
+              <span className="font-display text-3xl font-black text-gradient-cool">{profileCompletionScore}%</span>
+            </div>
+            
+            <Progress value={profileCompletionScore} variant="gradient" showLabel={false} animated />
+            
+            <div className="mt-4 space-y-2">
+              {[
+                ["Founder identity", Boolean(profile.full_name && profile.bio)],
+                ["Location signal", Boolean(profile.location)],
+                ["External proof", Boolean(profile.website || profile.linkedin_url || profile.twitter_handle)],
+              ].map(([label, complete]) => (
+                <div key={String(label)} className="flex items-center justify-between rounded-xl border border-border/70 bg-background/45 px-3 py-2">
+                  <span className="text-xs font-bold text-foreground">{label}</span>
+                  <CheckCircle2 className={`h-4 w-4 ${complete ? "text-emerald-500" : "text-muted-foreground/45"}`} />
+                </div>
+              ))}
+            </div>
+          </div>
+        </Card>
+      </section>
+
+      {/* Live Metrics Grid using upgraded StatCards */}
+      <section className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {liveStats.map((stat, i) => (
+          <StatCard
+            key={stat.label}
+            label={stat.label}
+            value={stat.value}
+            icon={stat.icon}
+            className={`stagger-${(i % 6) + 1} animate-card-in`}
+          />
         ))}
       </section>
 
@@ -197,15 +302,15 @@ export default async function DashboardPage() {
             <p className="text-sm text-muted-foreground font-semibold">Immediate signals needing your momentum and response.</p>
           </div>
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-500/10 border border-blue-500/20 shadow-sm">
-            <Sparkles className="h-4.5 w-4.5 text-blue-600 dark:text-blue-400 signal-pulse" />
+            <Sparkles className="h-4.5 w-4.5 text-blue-600 dark:text-blue-400 animate-pulse-ring" />
           </div>
         </div>
         <div className="grid gap-4 md:grid-cols-3 relative z-10">
-          {actionQueue.map((item) => (
+          {actionQueue.map((item, i) => (
             <Link
               key={item.label}
               href={item.href}
-              className="group rounded-2xl border border-border/80 bg-card p-5 transition-all duration-300 hover:-translate-y-1 hover:border-primary/25 hover:shadow-[0_12px_30px_-18px_rgba(37,99,235,0.22)] text-left"
+              className={`group rounded-2xl border border-border/80 bg-card p-5 transition-all duration-350 hover:-translate-y-1 hover:border-blue-500/25 hover:shadow-[0_12px_30px_-18px_rgba(37,99,235,0.22)] text-left stagger-${i + 1} animate-card-in`}
             >
               <div className="mb-3 flex items-center justify-between">
                 <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-500/10 border border-blue-500/20 shadow-sm transition-all duration-300">
@@ -223,9 +328,19 @@ export default async function DashboardPage() {
         </div>
       </section>
 
+      {/* Founder Momentum Grid */}
+      <section className="mb-8">
+        <MomentumGraph dates={momentumDates} />
+      </section>
+
+      {/* AI Matchmaker Agent */}
+      <section className="mb-8">
+        <AiMatchmaker />
+      </section>
+
       {/* Activity Grids */}
       <section className="grid gap-6 lg:grid-cols-2">
-        <div className="premium-card p-6 text-left">
+        <Card className="p-6 text-left">
           <div className="mb-6 flex items-center justify-between">
             <h2 className="text-xl font-bold text-foreground tracking-tight font-display">Recent Startup Activity</h2>
             <Link href="/dashboard/startups" className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline">
@@ -259,9 +374,9 @@ export default async function DashboardPage() {
               </Link>
             ))}
           </div>
-        </div>
+        </Card>
 
-        <div className="premium-card p-6 text-left">
+        <Card className="p-6 text-left">
           <div className="mb-6 flex items-center justify-between">
             <h2 className="text-xl font-bold text-foreground tracking-tight font-display">Recent Job Listings</h2>
             <Link href="/dashboard/jobs" className="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline">
@@ -269,7 +384,7 @@ export default async function DashboardPage() {
             </Link>
           </div>
           <div className="space-y-3">
-            {(recentJobs || []).map((job: any) => (
+            {(recentJobs || []).length > 0 ? (recentJobs || []).map((job: any) => (
               <Link
                 key={job.id}
                 href={`/dashboard/jobs/${job.id}`}
@@ -289,9 +404,13 @@ export default async function DashboardPage() {
                   </span>
                 </div>
               </Link>
-            ))}
+            )) : (
+              <div className="rounded-2xl border border-dashed border-border bg-background/45 p-5 text-sm font-medium text-muted-foreground">
+                No open roles yet. Posting a focused role here will also lift your feed visibility.
+              </div>
+            )}
           </div>
-        </div>
+        </Card>
       </section>
     </div>
   );

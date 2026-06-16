@@ -24,7 +24,7 @@ export async function getThreadsForUser(
       participants:thread_participants(
         profile:profiles(id, username, full_name, avatar_url)
       ),
-      messages(id, body, created_at, sender_id)
+      messages(id, body, created_at, sender_id, read_at)
     `
     )
     .in("id", threadIds)

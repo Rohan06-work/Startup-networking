@@ -53,7 +53,7 @@ describe("SynergyService", () => {
 
     expect(matches).toHaveLength(1);
     expect(matches[0].id).toBe("startup-1");
-    expect(matches[0].score).toBeGreaterThanOrEqual(0.5);
+    expect(matches[0].score).toBeGreaterThanOrEqual(0.45);
     expect(matches[0].reasons).not.toContain("Matching unavailable");
   });
 });

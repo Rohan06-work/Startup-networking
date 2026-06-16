@@ -258,7 +258,15 @@ export async function generateBlogPostAI(prompt: string): Promise<ActionResult<O
   const { error: adminErr } = await assertAdmin();
   if (adminErr) return { data: null, error: adminErr };
 
-  if (!hasOpenAIKey() && !process.env.GEMINI_API_KEY) {
+  // Resolve user-specific keys
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  const userKeys = user ? await import("@/lib/actions/key.actions") : null;
+  const userGeminiKey = user && userKeys ? await userKeys.getEffectiveGeminiApiKey(user.id) : null;
+  const userOpenAiKey = user && userKeys ? await userKeys.getEffectiveOpenAiApiKey(user.id) : null;
+  const apiKey = userGeminiKey || process.env.GEMINI_API_KEY;
+
+  if (!hasOpenAIKey(userOpenAiKey) && !apiKey) {
     // Graceful fallback with rich mocked post matching the prompt topic
     console.warn("GEMINI_API_KEY is not set. Using rich mock fallback.");
     const mockPost = {
@@ -298,17 +306,16 @@ export async function generateBlogPostAI(prompt: string): Promise<ActionResult<O
       }
     `;
 
-    if (hasOpenAIKey()) {
+    if (hasOpenAIKey(userOpenAiKey)) {
       const data = await generateOpenAIJson<Omit<BlogPost, "id" | "date">>(
         aiPrompt,
         "You are a precise editorial assistant for a startup networking platform.",
-        { tier: "low", maxOutputTokens: 1400 }
+        { apiKey: userOpenAiKey, tier: "low", maxOutputTokens: 1400 }
       );
       return { data, error: null };
     }
 
-    const apiKey = process.env.GEMINI_API_KEY!;
-    const genAI = new GoogleGenerativeAI(apiKey);
+    const genAI = new GoogleGenerativeAI(apiKey!);
     const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
 
     const result = await model.generateContent(aiPrompt);

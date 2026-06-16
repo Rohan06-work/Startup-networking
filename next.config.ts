@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  turbopack: {},
+  transpilePackages: ["framer-motion"],
   outputFileTracingRoot: process.cwd(),
   outputFileTracingExcludes: {
     "*": ["./sn_link/**"],
@@ -17,6 +19,11 @@ const nextConfig: NextConfig = {
     serverActions: { bodySizeLimit: "5mb" },
   },
   webpack: (config, { isServer, nextRuntime }) => {
+    config.infrastructureLogging = {
+      ...(config.infrastructureLogging || {}),
+      level: "error",
+    };
+
     if (isServer && nextRuntime === "edge") {
       config.ignoreWarnings = [
         ...(config.ignoreWarnings || []),

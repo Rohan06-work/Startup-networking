@@ -4,6 +4,7 @@ import { getMyMatches } from "@/lib/queries/growth.queries";
 import { RegenerateMatchesButton } from "@/components/shared/RegenerateMatchesButton";
 import { MatchList } from "@/components/matches/MatchList";
 import { Orbit, ArrowUpRight, Handshake, MessageSquare } from "lucide-react";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata = {
   title: "Smart Matches",
@@ -18,6 +19,13 @@ export default async function MatchesPage({
   const page = Math.max(1, Number(params?.page || "1") || 1);
   const user = await getCurrentUser();
   if (!user) return null;
+
+  const supabase = await createClient();
+  const { data: userTagsRaw } = await supabase
+    .from("profile_tags")
+    .select("tag:tags(name)")
+    .eq("profile_id", user.id);
+  const userTags = userTagsRaw?.map((t: any) => t.tag?.name).filter(Boolean) || [];
 
   const matches = await getMyMatches(user.id, page, 20);
   const hasNextPage = matches.length === 20;
@@ -47,7 +55,7 @@ export default async function MatchesPage({
       </header>
 
       {/* Matches List Grid (Client component with interactive outreach modal) */}
-      <MatchList initialMatches={matches} />
+      <MatchList initialMatches={matches} currentUserTags={userTags} />
 
       {/* Pagination */}
       {matches.length > 0 && (
