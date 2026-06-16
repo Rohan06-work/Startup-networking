@@ -36,15 +36,17 @@ export async function getUserConnections(userId: string): Promise<ConnectionInfo
     return [];
   }
 
-  return (data ?? []).map((conn: any) => {
-    const isRequester = conn.requester.id === userId;
-    const otherUser = isRequester ? conn.addressee : conn.requester;
-    return {
-      connectionId: conn.id,
-      status: conn.status as any,
-      createdAt: conn.created_at,
-      isOutgoing: isRequester,
-      profile: otherUser,
-    };
-  });
+  return (data ?? [])
+    .filter((conn: any) => conn.requester && conn.addressee)
+    .map((conn: any) => {
+      const isRequester = conn.requester.id === userId;
+      const otherUser = isRequester ? conn.addressee : conn.requester;
+      return {
+        connectionId: conn.id,
+        status: conn.status as any,
+        createdAt: conn.created_at,
+        isOutgoing: isRequester,
+        profile: otherUser,
+      };
+    });
 }
