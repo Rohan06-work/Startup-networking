@@ -5,6 +5,30 @@ import { createClient } from "@/lib/supabase/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { getEffectiveGeminiApiKey } from "@/lib/actions/key.actions";
 import type { ActionResult } from "@/types/app.types";
+import { 
+  calculateProofOfWorkScore, 
+  analyzeSkillGap, 
+  estimateCultureFit 
+} from "@/src/domain/services/HiringWedgeService";
+
+function tokenize(text: string): string[] {
+  const stopWords = new Set(["a", "an", "and", "are", "as", "at", "be", "by", "for", "from", "in", "is", "it", "of", "on", "or", "that", "the", "to", "with"]);
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9+#\s-]/g, " ")
+    .split(/[\s-/]+/)
+    .map((token) => token.trim())
+    .filter((token) => token.length > 1 && !stopWords.has(token));
+}
+
+function jaccardSimilarity(setA: Set<string>, setB: Set<string>): number {
+  if (setA.size === 0 || setB.size === 0) return 0;
+  let intersectionSize = 0;
+  for (const item of setA) {
+    if (setB.has(item)) intersectionSize++;
+  }
+  return intersectionSize / (setA.size + setB.size - intersectionSize);
+}
 
 export async function updatePipelineStage(
   pipelineId: string,
@@ -30,7 +54,11 @@ export async function updatePipelineStage(
   }
 }
 
-export async function getAiOutreachDraft(pipelineId: string): Promise<ActionResult<{ draft: string }>> {
+export async function getAiOutreachDraft(
+  pipelineId: string,
+  tone: "casual" | "technical" | "direct" = "casual",
+  customNotes?: string
+): Promise<ActionResult<{ draft: string }>> {
   try {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
@@ -72,7 +100,18 @@ export async function getAiOutreachDraft(pipelineId: string): Promise<ActionResu
       - Bio: ${candidateBio}
       - Availability: ${candidateAvailability.join(", ") || "Active"}
 
-      Write a highly compelling, personalized outreach message (under 120 words) to invite them to chat about joining your startup. Mention how their specific background aligns with the ${jobTitle} role at ${startupName}. Keep it warm, developer-friendly, and execution-focused. Do not use generic placeholders.
+      Outreach requirements:
+      - Write a highly compelling, personalized outreach message (under 120 words) to invite them to chat about joining your startup.
+      - Style/Tone: ${
+        tone === "casual" 
+          ? "Hyper-casual, founder-to-founder, warm, friendly" 
+          : tone === "technical" 
+            ? "Highly technical, developer-centric, focused on code quality and metrics" 
+            : "Direct, professional, outcome-focused, venture-led"
+      }.
+      ${customNotes ? `- Custom elements to highlight: ${customNotes}` : ""}
+
+      Mention how their specific background aligns with the ${jobTitle} role at ${startupName}. Keep it warm, developer-friendly, and execution-focused. Do not use generic placeholders.
     `;
 
     // Resolve key
@@ -86,16 +125,41 @@ export async function getAiOutreachDraft(pipelineId: string): Promise<ActionResu
         ? `I saw you're open to ${candidateAvailability.slice(0, 2).join(" / ")} roles`
         : `I saw your active profile on StartupSync`;
 
-      const heuristicDraft = `Hi ${cleanName},
+      let heuristicDraft = "";
+      if (tone === "casual") {
+        heuristicDraft = `Hi ${cleanName},
 
 I'm the founder of ${startupName}, and I came across your profile on StartupSync. I was really impressed by your background as a ${candidateRole} and your focus on build momentum.
 
-We are currently expanding the team and hiring for a ${jobTitle}. Given your experience (${availabilityPhrase}), I think you'd be a fantastic fit to help us build out our product architecture. 
+We are currently expanding the team and hiring for a ${jobTitle}. Given your experience (${availabilityPhrase}), I think you'd be a fantastic fit to help us build out our product architecture. ${customNotes ? `Specifically, we are focusing on: ${customNotes}.` : ""}
 
 I'd love to hop on a quick 10-minute call to tell you more about our vision for ${startupName} and see if there is alignment. Let me know if you're open to it!
 
 Best,
 Founder @ ${startupName}`;
+      } else if (tone === "technical") {
+        heuristicDraft = `Hey ${cleanName},
+
+I'm building ${startupName} and saw your profile. Your experience as a ${candidateRole} with strong git consistency stood out.
+
+We're looking for a ${jobTitle} to join us and lead our tech stack. I'd love to talk code, system design, and share details on what we're deploying. ${customNotes ? `We are currently optimizing for: ${customNotes}.` : ""}
+
+Let me know if you're open to a brief chat this week.
+
+Cheers,
+Founder @ ${startupName}`;
+      } else {
+        heuristicDraft = `Dear ${cleanName},
+
+I am the founder of ${startupName}, and I am writing to you regarding our open ${jobTitle} opportunity. Your profile as a ${candidateRole} aligns closely with the technical capabilities we require.
+
+${customNotes ? `Focus area: ${customNotes}.` : `We are looking for builders who want to create high-signal impact.`}
+
+I would welcome the opportunity to discuss how your background matches our business objectives. Please let me know your availability for a brief call.
+
+Sincerely,
+Founder @ ${startupName}`;
+      }
 
       return { data: { draft: heuristicDraft }, error: null };
     }
@@ -171,3 +235,286 @@ export async function shortlistCandidateAction(
   }
 }
 
+export async function scoutCandidatesAction(
+  startupId: string,
+  jobId: string | null,
+  searchQuery: string
+): Promise<ActionResult<{ candidates: any[] }>> {
+  try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return { data: null, error: "Not authenticated" };
+
+    // Verify user owns or is a member of the startup
+    const { data: startup } = await supabase
+      .from("startups")
+      .select("owner_id")
+      .eq("id", startupId)
+      .single();
+
+    if (!startup) return { data: null, error: "Startup not found" };
+
+    const { data: membership } = await supabase
+      .from("startup_members")
+      .select("role")
+      .eq("startup_id", startupId)
+      .eq("profile_id", user.id)
+      .maybeSingle();
+
+    if (startup.owner_id !== user.id && !membership) {
+      return { data: null, error: "Not authorized" };
+    }
+
+    // Get job details if provided
+    let jobTags: string[] = [];
+    let jobTitle = "";
+    let jobDescription = "";
+    if (jobId) {
+      const { data: job } = await supabase
+        .from("jobs")
+        .select("*, job_tags(tags(name))")
+        .eq("id", jobId)
+        .single();
+      if (job) {
+        jobTitle = job.title;
+        jobDescription = job.description || "";
+        jobTags = (job.job_tags as any)?.map((jt: any) => jt.tags?.name).filter(Boolean) || [];
+      }
+    }
+
+    // Get candidate profiles
+    const { data: rawCandidates, error: fetchError } = await supabase
+      .from("profiles")
+      .select(`
+        *,
+        profile_tags(tags(name)),
+        founder_scores(
+          score, rank_label, build_streak_days, launches_count, 
+          successful_hires_count, endorsements_count, collaborations_count, open_source_points
+        )
+      `)
+      .eq("role", "candidate");
+
+    if (fetchError) throw fetchError;
+
+    // Filter and score candidates
+    const scored = (rawCandidates || []).map((c: any) => {
+      const tags = c.profile_tags?.map((pt: any) => pt.tags?.name).filter(Boolean) || [];
+      const fs = c.founder_scores?.[0] || {};
+      
+      const powInput = {
+        role: "candidate" as const,
+        launchesCount: fs.launches_count || 0,
+        successfulHiresCount: fs.successful_hires_count || 0,
+        endorsementsCount: fs.endorsements_count || 0,
+        collaborationsCount: fs.collaborations_count || 0,
+        buildStreakDays: fs.build_streak_days || 0,
+        openSourcePoints: fs.open_source_points || 0,
+      };
+      
+      const powScore = calculateProofOfWorkScore(powInput);
+
+      // Sourcing queries and token search
+      const candidateText = `${c.full_name || ""} ${c.bio || ""} ${tags.join(" ")}`.toLowerCase();
+      
+      let querySim = 0;
+      if (searchQuery) {
+        const queryTokens = new Set(tokenize(searchQuery));
+        const candTokens = new Set(tokenize(candidateText));
+        querySim = jaccardSimilarity(queryTokens, candTokens);
+      }
+
+      let jobSim = 0;
+      if (jobId && jobDescription) {
+        const jobTokens = new Set(tokenize(`${jobTitle} ${jobDescription}`));
+        const candTokens = new Set(tokenize(`${c.bio || ""} ${tags.join(" ")}`));
+        jobSim = jaccardSimilarity(jobTokens, candTokens);
+      }
+
+      // Base weight matches
+      let finalScore = 0.55;
+      if (searchQuery && jobId) {
+        finalScore = 0.4 * querySim + 0.4 * jobSim + 0.2 * (powScore.score / 250);
+      } else if (searchQuery) {
+        finalScore = 0.7 * querySim + 0.3 * (powScore.score / 250);
+      } else if (jobId) {
+        finalScore = 0.7 * jobSim + 0.3 * (powScore.score / 250);
+      } else {
+        finalScore = powScore.score / 250;
+      }
+
+      // Adjust match percentage
+      const matchPercentage = Math.round(Math.min(99, Math.max(60, (finalScore * 80) + 55)));
+
+      return {
+        id: c.id,
+        full_name: c.full_name,
+        avatar_url: c.avatar_url,
+        username: c.username,
+        bio: c.bio,
+        role: c.role,
+        availability_mode: c.availability_mode || [],
+        tags,
+        powScore,
+        matchScore: matchPercentage,
+        buildStreak: fs.build_streak_days || 0,
+      };
+    });
+
+    // Sort by match score descending, then by pow score
+    scored.sort((a, b) => b.matchScore - a.matchScore || b.powScore.score - a.powScore.score);
+
+    // If a search query is provided and candidates have zero overlap, we can filter out extremely low matches
+    const filtered = searchQuery 
+      ? scored.filter(c => c.matchScore > 62)
+      : scored;
+
+    return { data: { candidates: filtered.slice(0, 10) }, error: null };
+  } catch (error: any) {
+    console.error("scoutCandidatesAction error:", error);
+    return { data: null, error: error.message };
+  }
+}
+
+export async function getCandidateAnalysisAction(
+  candidateId: string,
+  jobId: string | null
+): Promise<ActionResult<{ analysis: string }>> {
+  try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return { data: null, error: "Not authenticated" };
+
+    // Fetch candidate profile details
+    const { data: candidate, error: fetchError } = await supabase
+      .from("profiles")
+      .select(`
+        *,
+        profile_tags(tags(name)),
+        founder_scores(*)
+      `)
+      .eq("id", candidateId)
+      .single();
+
+    if (fetchError || !candidate) {
+      throw new Error(fetchError?.message || "Candidate not found");
+    }
+
+    const candidateName = candidate.full_name || "Candidate";
+    const candidateBio = candidate.bio || "";
+    const candidateTags = candidate.profile_tags?.map((pt: any) => pt.tags?.name).filter(Boolean) || [];
+    const fs = candidate.founder_scores?.[0] || {};
+    const availability = candidate.availability_mode || [];
+
+    // Fetch job details if provided
+    let jobTitle = "General Startup Role";
+    let jobDescription = "A role demanding general technical execution, founding momentum, and collaboration.";
+    let jobTags: string[] = [];
+    if (jobId) {
+      const { data: job } = await supabase
+        .from("jobs")
+        .select("*, job_tags(tags(name))")
+        .eq("id", jobId)
+        .single();
+      if (job) {
+        jobTitle = job.title;
+        jobDescription = job.description || "";
+        jobTags = (job.job_tags as any)?.map((jt: any) => jt.tags?.name).filter(Boolean) || [];
+      }
+    }
+
+    const skillGap = analyzeSkillGap(candidateTags, jobTags);
+    const cultureFit = estimateCultureFit(
+      { bio: candidateBio, tags: candidateTags, remotePreference: candidate.remotePreference || "any" },
+      { description: jobDescription, tags: jobTags, stage: "seed" }
+    );
+
+    // Call Gemini for high-signal analysis
+    const prompt = `
+      You are an elite AI technical recruiter. Analyze the following candidate for the role:
+      
+      Job Title: ${jobTitle}
+      Job Description: ${jobDescription}
+      Required Skills: ${jobTags.join(", ") || "General"}
+
+      Candidate: ${candidateName}
+      Bio: ${candidateBio}
+      Tech Stack/Skills: ${candidateTags.join(", ") || "General"}
+      Availability: ${availability.join(", ") || "Active"}
+      Telemetry:
+      - Build Streak: ${fs.build_streak_days || 0} days
+      - Open Source Points: ${fs.open_source_points || 0}
+      - Releases/Launches: ${fs.launches_count || 0}
+
+      Heuristic overlap matches:
+      - Matched Skills: ${skillGap.matched.join(", ") || "None"}
+      - Missing Skills: ${skillGap.missing.join(", ") || "None"}
+      - Bonus Skills: ${skillGap.bonus.join(", ") || "None"}
+      - Estimated Culture Fit: ${Math.round(cultureFit.score * 100)}%
+
+      Write a short, highly professional, bulleted candidate assessment. 
+      You MUST return your response in the following markdown layout:
+
+      ### Score Breakdown
+      - **Skill Match**: [e.g. 8/10] — [brief detail]
+      - **Telemetry & Output**: [e.g. 9/10] — [brief detail]
+      - **Culture & Growth Stage**: [e.g. 7/10] — [brief detail]
+
+      ### Key Strengths
+      - [bullet point]
+      - [bullet point]
+
+      ### Gaps & Risks
+      - [bullet point]
+      - [bullet point]
+
+      ### Tailored Interview Questions
+      1. [Specific question about their background/tech]
+      2. [Question exploring gaps or weaknesses]
+      3. [Zero-to-one or streak-related consistency question]
+    `;
+
+    const geminiApiKey = await getEffectiveGeminiApiKey(user.id);
+    const apiKey = geminiApiKey || process.env.GEMINI_API_KEY;
+
+    if (!apiKey) {
+      // Heuristic Fallback assessment
+      const matchedPhrase = skillGap.matched.length > 0 
+        ? `Proven experience in ${skillGap.matched.slice(0, 3).join(", ")}.`
+        : `Strong general background.`;
+      const gapPhrase = skillGap.missing.length > 0
+        ? `No explicit mention of ${skillGap.missing.slice(0, 3).join(", ")}.`
+        : `High skill alignment, minor context adjustments.`;
+      
+      const heuristicAnalysis = `### Score Breakdown
+- **Skill Match**: ${Math.round(skillGap.gapScore * 10)}/10 — Candidate matches key job tags.
+- **Telemetry & Output**: ${fs.build_streak_days > 15 ? "9/10" : "7/10"} — Streak of ${fs.build_streak_days || 0} days shows consistency.
+- **Culture & Growth Stage**: ${Math.round(cultureFit.score * 10)}/10 — Remote and stage profile overlap.
+
+### Key Strengths
+- **Tech Alignment**: ${matchedPhrase}
+- **Proof of Work**: Active streak and community points show execution mindset.
+
+### Gaps & Risks
+- **Skill Gap**: ${gapPhrase}
+- **Stage Familiarity**: Needs to verify zero-to-one builder capability.
+
+### Tailored Interview Questions
+1. How have you used ${candidateTags[0] || "your favorite technology"} in a fast-paced environment to ship high-quality products?
+2. Looking at the requirements for ${jobTitle}, how would you approach building up your competency in ${skillGap.missing[0] || "system design"}?
+3. Tell me about a time you had to push through a long, grinding building phase (similar to your active build streak). How did you stay consistent?`;
+
+      return { data: { analysis: heuristicAnalysis }, error: null };
+    }
+
+    const genAI = new GoogleGenerativeAI(apiKey);
+    const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+    const result = await model.generateContent(prompt);
+    const analysis = result.response.text().trim();
+
+    return { data: { analysis }, error: null };
+  } catch (error: any) {
+    console.error("getCandidateAnalysisAction error:", error);
+    return { data: null, error: error.message };
+  }
+}
