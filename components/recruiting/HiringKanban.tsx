@@ -166,7 +166,7 @@ export function HiringKanban({ startups, activeJobs, initialPipeline, currentUse
     } else {
       // Re-fetch pipeline from database
       const supabase = createClient();
-      const { data: newPipeline } = await supabase
+      const { data: newPipeline } = await (supabase as any)
         .from("candidate_pipeline")
         .select(`
           *,
