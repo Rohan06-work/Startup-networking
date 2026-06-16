@@ -146,11 +146,11 @@ export function MessageThread({
   return (
     <div className="flex h-[calc(100vh-6rem)] w-full gap-6 relative">
       {/* Main Chat Area */}
-      <div className="flex-1 flex flex-col glass-panel rounded-[2rem] border border-white/5 overflow-hidden shadow-[0_24px_70px_-48px_rgba(15,23,42,0.35)] relative bg-background/50">
+      <div className="flex-1 flex flex-col bg-white/70 dark:bg-zinc-900/40 border border-slate-200/60 dark:border-zinc-800/60 rounded-[2rem] overflow-hidden shadow-[0_24px_70px_-48px_rgba(15,23,42,0.15)] dark:shadow-[0_24px_70px_-48px_rgba(0,0,0,0.4)] relative">
         <div className="absolute inset-0 bg-gradient-to-b from-indigo-50/50 via-transparent to-rose-50/50 dark:from-indigo-950/20 dark:to-rose-950/20 pointer-events-none" />
         
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-white/10 px-6 py-4 glass-dark relative z-10 bg-white/40 dark:bg-zinc-900/40 backdrop-blur-3xl">
+        <div className="flex items-center justify-between border-b border-slate-200/60 dark:border-zinc-800/60 px-6 py-4 relative z-10 bg-white/50 dark:bg-zinc-900/40 backdrop-blur-3xl">
           <div className="flex items-center gap-4">
             <div className="flex -space-x-3">
               {otherParticipants.slice(0, 2).map((p) => (
@@ -163,8 +163,8 @@ export function MessageThread({
               <p className="text-base font-black text-slate-900 dark:text-white">
                 {otherParticipants.map((p) => p.full_name ?? p.username).join(", ")}
               </p>
-              <p className={cn("text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5 mt-0.5", isOnline ? "text-emerald-500" : "text-slate-400 dark:text-zinc-500")}>
-                <span className={cn("h-1.5 w-1.5 rounded-full", isOnline ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]" : "bg-slate-300 dark:bg-zinc-600")} />
+              <p className={cn("text-[11px] font-bold uppercase tracking-wider flex items-center gap-1.5 mt-0.5", isOnline ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400 dark:text-zinc-500")}>
+                <span className={cn("h-1.5 w-1.5 rounded-full", isOnline ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]" : "bg-slate-300 dark:bg-zinc-650")} />
                 {isOnline ? "Online" : "Offline"}
               </p>
             </div>
@@ -176,7 +176,7 @@ export function MessageThread({
                 placeholder="Search messages..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-40 rounded-full border border-slate-200 dark:border-zinc-800 bg-white/50 dark:bg-zinc-900/50 px-4 py-2 text-xs font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:w-48 transition-all"
+                className="w-40 rounded-full border border-slate-200 dark:border-zinc-800 bg-slate-100/80 dark:bg-zinc-900/50 px-4 py-2 text-xs font-semibold text-slate-800 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:w-48 transition-all"
               />
             </div>
             <button className="h-10 w-10 rounded-full hover:bg-slate-100 dark:hover:bg-zinc-800 flex items-center justify-center text-slate-500 transition-colors">
@@ -187,7 +187,7 @@ export function MessageThread({
 
         {/* Smart Synergy Companion */}
         {targetProfile && (
-          <div className="relative z-10 shrink-0 border-b border-white/10 bg-white/20 dark:bg-zinc-900/20 backdrop-blur-xl">
+          <div className="relative z-10 shrink-0 border-b border-slate-200/50 dark:border-zinc-800/50 bg-slate-50/30 dark:bg-zinc-900/20 backdrop-blur-xl">
             <SmartSynergyCompanion
               currentUser={currentUser}
               otherUser={targetProfile}
@@ -222,12 +222,12 @@ export function MessageThread({
                     "max-w-[70%] rounded-[1.25rem] px-5 py-3.5 text-[15px] leading-relaxed shadow-sm relative text-left",
                     isMe
                       ? "bg-indigo-600 text-white rounded-br-sm shadow-indigo-500/10"
-                      : "bg-white dark:bg-zinc-900 text-slate-700 dark:text-zinc-200 border border-slate-100 dark:border-zinc-800 rounded-bl-sm"
+                      : "bg-white dark:bg-zinc-900/80 text-slate-800 dark:text-zinc-200 border border-slate-200/60 dark:border-zinc-800/80 rounded-bl-sm shadow-xs"
                   )}
                 >
                   <p className="break-words font-medium">{msg.body}</p>
                   <div className="flex items-center justify-between gap-4 mt-2">
-                    <p className={cn("text-[9px] font-bold uppercase tracking-widest", isMe ? "text-indigo-200" : "text-slate-400")}>
+                    <p className={cn("text-[9px] font-bold uppercase tracking-widest", isMe ? "text-indigo-200" : "text-slate-550 dark:text-zinc-400")}>
                       {formatRelativeTime(msg.created_at)}
                     </p>
                     {isMe && (
@@ -258,7 +258,7 @@ export function MessageThread({
                 key={i}
                 type="button"
                 onClick={() => setInputValue(reply)}
-                className="rounded-xl border border-indigo-500/20 bg-white dark:bg-zinc-950 px-4 py-2 text-xs font-bold text-slate-700 dark:text-zinc-300 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 hover:border-indigo-500/50 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all shadow-sm active:scale-95"
+                className="rounded-xl border border-indigo-500/20 bg-white dark:bg-zinc-950 px-4 py-2 text-xs font-bold text-slate-800 dark:text-zinc-300 hover:bg-indigo-50 dark:hover:bg-indigo-900/20 hover:border-indigo-500/50 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all shadow-sm active:scale-95 animate-fade-in"
               >
                 {reply}
               </button>
@@ -267,7 +267,7 @@ export function MessageThread({
         )}
 
         {/* Input */}
-        <div className="border-t border-slate-200/50 dark:border-zinc-800/50 px-6 py-5 bg-white/40 dark:bg-zinc-900/40 backdrop-blur-3xl relative z-10">
+        <div className="border-t border-slate-200/60 dark:border-zinc-800/60 px-6 py-5 bg-white/50 dark:bg-zinc-900/40 backdrop-blur-3xl relative z-10">
           <form
             onSubmit={handleSend}
             className="flex items-end gap-3 bg-white dark:bg-zinc-950 p-2 rounded-3xl border border-slate-200 dark:border-zinc-800 focus-within:ring-2 focus-within:ring-indigo-500/50 focus-within:border-indigo-500 transition-all shadow-sm"
@@ -311,7 +311,7 @@ export function MessageThread({
       {/* Inline Candidate Context Sidebar */}
       {targetProfile && (
         <div className="w-[340px] hidden xl:flex flex-col gap-4">
-          <div className="premium-glass-card rounded-[2rem] border border-white/10 dark:border-zinc-800/50 bg-white/40 dark:bg-zinc-900/40 p-6 relative overflow-hidden backdrop-blur-3xl animate-in fade-in slide-in-from-right-4 duration-500 h-full">
+          <div className="rounded-[2.25rem] border border-slate-200/60 dark:border-zinc-800/50 bg-white/70 dark:bg-zinc-900/40 p-6 relative overflow-hidden backdrop-blur-3xl animate-in fade-in slide-in-from-right-4 duration-500 h-full shadow-[0_8px_30px_rgb(0,0,0,0.02)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.2)]">
             <div className="absolute top-0 right-0 w-32 h-32 bg-indigo-500/10 blur-[40px] rounded-full pointer-events-none" />
             
             <div className="flex flex-col items-center text-center pb-6 border-b border-slate-200/50 dark:border-zinc-800/50">
