@@ -121,6 +121,53 @@
     scroll-behavior: smooth;
   }
 
+  html[data-text-scale="sm"] {
+    font-size: 15px;
+  }
+
+  html[data-text-scale="md"] {
+    font-size: 16px;
+  }
+
+  html[data-text-scale="lg"] {
+    font-size: 18px;
+  }
+
+  html.reduce-motion {
+    scroll-behavior: auto;
+  }
+
+  html.reduce-motion *,
+  html.reduce-motion *::before,
+  html.reduce-motion *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+
+  @media (pointer: coarse) {
+    button,
+    [role="button"],
+    input,
+    select {
+      min-height: 44px;
+    }
+  }
+
   ::selection {
     background: hsl(var(--primary) / 0.28);
     color: hsl(var(--foreground));
@@ -138,9 +185,17 @@
     outline: none;
     box-shadow: 0 0 0 2px hsl(var(--ring) / 0.35);
   }
+
+  #main-content {
+    min-height: 100%;
+  }
 }
 
 @layer components {
+  .skip-link {
+    @apply fixed left-4 top-4 z-[100] -translate-y-24 rounded-xl bg-foreground px-4 py-3 text-sm font-bold text-background shadow-xl transition-transform focus:translate-y-0;
+  }
+
   /* Premium Glassmorphism */
   .glass-panel {
     @apply border border-border/80 bg-card/80 shadow-[0_18px_45px_-30px_rgba(15,23,42,0.32)] backdrop-blur-2xl;
@@ -943,6 +998,3 @@
 .group:hover .stat-orb {
   opacity: 0.6;
 }
-
-
-

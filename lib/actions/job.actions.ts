@@ -7,6 +7,8 @@ import type { ActionResult } from "@/types/app.types";
 import { jobRepository, startupRepository } from "@/src/config/dependencies";
 import { getCurrentUser } from "./auth.actions";
 import { createNotification } from "@/lib/actions/notification.actions";
+import { syncAchievements } from "@/lib/actions/achievement.actions";
+import { recordProductEvent } from "@/lib/actions/analytics.actions";
 
 export async function createJob(
   startupId: string,
@@ -76,6 +78,7 @@ export async function createJob(
   }
 
   revalidatePath("/jobs");
+  await syncAchievements(user.id);
   return { data: { id: job.id }, error: null };
 }
 
@@ -141,6 +144,8 @@ export async function applyToJob(
   }
 
   revalidatePath(`/jobs/${jobId}`);
+  await recordProductEvent(user.id, "application_submitted", { job_id: jobId });
+  await syncAchievements(user.id);
   return { data: null, error: null };
 }
 

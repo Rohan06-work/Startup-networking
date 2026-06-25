@@ -7,6 +7,9 @@ export type BlogPost = {
   date: string;
   readTime: string;
   content: string[];
+  viewCount?: number;
+  authorId?: string | null;
+  imageUrl?: string | null;
 };
 
 export const posts: BlogPost[] = [

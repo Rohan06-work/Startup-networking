@@ -4,10 +4,20 @@ import { createClient } from "@/lib/supabase/server";
 import { profileRepository } from "@/src/config/dependencies";
 import { SettingsForm } from "./settings-form";
 import { ConnectionRequests } from "./connection-requests";
+import { SettingsHUDLayout } from "../../../../components/settings/SettingsHUDLayout";
+import { LaunchPreferencesForm } from "../../../../components/settings/LaunchPreferencesForm";
+import { VerificationCard } from "../../../../components/settings/VerificationCard";
+import { BillingPortalCard } from "../../../../components/settings/BillingPortalCard";
+import { AccountDataControls } from "../../../../components/settings/AccountDataControls";
+import { AICredentialsForm } from "../../../../components/settings/AICredentialsForm";
 
 export const metadata: Metadata = { title: "Settings | StartupSync" };
 
-export default async function SettingsPage() {
+interface PageProps {
+  searchParams: Promise<{ tab?: string }>;
+}
+
+export default async function SettingsPage({ searchParams }: PageProps) {
   const supabase = await createClient();
   const {
     data: { user },
@@ -18,20 +28,111 @@ export default async function SettingsPage() {
   const profile = await profileRepository.getFounderDetails(user.id);
   if (!profile) redirect("/login");
 
-  // Fetch all tags for multi-select selector
-  const { data: tagsRes } = await supabase.from("tags").select("id, name");
-  const allTags = (tagsRes || []) as { id: string; name: string }[];
+  const params = await searchParams;
+  const currentTab = typeof params.tab === "string" ? params.tab : "profile";
+
+  // Fetch pending connection count for badge
+  const { count: pendingInvitesCount } = await supabase
+    .from("connections")
+    .select("id", { count: "exact", head: true })
+    .eq("addressee_id", profile.id)
+    .eq("status", "pending");
+
+  // Conditional Data Fetching based on currentTab
+  let allTags: Array<{ id: string; name: string }> = [];
+  let launchPreferences: any = null;
+
+  if (currentTab === "profile") {
+    const { data: tagsRes } = await supabase.from("tags").select("id, name");
+    allTags = (tagsRes || []) as { id: string; name: string }[];
+  } else if (currentTab === "preferences") {
+    const [
+      { data: userPreferences },
+      { data: privacySettings },
+      { data: notificationPreferences }
+    ] = await Promise.all([
+      (supabase as any)
+        .from("user_preferences")
+        .select("*")
+        .eq("profile_id", user.id)
+        .maybeSingle(),
+      (supabase as any)
+        .from("privacy_settings")
+        .select("*")
+        .eq("profile_id", user.id)
+        .maybeSingle(),
+      (supabase as any)
+        .from("notification_preferences")
+        .select("*")
+        .eq("profile_id", user.id)
+        .maybeSingle(),
+    ]);
+
+    launchPreferences = {
+      text_scale: userPreferences?.text_scale ?? "md",
+      locale: userPreferences?.locale ?? "en",
+      reduced_motion: userPreferences?.reduced_motion ?? false,
+      profile_visibility: (profile as any).profile_visibility ?? "public",
+      job_interest_visibility: privacySettings?.job_interest_visibility ?? "members",
+      show_email: privacySettings?.show_email ?? false,
+      show_linkedin: privacySettings?.show_linkedin ?? true,
+      show_twitter: privacySettings?.show_twitter ?? true,
+      show_github: privacySettings?.show_github ?? true,
+      show_website: privacySettings?.show_website ?? true,
+      leaderboard_opt_in: (profile as any).leaderboard_opt_in ?? false,
+      messages: notificationPreferences?.messages ?? true,
+      connections: notificationPreferences?.connections ?? true,
+      jobs: notificationPreferences?.jobs ?? true,
+      events: notificationPreferences?.events ?? true,
+      matches: notificationPreferences?.matches ?? true,
+      product_updates: notificationPreferences?.product_updates ?? true,
+    };
+  }
 
   return (
-    <div className="mx-auto max-w-4xl px-6 py-8 text-left">
-      <h1 className="text-3xl font-black text-slate-900 dark:text-white font-display">Settings</h1>
-      <p className="mt-1 text-sm font-semibold text-muted-foreground">Manage your profile, visibility, and network requests</p>
-      <div className="mt-6">
-        <ConnectionRequests profileId={profile.id} />
-      </div>
-      <div className="mt-8">
-        <SettingsForm profile={profile} userEmail={user.email ?? null} allTags={allTags} />
-      </div>
+    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:py-8 text-left">
+      <header className="mb-8">
+        <h1 className="text-3xl font-black text-slate-900 dark:text-white font-display">Account Settings</h1>
+        <p className="mt-1.5 text-sm font-semibold text-muted-foreground">
+          Configure your builder identity, security credentials, and networking parameters.
+        </p>
+      </header>
+
+      <SettingsHUDLayout currentTab={currentTab} pendingInvitesCount={pendingInvitesCount ?? 0}>
+        {currentTab === "profile" && (
+          <SettingsForm profile={profile} userEmail={user.email ?? null} allTags={allTags} tab="profile" />
+        )}
+
+        {currentTab === "preferences" && launchPreferences && (
+          <LaunchPreferencesForm preferences={launchPreferences} />
+        )}
+
+        {currentTab === "ai-keys" && (
+          <AICredentialsForm profile={profile} userEmail={user.email ?? null} />
+        )}
+
+        {currentTab === "billing" && (
+          <div className="space-y-6">
+            <BillingPortalCard
+              tier={(profile as any).billing_tier ?? "builder"}
+              status={(profile as any).subscription_status ?? null}
+              currentPeriodEnd={(profile as any).subscription_current_period_end ?? null}
+            />
+            <VerificationCard
+              status={(profile as any).verification_status ?? "unverified"}
+              score={(profile as any).verification_score ?? 0}
+            />
+          </div>
+        )}
+
+        {currentTab === "invites" && (
+          <ConnectionRequests profileId={profile.id} />
+        )}
+
+        {currentTab === "danger" && (
+          <AccountDataControls />
+        )}
+      </SettingsHUDLayout>
     </div>
   );
 }

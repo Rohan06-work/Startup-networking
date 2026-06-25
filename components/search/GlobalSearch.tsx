@@ -1,18 +1,22 @@
 "use client";
 
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { Search, Rocket, Users, Code2, MessageSquare, X, Zap, Briefcase, Sparkles, Command } from "lucide-react";
+import { Search, Rocket, Users, MessageSquare, X, Zap, Briefcase, Sparkles, Command } from "lucide-react";
 import { globalSearch } from "@/lib/actions/search.actions";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRouter } from "next/navigation";
+import type { SearchResultItem } from "@/lib/search/contracts";
+import { useDialogFocus } from "@/hooks/useDialogFocus";
 
 export function GlobalSearch() {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [results, setResults] = useState<any[]>([]);
+  const [results, setResults] = useState<SearchResultItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const router = useRouter();
+  const closeSearch = useCallback(() => setIsOpen(false), []);
+  const dialogRef = useDialogFocus<HTMLDivElement>(isOpen, closeSearch);
 
   // Shortcut to open search
   useEffect(() => {
@@ -32,9 +36,15 @@ export function GlobalSearch() {
       return;
     }
     setIsLoading(true);
-    const { results } = await globalSearch(val);
-    setResults(results || []);
-    setActiveIndex(results?.length ? 0 : -1);
+    const result = await globalSearch({
+      query: val,
+      types: ["profile", "startup", "job", "post"],
+      filters: {},
+      limit: 12,
+    });
+    const items = result.data?.items ?? [];
+    setResults(items);
+    setActiveIndex(items.length ? 0 : -1);
     setIsLoading(false);
   }, []);
 
@@ -47,14 +57,11 @@ export function GlobalSearch() {
     setIsOpen(false);
     setQuery("");
     if (item.type === 'startup') router.push(`/dashboard/startups/${item.id}`);
-    if (item.type === 'profile') router.push(`/dashboard/founders/${item.username ?? item.id}`);
-    if (item.type === 'job') router.push(`/dashboard/jobs/${item.id}`);
-    if (item.type === 'repo') router.push(`/dashboard/repos/${item.id}`);
-    if (item.type === 'post') router.push(`/dashboard/feed/${item.id}`);
+    router.push(item.href);
   };
 
   const grouped = useMemo(() => {
-    const groups: Record<string, any[]> = { startup: [], profile: [], job: [], repo: [], post: [] };
+    const groups: Record<string, SearchResultItem[]> = { startup: [], profile: [], job: [], post: [] };
     results.forEach((item) => {
       if (groups[item.type]) groups[item.type].push(item);
     });
@@ -87,6 +94,11 @@ export function GlobalSearch() {
         {isOpen && (
           <div className="fixed inset-0 z-[100] flex items-start justify-center pt-[12vh] px-4">
             <motion.div
+              ref={dialogRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Search the StartupSync ecosystem"
+              tabIndex={-1}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -99,7 +111,7 @@ export function GlobalSearch() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: -16 }}
               transition={{ duration: 0.22, ease: "easeOut" }}
-              className="relative w-full max-w-2xl overflow-hidden rounded-[2rem] border border-border/60 bg-background/95 dark:bg-slate-950/80 backdrop-blur-2xl shadow-[0_32px_80px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.05)]"
+              className="relative w-full max-w-2xl overflow-hidden rounded-[2rem] border border-border/60 bg-background/95 dark:bg-slate-950/80 backdrop-blur-2xl shadow-[0_32px_80px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.05)] outline-none"
             >
               <div className="flex items-center gap-4 border-b border-border/30 bg-muted/20 dark:bg-zinc-900/10 p-6">
                 <Search className="h-6 w-6 text-primary" />
@@ -170,33 +182,30 @@ export function GlobalSearch() {
                                   <div className={`flex h-10 w-10 items-center justify-center rounded-2xl border transition-all ${
                                     item.type === 'startup' ? "border-blue-500/20 bg-blue-500/5 text-blue-500 group-hover:bg-blue-500/10 group-hover:border-blue-500/40" :
                                     item.type === 'profile' ? "border-emerald-500/20 bg-emerald-500/5 text-emerald-500 group-hover:bg-emerald-500/10 group-hover:border-emerald-500/40" :
-                                    item.type === 'repo' ? "border-violet-500/20 bg-violet-500/5 text-violet-500 group-hover:bg-violet-500/10 group-hover:border-violet-500/40" :
                                     item.type === 'post' ? "border-pink-500/20 bg-pink-500/5 text-pink-500 group-hover:bg-pink-500/10 group-hover:border-pink-500/40" :
                                     "border-amber-500/20 bg-amber-500/5 text-amber-500 group-hover:bg-amber-500/10 group-hover:border-amber-500/40"
                                   }`}>
                                     {item.type === 'startup' && <Rocket className="h-5 w-5" />}
                                     {item.type === 'profile' && <Users className="h-5 w-5" />}
-                                    {item.type === 'repo' && <Code2 className="h-5 w-5" />}
                                     {item.type === 'post' && <MessageSquare className="h-5 w-5" />}
                                     {item.type === 'job' && <Briefcase className="h-5 w-5" />}
                                   </div>
                                   <div className="flex-1 min-w-0">
                                     <p className="font-bold text-foreground transition-colors group-hover:text-primary truncate">
-                                      {item.name || item.full_name || item.content?.substring(0, 50) + (item.content?.length > 50 ? '...' : '')}
+                                      {item.title}
                                     </p>
                                     <div className="flex items-center gap-2 mt-0.5">
                                       <span className={`text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
                                         item.type === 'startup' ? "border-blue-500/20 bg-blue-500/10 text-blue-500 dark:text-blue-400" :
                                         item.type === 'profile' ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-500 dark:text-emerald-400" :
-                                        item.type === 'repo' ? "border-violet-500/20 bg-violet-500/10 text-violet-500 dark:text-violet-400" :
                                         item.type === 'post' ? "border-pink-500/20 bg-pink-500/10 text-pink-500 dark:text-pink-400" :
                                         "border-amber-500/20 bg-amber-500/10 text-amber-500 dark:text-amber-400"
                                       }`}>
                                         {item.type}
                                       </span>
-                                      {item.username && (
+                                      {typeof item.metadata.username === "string" && (
                                         <span className="text-[11px] text-muted-foreground font-semibold">
-                                          @{item.username}
+                                          @{item.metadata.username}
                                         </span>
                                       )}
                                     </div>

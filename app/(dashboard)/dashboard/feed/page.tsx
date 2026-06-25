@@ -1,10 +1,11 @@
 import { createClient } from "@/lib/supabase/server";
 import { postRepository, profileRepository, jobRepository, platformIntelligenceService } from "@/src/config/dependencies";
-import { TrendingUp, Users, Rocket, Zap, Activity, BriefcaseBusiness, Sparkles, Orbit, Hash, ChevronRight } from "lucide-react";
+import { TrendingUp, Users, Rocket, Zap, Activity, BriefcaseBusiness, Sparkles, Orbit, Hash, ChevronRight, BarChart3, ShieldCheck } from "lucide-react";
 import { LiveBuilders } from "@/components/social/LiveBuilders";
 import Image from "next/image";
 import Link from "next/link";
 import { FeedClient } from "@/components/social/FeedClient";
+import { summarizeFeedOperations } from "@/lib/feed/operations";
 
 interface FeedPageProps {
   searchParams?: Promise<{ tag?: string; q?: string; filter?: string }>;
@@ -83,38 +84,81 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
     }).sort((a: any, b: any) => (b.matchScore || 0) - (a.matchScore || 0));
   }
 
+  const feedSummary = summarizeFeedOperations(rankedPosts, {
+    openJobs: openJobsCount,
+    trendingTags: trendingTags.length,
+    suggestedProfiles: suggestions.length,
+  });
+
   return (
     <div className="w-full px-3 py-4 sm:px-5 lg:px-8 2xl:mx-auto 2xl:max-w-[1520px] animate-rise-in">
-      {/* Premium Command Center Header */}
-      <div className="mb-6 rounded-2xl border border-blue-500/15 dark:border-blue-500/25 bg-gradient-to-br from-blue-500/[0.02] via-transparent to-indigo-500/[0.02] dark:from-blue-950/[0.04] dark:to-indigo-950/[0.02] p-6 backdrop-blur-xl sm:p-8 relative overflow-hidden shadow-[0_20px_50px_-32px_rgba(37,99,235,0.12)] text-left">
-        <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/5 blur-[80px] rounded-full pointer-events-none" />
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between relative z-10">
-          <div>
-            <span className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50/80 dark:border-blue-900/40 dark:bg-blue-950/40 px-3 py-1.5 text-[10px] uppercase tracking-wider font-extrabold text-blue-700 dark:text-blue-400">
-              <Orbit className="h-3.5 w-3.5 signal-pulse text-blue-500" />
-              Signal Network Active
+      <div className="mb-6 rounded-lg border border-border/80 bg-card/90 p-5 text-left shadow-sm sm:p-6">
+        <div className="flex flex-col gap-6 xl:flex-row xl:items-center xl:justify-between">
+          <div className="max-w-3xl">
+            <span className="mb-3 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-black uppercase tracking-widest text-primary">
+              <Orbit className="h-3.5 w-3.5" />
+              Feed status: {feedSummary.status}
             </span>
-            <h1 className="font-display text-gradient text-3xl font-black tracking-tight sm:text-4xl">
+            <h1 className="text-3xl font-black tracking-tight text-foreground sm:text-4xl">
               Founder Feed Command Center
             </h1>
-            <p className="mt-2 text-sm text-slate-500 dark:text-zinc-400 font-semibold max-w-xl">
-              Real-time ecosystem momentum, strategic hiring moves, new launches, and execution signals from local builders. Sorted dynamically by personal relevance score.
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+              A realtime workbench for launches, hiring signals, AI builds, and founder updates. Your feed is sorted by relevance first, then live engagement.
             </p>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Link
+                href="/dashboard/startups/new"
+                className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-xs font-black text-primary-foreground hover:bg-primary/90"
+              >
+                <Rocket className="h-4 w-4" />
+                Add startup
+              </Link>
+              <Link
+                href="/dashboard/jobs/new"
+                className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-4 py-2.5 text-xs font-black text-foreground hover:bg-muted"
+              >
+                <BriefcaseBusiness className="h-4 w-4" />
+                Post role
+              </Link>
+              <Link
+                href="/dashboard/ai-shipyard"
+                className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-4 py-2.5 text-xs font-black text-foreground hover:bg-muted"
+              >
+                <Sparkles className="h-4 w-4" />
+                Share AI build
+              </Link>
+            </div>
           </div>
-          <div className="grid grid-cols-3 gap-3 sm:gap-4 shrink-0">
-            <div className="group relative rounded-xl border border-blue-500/10 dark:border-blue-500/20 bg-blue-500/[0.02] dark:bg-blue-500/[0.04] p-4 min-w-[100px] text-center transition-all duration-300 hover:border-blue-500/30 hover:scale-102 hover:shadow-[0_12px_24px_-16px_rgba(37,99,235,0.2)]">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-blue-600/70 dark:text-blue-400/70 mb-1.5 font-display">Followers</p>
-              <p className="text-2xl font-black text-slate-900 dark:text-white transition-all group-hover:scale-105 duration-300">{followersCount || 0}</p>
-            </div>
-            <div className="group relative rounded-xl border border-indigo-500/10 dark:border-indigo-500/20 bg-indigo-500/[0.02] dark:bg-indigo-500/[0.04] p-4 min-w-[100px] text-center transition-all duration-300 hover:border-indigo-500/30 hover:scale-102 hover:shadow-[0_12px_24px_-16px_rgba(99,102,241,0.2)]">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-indigo-600/70 dark:text-indigo-400/70 mb-1.5 font-display">Momentum</p>
-              <p className="text-2xl font-black text-indigo-600 dark:text-indigo-400 transition-all group-hover:scale-105 duration-300">{momentumScore}</p>
-            </div>
-            <div className="group relative rounded-xl border border-violet-500/10 dark:border-violet-500/20 bg-violet-500/[0.02] dark:bg-violet-500/[0.04] p-4 min-w-[100px] text-center transition-all duration-300 hover:border-violet-500/30 hover:scale-102 hover:shadow-[0_12px_24px_-16px_rgba(139,92,246,0.2)]">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-violet-600/70 dark:text-violet-400/70 mb-1.5 font-display">Jobs</p>
-              <p className="text-2xl font-black text-slate-900 dark:text-white transition-all group-hover:scale-105 duration-300">{openJobsCount || 0}</p>
-            </div>
+          <div className="grid shrink-0 grid-cols-2 gap-3 sm:grid-cols-4 xl:min-w-[520px]">
+            {[
+              { label: "Relevance", value: `${feedSummary.relevanceScore}`, icon: BarChart3 },
+              { label: "Posts", value: feedSummary.totalPosts, icon: Activity },
+              { label: "Builders", value: feedSummary.activeBuilders, icon: Users },
+              { label: "Signals", value: feedSummary.engagementSignals, icon: TrendingUp },
+            ].map((item) => (
+              <div key={item.label} className="rounded-lg border border-border/75 bg-background/55 p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{item.label}</p>
+                  <item.icon className="h-4 w-4 text-primary" />
+                </div>
+                <p className="mt-2 text-2xl font-black text-foreground">{item.value}</p>
+              </div>
+            ))}
           </div>
+        </div>
+        <div className="mt-5 grid gap-3 border-t border-border/60 pt-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            ["Hiring", feedSummary.hiringPosts, "Open roles and talent asks"],
+            ["Launches", feedSummary.launchPosts, "New products and milestones"],
+            ["AI Builds", feedSummary.aiBuildPosts, "Tools, repos, demos"],
+            ["Next best action", feedSummary.primaryAction, "Recommended workflow"],
+          ].map(([label, value, detail]) => (
+            <div key={label} className="rounded-lg border border-border/70 bg-background/40 p-3">
+              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{label}</p>
+              <p className="mt-1 truncate text-sm font-black text-foreground">{value}</p>
+              <p className="mt-1 text-xs text-muted-foreground">{detail}</p>
+            </div>
+          ))}
         </div>
       </div>
 
@@ -123,13 +167,12 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
         <div className="sticky top-24 hidden space-y-4 lg:col-span-3 lg:block">
           {/* Profile Card */}
           <div className="premium-card p-5 relative overflow-hidden text-left group">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/5 blur-3xl rounded-full pointer-events-none group-hover:bg-blue-500/10 transition-all duration-500" />
             <div className="text-center mb-5 relative z-10">
               <Link
                 href={profile?.username ? `/dashboard/founders/${profile.username}` : `/founders/${profile?.id}`}
-                className="relative block h-20 w-20 rounded-2xl mx-auto mb-4 cursor-pointer overflow-hidden p-[1.5px] bg-gradient-to-br from-blue-500/20 via-indigo-500/30 to-violet-500/20 shadow-lg transition-transform duration-300 hover:scale-105"
+                className="relative block h-20 w-20 rounded-lg mx-auto mb-4 cursor-pointer overflow-hidden p-[1.5px] bg-gradient-to-br from-blue-500/20 via-indigo-500/30 to-violet-500/20 shadow-lg transition-transform duration-300 hover:scale-105"
               >
-                <div className="h-full w-full rounded-2xl bg-card flex items-center justify-center overflow-hidden relative">
+                <div className="h-full w-full rounded-lg bg-card flex items-center justify-center overflow-hidden relative">
                   {profile?.avatar_url ? (
                     <Image
                       src={profile.avatar_url}
@@ -210,9 +253,8 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
 
           {/* Signature Widget */}
           <div className="premium-card p-5 text-left relative overflow-hidden group">
-            <div className="absolute top-0 right-0 w-24 h-24 bg-violet-500/5 blur-2xl rounded-full pointer-events-none" />
             <div className="mb-2.5 flex items-center gap-2 text-sm font-bold text-foreground font-display">
-              <Sparkles className="h-4 w-4 text-violet-500 signal-pulse" />
+              <ShieldCheck className="h-4 w-4 text-primary" />
               Signature Ranking
             </div>
             <p className="text-xs text-muted-foreground font-semibold leading-relaxed">
@@ -246,7 +288,7 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
           {/* Trending Topics */}
           <div className="premium-card p-5 text-left">
             <h3 className="font-display font-extrabold text-slate-950 dark:text-slate-100 mb-4 flex items-center gap-2 text-base tracking-tight">
-              <TrendingUp className="h-4.5 w-4.5 text-blue-500" /> Trending Topics
+              <TrendingUp className="h-4 w-4 text-blue-500" /> Trending Topics
             </h3>
             <div className="space-y-2">
               {trendingTags.length > 0 ? (

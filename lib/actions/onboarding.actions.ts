@@ -1,28 +1,50 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/actions/auth.actions";
 import { profileRepository, startupRepository } from "@/src/config/dependencies";
-import { profileSchema, startupSchema } from "@/lib/validations/schemas";
+import { progressiveOnboardingSchema } from "@/lib/validations/schemas";
 import { regenerateMatchesForUser } from "./growth.actions";
 import { z } from "zod";
+import { recordProductEvent } from "@/lib/actions/analytics.actions";
+import { saveProfileContactMethods } from "@/lib/profile/contact-methods";
 
-const onboardingSchema = z.object({
-  bio: z.string().min(10, "Bio must be at least 10 characters").max(500),
-  location: z.string().min(2, "Location is required").max(100),
-  linkedin_url: z.string().url("Must be a valid URL").optional().or(z.literal("")),
-  twitter_handle: z.string().max(50).optional(),
-  
-  // Role-specific fields
-  startup_name: z.string().max(80).optional(),
-  startup_tagline: z.string().max(120).optional(),
-  startup_industry: z.string().max(60).optional(),
-  
-  open_to_connect: z.enum(["true", "false"]).optional(),
-  onboarding_goal: z.string().optional(),
+const onboardingProgressSchema = z.object({
+  role: z.enum(["founder", "investor", "candidate"]),
+  onboarding_goal: z.string().trim().min(1).max(60),
+  startup_stage: z.string().trim().max(30).optional(),
+  onboarding_step: z.coerce.number().int().min(1).max(3),
 });
+
+export async function saveOnboardingProgress(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user) return { error: "Not authenticated" };
+
+  const parsed = onboardingProgressSchema.safeParse({
+    role: formData.get("role"),
+    onboarding_goal: formData.get("goal"),
+    startup_stage: formData.get("startup_stage"),
+    onboarding_step: formData.get("onboarding_step"),
+  });
+  if (!parsed.success) {
+    return { error: parsed.error.errors[0].message };
+  }
+
+  const supabase = await createClient();
+  const { error } = await (supabase as any)
+    .from("profiles")
+    .update({
+      role: parsed.data.role,
+      onboarding_goal: parsed.data.onboarding_goal,
+      onboarding_step: parsed.data.onboarding_step,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", user.id);
+
+  if (error) return { error: "Unable to save onboarding progress" };
+  return { success: true };
+}
 
 export async function completeOnboarding(formData: FormData) {
   const user = await getCurrentUser();
@@ -31,6 +53,7 @@ export async function completeOnboarding(formData: FormData) {
   }
 
   const raw = {
+    role: formData.get("role"),
     bio: formData.get("bio"),
     location: formData.get("location"),
     linkedin_url: formData.get("linkedin_url"),
@@ -40,9 +63,10 @@ export async function completeOnboarding(formData: FormData) {
     startup_industry: formData.get("startup_industry"),
     open_to_connect: formData.get("open_to_connect"),
     onboarding_goal: formData.get("goal"),
+    startup_stage: formData.get("startup_stage"),
   };
 
-  const parsed = onboardingSchema.safeParse(raw);
+  const parsed = progressiveOnboardingSchema.safeParse(raw);
   if (!parsed.success) {
     return { error: parsed.error.errors[0].message };
   }
@@ -51,15 +75,20 @@ export async function completeOnboarding(formData: FormData) {
 
   // 1. Update Profile
   const profileUpdate = {
-    bio: data.bio,
-    location: data.location,
-    linkedin_url: data.linkedin_url || null,
-    twitter_handle: data.twitter_handle || null,
+    role: data.role,
+    bio: data.bio || null,
+    location: data.location || null,
     open_to_connect: data.open_to_connect === "true",
-    onboarding_goal: data.onboarding_goal || null,
+    onboarding_goal: data.onboarding_goal,
+    onboarding_step: 4,
+    onboarding_completed_at: new Date().toISOString(),
   };
 
   await profileRepository.updateProfile(user.id, profileUpdate);
+  await saveProfileContactMethods((await createClient()) as any, user.id, {
+    linkedin: data.linkedin_url,
+    twitter: data.twitter_handle,
+  });
 
   // 2. Build Profile Stack Tags junctions
   const tagsRaw = formData.get("tags");
@@ -115,12 +144,13 @@ export async function completeOnboarding(formData: FormData) {
   }
 
   // 3. Role-specific logic
-  if (user.role === "founder" && data.startup_name) {
+  if (data.role === "founder" && data.startup_name) {
     try {
       await startupRepository.createStartup(user.id, {
         name: data.startup_name,
         tagline: data.startup_tagline || "",
         industry: data.startup_industry || "",
+        stage: data.startup_stage || "idea",
         is_published: false,
       });
     } catch (e: any) {
@@ -136,5 +166,15 @@ export async function completeOnboarding(formData: FormData) {
   }
 
   revalidatePath("/", "layout");
+  await recordProductEvent(user.id, "onboarding_completed", {
+    role: data.role,
+    goal: data.onboarding_goal,
+    optional_fields_completed: [
+      Boolean(data.bio),
+      Boolean(data.location),
+      Boolean(data.linkedin_url),
+      tags.length > 0,
+    ].filter(Boolean).length,
+  });
   return { success: true };
 }

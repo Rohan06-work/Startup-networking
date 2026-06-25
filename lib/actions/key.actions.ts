@@ -26,8 +26,8 @@ export async function getUserKeysState(): Promise<ActionResult<UserKeysState>> {
 
     return {
       data: {
-        hasGeminiKey: !!data?.gemini_api_key,
-        hasOpenaiKey: !!data?.openai_api_key,
+        hasGeminiKey: !!data?.gemini_api_key || !!process.env.GEMINI_API_KEY,
+        hasOpenaiKey: !!data?.openai_api_key || !!process.env.OPENAI_API_KEY,
       },
       error: null,
     };
@@ -146,6 +146,35 @@ export async function validateGeminiApiKey(apiKey: string): Promise<{ success: b
     return { success: false, error: "Empty response received from API" };
   } catch (e: any) {
     console.error("Gemini API Key validation error:", e);
+    return { success: false, error: e.message || "Invalid API Key" };
+  }
+}
+
+export async function validateOpenAiApiKey(apiKey: string): Promise<{ success: boolean; error: string | null }> {
+  try {
+    if (!apiKey) return { success: false, error: "API Key cannot be empty" };
+    const res = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "gpt-4o-mini",
+        messages: [{ role: "user", content: "Respond with 'ok'." }],
+        max_tokens: 5,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      return { success: false, error: data.error?.message || "Invalid API Key" };
+    }
+    if (data.choices?.[0]?.message?.content) {
+      return { success: true, error: null };
+    }
+    return { success: false, error: "Empty response received from API" };
+  } catch (e: any) {
+    console.error("OpenAI API Key validation error:", e);
     return { success: false, error: e.message || "Invalid API Key" };
   }
 }

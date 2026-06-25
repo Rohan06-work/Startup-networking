@@ -25,6 +25,10 @@ export interface JobWithStartup extends Job {
     team_size: number | null;
     industry: string | null;
     website: string | null;
+    owner?: {
+      id?: string;
+      verification_status?: string | null;
+    } | null;
   };
   tags: { id: string; name: string; slug: string }[];
   application_count: number;

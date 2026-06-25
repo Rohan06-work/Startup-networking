@@ -8,6 +8,11 @@ import { requireUser } from "@/lib/supabase/guards";
 import { QueryProvider } from "./providers";
 import { redirect } from "next/navigation";
 import { NotificationSync } from "@/components/layout/NotificationSync";
+import { ProfileCompletionBanner } from "@/components/onboarding/ProfileCompletionBanner";
+import { getProfileCompletion } from "@/lib/launch/policies";
+import { PreferenceSync } from "@/components/layout/PreferenceSync";
+import { AchievementStrip } from "@/components/onboarding/AchievementStrip";
+import type { AchievementType } from "@/lib/launch/types";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   await requireUser("/dashboard");
@@ -22,7 +27,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     .filter(Boolean);
   const isAdmin = adminEmails.length > 0 && adminEmails.includes((user?.email || "").toLowerCase());
 
-  if (profile && (!profile.bio || !profile.location)) {
+  if (profile && !profile.onboarding_completed_at) {
     redirect("/onboarding");
   }
 
@@ -36,6 +41,49 @@ export default async function DashboardLayout({ children }: { children: React.Re
       ).count ?? 0
     : 0;
 
+  const [tagsResult, startupsResult] = profile
+    ? await Promise.all([
+        supabase
+          .from("profile_tags")
+          .select("tag_id", { count: "exact", head: true })
+          .eq("profile_id", profile.id),
+        supabase
+          .from("startups")
+          .select("id", { count: "exact", head: true })
+          .eq("owner_id", profile.id),
+      ])
+    : [{ count: 0 }, { count: 0 }];
+
+  const profileCompletion = profile
+    ? getProfileCompletion({
+        role: profile.role,
+        onboarding_goal: profile.onboarding_goal ?? null,
+        bio: profile.bio,
+        location: profile.location,
+        avatar_url: profile.avatar_url,
+        linkedin_url: profile.linkedin_url,
+        github_url: profile.github_url ?? null,
+        website: profile.website,
+        tagsCount: tagsResult.count ?? 0,
+        startupCount: startupsResult.count ?? 0,
+      })
+    : null;
+
+  const { data: storedPreferences } = profile
+    ? await (supabase as any)
+        .from("user_preferences")
+        .select("text_scale, locale, reduced_motion")
+        .eq("profile_id", profile.id)
+        .maybeSingle()
+    : { data: null };
+  const { data: achievementRows } = profile
+    ? await (supabase as any)
+        .from("achievements")
+        .select("achievement_type")
+        .eq("profile_id", profile.id)
+        .order("awarded_at", { ascending: true })
+    : { data: [] };
+
   return (
     <QueryProvider>
       <div className="enterprise-shell relative flex h-screen overflow-hidden bg-background signature-surface">
@@ -45,11 +93,29 @@ export default async function DashboardLayout({ children }: { children: React.Re
           userId={profile?.id}
           initialUnreadCount={unreadNotificationsCount}
         />
+        <PreferenceSync
+          textScale={storedPreferences?.text_scale ?? "md"}
+          locale={storedPreferences?.locale ?? "en"}
+          reducedMotion={storedPreferences?.reduced_motion ?? false}
+        />
 
         <Sidebar profile={profile} isAdmin={isAdmin} />
         <div className="flex flex-1 flex-col overflow-hidden relative z-10">
           <Topbar profile={profile} />
-          <main className="flex-1 overflow-y-auto hide-scrollbar pb-20 lg:pb-0">{children}</main>
+          <main
+            id="dashboard-content"
+            className="flex-1 overflow-y-auto overflow-x-hidden hide-scrollbar pb-24 lg:pb-0"
+          >
+            {profileCompletion && (
+              <ProfileCompletionBanner completion={profileCompletion} />
+            )}
+            <AchievementStrip
+              achievements={(achievementRows || []).map(
+                (row: any) => row.achievement_type as AchievementType,
+              )}
+            />
+            {children}
+          </main>
         </div>
         <CommandPalette />
         <MobileBottomNav />

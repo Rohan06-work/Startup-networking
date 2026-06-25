@@ -17,6 +17,7 @@ import {
   Zap,
 } from "lucide-react";
 import { Navbar } from "@/components/navigation/navbar";
+import { cleanImageSrc } from "@/lib/utils/helpers";
 import { Footer } from "@/components/navigation/footer";
 import { jobRepository } from "@/src/config/dependencies";
 import { formatDistanceToNow } from "date-fns";
@@ -96,7 +97,14 @@ export default async function JobDetailPage({ params }: JobDetailPageProps) {
               <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
                 <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl border border-border bg-card shadow-sm sm:h-28 sm:w-28">
                   {job.startup?.logo_url ? (
-                    <Image src={job.startup.logo_url} alt={job.startup.name} fill className="object-cover" sizes="112px" />
+                    <Image
+                      src={cleanImageSrc(job.startup.logo_url)}
+                      alt={job.startup.name}
+                      fill
+                      className="object-cover"
+                      sizes="112px"
+                      unoptimized={cleanImageSrc(job.startup.logo_url).startsWith("data:")}
+                    />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center bg-cyan-500/10">
                       <Rocket className="h-10 w-10 text-cyan-600 dark:text-cyan-400" />

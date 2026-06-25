@@ -11,7 +11,7 @@ import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/navigation/footer";
 import { profileRepository, platformIntelligenceService } from "@/src/config/dependencies";
 import { Badge } from "@/components/shared/Badge";
-import { formatDate } from "@/lib/utils/helpers";
+import { formatDate, cleanImageSrc } from "@/lib/utils/helpers";
 import { getCurrentUser } from "@/lib/actions/auth.actions";
 import { getConnectionStatus } from "@/lib/queries/founder.queries";
 import { createClient } from "@/lib/supabase/server";
@@ -135,7 +135,13 @@ export default async function FounderProfilePage({ params }: FounderProfilePageP
                       >
                         <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-slate-200/80 bg-white dark:border-zinc-800 dark:bg-zinc-950 shadow-sm transition-transform group-hover:scale-105">
                           {s.logo_url ? (
-                            <Image src={s.logo_url} alt={s.name} fill className="object-cover" />
+                            <Image
+                              src={cleanImageSrc(s.logo_url)}
+                              alt={s.name}
+                              fill
+                              className="object-cover"
+                              unoptimized={cleanImageSrc(s.logo_url).startsWith("data:")}
+                            />
                           ) : (
                             <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-indigo-500/10 to-purple-500/10">
                               <Rocket className="h-6 w-6 text-indigo-600 dark:text-indigo-400" />

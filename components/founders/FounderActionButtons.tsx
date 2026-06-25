@@ -6,6 +6,7 @@ import { MessageSquare, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { sendConnectionRequest } from "@/lib/actions/profile.actions";
 import { startConversation } from "@/lib/actions/message.actions";
+import { TrustActions } from "@/components/founders/TrustActions";
 
 interface FounderActionButtonsProps {
   founderId: string;
@@ -86,7 +87,7 @@ export function FounderActionButtons({
         </Button>
       </div>
       {error && <p className="text-xs text-rose-400">{error}</p>}
+      <TrustActions founderId={founderId} />
     </div>
   );
 }
-

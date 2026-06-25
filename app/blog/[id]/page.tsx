@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, Clock, Share2, Twitter, Linkedin, Link2, User, ChevronRight } from "lucide-react";
 import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/navigation/footer";
-import { getBlogPostById } from "@/lib/actions/blog.actions";
+import { getBlogPostById, incrementBlogViews } from "@/lib/actions/blog.actions";
 import { posts } from "@/app/blog/posts";
 import { useEffect, useState, use } from "react";
 import { motion, useScroll, useSpring } from "framer-motion";
@@ -37,6 +37,16 @@ export default function BlogPostPage({ params }: { params: Promise<{ id: string 
       if (!data) notFound();
       setPost(data);
       setLoading(false);
+
+      // Increment view count on load and update page state
+      try {
+        const { data: updatedCount, error } = await incrementBlogViews(resolvedParams.id);
+        if (!error && updatedCount !== null && updatedCount !== undefined) {
+          setPost((prev: any) => prev ? { ...prev, viewCount: updatedCount } : null);
+        }
+      } catch (err) {
+        console.error("Failed to increment view count:", err);
+      }
     }
     loadPost();
   }, [resolvedParams.id]);
@@ -84,12 +94,28 @@ export default function BlogPostPage({ params }: { params: Promise<{ id: string 
             <span className="inline-flex items-center gap-1.5 font-medium">
               <Clock className="h-4 w-4" /> {post.readTime}
             </span>
+            {post.viewCount !== undefined && (
+              <>
+                <span className="hidden sm:inline">•</span>
+                <span className="font-medium">{post.viewCount} views</span>
+              </>
+            )}
             <div className="flex items-center gap-2 ml-auto">
               <button className="h-8 w-8 rounded-full bg-muted flex items-center justify-center hover:bg-blue-500/10 hover:text-blue-500 transition-colors"><Twitter className="h-4 w-4" /></button>
               <button className="h-8 w-8 rounded-full bg-muted flex items-center justify-center hover:bg-blue-500/10 hover:text-blue-500 transition-colors"><Linkedin className="h-4 w-4" /></button>
               <button className="h-8 w-8 rounded-full bg-muted flex items-center justify-center hover:bg-blue-500/10 hover:text-blue-500 transition-colors"><Link2 className="h-4 w-4" /></button>
             </div>
           </div>
+
+          {post.imageUrl && (
+            <div className="mb-12 aspect-video w-full overflow-hidden rounded-[2rem] border border-border/50 bg-muted relative shadow-lg">
+              <img 
+                src={post.imageUrl} 
+                alt={post.title} 
+                className="h-full w-full object-cover" 
+              />
+            </div>
+          )}
 
           <div className="space-y-8 text-lg md:text-xl leading-relaxed text-foreground/80 font-medium">
             {post.content.map((paragraph: string, idx: number) => (
@@ -124,6 +150,15 @@ export default function BlogPostPage({ params }: { params: Promise<{ id: string 
             {relatedPosts.map((relatedPost) => (
               <Link key={relatedPost.id} href={`/blog/${relatedPost.id}`} className="group block h-full">
                 <div className="h-full flex flex-col saas-card saas-card-hover p-5 border-border/40">
+                  {relatedPost.imageUrl && (
+                    <div className="aspect-video rounded-xl bg-muted mb-4 overflow-hidden relative">
+                      <img 
+                        src={relatedPost.imageUrl} 
+                        alt={relatedPost.title} 
+                        className="absolute inset-0 h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                    </div>
+                  )}
                   <span className="text-[10px] font-bold text-blue-500 uppercase tracking-widest mb-3">{relatedPost.category}</span>
                   <h3 className="font-display text-lg font-bold mb-3 group-hover:text-blue-500 transition-colors leading-tight line-clamp-2">
                     {relatedPost.title}

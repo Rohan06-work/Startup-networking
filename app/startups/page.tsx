@@ -75,6 +75,7 @@ export default async function StartupsPage({
                 <select
                   name="industry"
                   defaultValue={industryParam}
+                  aria-label="Filter by industry"
                   className="w-full h-16 rounded-2xl border border-white/50 dark:border-zinc-800/50 bg-white/40 dark:bg-zinc-900/40 px-5 text-sm font-bold text-slate-800 dark:text-white shadow-sm backdrop-blur-md focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500/40 appearance-none cursor-pointer pr-10"
                 >
                   <option value="" className="dark:bg-zinc-950">All Industries</option>
@@ -94,6 +95,7 @@ export default async function StartupsPage({
                 <select
                   name="stage"
                   defaultValue={stageParam}
+                  aria-label="Filter by stage"
                   className="w-full h-16 rounded-2xl border border-white/50 dark:border-zinc-800/50 bg-white/40 dark:bg-zinc-900/40 px-5 text-sm font-bold text-slate-800 dark:text-white shadow-sm backdrop-blur-md focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500/40 appearance-none cursor-pointer pr-10"
                 >
                   <option value="" className="dark:bg-zinc-950">All Stages</option>

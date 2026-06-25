@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { MapPin, Sparkles, X, ChevronRight, Handshake, BrainCircuit, ShieldAlert, Award, Compass, Zap } from "lucide-react";
+import { MapPin, Sparkles, X, ChevronRight, Handshake, BrainCircuit, ShieldAlert, Award, Compass, Zap, BadgeCheck } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Avatar } from "@/components/shared/Avatar";
 import { Badge } from "@/components/shared/Badge";
@@ -119,6 +119,11 @@ export function FounderCard({ founder, className, matchScore, matchReasons }: Fo
           <Link href={`/dashboard/founders/${founder.username}`} className="group/link block">
             <h3 className="font-display font-black text-slate-800 transition-colors duration-200 group-hover/link:text-indigo-600 dark:text-zinc-100 dark:group-hover/link:text-indigo-400 text-lg leading-tight flex items-center justify-center gap-1.5">
               {founder.full_name ?? founder.username}
+              {founder.verification_status === "trusted" && (
+                <span title="Trusted Founder" className="inline-flex shrink-0">
+                  <BadgeCheck className="h-4.5 w-4.5 text-emerald-500 fill-emerald-500/10 shrink-0" />
+                </span>
+              )}
               {normalizedScore !== null && normalizedScore >= 85 && (
                 <Sparkles className="h-4 w-4 text-emerald-500 animate-pulse shrink-0" />
               )}

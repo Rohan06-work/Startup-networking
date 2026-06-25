@@ -47,6 +47,8 @@ export async function createStartup(formData: FormData): Promise<ActionResult<{ 
       team_size: parsed.data.team_size,
       is_published: parsed.data.is_published,
       owner_id: user.id,
+      logo_url: parsed.data.logo_url || null,
+      banner_url: parsed.data.banner_url || null,
     })
     .select("id, slug")
     .single();
@@ -119,6 +121,8 @@ export async function updateStartup(
       team_size: parsed.data.team_size,
       is_published: parsed.data.is_published,
       updated_at: new Date().toISOString(),
+      logo_url: parsed.data.logo_url !== undefined ? parsed.data.logo_url : undefined,
+      banner_url: parsed.data.banner_url !== undefined ? parsed.data.banner_url : undefined,
     })
     .eq("id", startupId);
 

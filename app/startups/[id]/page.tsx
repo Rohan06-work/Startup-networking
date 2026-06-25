@@ -20,7 +20,7 @@ import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/navigation/footer";
 import { startupRepository, platformIntelligenceService, profileRepository } from "@/src/config/dependencies";
 import { Badge } from "@/components/shared/Badge";
-import { formatDate, cn } from "@/lib/utils/helpers";
+import { formatDate, cn, cleanImageSrc } from "@/lib/utils/helpers";
 import { createClient } from "@/lib/supabase/server";
 import { getJobsByStartup } from "@/lib/queries/job.queries";
 import { StartupFollowButton } from "@/components/startups/StartupFollowButton";
@@ -124,7 +124,14 @@ export default async function StartupDetailPage({ params }: StartupDetailPagePro
               <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
                 <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-2xl border-4 border-white/60 bg-white shadow-xl dark:border-zinc-800/80 dark:bg-zinc-950 sm:h-36 sm:w-36 group-hover:scale-[1.02] transition-transform duration-500">
                   {startup.logo_url ? (
-                    <Image src={startup.logo_url} alt={startup.name} fill className="object-cover" sizes="144px" />
+                    <Image
+                      src={cleanImageSrc(startup.logo_url)}
+                      alt={startup.name}
+                      fill
+                      className="object-cover"
+                      sizes="144px"
+                      unoptimized={cleanImageSrc(startup.logo_url).startsWith("data:")}
+                    />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-blue-500/10 to-indigo-500/10 dark:from-blue-500/20 dark:to-indigo-500/20">
                       <Rocket className="h-12 w-12 text-blue-600 dark:text-blue-400" />
@@ -142,10 +149,12 @@ export default async function StartupDetailPage({ params }: StartupDetailPagePro
                         Hiring {jobs.length}
                       </Badge>
                     )}
-                    <Badge variant="outline" className="rounded-lg px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider border-blue-500/30 text-blue-600 bg-blue-500/5 dark:text-blue-400">
-                      <CheckCircle2 className="mr-1.5 h-3.5 w-3.5 inline" />
-                      Verified
-                    </Badge>
+                    {startup.owner?.verification_status === "trusted" && (
+                      <Badge variant="outline" className="rounded-lg px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider border-emerald-500/30 text-emerald-600 bg-emerald-500/5 dark:text-emerald-400">
+                        <CheckCircle2 className="mr-1.5 h-3.5 w-3.5 inline text-emerald-500" />
+                        Verified
+                      </Badge>
+                    )}
                   </div>
 
                   <h1 className="font-display text-4xl font-black tracking-tight text-slate-900 dark:text-white sm:text-5xl">

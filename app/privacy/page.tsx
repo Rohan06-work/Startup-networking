@@ -35,7 +35,7 @@ export default function PrivacyPage() {
               Privacy Policy
             </h1>
             <p className="text-sm text-muted-foreground font-semibold">
-              Last Updated: June 12, 2026
+              Last Updated: June 19, 2026
             </p>
           </div>
 
@@ -65,7 +65,7 @@ export default function PrivacyPage() {
                   Information We Collect
                 </h2>
                 <p className="text-xs text-muted-foreground font-semibold leading-relaxed">
-                  We collect information you provide directly to us, such as when you create an account, update your profile (including location, bio, skill tags, and social URLs), or communicate with us directly. This information forms the basis for ecosystem discovery and Jaccard-based alignment matches.
+                  We collect account details, profile information, skills, startup and job activity, messages, event participation, billing status, and product interactions needed to operate StartupSync. Contact methods are stored separately so you can control the audience for each one.
                 </p>
               </section>
               
@@ -75,7 +75,7 @@ export default function PrivacyPage() {
                   How We Use Information
                 </h2>
                 <p className="text-xs text-muted-foreground font-semibold leading-relaxed">
-                  We use the information we collect to provide, maintain, and improve our services, customize matchmaking recommendations, deliver real-time direct messaging, route live notifications, and to communicate updates about your account status.
+                  We use this information to provide discovery, hiring, messaging, events, security, billing, and explainable matching. Match scores rank likely relevance from stated profile and activity signals; they are not employment, investment, credit, or identity decisions.
                 </p>
               </section>
               
@@ -85,7 +85,7 @@ export default function PrivacyPage() {
                   Information Sharing
                 </h2>
                 <p className="text-xs text-muted-foreground font-semibold leading-relaxed">
-                  Your profile details (excluding credentials) are public to registered users of StartupSync to enable networking. We do not sell or share your personal contact details with third-party marketers except as described in this policy or with your explicit consent.
+                  You choose whether a profile is public, members-only, or private. Posts can also be limited to members, connections, or yourself. Email, website, LinkedIn, X, and GitHub each have separate visibility controls enforced by row-level database policies. We do not sell personal data to third-party marketers.
                 </p>
               </section>
               
@@ -95,7 +95,7 @@ export default function PrivacyPage() {
                   Security
                 </h2>
                 <p className="text-xs text-muted-foreground font-semibold leading-relaxed">
-                  We take reasonable measures to help protect information about you from loss, theft, misuse, and unauthorized access, leveraging modern cloud infrastructure and strict security defaults.
+                  Supabase row-level security restricts user data, Stripe signatures protect billing updates, rate limits reduce abuse, and moderation decisions are audited. Passwords and payment card details are handled by Supabase Auth and Stripe rather than stored by StartupSync.
                 </p>
               </section>
 
@@ -105,7 +105,7 @@ export default function PrivacyPage() {
                   Data Retention
                 </h2>
                 <p className="text-xs text-muted-foreground font-semibold leading-relaxed">
-                  We retain data as long as your account is active. Deleted accounts are purged within 30 days. You can delete your account at any time from your settings page.
+                  We retain account data while your account is active and retain limited billing or moderation records when required for security, dispute handling, or legal obligations. Settings provide a portable JSON export and permanent account deletion; deletion revokes active sessions first.
                 </p>
               </section>
 
@@ -115,7 +115,7 @@ export default function PrivacyPage() {
                   Your Rights
                 </h2>
                 <p className="text-xs text-muted-foreground font-semibold leading-relaxed">
-                  You can request access, correction, or deletion of your data by contacting us at privacy@startupsync.app. We process all requests within 30 days in compliance with global privacy regulations like GDPR and CCPA.
+                  You can access and correct profile data, export your account, control visibility and notifications, block members, report content, or delete the account from Settings. You may also contact privacy@startupsync.app for GDPR, CCPA, or other applicable privacy requests.
                 </p>
               </section>
 

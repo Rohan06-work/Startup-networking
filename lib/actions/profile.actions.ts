@@ -1,12 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { profileSchema } from "@/lib/validations/schemas";
 import type { ActionResult } from "@/types/app.types";
 import { profileRepository } from "@/src/config/dependencies";
 import { getCurrentUser } from "./auth.actions";
 import { createNotification } from "@/lib/actions/notification.actions";
+import { syncAchievements } from "@/lib/actions/achievement.actions";
+import { recordProductEvent } from "@/lib/actions/analytics.actions";
+import { saveProfileContactMethods } from "@/lib/profile/contact-methods";
 
 export async function updateProfile(formData: FormData): Promise<ActionResult<any>> {
   try {
@@ -26,10 +29,23 @@ export async function updateProfile(formData: FormData): Promise<ActionResult<an
       return { data: null, error: parsed.error.errors[0].message };
     }
 
-    const { tag_ids, ...profileData } = parsed.data;
+    const {
+      tag_ids,
+      website,
+      linkedin_url,
+      twitter_handle,
+      github_url,
+      ...profileData
+    } = parsed.data;
 
     try {
       await profileRepository.updateProfile(user.id, profileData as any);
+      await saveProfileContactMethods(supabase as any, user.id, {
+        website,
+        linkedin: linkedin_url,
+        twitter: twitter_handle,
+        github: github_url,
+      });
     } catch (error: any) {
       console.error("updateProfile: DB repository error:", error);
       return { data: null, error: error.message };
@@ -79,7 +95,7 @@ function normalizeProfileFormValues(raw: Record<string, FormDataEntryValue>) {
 function normalizeOptionalUrl(value: string) {
   const trimmed = value.trim();
   if (!trimmed) return "";
-  if (/^[a-z][a-z\d+\-.]*:\/\//i.test(trimmed)) return trimmed;
+  if (trimmed.startsWith("data:") || /^[a-z][a-z\d+\-.]*:\/\//i.test(trimmed)) return trimmed;
   return `https://${trimmed}`;
 }
 
@@ -90,6 +106,18 @@ export async function sendConnectionRequest(
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { data: null, error: "Not authenticated" };
   if (user.id === addresseeId) return { data: null, error: "Cannot connect with yourself" };
+
+  const admin = (await createAdminClient()) as any;
+  const { data: blockedRelationship } = await admin
+    .from("profile_blocks")
+    .select("blocker_id")
+    .or(
+      `and(blocker_id.eq.${user.id},blocked_id.eq.${addresseeId}),and(blocker_id.eq.${addresseeId},blocked_id.eq.${user.id})`,
+    )
+    .maybeSingle();
+  if (blockedRelationship) {
+    return { data: null, error: "This connection is unavailable" };
+  }
 
   const { data: existing } = await supabase
     .from("connections")
@@ -124,6 +152,9 @@ export async function sendConnectionRequest(
     },
   });
   if (notificationError) return { data: null, error: notificationError };
+  await recordProductEvent(user.id, "connection_requested", {
+    target_profile_id: addresseeId,
+  });
 
   revalidatePath("/founders");
   return { data: null, error: null };
@@ -169,6 +200,13 @@ export async function respondToConnection(
       },
     });
     if (notificationError) return { data: null, error: notificationError };
+    await Promise.all([
+      syncAchievements((conn as any).requester_id),
+      syncAchievements(user.id),
+    ]);
+    await recordProductEvent(user.id, "connection_accepted", {
+      requester_id: (conn as any).requester_id,
+    });
   }
 
   revalidatePath("/dashboard/notifications");

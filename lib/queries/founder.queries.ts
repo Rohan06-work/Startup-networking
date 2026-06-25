@@ -1,10 +1,20 @@
 import { createClient } from "@/lib/supabase/server";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@/types/database.types";
-import type { QueryData } from "@supabase/supabase-js";
 import type { FilterParams, FounderWithDetails, PaginatedResult } from "@/types/app.types";
+import { hydrateProfileContacts } from "@/lib/profile/contact-methods";
 
-const FOUNDER_SELECT = `
+const FOUNDER_SELECT_FULL = `
+  *,
+  contact_methods:profile_contact_methods(method, value, visibility),
+  startups:startup_members!profile_id(
+    startup:startups(id, slug, name, logo_url, stage)
+  ),
+  tags:profile_tags!profile_id(
+    tag:tags(*)
+  )
+` as const;
+
+/** Fallback select without the contact_methods join (schema cache miss) */
+const FOUNDER_SELECT_SAFE = `
   *,
   startups:startup_members!profile_id(
     startup:startups(id, slug, name, logo_url, stage)
@@ -14,16 +24,13 @@ const FOUNDER_SELECT = `
   )
 ` as const;
 
-const getFounderQuery = (client: SupabaseClient<Database>) => client.from("profiles").select(FOUNDER_SELECT);
-type FounderRow = QueryData<ReturnType<typeof getFounderQuery>>[number];
-
-function normalizeFounder(founder: FounderRow): FounderWithDetails {
+function normalizeFounder(founder: any): FounderWithDetails {
   if (!founder) return founder as unknown as FounderWithDetails;
-  return {
+  return hydrateProfileContacts({
     ...founder,
-    tags: (founder.tags || []).map((item) => item.tag).filter(Boolean),
-    startups: (founder.startups || []).map((item) => item.startup).filter(Boolean),
-  } as unknown as FounderWithDetails;
+    tags: (founder.tags || []).map((item: any) => item.tag).filter(Boolean),
+    startups: (founder.startups || []).map((item: any) => item.startup).filter(Boolean),
+  }) as unknown as FounderWithDetails;
 }
 
 export async function getFounders(
@@ -34,10 +41,24 @@ export async function getFounders(
   const { search, location, open, startup, tag, sort, page = 1, limit = 24 } = filters;
   const from = (page - 1) * limit;
 
-  let query = supabase
+  let selectStr: string = FOUNDER_SELECT_FULL;
+
+  let query = (supabase as any)
     .from("profiles")
-    .select(FOUNDER_SELECT, { count: "exact" })
+    .select(selectStr, { count: "exact" })
     .eq("role", "founder");
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (user) {
+    const { data: blocks } = await (supabase as any)
+      .from("profile_blocks")
+      .select("blocked_id")
+      .eq("blocker_id", user.id);
+    const blockedIds = (blocks || []).map((block: any) => block.blocked_id);
+    if (blockedIds.length > 0) query = query.not("id", "in", `(${blockedIds.join(",")})`);
+  }
 
   // Sorting
   if (sort === "open") {
@@ -95,7 +116,29 @@ export async function getFounders(
 
   query = query.range(from, from + limit - 1);
 
-  const { data, error, count } = await query;
+  let { data, error, count } = await query;
+
+  // Graceful fallback: if the contact_methods join fails (schema cache miss),
+  // retry without that join so the page still renders.
+  if (error && selectStr === FOUNDER_SELECT_FULL) {
+    selectStr = FOUNDER_SELECT_SAFE;
+    let retryQuery = (supabase as any)
+      .from("profiles")
+      .select(selectStr, { count: "exact" })
+      .eq("role", "founder")
+      .range(from, from + limit - 1);
+    if (sort === "open") {
+      retryQuery = retryQuery.order("open_to_connect", { ascending: false }).order("created_at", { ascending: false });
+    } else {
+      retryQuery = retryQuery.order("created_at", { ascending: false });
+    }
+    if (search) retryQuery = retryQuery.or(`full_name.ilike.%${search}%,username.ilike.%${search}%,bio.ilike.%${search}%`);
+    if (location) retryQuery = retryQuery.ilike("location", `%${location}%`);
+    const result = await retryQuery;
+    data = result.data;
+    error = result.error;
+    count = result.count;
+  }
   if (error) throw new Error(error.message);
 
   return {
@@ -107,23 +150,41 @@ export async function getFounders(
 
 export async function getProfileByUsername(username: string) {
   const supabase = await createClient();
-  const { data } = await supabase
+  let { data, error } = await (supabase as any)
     .from("profiles")
-    .select(FOUNDER_SELECT)
+    .select(FOUNDER_SELECT_FULL)
     .eq("username", username)
     .single();
+  // Fallback without contact_methods if schema cache misses the relationship
+  if (error && !data) {
+    const result = await (supabase as any)
+      .from("profiles")
+      .select(FOUNDER_SELECT_SAFE)
+      .eq("username", username)
+      .single();
+    data = result.data;
+  }
   if (!data) return null;
   return normalizeFounder(data);
 }
 
 export async function getProfileById(id: string) {
   const supabase = await createClient();
-  const { data } = await supabase
+  let { data, error } = await (supabase as any)
     .from("profiles")
-    .select("*")
+    .select("*, contact_methods:profile_contact_methods(method, value, visibility)")
     .eq("id", id)
     .single();
-  return data;
+  // Fallback without contact_methods if schema cache misses the relationship
+  if (error && !data) {
+    const result = await (supabase as any)
+      .from("profiles")
+      .select("*")
+      .eq("id", id)
+      .single();
+    data = result.data;
+  }
+  return data ? hydrateProfileContacts(data) : null;
 }
 
 export async function getConnectionStatus(

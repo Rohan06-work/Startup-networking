@@ -10,6 +10,7 @@ export interface Post {
   media_urls: string[];
   type: PostType;
   is_public: boolean;
+  visibility?: "public" | "members" | "connections" | "private";
   likes_count: number;
   comments_count: number;
   reposts_count?: number;
@@ -23,7 +24,7 @@ export interface Post {
 }
 
 export interface PostWithAuthor extends Post {
-  author: Pick<Profile, "id" | "username" | "full_name" | "avatar_url">;
+  author: Pick<Profile, "id" | "username" | "full_name" | "avatar_url" | "verification_status">;
   startup?: {
     id: string;
     name: string;
@@ -47,6 +48,6 @@ export interface Comment {
 }
 
 export interface CommentWithAuthor extends Comment {
-  author: Pick<Profile, "id" | "username" | "full_name" | "avatar_url">;
+  author: Pick<Profile, "id" | "username" | "full_name" | "avatar_url" | "verification_status">;
   replies?: CommentWithAuthor[];
 }

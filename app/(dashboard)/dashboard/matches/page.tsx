@@ -51,6 +51,12 @@ export default async function MatchesPage({
           <div className="pt-2">
             <RegenerateMatchesButton />
           </div>
+          <p className="mt-4 text-xs text-muted-foreground">
+            Scores rank likely relevance using your stated profile signals; they are not guarantees or automated hiring decisions.{" "}
+            <Link href="/ai-transparency" className="font-black text-blue-600 hover:underline">
+              How suggestions work
+            </Link>
+          </p>
         </div>
       </header>
 
@@ -61,15 +67,15 @@ export default async function MatchesPage({
       {matches.length > 0 && (
         <div className="mt-8 flex items-center justify-between">
           {prevPage ? (
-            <Link href={`/dashboard/matches?page=${prevPage}`} className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/40 px-4.5 py-2 text-xs font-bold text-zinc-650 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition-all">
+            <Link href={`/dashboard/matches?page=${prevPage}`} className="rounded-xl border border-border bg-white/40 dark:bg-zinc-900/20 px-4.5 py-2 text-xs font-bold text-muted-foreground hover:text-foreground hover:border-blue-500/20 transition-all">
               &larr; Prev Page
             </Link>
           ) : (
             <span />
           )}
-          <span className="text-xs font-mono font-bold text-zinc-500">Page {page}</span>
+          <span className="text-xs font-mono font-bold text-muted-foreground">Page {page}</span>
           {nextPage ? (
-            <Link href={`/dashboard/matches?page=${nextPage}`} className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/40 px-4.5 py-2 text-xs font-bold text-zinc-650 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white transition-all">
+            <Link href={`/dashboard/matches?page=${nextPage}`} className="rounded-xl border border-border bg-white/40 dark:bg-zinc-900/20 px-4.5 py-2 text-xs font-bold text-muted-foreground hover:text-foreground hover:border-blue-500/20 transition-all">
               Next Page &rarr;
             </Link>
           ) : (
@@ -79,7 +85,7 @@ export default async function MatchesPage({
       )}
 
       {/* Next Actions */}
-      <div className="premium-glass-card rounded-[2rem] p-6 text-left mt-8 relative overflow-hidden">
+      <div className="aurora-border rounded-[2rem] border border-blue-500/20 bg-blue-500/[0.01] dark:bg-blue-950/[0.02] p-6 text-left mt-8 relative overflow-hidden">
         <h3 className="font-display font-black text-slate-900 dark:text-white text-base mb-2">Ecosystem Pipelines</h3>
         <p className="text-xs text-zinc-650 dark:text-zinc-400 font-semibold mb-4 leading-relaxed">
           Convert alignment metrics into mutual trust. Initiate a direct, connector-backed warm intro or message them to explore synergies.
@@ -87,13 +93,13 @@ export default async function MatchesPage({
         <div className="flex flex-wrap gap-2.5">
           <Link 
             href="/dashboard/warm-intros" 
-            className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 px-4 py-2.5 text-xs font-bold text-zinc-700 dark:text-zinc-300 hover:border-violet-500/25 hover:text-violet-600 dark:hover:text-violet-400 transition-all"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-white/50 dark:bg-zinc-900/60 px-4 py-2.5 text-xs font-bold text-slate-800 dark:text-zinc-200 hover:border-violet-500/20 hover:text-violet-650 dark:hover:text-violet-400 transition-all"
           >
             <Handshake className="h-4 w-4" /> Request Warm Intro
           </Link>
           <Link 
             href="/dashboard/messages" 
-            className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/60 px-4 py-2.5 text-xs font-bold text-zinc-700 dark:text-zinc-300 hover:border-blue-500/25 hover:text-blue-600 dark:hover:text-blue-400 transition-all"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-white/50 dark:bg-zinc-900/60 px-4 py-2.5 text-xs font-bold text-slate-800 dark:text-zinc-200 hover:border-blue-500/20 hover:text-blue-650 dark:hover:text-blue-400 transition-all"
           >
             <MessageSquare className="h-4 w-4" /> Start Direct Chat
           </Link>

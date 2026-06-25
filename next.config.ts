@@ -33,6 +33,29 @@ const nextConfig: NextConfig = {
     return config;
   },
   async headers() {
+    const isDev = process.env.NODE_ENV === "development";
+
+    const connectSrc = isDev
+      ? "connect-src 'self' ws://localhost:* http://localhost:* https://*.supabase.co wss://*.supabase.co https://api.stripe.com"
+      : "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.stripe.com";
+
+    const cspDirectives = [
+      "default-src 'self'",
+      "base-uri 'self'",
+      "form-action 'self' https://checkout.stripe.com",
+      "frame-ancestors 'none'",
+      "object-src 'none'",
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://js.stripe.com",
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data: blob: https:",
+      "font-src 'self' data: https://fonts.gstatic.com",
+      connectSrc,
+      "frame-src https://js.stripe.com https://hooks.stripe.com https://checkout.stripe.com",
+      "worker-src 'self' blob:",
+      "manifest-src 'self'",
+    ];
+
+    const contentSecurityPolicy = cspDirectives.join("; ");
     return [
       {
         source: "/(.*)",
@@ -40,7 +63,18 @@ const nextConfig: NextConfig = {
           { key: "X-Frame-Options", value: "DENY" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=()" },
+          ...(isDev ? [] : [
+            { key: "Content-Security-Policy", value: contentSecurityPolicy },
+          ]),
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+        ],
+      },
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=0, must-revalidate" },
+          { key: "Service-Worker-Allowed", value: "/" },
         ],
       },
     ];

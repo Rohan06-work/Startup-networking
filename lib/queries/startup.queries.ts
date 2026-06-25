@@ -6,7 +6,7 @@ import type { FilterParams, PaginatedResult, StartupWithOwner } from "@/types/ap
 
 const STARTUP_SELECT = `
   *,
-  owner:profiles!owner_id(id, username, full_name, avatar_url),
+  owner:profiles!owner_id(id, username, full_name, avatar_url, verification_status),
   tags:startup_tags!startup_id(tag:tags(*)),
   members:startup_members(count),
   open_jobs:jobs(count)

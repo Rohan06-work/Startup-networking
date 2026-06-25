@@ -23,6 +23,7 @@ export default async function MessageThreadPage({ params }: Props) {
     .select("thread_id")
     .eq("thread_id", threadId)
     .eq("profile_id", user.id)
+    .is("deleted_at", null)
     .maybeSingle();
 
   if (!participant) notFound();
@@ -74,4 +75,3 @@ export default async function MessageThreadPage({ params }: Props) {
     </div>
   );
 }
-

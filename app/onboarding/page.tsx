@@ -5,7 +5,10 @@ import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { completeOnboarding } from "@/lib/actions/onboarding.actions";
+import {
+  completeOnboarding,
+  saveOnboardingProgress,
+} from "@/lib/actions/onboarding.actions";
 import {
   User,
   MapPin,
@@ -26,6 +29,7 @@ import {
   Trophy,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { cleanImageSrc } from "@/lib/utils/helpers";
 import type { Profile } from "@/types/app.types";
 
 const STACK_PRESETS = [
@@ -44,6 +48,9 @@ export default function OnboardingPage() {
   const [step, setStep] = useState(1);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [selectedGoal, setSelectedGoal] = useState<string>("founder_co");
+  const [selectedRole, setSelectedRole] = useState<
+    "founder" | "investor" | "candidate"
+  >("founder");
   const [analysisStatus, setAnalysisStatus] = useState("Calibrating synergy matrices...");
   const [realMatches, setRealMatches] = useState<any[]>([]);
 
@@ -75,6 +82,7 @@ export default function OnboardingPage() {
     startup_name: "",
     startup_tagline: "",
     startup_industry: "",
+    startup_stage: "",
     open_to_connect: "true",
   });
 
@@ -85,13 +93,33 @@ export default function OnboardingPage() {
         router.push("/login");
         return;
       }
-      const { data: p } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
+      const { data: p } = await (supabase as any)
+        .from("profiles")
+        .select("*, contact_methods:profile_contact_methods(method, value)")
+        .eq("id", user.id)
+        .maybeSingle();
       if (p) {
         const profileData = p as any;
-        if (profileData.bio && profileData.location) {
-          router.push("/dashboard"); // Already completed
+        if (profileData.onboarding_completed_at) {
+          router.push("/dashboard");
         } else {
           setProfile(profileData);
+          setSelectedRole(profileData.role || "founder");
+          setSelectedGoal(profileData.onboarding_goal || "founder_co");
+          setStep(Math.min(Math.max(profileData.onboarding_step || 1, 1), 3));
+          const contactMethods = new Map<string, string>(
+            (profileData.contact_methods || []).map((row: any) => [
+              String(row.method),
+              String(row.value),
+            ]),
+          );
+          setFormData((current) => ({
+            ...current,
+            bio: profileData.bio || "",
+            location: profileData.location || "",
+            linkedin_url: contactMethods.get("linkedin") || "",
+            twitter_handle: contactMethods.get("twitter") || "",
+          }));
         }
       }
       setLoading(false);
@@ -121,19 +149,38 @@ export default function OnboardingPage() {
     );
   };
 
-  const handleStep1Next = () => {
+  const saveProgress = async (nextStep: number) => {
+    const progress = new FormData();
+    progress.append("role", selectedRole);
+    progress.append("goal", selectedGoal);
+    progress.append("startup_stage", formData.startup_stage);
+    progress.append("onboarding_step", String(nextStep));
+    return saveOnboardingProgress(progress);
+  };
+
+  const handleStep1Next = async () => {
     setError(null);
+    if (selectedRole === "founder" && !formData.startup_stage) {
+      setError("Choose your current startup stage.");
+      return;
+    }
+    setSubmitting(true);
+    const result = await saveProgress(2);
+    setSubmitting(false);
+    if (result.error) {
+      setError(result.error);
+      return;
+    }
     setStep(2);
   };
 
-  const handleStep2Next = () => {
+  const handleStep2Next = async () => {
     setError(null);
-    if (!formData.bio || formData.bio.length < 10) {
-      setError("Please write a bio with at least 10 characters.");
-      return;
-    }
-    if (!formData.location || formData.location.length < 2) {
-      setError("Please enter your location.");
+    setSubmitting(true);
+    const result = await saveProgress(3);
+    setSubmitting(false);
+    if (result.error) {
+      setError(result.error);
       return;
     }
     setStep(3);
@@ -150,6 +197,7 @@ export default function OnboardingPage() {
     // Add selected tags/skills combined
     form.append("tags", JSON.stringify(selectedTags));
     form.append("goal", selectedGoal);
+    form.append("role", selectedRole);
 
     try {
       const result = await completeOnboarding(form);
@@ -174,7 +222,7 @@ export default function OnboardingPage() {
     );
   }
 
-  const isFounder = profile?.role === "founder";
+  const isFounder = selectedRole === "founder";
 
   return (
     <div className="min-h-screen bg-black relative flex items-center justify-center p-6 overflow-hidden select-none">
@@ -231,8 +279,31 @@ export default function OnboardingPage() {
                 className="space-y-6"
               >
                 <div className="text-left">
-                  <h2 className="text-2xl font-bold text-white mb-1">What is your primary focus?</h2>
-                  <p className="text-xs text-zinc-400 font-semibold">This sets up your core recommendation direction.</p>
+                  <h2 className="text-2xl font-bold text-white mb-1">Set your starting point</h2>
+                  <p className="text-xs text-zinc-400 font-semibold">Choose your role and immediate goal. You can refine everything else later.</p>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Your role">
+                  {[
+                    { id: "founder", label: "Founder" },
+                    { id: "candidate", label: "Builder" },
+                    { id: "investor", label: "Investor" },
+                  ].map((role) => (
+                    <button
+                      key={role.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={selectedRole === role.id}
+                      onClick={() => setSelectedRole(role.id as typeof selectedRole)}
+                      className={`min-h-11 rounded-xl border px-3 py-2 text-xs font-black ${
+                        selectedRole === role.id
+                          ? "border-blue-500 bg-blue-500/10 text-blue-300"
+                          : "border-zinc-800 bg-zinc-900/40 text-zinc-400"
+                      }`}
+                    >
+                      {role.label}
+                    </button>
+                  ))}
                 </div>
 
                 <div className="space-y-3">
@@ -265,9 +336,37 @@ export default function OnboardingPage() {
                   ))}
                 </div>
 
+                {isFounder && (
+                  <div className="space-y-2 text-left">
+                    <label htmlFor="startup_stage" className="text-xs font-extrabold uppercase tracking-wider text-zinc-400">
+                      Current startup stage
+                    </label>
+                    <select
+                      id="startup_stage"
+                      name="startup_stage"
+                      value={formData.startup_stage}
+                      onChange={(event) =>
+                        setFormData((current) => ({
+                          ...current,
+                          startup_stage: event.target.value,
+                        }))
+                      }
+                      className="min-h-11 w-full rounded-xl border border-zinc-800 bg-zinc-900/60 px-4 text-sm font-bold text-white"
+                    >
+                      <option value="">Choose a stage</option>
+                      <option value="idea">Idea</option>
+                      <option value="pre-seed">Pre-seed</option>
+                      <option value="seed">Seed</option>
+                      <option value="series-a">Series A</option>
+                      <option value="series-b">Series B</option>
+                      <option value="growth">Growth</option>
+                    </select>
+                  </div>
+                )}
+
                 <div className="pt-6 flex justify-end">
-                  <Button onClick={handleStep1Next} className="h-12 px-8 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-md">
-                    Next Step <ChevronRight className="ml-2 h-4 w-4" />
+                  <Button disabled={submitting} onClick={handleStep1Next} className="h-12 px-8 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-md">
+                    {submitting ? "Saving..." : "Next Step"} <ChevronRight className="ml-2 h-4 w-4" />
                   </Button>
                 </div>
               </motion.div>
@@ -284,12 +383,12 @@ export default function OnboardingPage() {
               >
                 <div className="text-left">
                   <h2 className="text-2xl font-bold text-white mb-1">Tell us about yourself</h2>
-                  <p className="text-xs text-zinc-400 font-semibold">Your bio forms the semantic foundation for Jaccard matching.</p>
+                  <p className="text-xs text-zinc-400 font-semibold">These details improve matching, but none of them block access.</p>
                 </div>
 
                 <div className="space-y-4 text-left">
                   <div className="space-y-2">
-                    <label className="text-xs font-extrabold uppercase tracking-wider text-zinc-400">Bio <span className="text-destructive">*</span></label>
+                    <label className="text-xs font-extrabold uppercase tracking-wider text-zinc-400">Bio (Optional)</label>
                     <div className="relative group">
                       <AlignLeft className="absolute left-4 top-4 h-5 w-5 text-zinc-500 group-focus-within:text-blue-500 transition-colors" />
                       <textarea
@@ -303,7 +402,7 @@ export default function OnboardingPage() {
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-xs font-extrabold uppercase tracking-wider text-zinc-400">Location <span className="text-destructive">*</span></label>
+                    <label className="text-xs font-extrabold uppercase tracking-wider text-zinc-400">Location (Optional)</label>
                     <div className="relative group">
                       <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-zinc-500 group-focus-within:text-blue-500 transition-colors" />
                       <Input
@@ -350,8 +449,8 @@ export default function OnboardingPage() {
                   <Button variant="ghost" onClick={() => setStep(1)} className="text-zinc-500 hover:text-white px-0 font-bold">
                     <ChevronLeft className="mr-2 h-4 w-4" /> Back
                   </Button>
-                  <Button onClick={handleStep2Next} className="h-12 px-8 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-md">
-                    Next Step <ChevronRight className="ml-2 h-4 w-4" />
+                  <Button disabled={submitting} onClick={handleStep2Next} className="h-12 px-8 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-md">
+                    {submitting ? "Saving..." : "Continue"} <ChevronRight className="ml-2 h-4 w-4" />
                   </Button>
                 </div>
               </motion.div>
@@ -400,7 +499,7 @@ export default function OnboardingPage() {
                     <p className="text-xs font-extrabold uppercase tracking-wider text-zinc-400">Startup Details</p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div className="space-y-1.5">
-                        <label className="text-[11px] text-zinc-500 font-bold">Startup Name *</label>
+                        <label className="text-[11px] text-zinc-500 font-bold">Startup Name (Optional)</label>
                         <Input
                           name="startup_name"
                           value={formData.startup_name}
@@ -429,7 +528,7 @@ export default function OnboardingPage() {
                   </Button>
                   <Button
                     onClick={handleSubmit}
-                    disabled={submitting || (isFounder && !formData.startup_name)}
+                    disabled={submitting}
                     className="h-12 px-8 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-md disabled:opacity-50"
                   >
                     {submitting ? "Saving..." : "Build Alignment Matrix"}
@@ -479,8 +578,8 @@ export default function OnboardingPage() {
                         const sub = isProfile ? (match.target_profile.role || "Synergy Match") : `${match.target_startup.stage || "Pre-Seed"} Startup`;
                         const percentage = Math.round(match.score);
                         const img = isProfile
-                          ? (match.target_profile.avatar_url || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80")
-                          : (match.target_startup.logo_url || "");
+                          ? (cleanImageSrc(match.target_profile.avatar_url) || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80")
+                          : (cleanImageSrc(match.target_startup.logo_url) || "");
                         const description = match.reasons?.[0] || (isProfile ? match.target_profile.bio : match.target_startup.tagline) || "High alignment fit profile";
                         const link = isProfile ? `/dashboard/founders/${match.target_profile.username}` : `/dashboard/startups/${match.target_startup.id}`;
                         const label = isProfile ? "Synergy Match" : "Startup Match";

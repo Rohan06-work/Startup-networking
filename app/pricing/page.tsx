@@ -334,7 +334,7 @@ export default function PricingPage() {
               <p className="text-muted-foreground">See exactly what's included in each tier.</p>
             </div>
             <div className="saas-card overflow-hidden">
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Feature Comparison Matrix">
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-border/50 bg-muted/20">

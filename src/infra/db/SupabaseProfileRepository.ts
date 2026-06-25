@@ -2,36 +2,43 @@ import { createClient } from "@/lib/supabase/server";
 import { IProfileRepository } from "../../domain/ports/IProfileRepository";
 import { Profile, FounderWithDetails } from "../../domain/entities/Profile";
 import { FilterParams, PaginatedResult } from "../../domain/types";
+import { hydrateProfileContacts } from "@/lib/profile/contact-methods";
+
+const PROFILE_WITH_CONTACTS = `
+  *,
+  contact_methods:profile_contact_methods(method, value, visibility)
+`;
 
 export class SupabaseProfileRepository implements IProfileRepository {
   async getProfileById(id: string): Promise<Profile | null> {
     const supabase = await createClient();
-    const { data, error } = await supabase
+    const { data, error } = await (supabase as any)
       .from("profiles")
-      .select("*")
+      .select(PROFILE_WITH_CONTACTS)
       .eq("id", id)
       .single();
     if (error) return null;
-    return data as Profile;
+    return hydrateProfileContacts(data) as Profile;
   }
 
   async getProfileByUsername(username: string): Promise<Profile | null> {
     const supabase = await createClient();
-    const { data, error } = await supabase
+    const { data, error } = await (supabase as any)
       .from("profiles")
-      .select("*")
+      .select(PROFILE_WITH_CONTACTS)
       .eq("username", username)
       .single();
     if (error) return null;
-    return data as Profile;
+    return hydrateProfileContacts(data) as Profile;
   }
 
   async getFounderDetails(id: string): Promise<FounderWithDetails | null> {
     const supabase = await createClient();
-    const { data, error } = await supabase
+    const { data, error } = await (supabase as any)
       .from("profiles")
       .select(`
         *,
+        contact_methods:profile_contact_methods(method, value, visibility),
         startups:startup_members!profile_id(
           startup:startups(id, slug, name, logo_url, stage, tagline)
         ),
@@ -43,11 +50,11 @@ export class SupabaseProfileRepository implements IProfileRepository {
       .single();
     
     if (error || !data) return null;
-    const normalized = {
+    const normalized = hydrateProfileContacts({
       ...(data as any),
       tags: (data as any).tags?.map((item: any) => item?.tag).filter(Boolean) ?? [],
       startups: (data as any).startups?.map((item: any) => item?.startup).filter(Boolean) ?? [],
-    };
+    });
     return normalized as unknown as FounderWithDetails;
   }
 

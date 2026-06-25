@@ -3,7 +3,8 @@
 import { createClient } from "@/lib/supabase/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { platformIntelligenceService } from "@/src/config/dependencies";
-import { getEffectiveGeminiApiKey } from "@/lib/actions/key.actions";
+import { getEffectiveGeminiApiKey, getEffectiveOpenAiApiKey } from "@/lib/actions/key.actions";
+import { generateOpenAIJson, generateOpenAIText, hasOpenAIKey } from "@/lib/ai/openai";
 import { calculatePercentile, getTierBadge } from "@/src/domain/services/HiringWedgeService";
 
 export interface MatchmakerResponse {
@@ -155,45 +156,64 @@ export async function queryAiMatchmaker(userQuery: string): Promise<MatchmakerRe
       .sort((a, b) => b.sortingScore - a.sortingScore)
       .slice(0, 3); // Take top 3 for Gemini enrichment
 
-    // 5. Ask Gemini to explain the match and write a warm intro pitch
-    const apiKey = await getEffectiveGeminiApiKey(user.id);
+    // 5. Ask AI to explain the match and write a warm intro pitch
+    const openaiKey = await getEffectiveOpenAiApiKey(user.id);
+    const geminiKey = await getEffectiveGeminiApiKey(user.id);
+
     const enrichedMatches = await Promise.all(
       topMatches.map(async (match) => {
         let aiAnalysis = `Highly compatible match based on roles (${currentUser.role} & ${match.profile.role}) and shared tags.`;
         let suggestedIntro = `Hi ${match.profile.full_name?.split(" ")[0] || "there"}, I saw your profile on StartupSync. I am currently working as a ${currentUser.role} and noticed our mutual interests. Let's connect!`;
 
-        if (apiKey) {
+        const prompt = `
+          You are an AI Matchmaker on StartupSync, a network for founders and developers.
+          We are matching:
+          User A (Current User):
+          - Name: ${currentUser.full_name}
+          - Role: ${currentUser.role}
+          - Bio: ${currentUser.bio}
+          - Tags: ${currentUserSignal.tags.join(", ")}
+          - Location: ${currentUser.location}
+
+          User B (Match Candidate):
+          - Name: ${match.profile.full_name}
+          - Role: ${match.profile.role}
+          - Bio: ${match.profile.bio}
+          - Tags: ${match.signal.tags.join(", ")}
+          - Location: ${match.profile.location}
+
+          User query/goals: "${userQuery}"
+
+          Provide a response in strict JSON format:
+          {
+            "analysis": "A 1-2 sentence explanation of why they are an outstanding match for the user's query.",
+            "intro": "A short, engaging, personalized warm introduction message (under 300 characters) that User A can send to User B to connect."
+          }
+        `;
+
+        if (hasOpenAIKey(openaiKey)) {
           try {
-            const genAI = new GoogleGenerativeAI(apiKey);
+            const parsed = await generateOpenAIJson<{ analysis: string; intro: string }>(
+              prompt,
+              "You are an AI Matchmaker on StartupSync. Return JSON only.",
+              {
+                apiKey: openaiKey,
+                tier: "balanced",
+                maxOutputTokens: 500,
+              }
+            );
+            if (parsed.analysis) aiAnalysis = parsed.analysis;
+            if (parsed.intro) suggestedIntro = parsed.intro;
+          } catch (e) {
+            console.error("OpenAI matchmaking enrichment error:", e);
+          }
+        } else if (geminiKey) {
+          try {
+            const genAI = new GoogleGenerativeAI(geminiKey);
             const model = genAI.getGenerativeModel({
               model: "gemini-1.5-flash",
               generationConfig: { responseMimeType: "application/json" }
             });
-            const prompt = `
-              You are an AI Matchmaker on StartupSync, a network for founders and developers.
-              We are matching:
-              User A (Current User):
-              - Name: ${currentUser.full_name}
-              - Role: ${currentUser.role}
-              - Bio: ${currentUser.bio}
-              - Tags: ${currentUserSignal.tags.join(", ")}
-              - Location: ${currentUser.location}
-
-              User B (Match Candidate):
-              - Name: ${match.profile.full_name}
-              - Role: ${match.profile.role}
-              - Bio: ${match.profile.bio}
-              - Tags: ${match.signal.tags.join(", ")}
-              - Location: ${match.profile.location}
-
-              User query/goals: "${userQuery}"
-
-              Provide a response in strict JSON format:
-              {
-                "analysis": "A 1-2 sentence explanation of why they are an outstanding match for the user's query.",
-                "intro": "A short, engaging, personalized warm introduction message (under 300 characters) that User A can send to User B to connect."
-              }
-            `;
             const result = await model.generateContent(prompt);
             const text = result.response.text();
             // Clean markdown blocks if any
@@ -321,23 +341,39 @@ export async function generateNetworkInsights(): Promise<{ data: { digest: strin
     const topMatchName = (topMatches?.[0] as any)?.target_profile?.full_name || null;
     const topMatchRole = (topMatches?.[0] as any)?.target_profile?.role || null;
 
-    const apiKey = await getEffectiveGeminiApiKey(user.id);
+    const openaiKey = await getEffectiveOpenAiApiKey(user.id);
+    const geminiKey = await getEffectiveGeminiApiKey(user.id);
     let digest = "";
 
-    if (apiKey) {
-      try {
-        const genAI = new GoogleGenerativeAI(apiKey);
-        const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
-        const prompt = `
-          You are a professional network coach.
-          Summarize this user's network activity in the last 7 days on StartupSync in a beautiful, encouraging markdown digest:
-          - New Connections added: ${connCount || 0}
-          - Messages sent: ${messageCount || 0}
-          - Build logs published: ${logCount || 0}
-          - Top Match of the week: ${topMatchName ? `${topMatchName} (Role: ${topMatchRole})` : "None"}
+    const prompt = `
+      You are a professional network coach.
+      Summarize this user's network activity in the last 7 days on StartupSync in a beautiful, encouraging markdown digest:
+      - New Connections added: ${connCount || 0}
+      - Messages sent: ${messageCount || 0}
+      - Build logs published: ${logCount || 0}
+      - Top Match of the week: ${topMatchName ? `${topMatchName} (Role: ${topMatchRole})` : "None"}
 
-          Format the output beautifully with markdown headings, lists, bullet points, and an inspiring quote/tip at the end. Keep it under 250 words.
-        `;
+      Format the output beautifully with markdown headings, lists, bullet points, and an inspiring quote/tip at the end. Keep it under 250 words.
+    `;
+
+    if (hasOpenAIKey(openaiKey)) {
+      try {
+        digest = await generateOpenAIText(
+          prompt,
+          "You are a professional network coach. Generate encouraging markdown digest under 250 words.",
+          {
+            apiKey: openaiKey,
+            tier: "balanced",
+            maxOutputTokens: 600,
+          }
+        );
+      } catch (e) {
+        console.error("OpenAI digest generation error:", e);
+      }
+    } else if (geminiKey) {
+      try {
+        const genAI = new GoogleGenerativeAI(geminiKey);
+        const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
         const result = await model.generateContent(prompt);
         digest = result.response.text();
       } catch (e) {

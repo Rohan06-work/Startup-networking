@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import { Button } from "../ui/button";
-import { Image as ImageIcon, Zap, Send, Trash, X } from "lucide-react";
+import { Image as ImageIcon, Zap, Send, Trash, X, CheckCircle2 } from "lucide-react";
 import { createPost } from "@/lib/actions/social.actions";
 import type { Profile } from "@/src/domain/entities/Profile";
 
@@ -14,6 +14,7 @@ interface CreatePostProps {
   defaultAiBuild?: boolean;
   contextLabel?: string;
   placeholder?: string;
+  completedMilestones?: any[];
 }
 
 export function CreatePost({
@@ -23,6 +24,7 @@ export function CreatePost({
   defaultAiBuild = false,
   contextLabel,
   placeholder,
+  completedMilestones = [],
 }: CreatePostProps) {
   const [content, setContent] = useState("");
   const [isAiBuild, setIsAiBuild] = useState(defaultAiBuild);
@@ -37,6 +39,9 @@ export function CreatePost({
   const [isAddingPhoto, setIsAddingPhoto] = useState(false);
   const [customPhotoUrl, setCustomPhotoUrl] = useState("");
   const [promptIndex, setPromptIndex] = useState(0);
+  const [visibility, setVisibility] = useState<
+    "public" | "members" | "connections" | "private"
+  >("public");
 
   const MOMENTUM_PROMPTS = [
     "What did you ship today?",
@@ -90,6 +95,7 @@ export function CreatePost({
     const formData = new FormData();
     formData.append("content", content);
     formData.append("type", isAiBuild ? "ai_build" : "text");
+    formData.append("visibility", visibility);
     if (isAiBuild) {
       formData.append("ai_tool_name", toolName);
       formData.append("ai_use_case", useCase);
@@ -139,6 +145,39 @@ export function CreatePost({
           </AvatarFallback>
         </Avatar>
         <div className="flex-1 min-w-0">
+          {completedMilestones && completedMilestones.length > 0 && (
+            <div className="mb-3.5 flex flex-col gap-1.5 bg-violet-500/[0.02] dark:bg-violet-950/[0.04] p-3.5 rounded-2xl border border-violet-500/10 dark:border-violet-500/20">
+              <span className="text-[10px] font-black uppercase tracking-wider text-violet-650 dark:text-violet-450 flex items-center gap-1.5">
+                <CheckCircle2 className="h-3.5 w-3.5 text-violet-500" />
+                Link Completed Milestone
+              </span>
+              <select
+                onChange={(e) => {
+                  const val = e.target.value;
+                  if (!val) return;
+                  const ms = completedMilestones.find((m) => m.id === val);
+                  if (ms) {
+                    setContent(ms.description || `Just shipped: ${ms.title}`);
+                    setToolName(ms.title || "");
+                    if (ms.startup) {
+                      setUseCase(ms.startup.name || "");
+                      setStackTags(ms.startup.stage || "");
+                    }
+                    setIsAiBuild(true);
+                  }
+                }}
+                defaultValue=""
+                className="min-h-10 rounded-xl border border-border/80 bg-background/55 px-3 py-1.5 text-xs text-foreground focus:border-violet-500/30 outline-none w-full"
+              >
+                <option value="" disabled>Select a completed milestone to auto-fill...</option>
+                {completedMilestones.map((ms) => (
+                  <option key={ms.id} value={ms.id}>
+                    {ms.title} {ms.startup ? `(${ms.startup.name})` : ""}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           <div className="relative rounded-2xl border border-border/80 bg-slate-500/[0.02] dark:bg-zinc-800/[0.04] p-1.5 focus-within:border-blue-500/30 transition-all duration-300">
             <textarea
               value={content}
@@ -336,20 +375,37 @@ export function CreatePost({
               </Button>
             </div>
             
-            <button
-              type="button"
-              onClick={handleSubmit}
-              disabled={isSubmitting || !content.trim()}
-              className="rounded-xl font-bold bg-blue-600 hover:bg-blue-700 disabled:bg-blue-600/50 disabled:cursor-not-allowed text-white shadow-[0_12px_20px_-14px_rgba(37,99,235,0.95)] px-6 py-2.5 inline-flex items-center text-xs transition-all active:scale-[0.98]"
-            >
-              {isSubmitting ? (
-                <div className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-              ) : (
-                <>
-                  Post <Send className="ml-2 h-3.5 w-3.5" />
-                </>
-              )}
-            </button>
+            <div className="flex items-center gap-2">
+              <label>
+                <span className="sr-only">Post visibility</span>
+                <select
+                  value={visibility}
+                  onChange={(event) =>
+                    setVisibility(event.target.value as typeof visibility)
+                  }
+                  className="min-h-11 rounded-xl border border-border bg-background px-3 text-xs font-bold text-foreground"
+                >
+                  <option value="public">Public</option>
+                  <option value="members">Members</option>
+                  <option value="connections">Connections</option>
+                  <option value="private">Private</option>
+                </select>
+              </label>
+              <button
+                type="button"
+                onClick={handleSubmit}
+                disabled={isSubmitting || !content.trim()}
+                className="rounded-xl font-bold bg-blue-600 hover:bg-blue-700 disabled:bg-blue-600/50 disabled:cursor-not-allowed text-white shadow-[0_12px_20px_-14px_rgba(37,99,235,0.95)] px-6 py-2.5 inline-flex items-center text-xs transition-all active:scale-[0.98]"
+              >
+                {isSubmitting ? (
+                  <div className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                ) : (
+                  <>
+                    Post <Send className="ml-2 h-3.5 w-3.5" />
+                  </>
+                )}
+              </button>
+            </div>
           </div>
           <div className="mt-3.5 flex flex-wrap gap-2 items-center">
             <span className="text-[10px] font-extrabold uppercase tracking-wide text-muted-foreground/80">Draft Templates:</span>

@@ -50,6 +50,9 @@ export function HiringKanban({ startups, activeJobs, initialPipeline, currentUse
   const [copiedDraft, setCopiedDraft] = useState(false);
   const [outreachTone, setOutreachTone] = useState<"casual" | "technical" | "direct">("casual");
   const [outreachNotes, setOutreachNotes] = useState("");
+  const [includeName, setIncludeName] = useState(true);
+  const [includeStartup, setIncludeStartup] = useState(true);
+  const [includeStreak, setIncludeStreak] = useState(true);
 
   // AI Sourcing Drawer State
   const [isScoutOpen, setIsScoutOpen] = useState(false);
@@ -96,8 +99,13 @@ export function HiringKanban({ startups, activeJobs, initialPipeline, currentUse
     setLoadingDraft(true);
     setCopiedDraft(false);
     setOutreachNotes("");
+    setIncludeName(true);
+    setIncludeStartup(true);
+    setIncludeStreak(true);
 
-    getAiOutreachDraft(item.id, outreachTone, "").then((res) => {
+    const initialNotes = "address them by their first name, mention joining " + (item.startup?.name || "our startup") + ", congratulate them on their build streak";
+
+    getAiOutreachDraft(item.id, outreachTone, initialNotes).then((res) => {
       setLoadingDraft(false);
       if (res.data) {
         setOutreachDraft(res.data.draft);
@@ -111,7 +119,15 @@ export function HiringKanban({ startups, activeJobs, initialPipeline, currentUse
   const handleRegenerateOutreach = () => {
     if (!activeOutreachItem) return;
     setLoadingDraft(true);
-    getAiOutreachDraft(activeOutreachItem.id, outreachTone, outreachNotes).then((res) => {
+    
+    const list = [];
+    if (includeName) list.push("address them by their first name");
+    if (includeStartup) list.push(`mention joining ${activeOutreachItem.startup?.name || "our startup"}`);
+    if (includeStreak) list.push(`congratulate them on their build streak`);
+    if (outreachNotes.trim()) list.push(outreachNotes.trim());
+    const compiledNotes = list.join(", ");
+
+    getAiOutreachDraft(activeOutreachItem.id, outreachTone, compiledNotes).then((res) => {
       setLoadingDraft(false);
       if (res.data) {
         setOutreachDraft(res.data.draft);
@@ -515,6 +531,40 @@ export function HiringKanban({ startups, activeJobs, initialPipeline, currentUse
                   </div>
                 </div>
 
+                {/* Variables Customizer */}
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">Included Variables</span>
+                  <div className="flex flex-wrap gap-3">
+                    <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={includeName}
+                        onChange={(e) => setIncludeName(e.target.checked)}
+                        className="rounded border-slate-350 text-indigo-600 focus:ring-indigo-500"
+                      />
+                      <span>Candidate Name</span>
+                    </label>
+                    <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={includeStartup}
+                        onChange={(e) => setIncludeStartup(e.target.checked)}
+                        className="rounded border-slate-350 text-indigo-600 focus:ring-indigo-500"
+                      />
+                      <span>Venture Name</span>
+                    </label>
+                    <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={includeStreak}
+                        onChange={(e) => setIncludeStreak(e.target.checked)}
+                        className="rounded border-slate-350 text-indigo-600 focus:ring-indigo-500"
+                      />
+                      <span>Build Streak</span>
+                    </label>
+                  </div>
+                </div>
+
                 <div className="flex flex-col gap-1.5">
                   <span className="text-[9px] font-black uppercase tracking-widest text-slate-400">Custom Highlights / Refinements</span>
                   <input
@@ -672,11 +722,18 @@ function CandidateCard({
   onOpenInsights: (candidate: any) => void;
 }) {
   const candidate = item.candidate;
+  const [showBreakdown, setShowBreakdown] = useState(false);
+
   if (!candidate) return null;
 
   const githubStreak = candidate.id.charCodeAt(0) % 30 + 10;
   const percentile = candidate.id.charCodeAt(1) % 5 + 1;
   const matchScore = item.match_score ? Math.round(item.match_score * 100) : 85 + (candidate.id.charCodeAt(2) % 15);
+
+  // Mock score breakdown values
+  const skillMatch = 70 + (candidate.id.charCodeAt(3) % 25);
+  const telemetryBoost = githubStreak > 18 ? 10 : 5;
+  const cultureFit = 72 + (candidate.id.charCodeAt(4) % 20);
 
   const nextStageMap: Record<string, 'shortlisted' | 'outreach_sent' | 'interviewing' | 'hired'> = {
     shortlisted: "outreach_sent",
@@ -690,11 +747,12 @@ function CandidateCard({
     <div className="group relative rounded-3xl border border-white/50 bg-white/60 p-5 shadow-[0_8px_30px_rgb(0,0,0,0.04)] backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl hover:shadow-indigo-500/10 hover:border-indigo-500/30 dark:border-zinc-800/50 dark:bg-zinc-900/60 overflow-hidden text-left">
       
       {/* Quick Action Hover Overlay */}
-      <div className="absolute inset-x-0 top-0 h-0 bg-gradient-to-b from-slate-900/85 to-transparent opacity-0 group-hover:h-16 group-hover:opacity-100 transition-all duration-300 z-10 flex items-start justify-end p-3 gap-2 backdrop-blur-[2px]">
+      <div className="absolute inset-x-0 top-0 h-0 bg-slate-950/90 dark:bg-zinc-950/95 opacity-0 group-hover:h-16 group-hover:opacity-100 transition-all duration-300 z-20 flex items-center justify-end px-4 gap-2 backdrop-blur-[2px] overflow-hidden">
+        <span className="text-[10px] font-black uppercase tracking-widest text-zinc-400 mr-auto">Actions:</span>
         {item.stage !== "rejected" && (
           <button 
             onClick={() => onStageUpdate(item.id, "rejected")}
-            className="h-8 w-8 rounded-full bg-red-500 text-white flex items-center justify-center hover:bg-red-600 transition-colors shadow-lg transform hover:scale-110"
+            className="h-8 w-8 rounded-xl bg-red-500/10 border border-red-500/30 text-red-500 flex items-center justify-center hover:bg-red-500 hover:text-white transition-all transform hover:scale-105"
             title="Reject Candidate"
           >
             <X className="h-4 w-4" />
@@ -703,15 +761,16 @@ function CandidateCard({
         {nextStage && (
           <button 
             onClick={() => onStageUpdate(item.id, nextStage)}
-            className="h-8 w-8 rounded-full bg-emerald-500 text-white flex items-center justify-center hover:bg-emerald-600 transition-colors shadow-lg transform hover:scale-110"
+            className="h-8 px-3 rounded-xl bg-emerald-600 text-white flex items-center justify-center gap-1 hover:bg-emerald-700 transition-all text-[10px] font-black uppercase"
             title={`Advance to ${nextStage.replace("_", " ")}`}
           >
-            <Check className="h-4 w-4" />
+            <Check className="h-3.5 w-3.5" />
+            Advance
           </button>
         )}
         <button 
           onClick={() => window.open(`/dashboard/founders/${candidate.username}`, '_blank')}
-          className="h-8 w-8 rounded-full bg-indigo-500 text-white flex items-center justify-center hover:bg-indigo-600 transition-colors shadow-lg transform hover:scale-110"
+          className="h-8 w-8 rounded-xl bg-zinc-800 border border-white/5 text-zinc-350 flex items-center justify-center hover:bg-zinc-700 transition-all transform hover:scale-105"
           title="View Founder Profile"
         >
           <ArrowUpRight className="h-4 w-4" />
@@ -729,10 +788,67 @@ function CandidateCard({
             <p className="text-[10px] font-black text-slate-400 dark:text-zinc-500 uppercase tracking-wider mt-0.5">{candidate.role || "Founding Engineer"}</p>
           </div>
         </div>
-        <div className="flex flex-col items-end">
-          <div className="flex items-center justify-center h-10 w-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-600 dark:text-indigo-400 font-black text-xs">
+        
+        {/* Match Score & Popover */}
+        <div className="relative">
+          <button
+            onClick={() => setShowBreakdown(!showBreakdown)}
+            className="flex items-center justify-center h-10 w-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-600 dark:text-indigo-400 font-black text-xs hover:bg-indigo-500/20 transition-all focus:outline-none"
+            title="Show match score details"
+          >
             {matchScore}%
-          </div>
+          </button>
+          
+          <AnimatePresence>
+            {showBreakdown && (
+              <>
+                <div 
+                  className="fixed inset-0 z-30" 
+                  onClick={() => setShowBreakdown(false)} 
+                />
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95, y: 5 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.95, y: 5 }}
+                  className="absolute right-0 mt-2 w-48 rounded-2xl border border-border/80 bg-card p-3 shadow-xl z-40 text-left text-xs"
+                >
+                  <div className="flex items-center justify-between pb-1.5 border-b mb-2">
+                    <span className="font-black text-[10px] uppercase tracking-wider text-muted-foreground">Match Breakdown</span>
+                    <Sparkles className="h-3 w-3 text-indigo-500" />
+                  </div>
+                  <div className="space-y-2">
+                    <div>
+                      <div className="flex justify-between text-[10px] font-semibold text-muted-foreground mb-1">
+                        <span>Skills Match</span>
+                        <span>{skillMatch}%</span>
+                      </div>
+                      <div className="w-full bg-muted h-1 rounded-full overflow-hidden">
+                        <div className="bg-indigo-500 h-full" style={{ width: `${skillMatch}%` }} />
+                      </div>
+                    </div>
+                    <div>
+                      <div className="flex justify-between text-[10px] font-semibold text-muted-foreground mb-1">
+                        <span>Telemetry Boost</span>
+                        <span>+{telemetryBoost}%</span>
+                      </div>
+                      <div className="w-full bg-muted h-1 rounded-full overflow-hidden">
+                        <div className="bg-emerald-500 h-full" style={{ width: `${telemetryBoost * 10}%` }} />
+                      </div>
+                    </div>
+                    <div>
+                      <div className="flex justify-between text-[10px] font-semibold text-muted-foreground mb-1">
+                        <span>Culture Fit</span>
+                        <span>{cultureFit}%</span>
+                      </div>
+                      <div className="w-full bg-muted h-1 rounded-full overflow-hidden">
+                        <div className="bg-violet-500 h-full" style={{ width: `${cultureFit}%` }} />
+                      </div>
+                    </div>
+                  </div>
+                </motion.div>
+              </>
+            )}
+          </AnimatePresence>
         </div>
       </div>
 

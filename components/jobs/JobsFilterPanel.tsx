@@ -244,6 +244,7 @@ export function JobsFilterPanel({
             onChange={(e) =>
               setFilters((prev) => ({ ...prev, equity_min: Number(e.target.value) }))
             }
+            aria-label="Min Equity"
             className="h-9 w-full rounded-xl border border-slate-200 bg-white/70 px-3 text-xs outline-none focus:ring-2 focus:ring-indigo-500/30 dark:border-zinc-800 dark:bg-zinc-950/30 dark:text-white"
           >
             <option value="0">Any Equity</option>

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { postRepository } from "@/src/config/dependencies";
 import { createClient } from "@/lib/supabase/server";
+import { z } from "zod";
 
 export async function createPost(formData: FormData) {
   const supabase = await createClient();
@@ -22,6 +23,10 @@ export async function createPost(formData: FormData) {
     .split(",")
     .map((tag) => tag.trim().toLowerCase())
     .filter(Boolean);
+  const visibility = z
+    .enum(["public", "members", "connections", "private"])
+    .catch("public")
+    .parse(formData.get("visibility"));
 
   try {
     await postRepository.createPost({
@@ -35,6 +40,8 @@ export async function createPost(formData: FormData) {
       ai_demo_url,
       ai_repo_url,
       ai_stack_tags,
+      visibility,
+      is_public: visibility === "public",
     });
     revalidatePath("/dashboard/feed");
     revalidatePath("/dashboard/ai-shipyard");
@@ -129,4 +136,3 @@ export async function toggleRepost(postId: string) {
     return { error: error.message };
   }
 }
-

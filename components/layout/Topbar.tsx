@@ -29,7 +29,9 @@ export function Topbar({ profile }: TopbarProps) {
         <div className="pointer-events-none absolute inset-x-4 bottom-0 h-px bg-gradient-to-r from-transparent via-blue-500/15 to-transparent" />
         <div className="flex items-center gap-4 lg:hidden">
           <button
+            type="button"
             onClick={() => setSidebarOpen(true)}
+            aria-label="Open navigation"
             className="rounded-xl border border-border/80 bg-card p-2 text-muted-foreground shadow-sm hover:bg-muted hover:text-foreground"
           >
             <Menu className="h-5 w-5" />
@@ -53,18 +55,24 @@ export function Topbar({ profile }: TopbarProps) {
 
         <div className="flex items-center gap-2 md:gap-3">
           <button
+            type="button"
             onClick={() => setCommandPaletteOpen(true)}
+            aria-label="Open command palette"
             className="hidden rounded-lg border border-border/80 bg-card/60 px-2.5 py-1.5 text-[10px] font-bold text-muted-foreground shadow-sm hover:border-primary/25 hover:text-foreground md:inline-flex gap-0.5"
           >
             <span>⌘</span><span>⇧</span><span>K</span>
           </button>
-          <Link href="/dashboard/startups/new">
+          <Link href="/dashboard/startups/new" aria-label="Create a startup">
             <Button variant="ghost" size="icon" className="group hidden rounded-2xl text-muted-foreground hover:text-foreground hover:bg-muted md:flex">
               <Plus className="h-5 w-5 transition-transform duration-300 group-hover:rotate-90 group-hover:scale-110" />
             </Button>
           </Link>
 
-          <Link href="/dashboard/messages" className="group relative rounded-xl border border-border/80 bg-card/60 p-2.5 text-muted-foreground shadow-sm transition-all hover:border-primary/25 hover:text-foreground">
+          <Link
+            href="/dashboard/messages"
+            aria-label="Open messages"
+            className="group relative rounded-xl border border-border/80 bg-card/60 p-2.5 text-muted-foreground shadow-sm transition-all hover:border-primary/25 hover:text-foreground"
+          >
             <MessageSquare className="h-5 w-5 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-6" />
           </Link>
 
@@ -74,6 +82,7 @@ export function Topbar({ profile }: TopbarProps) {
 
           <div className="relative">
             <button
+              type="button"
               ref={bellRef}
               onClick={() => setPopoverOpen((prev) => !prev)}
               aria-label="Toggle notifications menu"
@@ -107,4 +116,3 @@ export function Topbar({ profile }: TopbarProps) {
     </header>
   );
 }
-

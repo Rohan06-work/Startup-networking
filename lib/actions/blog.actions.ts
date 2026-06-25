@@ -68,13 +68,16 @@ export async function getBlogPosts(): Promise<{ data: BlogPost[]; fromDb: boolea
       excerpt: item.excerpt,
       category: item.category,
       author: item.author,
-      date: new Date(item.created_at).toLocaleDateString("en-US", {
+      date: new Date(item.created_at || Date.now()).toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
         year: "numeric",
       }),
       readTime: item.read_time,
       content: item.content || [],
+      viewCount: item.view_count || 0,
+      authorId: item.author_id,
+      imageUrl: item.image_url,
     }));
 
     return { data: mapped, fromDb: true, error: null };
@@ -114,13 +117,16 @@ export async function getBlogPostById(id: string): Promise<{ data: BlogPost | nu
       excerpt: data.excerpt,
       category: data.category,
       author: data.author,
-      date: new Date(data.created_at).toLocaleDateString("en-US", {
+      date: new Date(data.created_at || Date.now()).toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
         year: "numeric",
       }),
       readTime: data.read_time,
       content: data.content || [],
+      viewCount: data.view_count || 0,
+      authorId: data.author_id,
+      imageUrl: data.image_url,
     };
 
     return { data: mapped, error: null };
@@ -130,24 +136,41 @@ export async function getBlogPostById(id: string): Promise<{ data: BlogPost | nu
   }
 }
 
-// 3. Create a blog post (Admin only)
+// 3. Create a blog post (Authenticated users)
 export async function createBlogPost(
   data: Omit<BlogPost, "id" | "date">
 ): Promise<ActionResult<BlogPost>> {
-  const { supabase, error: adminErr } = await assertAdmin();
-  if (adminErr) return { data: null, error: adminErr };
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { data: null, error: "Not authenticated" };
+
+  const isAdmin = isAdminEmail(user.email);
+  const adminClient = isAdmin ? await createAdminClient() : null;
+  const dbClient = adminClient || supabase;
 
   try {
+    let authorName = data.author?.trim() || "StartupSync Team";
+    if (!isAdmin) {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("full_name, username")
+        .eq("id", user.id)
+        .single();
+      authorName = profile?.full_name || profile?.username || user.email?.split("@")[0] || "Author";
+    }
+
     const payload = {
       title: data.title.trim(),
       excerpt: data.excerpt.trim(),
       category: data.category.trim(),
-      author: data.author.trim() || "StartupSync Team",
+      author: authorName,
       content: data.content.map((p) => p.trim()).filter(Boolean),
-      read_time: data.readTime.trim() || "5 min read",
+      read_time: data.readTime?.trim() || "5 min read",
+      author_id: user.id,
+      image_url: data.imageUrl || null,
     };
 
-    const { data: inserted, error: insertErr } = await (supabase as any)
+    const { data: inserted, error: insertErr } = await dbClient
       .from("blogs")
       .insert(payload)
       .select()
@@ -161,44 +184,67 @@ export async function createBlogPost(
       excerpt: inserted.excerpt,
       category: inserted.category,
       author: inserted.author,
-      date: new Date(inserted.created_at).toLocaleDateString("en-US", {
+      date: new Date(inserted.created_at || Date.now()).toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
         year: "numeric",
       }),
       readTime: inserted.read_time,
       content: inserted.content,
+      viewCount: inserted.view_count || 0,
+      authorId: inserted.author_id,
+      imageUrl: inserted.image_url,
     };
 
     revalidatePath("/blog");
     revalidatePath("/dashboard/admin");
+    revalidatePath("/dashboard/blogs");
     return { data: mapped, error: null };
   } catch (err: any) {
     return { data: null, error: err.message };
   }
 }
 
-// 4. Update a blog post (Admin only)
+// 4. Update a blog post (Author or Admin only)
 export async function updateBlogPost(
   id: string,
   data: Partial<Omit<BlogPost, "id" | "date">>
 ): Promise<ActionResult<BlogPost>> {
-  const { supabase, error: adminErr } = await assertAdmin();
-  if (adminErr) return { data: null, error: adminErr };
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { data: null, error: "Not authenticated" };
+
+  const isAdmin = isAdminEmail(user.email);
+  const adminClient = isAdmin ? await createAdminClient() : null;
+  const dbClient = adminClient || supabase;
 
   try {
+    const { data: existing, error: fetchErr } = await dbClient
+      .from("blogs")
+      .select("author_id")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (fetchErr) throw fetchErr;
+    if (!existing) return { data: null, error: "Blog post not found" };
+
+    if (!isAdmin && existing.author_id !== user.id) {
+      return { data: null, error: "Access denied: You do not own this post" };
+    }
+
     const payload: any = {};
     if (data.title !== undefined) payload.title = data.title.trim();
     if (data.excerpt !== undefined) payload.excerpt = data.excerpt.trim();
     if (data.category !== undefined) payload.category = data.category.trim();
-    if (data.author !== undefined) payload.author = data.author.trim();
+    if (data.author !== undefined && isAdmin) payload.author = data.author.trim();
     if (data.readTime !== undefined) payload.read_time = data.readTime.trim();
+    if (data.imageUrl !== undefined) payload.image_url = data.imageUrl;
     if (data.content !== undefined) {
       payload.content = data.content.map((p) => p.trim()).filter(Boolean);
     }
     payload.updated_at = new Date().toISOString();
 
-    const { data: updated, error: updateErr } = await (supabase as any)
+    const { data: updated, error: updateErr } = await dbClient
       .from("blogs")
       .update(payload)
       .eq("id", id)
@@ -213,31 +259,53 @@ export async function updateBlogPost(
       excerpt: updated.excerpt,
       category: updated.category,
       author: updated.author,
-      date: new Date(updated.created_at).toLocaleDateString("en-US", {
+      date: new Date(updated.created_at || Date.now()).toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
         year: "numeric",
       }),
       readTime: updated.read_time,
       content: updated.content,
+      viewCount: updated.view_count || 0,
+      authorId: updated.author_id,
+      imageUrl: updated.image_url,
     };
 
     revalidatePath("/blog");
     revalidatePath(`/blog/${id}`);
     revalidatePath("/dashboard/admin");
+    revalidatePath("/dashboard/blogs");
     return { data: mapped, error: null };
   } catch (err: any) {
     return { data: null, error: err.message };
   }
 }
 
-// 5. Delete a blog post (Admin only)
+// 5. Delete a blog post (Author or Admin only)
 export async function deleteBlogPost(id: string): Promise<ActionResult<{ id: string }>> {
-  const { supabase, error: adminErr } = await assertAdmin();
-  if (adminErr) return { data: null, error: adminErr };
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { data: null, error: "Not authenticated" };
+
+  const isAdmin = isAdminEmail(user.email);
+  const adminClient = isAdmin ? await createAdminClient() : null;
+  const dbClient = adminClient || supabase;
 
   try {
-    const { error: deleteErr } = await (supabase as any)
+    const { data: existing, error: fetchErr } = await dbClient
+      .from("blogs")
+      .select("author_id")
+      .eq("id", id)
+      .maybeSingle();
+
+    if (fetchErr) throw fetchErr;
+    if (!existing) return { data: null, error: "Blog post not found" };
+
+    if (!isAdmin && existing.author_id !== user.id) {
+      return { data: null, error: "Access denied: You do not own this post" };
+    }
+
+    const { error: deleteErr } = await dbClient
       .from("blogs")
       .delete()
       .eq("id", id);
@@ -247,8 +315,33 @@ export async function deleteBlogPost(id: string): Promise<ActionResult<{ id: str
     revalidatePath("/blog");
     revalidatePath(`/blog/${id}`);
     revalidatePath("/dashboard/admin");
+    revalidatePath("/dashboard/blogs");
     return { data: { id }, error: null };
   } catch (err: any) {
+    return { data: null, error: err.message };
+  }
+}
+
+// 5a. Increment Blog Views (RPC Call)
+export async function incrementBlogViews(id: string): Promise<ActionResult<number>> {
+  const isStatic = staticPosts.some((p) => p.id === id);
+  if (isStatic) {
+    return { data: 0, error: null };
+  }
+
+  const supabase = await createAdminClient();
+  try {
+    const { data, error } = await supabase.rpc("increment_blog_views", { blog_id: id });
+    if (error) {
+      const { data: blog, error: selectErr } = await supabase.from("blogs").select("view_count").eq("id", id).single();
+      if (selectErr) throw selectErr;
+      const newCount = (blog?.view_count || 0) + 1;
+      await supabase.from("blogs").update({ view_count: newCount }).eq("id", id);
+      return { data: newCount, error: null };
+    }
+    return { data: data as any as number, error: null };
+  } catch (err: any) {
+    console.error("Failed to increment blog views:", err);
     return { data: null, error: err.message };
   }
 }

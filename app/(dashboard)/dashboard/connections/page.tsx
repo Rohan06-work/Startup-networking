@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getCurrentUser } from "@/lib/actions/auth.actions";
 import { redirect } from "next/navigation";
 import { getUserConnections } from "@/lib/queries/connection.queries";
+import { getMyMatches } from "@/lib/queries/growth.queries";
 import { ConnectionsManager } from "@/components/connections/ConnectionsManager";
-import { Users, Orbit } from "lucide-react";
+import { Users, Orbit, List, Map } from "lucide-react";
 
 export const metadata: Metadata = { title: "My Network | StartupSync" };
 
@@ -11,7 +13,10 @@ export default async function ConnectionsPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
-  const connections = await getUserConnections(user.id);
+  const [connections, suggestedMatches] = await Promise.all([
+    getUserConnections(user.id),
+    getMyMatches(user.id, 1, 10)
+  ]);
 
   return (
     <div className="w-full px-4 py-6 sm:px-6 lg:px-8 2xl:mx-auto 2xl:max-w-[1520px] animate-rise-in text-left">
@@ -34,11 +39,26 @@ export default async function ConnectionsPage() {
               Manage your professional builder connections, respond to incoming networking requests, and view sent invitations.
             </p>
           </div>
+
+          {/* View Toggle */}
+          <div className="flex items-center gap-1 p-1 bg-slate-100/85 dark:bg-zinc-950/85 border border-slate-200/50 dark:border-zinc-800/80 rounded-xl self-start lg:self-center shrink-0 shadow-sm backdrop-blur-md">
+            <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-zinc-900 text-blue-600 dark:text-blue-400 border border-slate-200/10 dark:border-zinc-800/10 shadow-sm cursor-default">
+              <List className="h-3.5 w-3.5" />
+              <span>List View</span>
+            </span>
+            <Link
+              href="/dashboard/network-map"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200 hover:bg-slate-100/50 dark:hover:bg-zinc-900/50 transition-all"
+            >
+              <Map className="h-3.5 w-3.5" />
+              <span>Ecosystem Map</span>
+            </Link>
+          </div>
         </div>
       </div>
 
       {/* Main Interactive Connections Manager */}
-      <ConnectionsManager initialConnections={connections} currentUserId={user.id} />
+      <ConnectionsManager initialConnections={connections} currentUserId={user.id} suggestedMatches={suggestedMatches} />
     </div>
   );
 }

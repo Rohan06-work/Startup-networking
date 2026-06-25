@@ -12,6 +12,7 @@ import { MomentumGraph } from "@/components/dashboard/MomentumGraph";
 import { getProfileMomentum } from "@/lib/actions/ai.actions";
 import { DashboardFounderHero } from "@/components/founders/DashboardFounderHero";
 import { CredibilityGauge } from "@/components/founders/CredibilityGauge";
+import { ProfileViewTracker } from "@/components/founders/ProfileViewTracker";
 
 interface Props { params: Promise<{ username: string }> }
 
@@ -112,6 +113,7 @@ export default async function FounderProfilePage({ params }: Props) {
 
   return (
     <div className="w-full px-4 py-6 sm:px-6 lg:px-8 2xl:mx-auto 2xl:max-w-[1520px] animate-rise-in text-left">
+      <ProfileViewTracker profileId={founder.id} />
       {/* Back navigation */}
       <Link
         href="/dashboard/founders"

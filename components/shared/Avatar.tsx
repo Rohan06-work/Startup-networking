@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { cn, getInitials } from "@/lib/utils/helpers";
+import { cn, getInitials, cleanImageSrc } from "@/lib/utils/helpers";
 
 interface AvatarProps {
   src?: string | null;
@@ -18,7 +18,8 @@ const sizeMap = {
 
 export function Avatar({ src, name, size = "md", className }: AvatarProps) {
   const { container, text } = sizeMap[size];
-  const shouldSkipOptimization = isSvgImage(src);
+  const cleanedSrc = cleanImageSrc(src);
+  const shouldSkipOptimization = isSvgImage(cleanedSrc) || cleanedSrc.startsWith("data:");
 
   return (
     <div
@@ -28,9 +29,9 @@ export function Avatar({ src, name, size = "md", className }: AvatarProps) {
         className
       )}
     >
-      {src ? (
+      {cleanedSrc ? (
         <Image
-          src={src}
+          src={cleanedSrc}
           alt={name ?? "User avatar"}
           fill
           className="object-cover"

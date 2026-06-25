@@ -1,107 +1,136 @@
 "use server";
 
 import Stripe from "stripe";
-import { createClient } from "@/lib/supabase/server";
-
-const stripe = process.env.STRIPE_SECRET_KEY
-  ? new Stripe(process.env.STRIPE_SECRET_KEY, {
-      apiVersion: "2025-01-16" as any,
-    })
-  : null;
+import { z } from "zod";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
+import { isFeatureEnabled } from "@/lib/launch/feature-flags";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+const planSchema = z.enum(["builder", "founder", "recruiter"]);
 
-const PLAN_PRICES: Record<string, string> = {
-  founder: process.env.STRIPE_PRICE_FOUNDER || "price_mock_founder",
-  recruiter: process.env.STRIPE_PRICE_RECRUITER || "price_mock_recruiter",
-};
+function stripeClient() {
+  return process.env.STRIPE_SECRET_KEY
+    ? new Stripe(process.env.STRIPE_SECRET_KEY)
+    : null;
+}
+
+function priceForPlan(plan: "founder" | "recruiter") {
+  return plan === "founder"
+    ? process.env.STRIPE_PRICE_FOUNDER
+    : process.env.STRIPE_PRICE_RECRUITER;
+}
 
 export async function createStripeSession(planId: string) {
+  const plan = planSchema.safeParse(planId);
+  if (!plan.success) {
+    return { url: null, success: false, error: "Invalid plan selected" };
+  }
+
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   if (!user) {
-    return { url: null, error: "Authentication required" };
+    return { url: null, success: false, error: "Authentication required" };
   }
 
-  if (planId === "builder") {
-    return { url: `${SITE_URL}/dashboard`, success: true };
+  if (plan.data === "builder") {
+    return { url: `${SITE_URL}/dashboard`, success: true, error: null };
   }
-
-  // Graceful fallback for development / demo mode
-  if (!stripe) {
-    console.warn("⚠️ STRIPE_SECRET_KEY is missing. Falling back to development demo redirect.");
-    await new Promise((resolve) => setTimeout(resolve, 800));
-    return {
-      url: `${SITE_URL}/checkout?success=true&plan=${planId}&session_id=cs_mock_${Math.random().toString(36).substring(2, 9)}`,
-      success: true,
-      demoMode: true,
-    };
+  const stripe = stripeClient();
+  const priceId = priceForPlan(plan.data);
+  if (!stripe || !priceId) {
+    return { url: null, success: false, error: "Billing is not configured" };
+  }
+  if (!(await isFeatureEnabled("billing"))) {
+    return { url: null, success: false, error: "Billing is temporarily unavailable" };
   }
 
   try {
-    const priceId = PLAN_PRICES[planId];
-    if (!priceId) {
-      return { url: null, error: "Invalid plan selected" };
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("stripe_customer_id")
+      .eq("id", user.id)
+      .single();
+
+    let customerId = (profile as any)?.stripe_customer_id as string | null;
+    if (!customerId) {
+      const customer = await stripe.customers.create({
+        email: user.email,
+        metadata: { profileId: user.id },
+      });
+      customerId = customer.id;
+      const admin = (await createAdminClient()) as any;
+      const { error } = await admin
+        .from("profiles")
+        .update({ stripe_customer_id: customerId })
+        .eq("id", user.id);
+      if (error) throw new Error("Unable to persist billing customer");
     }
 
     const session = await stripe.checkout.sessions.create({
-      payment_method_types: ["card"],
-      line_items: [
-        {
-          price: priceId.startsWith("price_") ? priceId : undefined,
-          price_data: priceId.startsWith("price_") ? undefined : {
-            currency: "usd",
-            product_data: {
-              name: `StartupSync ${planId.charAt(0).toUpperCase() + planId.slice(1)} Subscription`,
-              description: `Upgrade your account to ${planId}`,
-            },
-            unit_amount: planId === "founder" ? 4900 : 19900,
-            recurring: { interval: "month" },
-          },
-          quantity: 1,
-        },
-      ],
       mode: "subscription",
-      customer_email: user.email,
+      customer: customerId,
+      line_items: [{ price: priceId, quantity: 1 }],
+      allow_promotion_codes: true,
+      billing_address_collection: "auto",
+      client_reference_id: user.id,
       metadata: {
         profileId: user.id,
-        planId: planId,
+        planId: plan.data,
       },
-      success_url: `${SITE_URL}/dashboard?checkout_success=true&plan=${planId}&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${SITE_URL}/checkout?plan=${planId}&canceled=true`,
+      subscription_data: {
+        metadata: {
+          profileId: user.id,
+          planId: plan.data,
+        },
+      },
+      success_url: `${SITE_URL}/dashboard/settings?checkout=success`,
+      cancel_url: `${SITE_URL}/checkout?plan=${plan.data}&canceled=true`,
     });
 
-    return { url: session.url, success: true };
-  } catch (error: any) {
-    console.error("Stripe Checkout Error:", error);
-    return { url: null, error: error.message };
+    return { url: session.url, success: true, error: null };
+  } catch (error) {
+    console.error("Stripe Checkout failed", {
+      message: error instanceof Error ? error.message : "unknown",
+      profileId: user.id,
+    });
+    return { url: null, success: false, error: "Unable to start checkout" };
   }
 }
 
-export async function upgradeBillingTier(planId: string): Promise<{ data: string | null; error: string | null }> {
+export async function createBillingPortalSession() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-
-  if (!user) {
-    return { data: null, error: "Authentication required" };
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { url: null, error: "Authentication required" };
+  if (!(await isFeatureEnabled("billing"))) {
+    return { url: null, error: "Billing is temporarily unavailable" };
   }
 
-  if (planId !== "builder" && planId !== "founder" && planId !== "recruiter") {
-    return { data: null, error: "Invalid plan ID" };
-  }
+  const stripe = stripeClient();
+  if (!stripe) return { url: null, error: "Billing is not configured" };
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("stripe_customer_id")
+    .eq("id", user.id)
+    .single();
+  const customerId = (profile as any)?.stripe_customer_id as string | null;
+  if (!customerId) return { url: null, error: "No billing account found" };
 
   try {
-    const { error } = await (supabase as any)
-      .from("profiles")
-      .update({ billing_tier: planId, updated_at: new Date().toISOString() })
-      .eq("id", user.id);
-
-    if (error) throw error;
-
-    return { data: planId, error: null };
-  } catch (error: any) {
-    console.error("Failed to upgrade billing tier:", error);
-    return { data: null, error: error.message };
+    const session = await stripe.billingPortal.sessions.create({
+      customer: customerId,
+      return_url: `${SITE_URL}/dashboard/settings`,
+    });
+    return { url: session.url, error: null };
+  } catch (error) {
+    console.error("Stripe portal failed", {
+      message: error instanceof Error ? error.message : "unknown",
+      profileId: user.id,
+    });
+    return { url: null, error: "Unable to open billing portal" };
   }
 }

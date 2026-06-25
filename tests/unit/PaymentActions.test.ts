@@ -62,7 +62,7 @@ describe("Payment Server Actions", () => {
     expect(res.url).toContain("/dashboard");
   });
 
-  it("gracefully falls back to mock redirect when STRIPE_SECRET_KEY is absent", async () => {
+  it("fails safely when Stripe is not configured", async () => {
     const originalKey = process.env.STRIPE_SECRET_KEY;
     delete process.env.STRIPE_SECRET_KEY;
     
@@ -70,8 +70,8 @@ describe("Payment Server Actions", () => {
     
     const res = await createStripeSession("founder");
     
-    expect(res.success).toBe(true);
-    expect(res.url).toContain("/checkout?success=true");
+    expect(res.success).toBeFalsy();
+    expect(res.error).toBe("Billing is not configured");
 
     process.env.STRIPE_SECRET_KEY = originalKey;
   });

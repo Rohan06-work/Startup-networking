@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { postRepository, profileRepository } from "@/src/config/dependencies";
 import { CreatePost } from "@/components/social/CreatePost";
 import { PostCard } from "@/components/social/PostCard";
+import { getRoadmapItems } from "@/lib/queries/growth.queries";
 
 export const metadata = {
   title: "AI Shipyard",
@@ -26,6 +27,8 @@ export default async function AIShipyardPage({
 
   const profile = await profileRepository.getProfileById(user.id);
   const { data: posts } = await postRepository.getPosts({ type: "ai_build", limit: 40 }, user.id);
+  const roadmapItems = await getRoadmapItems(user.id, 1, 100);
+  const completedMilestones = roadmapItems.filter((item: any) => item.status === "done");
 
   const tagMap = new Map<string, number>();
   posts.forEach((post) => {
@@ -82,17 +85,17 @@ export default async function AIShipyardPage({
             The playground for vibe coders. Share live demo previews, upvote open repos, and trade rapid execution feedback with active peer builders.
           </p>
           
-          <div className="mt-5 flex flex-wrap items-center gap-2.5 text-xs font-black uppercase tracking-wider text-zinc-500">
-            <span className="rounded-full bg-zinc-900/60 border border-white/5 px-4 py-1.5 text-zinc-400">
+          <div className="mt-5 flex flex-wrap items-center gap-2.5 text-xs font-black uppercase tracking-wider text-muted-foreground">
+            <span className="rounded-full bg-card/75 dark:bg-zinc-900/60 border border-border/70 px-4 py-1.5 text-foreground/80 dark:text-zinc-300">
               ⚡ {posts.length} builds
             </span>
-            <span className="rounded-full bg-zinc-900/60 border border-white/5 px-4 py-1.5 text-zinc-400">
+            <span className="rounded-full bg-card/75 dark:bg-zinc-900/60 border border-border/70 px-4 py-1.5 text-foreground/80 dark:text-zinc-300">
               💻 {withRepo} repos
             </span>
-            <span className="rounded-full bg-zinc-900/60 border border-white/5 px-4 py-1.5 text-zinc-400">
+            <span className="rounded-full bg-card/75 dark:bg-zinc-900/60 border border-border/70 px-4 py-1.5 text-foreground/80 dark:text-zinc-300">
               📹 {withDemo} demos
             </span>
-            <span className="rounded-full bg-zinc-900/60 border border-white/5 px-4 py-1.5 text-zinc-400">
+            <span className="rounded-full bg-card/75 dark:bg-zinc-900/60 border border-border/70 px-4 py-1.5 text-foreground/80 dark:text-zinc-300">
               💡 {ideaPosts.length} ideas
             </span>
           </div>
@@ -100,7 +103,7 @@ export default async function AIShipyardPage({
           <div className="mt-6 flex flex-wrap gap-2.5">
             <Link 
               href="/dashboard/feed" 
-              className="rounded-xl border border-white/5 bg-zinc-900/60 px-4.5 py-2.5 text-xs font-bold text-zinc-400 hover:bg-zinc-800 transition-colors flex items-center gap-1.5"
+              className="rounded-xl border border-border bg-card/65 dark:bg-zinc-900/60 px-4.5 py-2.5 text-xs font-bold text-muted-foreground hover:bg-muted dark:hover:bg-zinc-800 transition-colors flex items-center gap-1.5"
             >
               <ArrowLeft className="h-3.5 w-3.5" /> Back to Global
             </Link>
@@ -140,7 +143,7 @@ export default async function AIShipyardPage({
                     className={`rounded-full border px-3.5 py-2 text-xs font-bold transition-all ${
                       lane === item.key
                         ? "border-violet-500/20 bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow-[0_6px_16px_rgba(139,92,246,0.25)] hover:scale-[1.02]"
-                        : "border-zinc-800 bg-zinc-900/30 text-zinc-400 hover:text-white hover:border-zinc-700"
+                        : "border-border/80 bg-background/55 text-muted-foreground hover:text-foreground hover:border-border"
                     }`}
                   >
                     {item.label}
@@ -165,7 +168,7 @@ export default async function AIShipyardPage({
                     className={`rounded-full border px-3.5 py-1.5 text-xs font-bold transition-all ${
                       sort === item.key
                         ? "border-blue-500/20 bg-blue-600/10 text-blue-400"
-                        : "border-zinc-800 bg-zinc-900/30 text-zinc-500 hover:text-zinc-300 hover:border-zinc-700"
+                        : "border-border/80 bg-background/55 text-muted-foreground hover:text-foreground hover:border-border"
                     }`}
                   >
                     {item.label}
@@ -186,6 +189,7 @@ export default async function AIShipyardPage({
               defaultAiBuild
               contextLabel="Shipyard Composer"
               placeholder="What are you vibe coding today? Share repo URLs, live demo previews, and request active peer feedback..."
+              completedMilestones={completedMilestones}
             />
           </div>
 
@@ -216,13 +220,13 @@ export default async function AIShipyardPage({
                   <Link
                     key={`top-${post.id}`}
                     href={`/dashboard/feed/${post.id}`}
-                    className="group block rounded-xl border border-white/5 bg-zinc-950/20 p-3.5 hover:border-blue-500/20 hover:bg-zinc-900/40 transition-all text-left"
+                    className="group block rounded-xl border border-border bg-background/55 dark:bg-zinc-950/20 p-3.5 hover:border-blue-500/20 dark:hover:border-blue-500/30 hover:bg-card transition-all text-left"
                   >
-                    <p className="text-[10px] font-black uppercase tracking-wider text-zinc-500">#{index + 1} by @{post.author.username}</p>
-                    <p className="line-clamp-2 text-xs font-bold text-zinc-350 mt-1 leading-relaxed group-hover:text-blue-400 transition-colors">
+                    <p className="text-[10px] font-black uppercase tracking-wider text-muted-foreground">#{index + 1} by @{post.author.username}</p>
+                    <p className="line-clamp-2 text-xs font-bold text-foreground/90 mt-1 leading-relaxed group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
                       {post.content}
                     </p>
-                    <p className="mt-2 text-[10px] font-bold text-zinc-650">
+                    <p className="mt-2 text-[10px] font-bold text-muted-foreground">
                       💚 {post.likes_count} likes • 💬 {post.comments_count} replies
                     </p>
                   </Link>
@@ -243,9 +247,9 @@ export default async function AIShipyardPage({
                 trendingTags.map(([tag, count]) => (
                   <span 
                     key={tag} 
-                    className="rounded-lg bg-zinc-900 border border-white/5 px-2.5 py-1.5 text-xs font-bold text-zinc-350 hover:border-violet-500/25 transition-all cursor-pointer"
+                    className="rounded-lg bg-background border border-border px-2.5 py-1.5 text-xs font-bold text-muted-foreground hover:text-foreground hover:border-violet-500/25 transition-all cursor-pointer"
                   >
-                    {tag} <span className="text-[10px] font-mono text-zinc-500 font-black ml-0.5">({count})</span>
+                    {tag} <span className="text-[10px] font-mono text-muted-foreground/60 font-black ml-0.5">({count})</span>
                   </span>
                 ))
               ) : (

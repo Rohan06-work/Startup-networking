@@ -1,19 +1,21 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { Message } from "@/types/app.types";
 
 export function useRealtimeMessages(
   threadId: string,
+  currentUserId: string,
   onNewMessage: (message: Message) => void,
-  onUpdateMessage: (message: Message) => void
+  onUpdateMessage: (message: Message) => void,
+  onReadReceipt: (readerId: string) => void
 ) {
   const supabase = createClient();
+  const channelRef = useRef<any>(null);
 
   useEffect(() => {
     let active = true;
-    let channel: any = null;
 
     const setup = async () => {
       // Synchronize client-side auth state
@@ -30,7 +32,7 @@ export function useRealtimeMessages(
 
       if (!active) return;
 
-      channel = supabase
+      const channel = supabase
         .channel(`thread_messages:${threadId}`)
         .on(
           "postgres_changes",
@@ -49,17 +51,30 @@ export function useRealtimeMessages(
             }
           }
         )
-        .subscribe((status) => {
-          console.log(`Realtime messages subscription status: ${status} for thread: ${threadId}`);
-        });
+        .on(
+          "broadcast",
+          { event: "read_receipt" },
+          ({ payload }) => {
+            console.log("Realtime read receipt broadcast received from:", payload.readerId);
+            if (active) {
+              onReadReceipt(payload.readerId);
+            }
+          }
+        );
+
+      channel.subscribe((status) => {
+        console.log(`Realtime messages subscription status: ${status} for thread: ${threadId}`);
+      });
+
+      channelRef.current = channel;
     };
 
     setup();
 
     return () => {
       active = false;
-      if (channel) {
-        supabase.removeChannel(channel);
+      if (channelRef.current) {
+        supabase.removeChannel(channelRef.current);
       } else {
         const existing = supabase.getChannels().find(c => c.topic === `thread_messages:${threadId}`);
         if (existing) {
@@ -67,5 +82,17 @@ export function useRealtimeMessages(
         }
       }
     };
-  }, [threadId, supabase, onNewMessage, onUpdateMessage]);
+  }, [threadId, supabase, onNewMessage, onUpdateMessage, onReadReceipt]);
+
+  const sendReadReceipt = () => {
+    if (channelRef.current) {
+      channelRef.current.send({
+        type: "broadcast",
+        event: "read_receipt",
+        payload: { readerId: currentUserId }
+      });
+    }
+  };
+
+  return { sendReadReceipt };
 }

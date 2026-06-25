@@ -6,6 +6,7 @@ import { getCurrentUser } from "@/lib/actions/auth.actions";
 import { startupRepository } from "@/src/config/dependencies";
 import Image from "next/image";
 import { Badge } from "@/components/shared/Badge";
+import { cleanImageSrc } from "@/lib/utils/helpers";
 
 export default async function DashboardStartupsPage() {
   const user = await getCurrentUser();
@@ -95,7 +96,13 @@ export default async function DashboardStartupsPage() {
               <div className="relative z-10 flex items-start justify-between mb-6">
                 <div className="relative h-20 w-20 overflow-hidden rounded-2xl border-2 border-white/60 bg-white shadow-sm dark:border-zinc-800/80 dark:bg-zinc-950 transition-transform duration-500 group-hover:scale-105 group-hover:rotate-1">
                   {startup.logo_url ? (
-                    <Image src={startup.logo_url} alt={startup.name} fill className="object-cover" />
+                    <Image
+                      src={cleanImageSrc(startup.logo_url)}
+                      alt={startup.name}
+                      fill
+                      className="object-cover"
+                      unoptimized={cleanImageSrc(startup.logo_url).startsWith("data:")}
+                    />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-blue-500/10 to-indigo-500/10">
                       <Building2 className="h-8 w-8 text-blue-600 dark:text-blue-400" />

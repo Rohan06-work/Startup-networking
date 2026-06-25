@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Activity, Briefcase, PlusCircle, Radio, Rocket, Search, SlidersHorizontal, Sparkles, Users } from "lucide-react";
+import { Activity, BarChart3, Briefcase, Clock3, LayoutGrid, PlusCircle, Radio, Rocket, Search, SlidersHorizontal, Sparkles, TrendingUp, Users } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { CreatePost } from "./CreatePost";
@@ -11,6 +11,7 @@ import { PostCard } from "./PostCard";
 import { useRealtimeFeed } from "@/hooks/useRealtimeFeed";
 import type { PostWithAuthor } from "@/src/domain/entities/Post";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { summarizeFeedOperations } from "@/lib/feed/operations";
 
 const feedFilters = [
   { key: "all", label: "All", icon: Radio },
@@ -238,10 +239,20 @@ export function FeedClient({
       .slice(0, 8);
   }, [posts]);
 
+  const visibleSummary = useMemo(
+    () =>
+      summarizeFeedOperations(filteredPosts, {
+        openJobs: 0,
+        trendingTags: 0,
+        suggestedProfiles: 0,
+      }),
+    [filteredPosts],
+  );
+
   return (
     <div className="space-y-4">
       {/* Mobile profile strip (sidebars are hidden on small screens) */}
-      <div className="premium-card lg:hidden p-4">
+      <div className="rounded-lg border border-border/80 bg-card/90 p-4 lg:hidden">
         <div className="flex items-center justify-between gap-3">
           <Link href={profileHref} className="flex items-center gap-3 min-w-0">
             <Avatar className="h-10 w-10 border border-border">
@@ -285,150 +296,157 @@ export function FeedClient({
         </div>
       </div>
 
-      <div className="group relative">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground group-focus-within:text-blue-500 transition-all duration-200" />
-        <Input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search posts, builders, and startup mentions..."
-          className="h-12 rounded-xl border-border/80 bg-white/70 dark:bg-zinc-900/60 pl-11 text-base shadow-[0_8px_30px_rgba(0,0,0,0.04)] dark:shadow-[0_15px_35px_-28px_rgba(0,0,0,0.8)] backdrop-blur-xl focus:border-blue-500/50 focus:ring-4 focus:ring-blue-500/10 transition-all placeholder:text-muted-foreground/60"
-        />
-      </div>
-
-      {/* Momentum Radar */}
-      <div className="premium-glass-card rounded-2xl p-4 overflow-hidden relative text-left">
-        <div className="flex items-center justify-between mb-3">
-          <span className="text-[10px] font-black uppercase tracking-[0.2em] text-emerald-400 flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-momentum-pulse shrink-0" />
-            Momentum Radar
-          </span>
-          <span className="text-[10px] font-bold text-muted-foreground uppercase">
-            Active builders
-          </span>
-        </div>
-        <div className="hide-scrollbar -mx-4 flex gap-4 overflow-x-auto px-4 py-1">
-          {(liveBuilders.length > 0 ? liveBuilders : [{
-            id: currentUser.id,
-            username: currentUser.username,
-            name: currentUser.full_name || currentUser.username,
-            avatar_url: currentUser.avatar_url,
-            postCount: 0,
-            lastPostAt: new Date().toISOString(),
-            focus: "Ready",
-          }]).map((founder) => (
-            <Link
-              key={founder.id}
-              href={`/dashboard/founders/${founder.username}`}
-              className="flex flex-col items-center shrink-0 group text-center"
-            >
-              <div className="relative">
-                <span className="absolute -inset-0.5 rounded-full bg-emerald-500/20 opacity-75 group-hover:opacity-100 group-hover:scale-105 animate-momentum-pulse transition-all duration-300 pointer-events-none" />
-                <Avatar className="relative h-12 w-12 border-2 border-emerald-500 bg-background shadow-md">
-                  <AvatarImage src={founder.avatar_url || ""} />
-                  <AvatarFallback className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-bold">
-                    {founder.name[0]?.toUpperCase() || "B"}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="absolute -bottom-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-emerald-600 border border-background px-1 text-[8.5px] font-black text-white shadow-xs">
-                  {founder.postCount}
-                </div>
-              </div>
-              <span className="mt-2 text-[10.5px] font-extrabold text-foreground group-hover:text-blue-400 transition-colors max-w-[76px] truncate">
-                {founder.name.split(" ")[0]}
-              </span>
-              <span className="text-[8px] font-bold text-muted-foreground/80 max-w-[76px] truncate">
-                {founder.focus}
-              </span>
-            </Link>
-          ))}
-        </div>
-      </div>
-
-      <div className="premium-card px-5 py-4 text-left">
-        <div className="flex flex-col gap-2 text-xs font-bold uppercase tracking-widest text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <span>{filteredPosts.length} posts in view</span>
-          <span className="inline-flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-bold">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+      <section className="rounded-lg border border-border/80 bg-card/90 p-4 text-left shadow-sm">
+        <div className="flex flex-col gap-4 border-b border-border/60 pb-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <p className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-primary">
+                <LayoutGrid className="h-4 w-4" />
+                Feed Operations
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Filter the live stream, scan active builders, and publish the next high-signal update.
+              </p>
+            </div>
+            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-emerald-600 dark:text-emerald-400">
+              <span className="h-2 w-2 rounded-full bg-emerald-500" />
+              Live
             </span>
-            Live connection established
-          </span>
-        </div>
-        <div className="mt-4 flex flex-col gap-3 border-t border-border/60 pt-3.5">
-          <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-1 inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
-            <SlidersHorizontal className="h-3.5 w-3.5" /> Filter
-          </span>
-          {feedFilters.map((filter) => (
-            <button
-              key={filter.key}
-              type="button"
-              onClick={() => setActiveFilter(filter.key as typeof activeFilter)}
-              aria-pressed={activeFilter === filter.key}
-              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition-all duration-200 active:scale-95 border ${
-                activeFilter === filter.key
-                  ? "border-blue-600/20 bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-[0_6px_16px_rgba(37,99,235,0.25)]"
-                  : "border-zinc-200 dark:border-zinc-800/80 bg-white/50 dark:bg-zinc-900/50 text-muted-foreground hover:text-foreground hover:bg-white dark:hover:bg-zinc-900 hover:border-zinc-300 dark:hover:border-zinc-700"
-              }`}
-            >
-              <filter.icon className="h-3.5 w-3.5" />
-              {filter.label}
-            </button>
-          ))}
           </div>
 
-          <div className="flex w-full items-center justify-between gap-3 rounded-2xl border border-border/60 bg-white/40 p-1.5 dark:bg-zinc-900/40 sm:ml-auto sm:w-auto sm:justify-start sm:rounded-full">
-            <span className="pl-2 text-[10px] font-black uppercase tracking-wider text-muted-foreground sm:hidden">Sort</span>
-            <div className="flex items-center gap-1">
-            {sortOptions.map((sortOption) => (
-              <button
-                key={sortOption.key}
-                type="button"
-                onClick={() => setSortBy(sortOption.key as typeof sortBy)}
-                aria-pressed={sortBy === sortOption.key}
-                className={`rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider transition-all duration-200 ${
-                  sortBy === sortOption.key
-                    ? "bg-white dark:bg-zinc-800 text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground hover:bg-white/50 dark:hover:bg-zinc-800/50"
-                }`}
-              >
-                {sortOption.label}
-              </button>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {[
+              { label: "In view", value: visibleSummary.totalPosts, icon: BarChart3 },
+              { label: "Builders", value: visibleSummary.activeBuilders, icon: Users },
+              { label: "Signals", value: visibleSummary.engagementSignals, icon: TrendingUp },
+            ].map((metric) => (
+              <div key={metric.label} className="rounded-lg border border-border/70 bg-background/45 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{metric.label}</span>
+                  <metric.icon className="h-4 w-4 text-primary" />
+                </div>
+                <p className="mt-2 text-2xl font-black text-foreground">{metric.value}</p>
+              </div>
             ))}
+          </div>
+        </div>
+
+        <div className="mt-4 grid gap-4">
+          <div className="group relative">
+            <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground transition-colors group-focus-within:text-primary" />
+            <Input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search posts, builders, and startup mentions..."
+              className="h-12 rounded-lg border-border/80 bg-background pl-11 text-sm shadow-none focus:border-primary/50"
+            />
+          </div>
+
+          <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="mr-1 inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+                <SlidersHorizontal className="h-3.5 w-3.5" /> Filter
+              </span>
+              {feedFilters.map((filter) => (
+                <button
+                  key={filter.key}
+                  type="button"
+                  onClick={() => setActiveFilter(filter.key as typeof activeFilter)}
+                  aria-pressed={activeFilter === filter.key}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold transition-colors ${
+                    activeFilter === filter.key
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
+                  }`}
+                >
+                  <filter.icon className="h-3.5 w-3.5" />
+                  {filter.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-2 rounded-lg border border-border/70 bg-background p-1">
+              <Clock3 className="ml-2 h-3.5 w-3.5 text-muted-foreground" />
+              {sortOptions.map((sortOption) => (
+                <button
+                  key={sortOption.key}
+                  type="button"
+                  onClick={() => setSortBy(sortOption.key as typeof sortBy)}
+                  aria-pressed={sortBy === sortOption.key}
+                  className={`rounded-md px-3 py-1.5 text-[10px] font-black uppercase tracking-wider transition-colors ${
+                    sortBy === sortOption.key
+                      ? "bg-primary text-primary-foreground"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  }`}
+                >
+                  {sortOption.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid gap-3 border-t border-border/60 pt-4 md:grid-cols-[1fr_auto] md:items-center">
+            <div className="hide-scrollbar flex gap-3 overflow-x-auto">
+              {(liveBuilders.length > 0 ? liveBuilders : [{
+                id: currentUser.id,
+                username: currentUser.username,
+                name: currentUser.full_name || currentUser.username,
+                avatar_url: currentUser.avatar_url,
+                postCount: 0,
+                lastPostAt: new Date().toISOString(),
+                focus: "Ready",
+              }]).map((founder) => (
+                <Link
+                  key={founder.id}
+                  href={`/dashboard/founders/${founder.username}`}
+                  className="flex min-w-[145px] items-center gap-3 rounded-lg border border-border/70 bg-background/45 p-2.5 transition-colors hover:border-primary/35 hover:bg-muted/40"
+                >
+                  <Avatar className="h-9 w-9 border border-border">
+                    <AvatarImage src={founder.avatar_url || ""} />
+                    <AvatarFallback className="bg-primary/10 text-primary text-xs font-bold">
+                      {founder.name[0]?.toUpperCase() || "B"}
+                    </AvatarFallback>
+                  </Avatar>
+                  <span className="min-w-0 text-left">
+                    <span className="block truncate text-xs font-black text-foreground">
+                      {founder.name}
+                    </span>
+                    <span className="block truncate text-[10px] font-bold text-muted-foreground">
+                      {founder.focus} · {founder.postCount} posts
+                    </span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap gap-2 md:justify-end">
+              <Link href="/dashboard/startups/new" className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-xs font-bold text-foreground hover:bg-muted">
+                <PlusCircle className="h-3.5 w-3.5" /> Startup
+              </Link>
+              <Link href="/dashboard/jobs/new" className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-xs font-bold text-foreground hover:bg-muted">
+                <PlusCircle className="h-3.5 w-3.5" /> Role
+              </Link>
+              <Link href="/dashboard/repos" className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-xs font-bold text-foreground hover:bg-muted">
+                <PlusCircle className="h-3.5 w-3.5" /> Repo
+              </Link>
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      <div className="premium-card p-5">
-        <div className="mb-3 flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-muted-foreground">
-          <Sparkles className="h-4 w-4 text-blue-500 animate-pulse" />
-          Ecosystem Hub
-        </div>
-        <div className="flex flex-wrap gap-2.5">
-          <Link href="/dashboard/startups/new" className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white/50 dark:bg-zinc-900/50 px-3.5 py-2.5 text-xs font-bold text-foreground hover:border-blue-500/30 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-white dark:hover:bg-zinc-900 hover:scale-[1.02] active:scale-[0.98] transition-all">
-            <PlusCircle className="h-3.5 w-3.5" /> New Startup
-          </Link>
-          <Link href="/dashboard/jobs/new" className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white/50 dark:bg-zinc-900/50 px-3.5 py-2.5 text-xs font-bold text-foreground hover:border-blue-500/30 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-white dark:hover:bg-zinc-900 hover:scale-[1.02] active:scale-[0.98] transition-all">
-            <PlusCircle className="h-3.5 w-3.5" /> Post Job
-          </Link>
-          <Link href="/dashboard/launches" className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white/50 dark:bg-zinc-900/50 px-3.5 py-2.5 text-xs font-bold text-foreground hover:border-blue-500/30 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-white dark:hover:bg-zinc-900 hover:scale-[1.02] active:scale-[0.98] transition-all">
-            <PlusCircle className="h-3.5 w-3.5" /> Submit Launch
-          </Link>
-          <Link href="/dashboard/repos" className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white/50 dark:bg-zinc-900/50 px-3.5 py-2.5 text-xs font-bold text-foreground hover:border-blue-500/30 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-white dark:hover:bg-zinc-900 hover:scale-[1.02] active:scale-[0.98] transition-all">
-            <PlusCircle className="h-3.5 w-3.5" /> Add Repo
-          </Link>
-        </div>
-      </div>
-
-      <CreatePost user={currentUser} isPosting={isPosting} onPostSubmitted={() => setIsPosting(true)} />
+      <CreatePost
+        user={currentUser}
+        isPosting={isPosting}
+        onPostSubmitted={() => setIsPosting(true)}
+        contextLabel="Publish Signal"
+        placeholder="Share what changed: shipped feature, hiring need, blocker, launch, metric, or repo."
+      />
 
       <div className="space-y-3">
         {filteredPosts.length > 0 ? (
           filteredPosts.map((post) => <PostCard key={post.id} post={post} />)
         ) : (
-          <div className="premium-card rounded-2xl p-10 text-center flex flex-col items-center justify-center min-h-[250px]">
+          <div className="premium-card rounded-lg p-10 text-center flex flex-col items-center justify-center min-h-[250px]">
             <div className="h-16 w-16 bg-blue-500/10 rounded-full flex items-center justify-center mb-4">
               <Sparkles className="h-8 w-8 text-blue-500" />
             </div>
@@ -444,7 +462,7 @@ export function FeedClient({
                 // Focus the create post textarea by finding it (hacky but works for UX)
                 document.querySelector("textarea")?.focus();
               }}
-              className="bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-[0_8px_16px_-6px_rgba(37,99,235,0.4)]"
+              className="bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-[0_8px_16px_-6px_rgba(37,99,235,0.4)]"
             >
               Clear Filters & Post
             </Button>

@@ -28,7 +28,7 @@ const startups: Startup[] = [
     tagline: "AI analytics for SaaS teams",
     description: "Developer tools for AI engineering teams",
     logo_url: null,
-    cover_url: null,
+    banner_url: null,
     website: null,
     stage: "seed",
     industry: "Developer Tools",

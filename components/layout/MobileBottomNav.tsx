@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Briefcase, Cpu, Home, Users } from "lucide-react";
+import { Bell, Briefcase, Home, MessageSquare, Search } from "lucide-react";
 
 const nav = [
   { href: "/dashboard/feed", label: "Feed", icon: Home },
-  { href: "/dashboard/founders", label: "Founders", icon: Users },
+  { href: "/dashboard/search", label: "Discover", icon: Search },
   { href: "/dashboard/jobs", label: "Jobs", icon: Briefcase },
-  { href: "/dashboard/ai-shipyard", label: "Shipyard", icon: Cpu },
+  { href: "/dashboard/messages", label: "Messages", icon: MessageSquare },
   { href: "/dashboard/notifications", label: "Alerts", icon: Bell },
 ];
 
@@ -16,7 +16,10 @@ export function MobileBottomNav() {
   const pathname = usePathname();
 
   return (
-    <nav className="fixed bottom-3 left-4 right-4 z-40 rounded-[1.25rem] border border-white/5 bg-zinc-950/80 shadow-sovereign backdrop-blur-3xl lg:hidden">
+    <nav
+      aria-label="Primary mobile navigation"
+      className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-4 right-4 z-40 rounded-[1.25rem] border border-border/80 bg-card/90 shadow-sovereign backdrop-blur-3xl lg:hidden"
+    >
       <div className="grid grid-cols-5 p-1">
         {nav.map((item) => {
           const active = pathname.startsWith(item.href);
@@ -25,8 +28,10 @@ export function MobileBottomNav() {
             <Link
               key={item.href}
               href={item.href}
+              aria-label={item.label}
+              aria-current={active ? "page" : undefined}
               className={`flex flex-col items-center justify-center gap-1 rounded-xl py-2.5 text-[9px] font-black uppercase tracking-wider transition-all relative ${
-                active ? "text-blue-400" : "text-zinc-500 hover:text-zinc-300"
+                active ? "bg-blue-500/10 text-blue-600 dark:text-blue-400" : "text-muted-foreground hover:bg-muted hover:text-foreground"
               }`}
             >
               <Icon className={`h-4.5 w-4.5 transition-transform duration-300 ${active ? "scale-110 text-blue-400" : ""}`} />

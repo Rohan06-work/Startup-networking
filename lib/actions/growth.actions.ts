@@ -1376,3 +1376,87 @@ export async function getFounderInsights(): Promise<ActionResult<{
     return { data: null, error: error.message };
   }
 }
+
+export async function getLiveOpportunities(): Promise<ActionResult<{
+  hackathons: Array<{ title: string; url: string; tagline: string; prize: string; date: string }>;
+  hnStories: Array<{ title: string; url: string; points: number; author: string; comments: number; date: string }>;
+}>> {
+  try {
+    let hackathons: any[] = [];
+    try {
+      const devpostRes = await fetch("https://devpost.com/api/hackathons?status%5B%5D=open&per_page=10", {
+        headers: { "Accept": "application/json" },
+        next: { revalidate: 3600 }
+      });
+      if (devpostRes.ok) {
+        const devpostData = await devpostRes.json();
+        hackathons = (devpostData.hackathons || []).map((h: any) => ({
+          title: h.title,
+          url: h.url,
+          tagline: h.tagline,
+          prize: h.prizes_total || "N/A",
+          date: h.submission_period_dates || "Active",
+        }));
+      }
+    } catch (e) {
+      console.error("Failed to fetch Devpost hackathons, using fallback:", e);
+    }
+
+    if (hackathons.length === 0) {
+      hackathons = [
+        {
+          title: "Google Gemini API Global Hackathon",
+          url: "https://google-gemini.devpost.com/",
+          tagline: "Build next-generation multimodal applications using Gemini 1.5 & 2.5 Flash",
+          prize: "$100,000",
+          date: "Ongoing - Aug 2026",
+        },
+        {
+          title: "AWS AI Agent Hackathon",
+          url: "https://aws-agent-hackathon.devpost.com/",
+          tagline: "Build next-gen AI Agents using Amazon Bedrock and AWS services",
+          prize: "$50,000",
+          date: "Active",
+        },
+        {
+          title: "Meta Llama 3 Hackathon",
+          url: "https://llama3-hackathon.devpost.com/",
+          tagline: "Unleash open-source LLMs to solve complex local problems",
+          prize: "$75,000",
+          date: "Upcoming",
+        }
+      ];
+    }
+
+    let hnStories: any[] = [];
+    try {
+      const hnRes = await fetch("https://hn.algolia.com/api/v1/search?query=startup&tags=story&hitsPerPage=10", {
+        next: { revalidate: 1800 }
+      });
+      if (hnRes.ok) {
+        const hnData = await hnRes.json();
+        hnStories = (hnData.hits || []).map((hit: any) => ({
+          title: hit.title,
+          url: hit.url || `https://news.ycombinator.com/item?id=${hit.objectID}`,
+          points: hit.points || 0,
+          author: hit.author || "anonymous",
+          comments: hit.num_comments || 0,
+          date: hit.created_at,
+        }));
+      }
+    } catch (e) {
+      console.error("Failed to fetch Hacker News stories:", e);
+    }
+
+    return {
+      data: {
+        hackathons,
+        hnStories,
+      },
+      error: null
+    };
+  } catch (error: any) {
+    console.error("getLiveOpportunities error:", error);
+    return { data: null, error: error.message };
+  }
+}

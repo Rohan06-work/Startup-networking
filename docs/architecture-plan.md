@@ -1,6 +1,6 @@
 # Startup Networking & Hiring Platform — Architecture Plan (Current)
 
-> **Stack**: Next.js 15 App Router · TypeScript · Tailwind CSS · Supabase (PostgreSQL + Auth + Realtime)
+> **Stack**: Next.js 16 App Router · TypeScript · Tailwind CSS · Supabase (PostgreSQL + Auth + Realtime) · Stripe
 > **Supabase Project**: `bssovmjmqgzsdegiluut.supabase.co`
 > **Status**: Updated to match current repository implementation
 
@@ -215,6 +215,15 @@ sequenceDiagram
 
 ### AI Layer
 - `src/domain/services` + adapters (Gemini-backed surfaces and AI shipyard routes).
+
+### Public Launch Foundation
+- Progressive onboarding uses `onboarding_completed_at`; optional bio and location no longer gate the dashboard.
+- Profile and post visibility is enforced in Postgres policies.
+- Contact methods are stored as one row per method, allowing RLS to enforce individual audiences.
+- Verification and moderation writes are user-scoped; admin decisions use a service-role client only after an email allowlist check.
+- Search uses a validated `SearchInput` contract and opaque cursor.
+- Stripe webhooks are the source of truth for billing tier and subscription status.
+- Events, achievements, product analytics, feature flags, and preferences are first-party tables with explicit Data API grants.
 
 ---
 

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { motion, AnimatePresence } from "framer-motion";
 import { createClient } from "@/lib/supabase/client";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
+import { Logo } from "@/components/shared/Logo";
 
 const navLinks = [
   { name: "Feed", href: "/dashboard/feed" },
@@ -55,14 +56,8 @@ export function Navbar() {
       <div className="mx-auto max-w-7xl px-6">
         <div className="rounded-2xl border border-border/80 bg-card/80 px-4 py-3 shadow-[0_14px_34px_-30px_rgba(15,23,42,0.25)] backdrop-blur-xl">
           <div className="flex items-center justify-between">
-            <Link href="/" className="flex items-center gap-3 group">
-              <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 shadow-[0_12px_24px_-18px_rgba(37,99,235,0.8)] transition-transform group-hover:scale-105">
-                <Zap className="h-5 w-5 text-white fill-white" />
-              </div>
-              <div>
-                <span className="text-xl font-bold tracking-tight text-foreground">StartupSync</span>
-                <p className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Startup network</p>
-              </div>
+            <Link href="/" className="block group">
+              <Logo />
             </Link>
 
             <div className="hidden md:flex items-center gap-8">
@@ -124,6 +119,7 @@ export function Navbar() {
             <button
               className="rounded-2xl border border-border/70 bg-card/60 p-2 text-foreground transition-colors hover:bg-muted md:hidden"
               onClick={() => setIsOpen(!isOpen)}
+              aria-label={isOpen ? "Close menu" : "Open menu"}
             >
               {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
             </button>

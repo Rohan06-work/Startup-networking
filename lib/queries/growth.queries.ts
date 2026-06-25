@@ -25,20 +25,25 @@ export async function getBuildLogs(profileId: string, page = 1, limit = 20) {
 
 export async function getLeaderboards() {
   const supabase = await createClient();
+  const recentWindow = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
   const [{ data: founders }, { data: launches }, { data: streaks }] = await Promise.all([
     supabase
       .from("founder_scores")
-      .select("score, launches_count, build_streak_days, profile:profiles!founder_scores_profile_id_fkey(id, username, full_name)")
+      .select("score, launches_count, build_streak_days, profile:profiles!inner(id, username, full_name, leaderboard_opt_in)")
+      .eq("profile.leaderboard_opt_in", true)
       .order("score", { ascending: false })
       .limit(20),
     supabase
       .from("launches")
-      .select("id, title, votes_count, startup:startups(name)")
+      .select("id, title, votes_count, created_at, startup:startups(name), founder:profiles!inner(id, leaderboard_opt_in)")
+      .eq("founder.leaderboard_opt_in", true)
+      .gte("created_at", recentWindow)
       .order("votes_count", { ascending: false })
       .limit(20),
     supabase
       .from("founder_scores")
-      .select("build_streak_days, profile:profiles!founder_scores_profile_id_fkey(id, username, full_name)")
+      .select("build_streak_days, profile:profiles!inner(id, username, full_name, leaderboard_opt_in)")
+      .eq("profile.leaderboard_opt_in", true)
       .order("build_streak_days", { ascending: false })
       .limit(20),
   ]);

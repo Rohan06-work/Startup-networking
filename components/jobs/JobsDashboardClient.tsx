@@ -215,6 +215,7 @@ export function JobsDashboardClient({
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
+              aria-label="Sort jobs"
               className="cursor-pointer bg-transparent text-xs font-bold text-slate-700 outline-none dark:text-zinc-300"
             >
               <option value="best_match" className="dark:bg-zinc-900">Best Match</option>
@@ -242,7 +243,11 @@ export function JobsDashboardClient({
 
         {/* Column 2: Job List Cards */}
         <main className="lg:col-span-4">
-          <div className="max-h-[82vh] space-y-3 overflow-y-auto pr-1 scrollbar-thin scrollbar-thumb-indigo-500/10">
+          <div
+            tabIndex={0}
+            aria-label="Jobs list"
+            className="max-h-[82vh] space-y-3 overflow-y-auto pr-1 scrollbar-thin scrollbar-thumb-indigo-500/10 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 rounded-xl"
+          >
             {filteredJobs.length > 0 ? (
               filteredJobs.map((job) => {
                 const isActive = activeJob?.id === job.id;

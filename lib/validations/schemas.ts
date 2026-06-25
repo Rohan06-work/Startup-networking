@@ -30,6 +30,8 @@ export const startupSchema = z.object({
   team_size: z.coerce.number().int().positive().optional(),
   is_published: z.boolean().default(false),
   tag_ids: z.array(z.string().uuid()).optional(),
+  logo_url: z.string().optional().or(z.literal("")),
+  banner_url: z.string().optional().or(z.literal("")),
 });
 
 export const jobSchema = z.object({
@@ -64,7 +66,7 @@ export const profileSchema = z.object({
     .regex(/^[a-z0-9_-]+$/)
     .optional(),
   bio: z.string().max(500).optional(),
-  avatar_url: z.string().url().optional().or(z.literal("")),
+  avatar_url: z.string().optional().or(z.literal("")),
   location: z.string().max(100).optional(),
   website: z.string().url().optional().or(z.literal("")),
   linkedin_url: z.string().url().optional().or(z.literal("")),
@@ -73,14 +75,73 @@ export const profileSchema = z.object({
     .max(50)
     .regex(/^[A-Za-z0-9_]*$/)
     .optional(),
+  github_url: z.string().url().optional().or(z.literal("")),
   open_to_connect: z.boolean().optional(),
   tag_ids: z.array(z.string().uuid()).optional(),
 });
 
+export const progressiveOnboardingSchema = z
+  .object({
+    role: z.enum(["founder", "investor", "candidate"]),
+    onboarding_goal: z.string().trim().min(1).max(60),
+    startup_stage: z
+      .enum(["idea", "pre-seed", "seed", "series-a", "series-b", "growth"])
+      .optional()
+      .or(z.literal("")),
+    bio: z.string().trim().max(500).optional().default(""),
+    location: z.string().trim().max(100).optional().default(""),
+    linkedin_url: z.string().url().optional().or(z.literal("")),
+    twitter_handle: z.string().trim().max(50).optional().default(""),
+    startup_name: z.string().trim().max(80).optional().default(""),
+    startup_tagline: z.string().trim().max(120).optional().default(""),
+    startup_industry: z.string().trim().max(60).optional().default(""),
+    open_to_connect: z.enum(["true", "false"]).optional().default("true"),
+  })
+  .superRefine((value, context) => {
+    if (value.role === "founder" && !value.startup_stage) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["startup_stage"],
+        message: "Choose your current startup stage",
+      });
+    }
+  });
+
 export const messageSchema = z.object({
-  body: z.string().min(1).max(2000),
+  body: z.string().max(2000),
   thread_id: z.string().uuid(),
 });
+
+export const threadIdSchema = z.string().uuid();
+
+export const threadInboxCategorySchema = z.enum(["primary", "general", "requests"], {
+  errorMap: () => ({ message: "Invalid inbox category" }),
+});
+
+export const eventSchema = z
+  .object({
+    title: z.string().trim().min(3).max(120),
+    description: z.string().trim().max(5000).optional(),
+    event_type: z.enum([
+      "roundtable",
+      "matching_week",
+      "workshop",
+      "office_hours",
+      "meetup",
+    ]),
+    format: z.enum(["virtual", "in_person", "hybrid"]),
+    location: z.string().trim().max(160).optional(),
+    meeting_url: z.string().url().optional().or(z.literal("")),
+    visibility: z.enum(["public", "members", "private"]),
+    capacity: z.coerce.number().int().positive().max(10_000).optional(),
+    starts_at: z.coerce.date(),
+    ends_at: z.coerce.date(),
+    status: z.enum(["draft", "published"]).default("published"),
+  })
+  .refine((value) => value.ends_at > value.starts_at, {
+    path: ["ends_at"],
+    message: "Event must end after it starts",
+  });
 
 export type SignUpInput = z.infer<typeof signUpSchema>;
 export type SignInInput = z.infer<typeof signInSchema>;
@@ -88,4 +149,9 @@ export type StartupInput = z.infer<typeof startupSchema>;
 export type JobInput = z.infer<typeof jobSchema>;
 export type ApplicationInput = z.infer<typeof applicationSchema>;
 export type ProfileInput = z.infer<typeof profileSchema>;
+export type ProgressiveOnboardingInput = z.infer<
+  typeof progressiveOnboardingSchema
+>;
 export type MessageInput = z.infer<typeof messageSchema>;
+export type ThreadInboxCategory = z.infer<typeof threadInboxCategorySchema>;
+export type EventInput = z.infer<typeof eventSchema>;

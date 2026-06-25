@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Bell, Briefcase, Command, Cpu, Home, MessageSquare, Network, Search, Settings, Sparkles, Users } from "lucide-react";
 import { useUIStore } from "@/stores/useUIStore";
+import { useCallback } from "react";
+import { useDialogFocus } from "@/hooks/useDialogFocus";
 
 const commandItems = [
   { label: "Feed", href: "/dashboard/feed", keywords: "feed home updates", group: "Navigate", shortcut: "G F", icon: Home },
@@ -25,6 +27,14 @@ export function CommandPalette() {
   const router = useRouter();
   const { commandPaletteOpen, setCommandPaletteOpen } = useUIStore();
   const [query, setQuery] = useState("");
+  const closePalette = useCallback(
+    () => setCommandPaletteOpen(false),
+    [setCommandPaletteOpen],
+  );
+  const dialogRef = useDialogFocus<HTMLDivElement>(
+    commandPaletteOpen,
+    closePalette,
+  );
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -74,6 +84,11 @@ export function CommandPalette() {
     >
       <div className="mx-auto mt-[10vh] w-full max-w-2xl px-4">
         <div
+          ref={dialogRef}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navigation command palette"
+          tabIndex={-1}
           className="overflow-hidden rounded-3xl border border-white/10 bg-card/95 shadow-[0_40px_80px_-35px_rgba(0,0,0,0.95)]"
           onClick={(event) => event.stopPropagation()}
         >

@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/navigation/footer";
 import { getBlogPosts } from "@/lib/actions/blog.actions";
+import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
   title: "StartupSync Blog",
@@ -28,6 +29,13 @@ export default async function BlogPage(props: PageProps) {
   const q = searchParams.q || "";
 
   const { data: allPosts } = await getBlogPosts();
+  
+  // Auth check for Create Post button routing
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  const createPostHref = user 
+    ? "/dashboard/blogs?create=true"
+    : `/login?next=${encodeURIComponent("/dashboard/blogs?create=true")}`;
 
   // Filter by category
   let filteredPosts = allPosts || [];
@@ -65,13 +73,22 @@ export default async function BlogPage(props: PageProps) {
       <main className="flex-1 pt-32 pb-20 relative z-10">
         <div className="mx-auto max-w-7xl px-6">
           {/* Header */}
-          <div className="max-w-3xl mb-12 text-center md:text-left">
-            <h1 className="font-display text-5xl md:text-6xl font-black tracking-tight mb-6">
-              Insights for <span className="text-gradient">builders</span>
-            </h1>
-            <p className="text-xl text-muted-foreground leading-relaxed">
-              Deep dives into startup growth, hiring, and the future of technology from founders who have been there.
-            </p>
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 border-b border-border/10 pb-8">
+            <div className="max-w-3xl text-center md:text-left">
+              <h1 className="font-display text-5xl md:text-6xl font-black tracking-tight mb-6">
+                Insights for <span className="text-gradient">builders</span>
+              </h1>
+              <p className="text-xl text-muted-foreground leading-relaxed">
+                Deep dives into startup growth, hiring, and the future of technology from founders who have been there.
+              </p>
+            </div>
+            <div className="flex justify-center md:justify-end">
+              <Button asChild className="rounded-xl px-6 py-6 font-bold btn-shine-effect shadow-lg shadow-blue-500/20 text-sm">
+                <Link href={createPostHref}>
+                  Create Post
+                </Link>
+              </Button>
+            </div>
           </div>
 
           {/* Featured Post */}
@@ -80,11 +97,21 @@ export default async function BlogPage(props: PageProps) {
               <Link href={`/blog/${featuredPost.id}`} className="group block relative overflow-hidden rounded-[2.5rem] saas-card saas-card-hover border-border/50">
                 <div className="grid lg:grid-cols-2">
                   <div className="aspect-[16/10] bg-muted relative overflow-hidden">
-                    <div className="absolute inset-0 bg-gradient-to-br from-blue-600/30 to-violet-600/30 group-hover:scale-105 transition-transform duration-700" />
-                    <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20 mix-blend-overlay" />
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <BookOpen className="h-20 w-20 text-white/20" />
-                    </div>
+                    {featuredPost.imageUrl ? (
+                      <img 
+                        src={featuredPost.imageUrl} 
+                        alt={featuredPost.title} 
+                        className="absolute inset-0 h-full w-full object-cover group-hover:scale-105 transition-transform duration-700"
+                      />
+                    ) : (
+                      <>
+                        <div className="absolute inset-0 bg-gradient-to-br from-blue-600/30 to-violet-600/30 group-hover:scale-105 transition-transform duration-700" />
+                        <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20 mix-blend-overlay" />
+                        <div className="absolute inset-0 flex items-center justify-center">
+                          <BookOpen className="h-20 w-20 text-white/20" />
+                        </div>
+                      </>
+                    )}
                   </div>
                   <div className="p-8 lg:p-12 flex flex-col justify-center bg-card/50 backdrop-blur-md">
                     <div className="flex items-center gap-3 mb-6">
@@ -109,6 +136,12 @@ export default async function BlogPage(props: PageProps) {
                           <span>{featuredPost.date}</span>
                           <span>•</span>
                           <span className="flex items-center gap-1"><Clock className="h-3 w-3" /> {featuredPost.readTime}</span>
+                          {featuredPost.viewCount !== undefined && (
+                            <>
+                              <span>•</span>
+                              <span>{featuredPost.viewCount} views</span>
+                            </>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -191,9 +224,17 @@ export default async function BlogPage(props: PageProps) {
                       <Link key={post.id} href={`/blog/${post.id}`} className="group block h-full">
                         <div className="h-full flex flex-col saas-card saas-card-hover p-6 border-border/40">
                           <div className="aspect-video rounded-2xl bg-muted mb-6 relative overflow-hidden">
-                            <div className="absolute inset-0 bg-gradient-to-br from-blue-600/10 to-violet-600/10 group-hover:scale-105 transition-transform duration-500" />
+                            {post.imageUrl ? (
+                              <img 
+                                src={post.imageUrl} 
+                                alt={post.title} 
+                                className="absolute inset-0 h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
+                              />
+                            ) : (
+                              <div className="absolute inset-0 bg-gradient-to-br from-blue-600/10 to-violet-600/10 group-hover:scale-105 transition-transform duration-500" />
+                            )}
                             {i < 2 && !category && !q && (
-                              <div className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-background/90 backdrop-blur-md px-2 py-1 text-[10px] font-bold text-foreground shadow-sm">
+                              <div className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-full bg-background/90 backdrop-blur-md px-2 py-1 text-[10px] font-bold text-foreground shadow-sm z-10">
                                 <TrendingUp className="h-3 w-3 text-emerald-500" /> Trending
                               </div>
                             )}
@@ -212,8 +253,14 @@ export default async function BlogPage(props: PageProps) {
                               </div>
                               <span className="text-xs font-medium text-muted-foreground">{post.author}</span>
                             </div>
-                            <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium">
-                              <Clock className="h-3.5 w-3.5" /> {post.readTime}
+                            <div className="flex items-center gap-3 text-xs text-muted-foreground font-medium">
+                              <span className="flex items-center gap-1.5"><Clock className="h-3.5 w-3.5" /> {post.readTime}</span>
+                              {post.viewCount !== undefined && (
+                                <span className="flex items-center gap-1">
+                                  <span>•</span>
+                                  <span>{post.viewCount} views</span>
+                                </span>
+                              )}
                             </div>
                           </div>
                         </div>

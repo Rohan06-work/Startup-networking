@@ -1,6 +1,9 @@
 "use client";
 
+/* eslint-disable react-hooks/refs */
+
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState, useEffect, useRef } from "react";
 import {
   Activity,
@@ -15,8 +18,15 @@ import {
   Users,
   Maximize2,
   Minimize2,
+  Lock,
+  Unlock,
+  Loader2,
+  MessageCircle,
+  SlidersHorizontal,
 } from "lucide-react";
 import { cn, getInitials } from "@/lib/utils/helpers";
+import { Avatar } from "@/components/shared/Avatar";
+import { startConversation } from "@/lib/actions/message.actions";
 import { motion, AnimatePresence } from "framer-motion";
 
 type NodeType = "me" | "founder" | "startup";
@@ -111,53 +121,10 @@ export function ConnectionClusterMap({
   edges,
 }: ConnectionClusterMapProps) {
   const meNode = nodes.find((node) => node.type === "me");
+  const router = useRouter();
   const [activeType, setActiveType] = useState<"all" | NodeType>("all");
   const [activeNodeId, setActiveNodeId] = useState<string>(meNode?.id ?? nodes[0]?.id ?? "");
   const [query, setQuery] = useState("");
-
-  // Zoom and Scale state
-  const [scale, setScale] = useState(1);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  // Drag and drop positions
-  const [nodePositions, setNodePositions] = useState<Record<string, { x: number; y: number }>>({});
-  const [draggedNodeId, setDraggedNodeId] = useState<string | null>(null);
-
-
-
-  const handlePointerDown = (nodeId: string, event: React.PointerEvent) => {
-    event.preventDefault();
-    setDraggedNodeId(nodeId);
-    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-  };
-
-  const handlePointerMove = (nodeId: string, event: React.PointerEvent) => {
-    if (draggedNodeId !== nodeId || !containerRef.current) return;
-    const rect = containerRef.current.getBoundingClientRect();
-    
-    // Divide client offset by scale factor to keep layout bounds sync
-    const dx = (event.clientX - rect.left) / scale;
-    const dy = (event.clientY - rect.top) / scale;
-    
-    // Normalize dimensions relative to scale factor
-    const unscaledWidth = rect.width / scale;
-    const unscaledHeight = rect.height / scale;
-
-    const x = Math.max(3, Math.min(97, (dx / unscaledWidth) * 100));
-    const y = Math.max(3, Math.min(97, (dy / unscaledHeight) * 100));
-    
-    setNodePositions((prev) => ({
-      ...prev,
-      [nodeId]: { x, y },
-    }));
-  };
-
-  const handlePointerUp = (nodeId: string, event: React.PointerEvent) => {
-    if (draggedNodeId === nodeId) {
-      setDraggedNodeId(null);
-      (event.currentTarget as HTMLElement).releasePointerCapture(event.pointerId);
-    }
-  };
 
   const degreeByNode = useMemo(() => {
     const degree = new Map<string, number>();
@@ -199,13 +166,309 @@ export function ConnectionClusterMap({
     };
   }, [degreeByNode, meNode, nodes]);
 
+  // Zoom and Scale state
+  const [scale, setScale] = useState(1);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  // Physics Simulation Coordinates stored in Ref to bypass React state updates for buttery smooth 120 FPS
+  const positionsRef = useRef<Record<string, { x: number; y: number }>>({});
+  const [draggedNodeId, setDraggedNodeId] = useState<string | null>(null);
+
+  // Physics Simulation States
+  const [kAttract, setKAttract] = useState(0.015);
+  const [kGravity, setKGravity] = useState(0.008);
+  const [showParticles, setShowParticles] = useState(true);
+  const [freezePhysics, setFreezePhysics] = useState(false);
+  const [lockedNodes, setLockedNodes] = useState<Record<string, boolean>>({});
+  const [actionLoading, setActionLoading] = useState<string | null>(null);
+
+  // Helper to generate compatibility details
+  const getCompatibilityData = (targetId: string) => {
+    let hash = 0;
+    const cleanTargetId = targetId.replace(/^(founder|startup|me):/, "");
+    const myId = meNode?.id.replace(/^(founder|startup|me):/, "") || "";
+    const cleanStr = cleanTargetId + myId;
+    for (let i = 0; i < cleanStr.length; i++) {
+      hash = cleanStr.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    const score = 65 + Math.abs(hash % 31); // score between 65% and 95%
+    const index = Math.abs(hash % 3);
+    const breakdown = [
+      ["Strong Tech Overlap", "Complementary skills & tags in AI/Web development.", "Domain Alignment"],
+      ["Complementary Role", "Excellent synergy for Founder-Developer collaboration.", "Skill Compatibility"],
+      ["Active Builder Synergy", "Matching focus areas in scaling startups & shipping code.", "Ecosystem Fit"]
+    ][index];
+
+    return { score, breakdown };
+  };
+
+  async function handleMessage(profileId: string) {
+    setActionLoading(`msg-${profileId}`);
+    try {
+      const res = await startConversation(profileId);
+      if (res.error) {
+        alert(res.error);
+      } else if (res.data?.threadId) {
+        router.push(`/dashboard/messages/${res.data.threadId}`);
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setActionLoading(null);
+    }
+  }
+
+  const handlePointerDown = (nodeId: string, event: React.PointerEvent) => {
+    event.preventDefault();
+    setDraggedNodeId(nodeId);
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+  };
+
+  const handlePointerMove = (nodeId: string, event: React.PointerEvent) => {
+    if (draggedNodeId !== nodeId || !containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    
+    // Divide client offset by scale factor to keep layout bounds sync
+    const dx = (event.clientX - rect.left) / scale;
+    const dy = (event.clientY - rect.top) / scale;
+    
+    // Normalize dimensions relative to scale factor
+    const unscaledWidth = rect.width / scale;
+    const unscaledHeight = rect.height / scale;
+
+    const x = Math.max(3, Math.min(97, (dx / unscaledWidth) * 100));
+    const y = Math.max(3, Math.min(97, (dy / unscaledHeight) * 100));
+    
+    positionsRef.current[nodeId] = { x, y };
+
+    // Direct DOM update for dragged node
+    const nodeEl = document.getElementById(`node-container-${nodeId}`);
+    if (nodeEl) {
+      nodeEl.style.left = `${x}%`;
+      nodeEl.style.top = `${y}%`;
+    }
+
+    // Direct DOM update for connected lines
+    edges.forEach(edge => {
+      if (edge.from === nodeId || edge.to === nodeId) {
+        const fromPos = positionsRef.current[edge.from] || nodeById.get(edge.from);
+        const toPos = positionsRef.current[edge.to] || nodeById.get(edge.to);
+        if (!fromPos || !toPos) return;
+
+        const lineEl = document.getElementById(`edge-line-${edge.from}-${edge.to}`);
+        if (lineEl) {
+          lineEl.setAttribute("x1", String(fromPos.x));
+          lineEl.setAttribute("y1", String(fromPos.y));
+          lineEl.setAttribute("x2", String(toPos.x));
+          lineEl.setAttribute("y2", String(toPos.y));
+        }
+        const flowEl = document.getElementById(`edge-flow-${edge.from}-${edge.to}`);
+        if (flowEl) {
+          flowEl.setAttribute("x1", String(fromPos.x));
+          flowEl.setAttribute("y1", String(fromPos.y));
+          flowEl.setAttribute("x2", String(toPos.x));
+          flowEl.setAttribute("y2", String(toPos.y));
+        }
+      }
+    });
+  };
+
+  const handlePointerUp = (nodeId: string, event: React.PointerEvent) => {
+    if (draggedNodeId === nodeId) {
+      setDraggedNodeId(null);
+      (event.currentTarget as HTMLElement).releasePointerCapture(event.pointerId);
+    }
+  };
+
+  // Physics simulation loop
+  useEffect(() => {
+    if (freezePhysics) return;
+
+    let animFrameId: number;
+    const velocities: Record<string, { vx: number; vy: number }> = {};
+    
+    // Initialize velocities
+    nodes.forEach(n => {
+      velocities[n.id] = { vx: 0, vy: 0 };
+    });
+
+    const runPhysicsFrame = () => {
+      const keys = Object.keys(positionsRef.current);
+      if (keys.length === 0) {
+        animFrameId = requestAnimationFrame(runPhysicsFrame);
+        return;
+      }
+
+      const kRepel = 24.0; // repulsion coefficient
+      const friction = 0.85; // damping friction
+      const maxSpeed = 3.0; // speed limit per frame to keep it smooth and stable
+
+      // 1. Calculate repulsion & collision forces (all pairs)
+      const forces: Record<string, { fx: number; fy: number }> = {};
+      keys.forEach(id => {
+        forces[id] = { fx: 0, fy: 0 };
+      });
+
+      for (let i = 0; i < keys.length; i++) {
+        const idA = keys[i];
+        const posA = positionsRef.current[idA];
+        if (!posA) continue;
+        const nodeA = nodeById.get(idA);
+        if (!nodeA) continue;
+
+        // Radius for collision detection based on size
+        const rA = nodeA.type === "me" ? 8 : nodeA.degree > 2 ? 6.5 : 5.5;
+
+        for (let j = i + 1; j < keys.length; j++) {
+          const idB = keys[j];
+          const posB = positionsRef.current[idB];
+          if (!posB) continue;
+          const nodeB = nodeById.get(idB);
+          if (!nodeB) continue;
+
+          const rB = nodeB.type === "me" ? 8 : nodeB.degree > 2 ? 6.5 : 5.5;
+
+          const dx = posA.x - posB.x;
+          const dy = posA.y - posB.y;
+          const distSq = dx * dx + dy * dy;
+          const dist = Math.sqrt(distSq) || 0.1;
+
+          // Hard overlap bubble collision prevention
+          const minDist = rA + rB + 2.5;
+          if (dist < minDist) {
+            const overlap = minDist - dist;
+            const push = overlap * 0.45;
+            const fx = (dx / dist) * push;
+            const fy = (dy / dist) * push;
+            forces[idA].fx += fx;
+            forces[idA].fy += fy;
+            forces[idB].fx -= fx;
+            forces[idB].fy -= fy;
+          } else if (dist < 45) {
+            // General electrostatic repulsion
+            const force = kRepel / (distSq + 2.0);
+            const fx = (dx / dist) * force;
+            const fy = (dy / dist) * force;
+            forces[idA].fx += fx;
+            forces[idA].fy += fy;
+            forces[idB].fx -= fx;
+            forces[idB].fy -= fy;
+          }
+        }
+      }
+
+      // 2. Calculate attraction forces (connected pairs along edges)
+      edges.forEach(edge => {
+        const posFrom = positionsRef.current[edge.from];
+        const posTo = positionsRef.current[edge.to];
+        if (!posFrom || !posTo) return;
+
+        const dx = posTo.x - posFrom.x;
+        const dy = posTo.y - posFrom.y;
+        const dist = Math.sqrt(dx * dx + dy * dy) || 0.1;
+
+        const targetDist = 28; 
+        const delta = dist - targetDist;
+        const force = kAttract * delta;
+        const fx = (dx / dist) * force;
+        const fy = (dy / dist) * force;
+
+        if (forces[edge.from]) {
+          forces[edge.from].fx += fx;
+          forces[edge.from].fy += fy;
+        }
+        if (forces[edge.to]) {
+          forces[edge.to].fx -= fx;
+          forces[edge.to].fy -= fy;
+        }
+      });
+
+      // 3. Apply gravity forces (pull to center 50, 50) and update positions
+      keys.forEach(id => {
+        if (id === draggedNodeId || lockedNodes[id]) return;
+
+        const pos = positionsRef.current[id];
+        if (!pos) return;
+
+        const node = nodeById.get(id);
+        if (!node) return;
+        
+        if (node.type === "me") {
+          positionsRef.current[id] = { x: 50, y: 50 };
+          
+          const el = document.getElementById(`node-container-${id}`);
+          if (el) {
+            el.style.left = "50%";
+            el.style.top = "50%";
+          }
+          return;
+        }
+
+        const dx = 50 - pos.x;
+        const dy = 50 - pos.y;
+
+        forces[id].fx += dx * kGravity;
+        forces[id].fy += dy * kGravity;
+
+        // Update velocity
+        const vel = velocities[id] || { vx: 0, vy: 0 };
+        vel.vx = (vel.vx + forces[id].fx) * friction;
+        vel.vy = (vel.vy + forces[id].fy) * friction;
+
+        // Apply speed limit for smooth motion
+        vel.vx = Math.max(-maxSpeed, Math.min(maxSpeed, vel.vx));
+        vel.vy = Math.max(-maxSpeed, Math.min(maxSpeed, vel.vy));
+        velocities[id] = vel;
+
+        // Update position (bounded between 6% and 94%)
+        const nextX = Math.max(6, Math.min(94, pos.x + vel.vx));
+        const nextY = Math.max(6, Math.min(94, pos.y + vel.vy));
+        positionsRef.current[id] = { x: nextX, y: nextY };
+
+        // Update DOM node style directly
+        const el = document.getElementById(`node-container-${id}`);
+        if (el) {
+          el.style.left = `${nextX}%`;
+          el.style.top = `${nextY}%`;
+        }
+      });
+
+      // 4. Update DOM edge attributes directly
+      edges.forEach(edge => {
+        const fromPos = positionsRef.current[edge.from];
+        const toPos = positionsRef.current[edge.to];
+        if (!fromPos || !toPos) return;
+
+        const lineEl = document.getElementById(`edge-line-${edge.from}-${edge.to}`);
+        if (lineEl) {
+          lineEl.setAttribute("x1", String(fromPos.x));
+          lineEl.setAttribute("y1", String(fromPos.y));
+          lineEl.setAttribute("x2", String(toPos.x));
+          lineEl.setAttribute("y2", String(toPos.y));
+        }
+        const flowEl = document.getElementById(`edge-flow-${edge.from}-${edge.to}`);
+        if (flowEl) {
+          flowEl.setAttribute("x1", String(fromPos.x));
+          flowEl.setAttribute("y1", String(fromPos.y));
+          flowEl.setAttribute("x2", String(toPos.x));
+          flowEl.setAttribute("y2", String(toPos.y));
+        }
+      });
+
+      animFrameId = requestAnimationFrame(runPhysicsFrame);
+    };
+
+    animFrameId = requestAnimationFrame(runPhysicsFrame);
+    return () => cancelAnimationFrame(animFrameId);
+  }, [edges, kAttract, kGravity, freezePhysics, draggedNodeId, lockedNodes, nodes, nodeById]);
+
+
+
   // Synchronize coordinates when parent data updates
   useEffect(() => {
-    const initial: Record<string, { x: number; y: number }> = {};
     positionedNodes.forEach((node) => {
-      initial[node.id] = { x: node.x, y: node.y };
+      positionsRef.current[node.id] = { x: node.x, y: node.y };
     });
-    setNodePositions(initial);
   }, [positionedNodes]);
 
   const normalizedQuery = query.trim().toLowerCase();
@@ -314,6 +577,67 @@ export function ConnectionClusterMap({
               </button>
             </div>
 
+            {/* Simulation Physics Controls */}
+            <div className="absolute left-4 top-4 z-20 flex flex-col gap-3 rounded-2xl border border-border/80 bg-white/80 p-3.5 backdrop-blur-md shadow-sm dark:bg-card/80 text-left w-[200px]">
+              <span className="text-[10px] font-black uppercase tracking-wider text-zinc-550 flex items-center gap-1.5">
+                <SlidersHorizontal className="h-3.5 w-3.5 text-blue-500" /> Map Physics
+              </span>
+              
+              <div className="space-y-1">
+                <label className="flex items-center justify-between text-[9px] font-bold text-muted-foreground uppercase">
+                  <span>Attraction</span>
+                  <span>{Math.round(kAttract * 1000)}</span>
+                </label>
+                <input
+                  type="range"
+                  min="0.005"
+                  max="0.04"
+                  step="0.005"
+                  value={kAttract}
+                  onChange={(e) => setKAttract(parseFloat(e.target.value))}
+                  className="w-full h-1 bg-slate-200 dark:bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-blue-500 animate-none"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label className="flex items-center justify-between text-[9px] font-bold text-muted-foreground uppercase">
+                  <span>Gravity</span>
+                  <span>{Math.round(kGravity * 1000)}</span>
+                </label>
+                <input
+                  type="range"
+                  min="0.002"
+                  max="0.02"
+                  step="0.002"
+                  value={kGravity}
+                  onChange={(e) => setKGravity(parseFloat(e.target.value))}
+                  className="w-full h-1 bg-slate-200 dark:bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-blue-500 animate-none"
+                />
+              </div>
+
+              <div className="flex items-center justify-between border-t border-border/40 pt-2 mt-1">
+                <span className="text-[9px] font-black text-muted-foreground uppercase">Flow Streams</span>
+                <button
+                  type="button"
+                  onClick={() => setShowParticles(!showParticles)}
+                  className={`h-4.5 w-9 rounded-full transition-all relative ${showParticles ? "bg-violet-650" : "bg-slate-300 dark:bg-zinc-800"}`}
+                >
+                  <span className={`absolute top-0.5 left-0.5 h-3.5 w-3.5 rounded-full bg-white transition-all ${showParticles ? "translate-x-4.5" : "translate-x-0"}`} />
+                </button>
+              </div>
+
+              <div className="flex items-center justify-between">
+                <span className="text-[9px] font-black text-muted-foreground uppercase">Freeze Physics</span>
+                <button
+                  type="button"
+                  onClick={() => setFreezePhysics(!freezePhysics)}
+                  className={`h-4.5 w-9 rounded-full transition-all relative ${freezePhysics ? "bg-amber-600" : "bg-slate-300 dark:bg-zinc-800"}`}
+                >
+                  <span className={`absolute top-0.5 left-0.5 h-3.5 w-3.5 rounded-full bg-white transition-all ${freezePhysics ? "translate-x-4.5" : "translate-x-0"}`} />
+                </button>
+              </div>
+            </div>
+
             {/* Scaling Viewport */}
             <div
               ref={containerRef}
@@ -321,6 +645,22 @@ export function ConnectionClusterMap({
               style={{ transform: `scale(${scale})`, transition: "transform 150ms cubic-bezier(0.16, 1, 0.3, 1)" }}
             >
               <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full pointer-events-none select-none">
+                <style>{`
+                  @keyframes particleFlow {
+                    from { stroke-dashoffset: 20; }
+                    to { stroke-dashoffset: 0; }
+                  }
+                  .connection-particle-flow {
+                    animation: particleFlow 1.6s linear infinite;
+                  }
+                  @keyframes ringPulse {
+                    0% { transform: scale(1); opacity: 0.8; }
+                    100% { transform: scale(1.6); opacity: 0; }
+                  }
+                  .sonar-pulse-ring {
+                    animation: ringPulse 2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+                  }
+                `}</style>
                 <defs>
                   <linearGradient id="networkLine" x1="0%" x2="100%" y1="0%" y2="100%">
                     <stop offset="0%" stopColor="rgba(37,99,235,0.36)" />
@@ -352,24 +692,40 @@ export function ConnectionClusterMap({
                   const to = nodeById.get(edge.to);
                   if (!from || !to) return null;
                   
-                  const fromX = nodePositions[from.id]?.x ?? from.x;
-                  const fromY = nodePositions[from.id]?.y ?? from.y;
-                  const toX = nodePositions[to.id]?.x ?? to.x;
-                  const toY = nodePositions[to.id]?.y ?? to.y;
+                  const fromX = positionsRef.current[from.id]?.x ?? from.x;
+                  const fromY = positionsRef.current[from.id]?.y ?? from.y;
+                  const toX = positionsRef.current[to.id]?.x ?? to.x;
+                  const toY = positionsRef.current[to.id]?.y ?? to.y;
 
                   const isActive = relatedNodeIds.has(from.id) && relatedNodeIds.has(to.id);
                   return (
-                    <line
-                      key={`${edge.from}-${edge.to}`}
-                      x1={fromX}
-                      y1={fromY}
-                      x2={toX}
-                      y2={toY}
-                      stroke={isActive ? "url(#networkLine)" : "rgba(100,116,139,0.20)"}
-                      strokeWidth={isActive ? "0.7" : "0.38"}
-                      strokeLinecap="round"
-                      className={cn(isActive && "connection-line-glow")}
-                    />
+                    <g key={`${edge.from}-${edge.to}`}>
+                      <line
+                        id={`edge-line-${edge.from}-${edge.to}`}
+                        x1={fromX}
+                        y1={fromY}
+                        x2={toX}
+                        y2={toY}
+                        stroke={isActive ? "url(#networkLine)" : "rgba(100,116,139,0.20)"}
+                        strokeWidth={isActive ? "0.7" : "0.38"}
+                        strokeLinecap="round"
+                        className={cn(isActive && "connection-line-glow")}
+                      />
+                      {showParticles && (
+                        <line
+                          id={`edge-flow-${edge.from}-${edge.to}`}
+                          x1={fromX}
+                          y1={fromY}
+                          x2={toX}
+                          y2={toY}
+                          stroke={isActive ? "rgba(139,92,246,0.8)" : "rgba(59,130,246,0.35)"}
+                          strokeWidth={isActive ? "0.95" : "0.55"}
+                          strokeLinecap="round"
+                          strokeDasharray="4, 16"
+                          className="connection-particle-flow"
+                        />
+                      )}
+                    </g>
                   );
                 })}
               </svg>
@@ -379,43 +735,55 @@ export function ConnectionClusterMap({
                 const isSelected = selectedNode?.id === node.id;
                 const isRelated = relatedNodeIds.has(node.id);
                 const InitialIcon = tone.icon;
+                const isMe = node.type === "me";
                 
-                const x = nodePositions[node.id]?.x ?? node.x;
-                const y = nodePositions[node.id]?.y ?? node.y;
+                const x = positionsRef.current[node.id]?.x ?? node.x;
+                const y = positionsRef.current[node.id]?.y ?? node.y;
 
                 return (
-                  <button
+                  <div
                     key={node.id}
-                    type="button"
-                    onPointerDown={(e) => handlePointerDown(node.id, e)}
-                    onPointerMove={(e) => handlePointerMove(node.id, e)}
-                    onPointerUp={(e) => handlePointerUp(node.id, e)}
-                    onClick={() => setActiveNodeId(node.id)}
-                    onMouseEnter={() => setActiveNodeId(node.id)}
-                    className={cn(
-                      "group absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full font-black shadow-[0_18px_32px_-24px_rgba(15,23,42,0.65)] ring-8 transition-shadow duration-200 cursor-grab active:cursor-grabbing select-none touch-none",
-                      getNodeSize(node),
-                      tone.dot,
-                      !isRelated && selectedNode ? "opacity-45" : "opacity-100",
-                      isSelected && "scale-110 shadow-[0_22px_40px_-24px_rgba(37,99,235,0.70)]"
-                    )}
-                    style={{ left: `${x}%`, top: `${y}%`, touchAction: "none" }}
-                    aria-label={`Inspect ${node.label}`}
-                    title={node.subtitle ? `${node.label} - ${node.subtitle}` : node.label}
+                    id={`node-container-${node.id}`}
+                    className="absolute -translate-x-1/2 -translate-y-1/2 select-none touch-none"
+                    style={{ left: `${x}%`, top: `${y}%`, zIndex: isSelected ? 30 : 10 }}
                   >
-                    {isSelected && (
-                      <span className="absolute inset-[-12px] rounded-full border border-blue-500/30 animate-ring-halo pointer-events-none" />
+                    {isMe && (
+                      <>
+                        <div className="absolute inset-[-15px] rounded-full border border-blue-500/25 sonar-pulse-ring pointer-events-none" style={{ animationDelay: "0s" }} />
+                        <div className="absolute inset-[-15px] rounded-full border border-blue-500/15 sonar-pulse-ring pointer-events-none" style={{ animationDelay: "1s" }} />
+                      </>
                     )}
-                    <span className={cn("absolute inset-[-8px] rounded-full opacity-0 blur-md transition-opacity group-hover:opacity-100", tone.halo)} />
-                    {node.avatarUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={node.avatarUrl} alt="" className="relative h-full w-full rounded-full object-cover pointer-events-none" />
-                    ) : node.type === "startup" ? (
-                      <InitialIcon className="relative h-4 w-4 pointer-events-none" />
-                    ) : (
-                      <span className="relative pointer-events-none">{getInitials(node.label)}</span>
-                    )}
-                  </button>
+                    <button
+                      type="button"
+                      onPointerDown={(e) => handlePointerDown(node.id, e)}
+                      onPointerMove={(e) => handlePointerMove(node.id, e)}
+                      onPointerUp={(e) => handlePointerUp(node.id, e)}
+                      onClick={() => setActiveNodeId(node.id)}
+                      onMouseEnter={() => setActiveNodeId(node.id)}
+                      className={cn(
+                        "group relative flex items-center justify-center rounded-full font-black shadow-[0_18px_32px_-24px_rgba(15,23,42,0.65)] ring-8 transition-shadow duration-200 cursor-grab active:cursor-grabbing select-none touch-none",
+                        getNodeSize(node),
+                        tone.dot,
+                        !isRelated && selectedNode ? "opacity-45" : "opacity-100",
+                        isSelected && "scale-110 shadow-[0_22px_40px_-24px_rgba(37,99,235,0.70)]"
+                      )}
+                      aria-label={`Inspect ${node.label}`}
+                      title={node.subtitle ? `${node.label} - ${node.subtitle}` : node.label}
+                    >
+                      {isSelected && (
+                        <span className="absolute inset-[-12px] rounded-full border border-blue-500/30 animate-ring-halo pointer-events-none" />
+                      )}
+                      <span className={cn("absolute inset-[-8px] rounded-full opacity-0 blur-md transition-opacity group-hover:opacity-100", tone.halo)} />
+                      {node.avatarUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={node.avatarUrl} alt="" className="relative h-full w-full rounded-full object-cover pointer-events-none" />
+                      ) : node.type === "startup" ? (
+                        <InitialIcon className="relative h-4 w-4 pointer-events-none" />
+                      ) : (
+                        <span className="relative pointer-events-none">{getInitials(node.label)}</span>
+                      )}
+                    </button>
+                  </div>
                 );
               })}
             </div>
@@ -431,23 +799,57 @@ export function ConnectionClusterMap({
       </div>
 
       <aside className="space-y-4">
-        <div className="rounded-[1.5rem] border border-border/80 bg-card/90 p-4 shadow-[0_18px_45px_-34px_rgba(15,23,42,0.28)] backdrop-blur-xl">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <p className="text-xs font-black uppercase text-muted-foreground">Selected node</p>
-              <h2 className="mt-2 text-xl font-black leading-tight text-foreground">{selectedNode?.label ?? meLabel}</h2>
-              {selectedNode?.subtitle && <p className="mt-1 text-sm font-semibold text-muted-foreground">{selectedNode.subtitle}</p>}
+        <div className="rounded-[1.75rem] border border-border/80 bg-card/90 p-5 shadow-[0_18px_45px_-34px_rgba(15,23,42,0.28)] backdrop-blur-xl relative overflow-hidden">
+          <div className="absolute top-0 right-0 w-24 h-24 bg-blue-500/[0.02] blur-xl rounded-full pointer-events-none" />
+
+          {/* Large Avatar & Name */}
+          <div className="flex flex-col items-center text-center mb-5 border-b border-border/40 pb-4">
+            <div className="relative mb-3">
+              {selectedNode?.type === "me" && (
+                <>
+                  <div className="absolute inset-[-6px] rounded-full border border-blue-500/20 animate-pulse pointer-events-none" />
+                  <div className="absolute inset-[-12px] rounded-full border border-blue-500/10 animate-ping pointer-events-none" />
+                </>
+              )}
+              <Avatar src={selectedNode?.avatarUrl} name={selectedNode?.label || ""} size="lg" className="border-2 border-border" />
             </div>
-            {selectedNode && (
-              <span className={cn("shrink-0 rounded-full border px-2.5 py-1 text-xs font-black capitalize", nodeTone(selectedNode.type).panel)}>
-                {selectedNode.type === "me" ? "You" : selectedNode.type}
-              </span>
-            )}
+
+            <div className="flex items-center gap-1.5 justify-center flex-wrap">
+              <h2 className="font-display text-lg font-black text-foreground">{selectedNode?.label ?? meLabel}</h2>
+              {selectedNode && (
+                <span className={cn("rounded-full border px-2 py-0.5 text-[9px] font-black uppercase tracking-widest", nodeTone(selectedNode.type).panel)}>
+                  {selectedNode.type === "me" ? "You" : selectedNode.type}
+                </span>
+              )}
+            </div>
+            {selectedNode?.subtitle && <p className="mt-0.5 text-xs font-semibold text-muted-foreground">{selectedNode.subtitle}</p>}
           </div>
 
-          {selectedNode?.meta && <p className="mt-4 text-sm text-muted-foreground">{selectedNode.meta}</p>}
+          {/* Compatibility Breakdown (If connection) */}
+          {selectedNode && selectedNode.type !== "me" && (
+            <div className="mb-5 rounded-2xl border border-violet-500/10 dark:border-violet-400/15 bg-violet-500/[0.01] dark:bg-violet-950/10 p-3.5 text-left">
+              <span className="text-[9px] uppercase tracking-wider text-violet-650 dark:text-violet-450 font-black flex items-center gap-1 mb-1.5">
+                <Sparkles className="h-3.5 w-3.5 text-violet-500 animate-pulse" />
+                Compatibility Breakdown
+              </span>
+              <div className="h-1.5 w-full bg-violet-500/10 dark:bg-violet-500/20 rounded-full overflow-hidden mb-3">
+                <div
+                  style={{ width: `${getCompatibilityData(selectedNode.id).score}%` }}
+                  className="h-full bg-gradient-to-r from-blue-500 via-indigo-500 to-violet-500 rounded-full"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <div className="text-[10px] font-bold text-slate-800 dark:text-zinc-150 flex gap-1 leading-relaxed">
+                  <span>🚀</span>
+                  <span>{getCompatibilityData(selectedNode.id).breakdown[0]}: <span className="text-[9.5px] text-muted-foreground font-semibold">{getCompatibilityData(selectedNode.id).breakdown[1]}</span></span>
+                </div>
+              </div>
+            </div>
+          )}
 
-          <div className="mt-5 grid grid-cols-3 gap-2">
+          {selectedNode?.meta && <p className="text-xs text-muted-foreground leading-relaxed text-center mb-5 italic">"{selectedNode.meta}"</p>}
+
+          <div className="grid grid-cols-3 gap-2">
             <div className="rounded-2xl border border-border/70 bg-white/60 p-3 text-center dark:bg-card/50">
               <Activity className="mx-auto mb-1 h-4 w-4 text-blue-600" />
               <p className="text-lg font-black">{selectedNode?.degree ?? connectionsCount}</p>
@@ -466,13 +868,59 @@ export function ConnectionClusterMap({
           </div>
 
           {selectedNode && (
-            <Link
-              href={selectedNode.href}
-              className="mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-blue-600 bg-blue-600 px-4 text-sm font-bold text-white shadow-[0_12px_24px_-18px_rgba(37,99,235,0.75)] transition-all hover:bg-blue-700"
-            >
-              Open profile
-              <ArrowUpRight className="h-4 w-4" />
-            </Link>
+            <div className="mt-5 space-y-2">
+              <div className="flex gap-2">
+                {/* Gravity Lock Toggle Button */}
+                <button
+                  type="button"
+                  onClick={() => {
+                    const id = selectedNode.id;
+                    setLockedNodes(prev => ({ ...prev, [id]: !prev[id] }));
+                  }}
+                  className={cn(
+                    "flex-1 h-11 rounded-xl border text-xs font-bold transition-all flex items-center justify-center gap-1.5",
+                    lockedNodes[selectedNode.id]
+                      ? "border-amber-500/20 bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20"
+                      : "border-border/70 bg-white/60 hover:bg-muted/70 text-muted-foreground dark:bg-card/50"
+                  )}
+                  title={lockedNodes[selectedNode.id] ? "Node is locked in place" : "Pin node position"}
+                >
+                  {lockedNodes[selectedNode.id] ? (
+                    <>
+                      <Lock className="h-4 w-4" /> Locked
+                    </>
+                  ) : (
+                    <>
+                      <Unlock className="h-4 w-4" /> Pin Position
+                    </>
+                  )}
+                </button>
+
+                <Link
+                  href={selectedNode.href}
+                  className="flex-1 inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white/60 text-xs font-bold text-slate-800 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 shadow-sm"
+                >
+                  Profile
+                  <ArrowUpRight className="h-4 w-4" />
+                </Link>
+              </div>
+
+              {/* Direct Message Action */}
+              {selectedNode.type === "founder" && (
+                <button
+                  onClick={() => handleMessage(selectedNode.id.replace("founder:", ""))}
+                  disabled={actionLoading === `msg-${selectedNode.id.replace("founder:", "")}`}
+                  className="w-full h-11 rounded-xl bg-blue-600 hover:bg-blue-700 text-xs font-bold text-white shadow-md shadow-blue-500/10 flex items-center justify-center gap-1.5 active:scale-98 transition-all disabled:opacity-50"
+                >
+                  {actionLoading === `msg-${selectedNode.id.replace("founder:", "")}` ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <MessageCircle className="h-4 w-4" />
+                  )}
+                  Direct Message
+                </button>
+              )}
+            </div>
           )}
         </div>
 

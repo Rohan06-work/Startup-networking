@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { MapPin, Clock, Banknote, ShieldCheck, Zap, Building } from "lucide-react";
 import { Badge } from "@/components/shared/Badge";
-import { formatSalary, formatRelativeTime, cn } from "@/lib/utils/helpers";
+import { formatSalary, formatRelativeTime, cn, cleanImageSrc } from "@/lib/utils/helpers";
 import type { JobWithStartup } from "@/types/app.types";
 
 const JOB_TYPE_LABELS: Record<string, string> = {
@@ -57,11 +57,12 @@ export function JobCard({ job, className, matchScore }: JobCardProps) {
         <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-slate-200/60 bg-slate-50 shadow-sm dark:border-zinc-800/60 dark:bg-zinc-800/60">
           {job.startup?.logo_url ? (
             <Image
-              src={job.startup.logo_url}
+              src={cleanImageSrc(job.startup.logo_url)}
               alt={job.startup.name || ""}
               fill
               className="object-cover"
               sizes="44px"
+              unoptimized={cleanImageSrc(job.startup.logo_url).startsWith("data:")}
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center bg-indigo-500/5 text-xs font-black text-indigo-600 dark:text-indigo-400">
@@ -75,9 +76,14 @@ export function JobCard({ job, className, matchScore }: JobCardProps) {
           <h3 className="truncate font-display text-sm font-black leading-snug tracking-tight text-slate-800 group-hover:text-indigo-600 dark:text-zinc-100 dark:group-hover:text-indigo-400">
             {job.title}
           </h3>
-          <p className="mt-0.5 flex items-center gap-1 text-[11px] font-bold text-slate-500 dark:text-zinc-400">
+          <p className="mt-0.5 flex items-center gap-1.5 text-[11px] font-bold text-slate-500 dark:text-zinc-400">
             <Building className="h-3 w-3 shrink-0 text-slate-400 dark:text-zinc-500" />
             <span className="truncate">{job.startup?.name}</span>
+            {job.startup?.owner?.verification_status === "trusted" && (
+              <span title="Trusted Startup" className="inline-flex shrink-0">
+                <ShieldCheck className="h-3.5 w-3.5 text-emerald-500 fill-emerald-500/10 shrink-0" />
+              </span>
+            )}
           </p>
         </div>
 

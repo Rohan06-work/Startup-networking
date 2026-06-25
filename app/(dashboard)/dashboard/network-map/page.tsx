@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Map as MapIcon, Network, Sparkles, Users } from "lucide-react";
+import { ArrowRight, Map as MapIcon, Network, Sparkles, Users, List } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/actions/auth.actions";
 import { ConnectionClusterMap } from "@/components/network/ConnectionClusterMap";
+import { cleanImageSrc } from "@/lib/utils/helpers";
 
 export const metadata: Metadata = { title: "Network Map" };
 
@@ -53,7 +54,7 @@ export default async function NetworkMapPage() {
         id: f.id as string,
         username: f.username as string,
         name: (f.full_name as string | null) || (f.username as string),
-        avatarUrl: (f.avatar_url as string | null) ?? null,
+        avatarUrl: f.avatar_url ? cleanImageSrc(f.avatar_url) : null,
         role: (f.role as string | null) ?? "founder",
         location: (f.location as string | null) ?? null,
       },
@@ -70,7 +71,7 @@ export default async function NetworkMapPage() {
       name: (startup as any).name,
       ownerId: (startup as any).owner_id,
       stage: (startup as any).stage ?? null,
-      logoUrl: (startup as any).logo_url ?? null,
+      logoUrl: (startup as any).logo_url ? cleanImageSrc((startup as any).logo_url) : null,
     });
   }
   for (const followRow of followedStartups ?? []) {
@@ -81,7 +82,7 @@ export default async function NetworkMapPage() {
       name: startup.name,
       ownerId: startup.owner_id,
       stage: startup.stage ?? null,
-      logoUrl: startup.logo_url ?? null,
+      logoUrl: startup.logo_url ? cleanImageSrc(startup.logo_url) : null,
     });
   }
 
@@ -115,7 +116,7 @@ export default async function NetworkMapPage() {
       label: profile.full_name || profile.username,
       subtitle: `@${profile.username}`,
       meta: "Your network center",
-      avatarUrl: profile.avatar_url,
+      avatarUrl: profile.avatar_url ? cleanImageSrc(profile.avatar_url) : null,
       href: `/dashboard/founders/${profile.username}`,
       type: "me" as const,
     },
@@ -149,20 +150,37 @@ export default async function NetworkMapPage() {
       <header className="mb-8 overflow-hidden rounded-[1.75rem] border border-border/80 bg-card/85 shadow-[0_18px_45px_-34px_rgba(15,23,42,0.28)] backdrop-blur-xl">
         <div className="relative grid gap-6 p-5 sm:p-7 lg:grid-cols-[1fr_auto] lg:items-end">
           <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(37,99,235,0.08),transparent_34%),linear-gradient(55deg,rgba(16,185,129,0.08),transparent_38%)]" />
-          <div className="relative">
-            <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50/80 px-3 py-1 text-xs font-bold text-blue-700 dark:border-blue-900/60 dark:bg-blue-950/45 dark:text-blue-300">
-              <Sparkles className="h-3.5 w-3.5" />
-              Network Intelligence
-            </p>
-            <h1 className="text-gradient flex items-center gap-3 text-3xl font-black tracking-tight sm:text-4xl">
-              <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900/60 dark:bg-blue-950/50 dark:text-blue-300">
-                <MapIcon className="h-5 w-5" />
+          <div className="relative flex flex-col justify-between h-full">
+            <div>
+              <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50/80 px-3 py-1 text-xs font-bold text-blue-700 dark:border-blue-900/60 dark:bg-blue-950/45 dark:text-blue-300">
+                <Sparkles className="h-3.5 w-3.5" />
+                Network Intelligence
+              </p>
+              <h1 className="text-gradient flex items-center gap-3 text-3xl font-black tracking-tight sm:text-4xl">
+                <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-900/60 dark:bg-blue-950/50 dark:text-blue-300">
+                  <MapIcon className="h-5 w-5" />
+                </span>
+                Network Map
+              </h1>
+              <p className="mt-3 max-w-2xl text-base text-muted-foreground sm:text-lg">
+                Explore founders, startups, and relationship paths around your current ecosystem.
+              </p>
+            </div>
+
+            {/* View Toggle */}
+            <div className="mt-6 flex items-center gap-1 p-1 bg-slate-100/85 dark:bg-zinc-950/85 border border-slate-200/50 dark:border-zinc-800/80 rounded-xl self-start shrink-0 shadow-sm backdrop-blur-md">
+              <Link
+                href="/dashboard/connections"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200 hover:bg-slate-100/50 dark:hover:bg-zinc-900/50 transition-all"
+              >
+                <List className="h-3.5 w-3.5" />
+                <span>List View</span>
+              </Link>
+              <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-zinc-900 text-blue-600 dark:text-blue-400 border border-slate-200/10 dark:border-zinc-800/10 shadow-sm cursor-default">
+                <MapIcon className="h-3.5 w-3.5" />
+                <span>Ecosystem Map</span>
               </span>
-              Network Map
-            </h1>
-            <p className="mt-3 max-w-2xl text-base text-muted-foreground sm:text-lg">
-              Explore founders, startups, and relationship paths around your current ecosystem.
-            </p>
+            </div>
           </div>
           <div className="relative grid grid-cols-3 gap-2 sm:min-w-[360px]">
             <div className="rounded-2xl border border-border/70 bg-white/70 px-3 py-3 text-center dark:bg-card/55">

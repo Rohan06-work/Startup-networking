@@ -1,82 +1,317 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import { LaunchWithDetails } from "@/src/domain/entities/Launch";
-import { ChevronUp, MessageCircle, ExternalLink, Zap } from "lucide-react";
+import { ChevronUp, MessageCircle, ExternalLink, Zap, Plus, Send, X, Flame } from "lucide-react";
 import { Button } from "../ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useTransition, useEffect } from "react";
+import { toggleLaunchVote, registerLaunchClick, addLaunchComment, updateLaunchMilestone } from "@/lib/actions/launch.actions";
+import { createClient } from "@/lib/supabase/client";
 
 interface LaunchCardProps {
-  launch: LaunchWithDetails;
+  launch: LaunchWithDetails & {
+    milestones_logs?: Array<{ text: string; created_at: string }>;
+    clicks_count?: number;
+    comments_count?: number;
+  };
   rank: number;
+  currentUserId?: string;
 }
 
-export function LaunchCard({ launch, rank }: LaunchCardProps) {
+export function LaunchCard({ launch, rank, currentUserId }: LaunchCardProps) {
   const [votes, setVotes] = useState(launch.votes_count);
   const [hasVoted, setHasVoted] = useState(launch.has_voted);
+  const [clicks, setClicks] = useState(launch.clicks_count || 0);
+  const [isPending, startTransition] = useTransition();
+
+  // AMA Comments State
+  const [showAma, setShowAma] = useState(false);
+  const [comments, setComments] = useState<any[]>([]);
+  const [newComment, setNewComment] = useState("");
+  const [loadingComments, setLoadingComments] = useState(false);
+
+  // Milestone Update State
+  const [milestones, setMilestones] = useState<any[]>(launch.milestones_logs || []);
+  const [newMilestoneText, setNewMilestoneText] = useState("");
+  const [showMilestoneInput, setShowMilestoneInput] = useState(false);
+
+  const isOwner = currentUserId === launch.founder_id;
 
   const handleVote = (e: React.MouseEvent) => {
     e.preventDefault();
+    if (isPending) return;
+
+    // Optimistic UI updates
+    const previousVoted = hasVoted;
+    const previousVotes = votes;
     setHasVoted(!hasVoted);
     setVotes(hasVoted ? votes - 1 : votes + 1);
-    // Call API here
+
+    startTransition(async () => {
+      const res = await toggleLaunchVote(launch.id);
+      if (res.error) {
+        setHasVoted(previousVoted);
+        setVotes(previousVotes);
+        alert(res.error);
+      } else if (res.data) {
+        setHasVoted(res.data.voted);
+        setVotes(res.data.votes_count);
+      }
+    });
   };
 
-  return (
-    <motion.div
-      initial={{ opacity: 0, x: -20 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ delay: rank * 0.05 }}
-      className="glass-panel rounded-2xl p-4 border border-white/5 hover:border-brand-500/20 transition-all flex items-center gap-6 group"
-    >
-      <div className="text-2xl font-bold text-muted-foreground/30 w-8 text-center group-hover:text-brand-500/50 transition-colors">
-        {rank}
-      </div>
+  const handleVisit = () => {
+    setClicks((c) => c + 1);
+    void registerLaunchClick(launch.id);
+  };
 
-      <div className="h-16 w-16 rounded-xl bg-white/5 border border-white/10 flex-shrink-0 overflow-hidden">
-        {launch.thumbnail_url ? (
-          <img src={launch.thumbnail_url} alt="" className="h-full w-full object-cover" />
-        ) : (
-          <div className="h-full w-full flex items-center justify-center bg-brand-500/10">
-            <Zap className="h-8 w-8 text-brand-400" />
+  const fetchComments = async () => {
+    setLoadingComments(true);
+    const supabase = createClient();
+    const { data } = await supabase
+      .from("launch_comments")
+      .select("*, profile:profiles(full_name, username, avatar_url)")
+      .eq("launch_id", launch.id)
+      .order("created_at", { ascending: true });
+    setComments(data || []);
+    setLoadingComments(false);
+  };
+
+  useEffect(() => {
+    if (showAma) {
+      void fetchComments();
+    }
+  }, [showAma]);
+
+  const handlePostComment = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newComment.trim()) return;
+
+    const text = newComment.trim();
+    setNewComment("");
+
+    const res = await addLaunchComment(launch.id, text);
+    if (res.error) {
+      alert(res.error);
+    } else {
+      void fetchComments();
+    }
+  };
+
+  const handleAddMilestone = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newMilestoneText.trim()) return;
+
+    const text = newMilestoneText.trim();
+    setNewMilestoneText("");
+    setShowMilestoneInput(false);
+
+    const res = await updateLaunchMilestone(launch.id, text);
+    if (res.error) {
+      alert(res.error);
+    } else {
+      setMilestones((prev) => [...prev, { text, created_at: new Date().toISOString() }]);
+    }
+  };
+
+  const ctr = votes > 0 ? ((clicks / votes) * 100).toFixed(1) : "0.0";
+
+  return (
+    <div className="relative">
+      <motion.div
+        initial={{ opacity: 0, x: -20 }}
+        animate={{ opacity: 1, x: 0 }}
+        transition={{ delay: rank * 0.05 }}
+        className="glass-panel rounded-2xl p-5 border border-white/5 hover:border-brand-500/20 transition-all flex flex-col gap-4 group"
+      >
+        <div className="flex items-center gap-6">
+          <div className="text-2xl font-bold text-muted-foreground/30 w-8 text-center group-hover:text-brand-500/50 transition-colors">
+            {rank}
+          </div>
+
+          <div className="h-16 w-16 rounded-xl bg-white/5 border border-white/10 flex-shrink-0 overflow-hidden">
+            {launch.thumbnail_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={launch.thumbnail_url} alt="" className="h-full w-full object-cover" />
+            ) : (
+              <div className="h-full w-full flex items-center justify-center bg-brand-500/10">
+                <Zap className="h-8 w-8 text-brand-400" />
+              </div>
+            )}
+          </div>
+
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 mb-1">
+              <h3 className="font-bold text-white text-lg truncate group-hover:text-brand-400 transition-colors">
+                {launch.title}
+              </h3>
+              <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">• {launch.startup.name}</span>
+            </div>
+            <p className="text-sm text-muted-foreground line-clamp-1">
+              {launch.tagline}
+            </p>
+            
+            <div className="flex flex-wrap items-center gap-4 mt-2.5">
+              <button 
+                onClick={() => setShowAma(true)} 
+                className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-bold uppercase hover:text-white transition-colors"
+              >
+                <MessageCircle className="h-3.5 w-3.5" /> {launch.comments_count || 0} AMA Comments
+              </button>
+              {launch.product_url && (
+                <a 
+                  href={launch.product_url} 
+                  target="_blank" 
+                  rel="noreferrer" 
+                  onClick={handleVisit}
+                  className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-bold uppercase hover:text-white transition-colors"
+                >
+                  <ExternalLink className="h-3.5 w-3.5" /> visit site
+                </a>
+              )}
+              {isOwner && (
+                <span className="rounded-full bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 text-[9px] font-black uppercase text-blue-400 flex items-center gap-1">
+                  CTR: {ctr}% ({clicks} clicks)
+                </span>
+              )}
+            </div>
+          </div>
+
+          <button
+            onClick={handleVote}
+            disabled={isPending}
+            className={`flex flex-col items-center justify-center w-16 h-16 rounded-xl border transition-all ${
+              hasVoted 
+                ? "bg-brand-500/20 border-brand-500/50 text-brand-400 shadow-lg shadow-brand-500/10" 
+                : "bg-white/5 border-white/10 text-muted-foreground hover:border-brand-500/30 hover:text-white"
+            }`}
+          >
+            <ChevronUp className={`h-6 w-6 ${hasVoted ? "animate-bounce" : ""}`} />
+            <span className="text-sm font-bold">{votes}</span>
+          </button>
+        </div>
+
+        {/* Post-Launch Milestones Timeline */}
+        {milestones.length > 0 && (
+          <div className="border-t border-white/5 pt-3.5 mt-1.5 text-left pl-14">
+            <span className="text-[9px] font-black uppercase tracking-wider text-amber-500 flex items-center gap-1 mb-2">
+              <Flame className="h-3.5 w-3.5 text-amber-500 animate-pulse" /> Launch Timeline Updates
+            </span>
+            <div className="space-y-2 border-l border-white/10 pl-3">
+              {milestones.map((m, idx) => (
+                <div key={idx} className="relative text-xs">
+                  <div className="absolute -left-[16px] top-1.5 h-2 w-2 rounded-full bg-amber-500 border border-zinc-950" />
+                  <span className="font-bold text-zinc-200">{m.text}</span>
+                  <span className="text-[10px] text-zinc-500 ml-2 font-mono">
+                    ({new Date(m.created_at).toLocaleDateString()})
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
         )}
-      </div>
 
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 mb-1">
-          <h3 className="font-bold text-white text-lg truncate group-hover:text-brand-400 transition-colors">
-            {launch.title}
-          </h3>
-          <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">• {launch.startup.name}</span>
-        </div>
-        <p className="text-sm text-muted-foreground line-clamp-1">
-          {launch.tagline}
-        </p>
-        
-        <div className="flex items-center gap-4 mt-2">
-          <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-bold uppercase">
-            <MessageCircle className="h-3 w-3" /> 24 comments
+        {/* Add Milestone Update (Owner only) */}
+        {isOwner && (
+          <div className="pl-14 text-left">
+            {!showMilestoneInput ? (
+              <button
+                onClick={() => setShowMilestoneInput(true)}
+                className="text-[10px] font-black text-brand-400 hover:text-brand-300 uppercase flex items-center gap-1"
+              >
+                <Plus className="h-3 w-3" /> Add Launch Update
+              </button>
+            ) : (
+              <form onSubmit={handleAddMilestone} className="flex gap-2 max-w-md mt-1">
+                <input
+                  value={newMilestoneText}
+                  onChange={(e) => setNewMilestoneText(e.target.value)}
+                  placeholder="e.g. Hit $1k MRR! / Launched v2"
+                  className="flex-1 bg-white/5 border border-white/10 rounded-lg px-2.5 py-1 text-xs text-white outline-none focus:border-brand-500/30"
+                />
+                <Button type="submit" size="sm" className="bg-brand-600 hover:bg-brand-700 text-white font-bold h-7 px-3 text-[10px]">
+                  Add
+                </Button>
+                <button type="button" onClick={() => setShowMilestoneInput(false)} className="text-zinc-500 hover:text-white">
+                  <X className="h-4 w-4" />
+                </button>
+              </form>
+            )}
           </div>
-          <div className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-bold uppercase">
-            <ExternalLink className="h-3 w-3" /> visit site
-          </div>
-        </div>
-      </div>
+        )}
+      </motion.div>
 
-      <button
-        onClick={handleVote}
-        className={`flex flex-col items-center justify-center w-16 h-16 rounded-xl border transition-all ${
-          hasVoted 
-            ? "bg-brand-500/20 border-brand-500/50 text-brand-400 shadow-lg shadow-brand-500/10" 
-            : "bg-white/5 border-white/10 text-muted-foreground hover:border-brand-500/30 hover:text-white"
-        }`}
-      >
-        <ChevronUp className={`h-6 w-6 ${hasVoted ? "animate-bounce" : ""}`} />
-        <span className="text-sm font-bold">{votes}</span>
-      </button>
-    </motion.div>
+      {/* Maker AMA Comment Panel Slide-Out Drawer */}
+      <AnimatePresence>
+        {showAma && (
+          <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-xs">
+            <motion.div
+              initial={{ x: "100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "100%" }}
+              transition={{ type: "spring", damping: 25, stiffness: 200 }}
+              className="w-full max-w-lg bg-zinc-950 border-l border-zinc-800 p-6 flex flex-col h-full shadow-2xl"
+            >
+              <div className="flex items-center justify-between border-b border-zinc-800 pb-4 mb-4">
+                <div>
+                  <h3 className="font-display font-black text-lg text-white">Maker AMA Session</h3>
+                  <p className="text-xs text-muted-foreground">{launch.title} Curated AMA Thread</p>
+                </div>
+                <button onClick={() => setShowAma(false)} className="p-1.5 rounded-lg bg-zinc-900 text-zinc-400 hover:text-white transition-colors">
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              {/* Comments Feed */}
+              <div className="flex-1 overflow-y-auto space-y-4 pr-2 custom-scrollbar text-left">
+                {loadingComments ? (
+                  <div className="text-center py-8 text-xs text-zinc-500">Loading AMA conversations...</div>
+                ) : comments.length === 0 ? (
+                  <div className="text-center py-16 text-xs text-zinc-500">No questions asked yet. Be the first to ask the maker!</div>
+                ) : (
+                  comments.map((c) => (
+                    <div key={c.id} className="bg-white/[0.02] border border-zinc-850 p-3.5 rounded-xl space-y-2">
+                      <div className="flex items-center gap-2">
+                        <Avatar className="h-7 w-7 border border-zinc-800">
+                          <AvatarImage src={c.profile?.avatar_url || ""} />
+                          <AvatarFallback className="bg-zinc-800 text-[10px] text-zinc-400 font-bold">
+                            {c.profile?.full_name?.[0] || c.profile?.username?.[0] || "?"}
+                          </AvatarFallback>
+                        </Avatar>
+                        <div>
+                          <p className="text-xs font-bold text-white">
+                            {c.profile?.full_name || `@${c.profile?.username}`}
+                            {c.profile_id === launch.founder_id && (
+                              <span className="ml-1.5 rounded-md bg-amber-500/10 border border-amber-500/20 px-1 py-0.5 text-[8px] font-black uppercase tracking-wider text-amber-500">Maker</span>
+                            )}
+                          </p>
+                          <p className="text-[8.5px] text-zinc-500 font-mono">{new Date(c.created_at).toLocaleTimeString()}</p>
+                        </div>
+                      </div>
+                      <p className="text-xs text-zinc-300 font-medium pl-9 leading-relaxed">{c.content}</p>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Comment Input */}
+              <form onSubmit={handlePostComment} className="border-t border-zinc-800 pt-4 mt-4 flex gap-2">
+                <input
+                  value={newComment}
+                  onChange={(e) => setNewComment(e.target.value)}
+                  placeholder="Ask the maker a technical or business question..."
+                  className="flex-1 bg-zinc-900 border border-zinc-850 rounded-xl px-4 py-2.5 text-xs text-white outline-none focus:border-brand-500/40"
+                />
+                <Button type="submit" size="icon" className="bg-brand-600 hover:bg-brand-700 text-white rounded-xl h-9.5 w-9.5 shrink-0 shadow-md">
+                  <Send className="h-4 w-4" />
+                </Button>
+              </form>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }

@@ -159,13 +159,16 @@ export class PlatformIntelligenceService {
 
   activityDecayScore(lastActiveDate: Date | null | undefined, now = new Date()): number {
     if (!lastActiveDate) return 0.1;
-    const diffTime = Math.abs(now.getTime() - new Date(lastActiveDate).getTime());
+    const diffTime = Math.max(
+      0,
+      now.getTime() - new Date(lastActiveDate).getTime(),
+    );
     const diffDays = diffTime / (1000 * 60 * 60 * 24);
     return Math.exp(-diffDays / 30);
   }
 
   mutualNetworkBoost(count: number): number {
-    return 0.15 * Math.min(count / 5, 1);
+    return clamp(count / 5, 0, 1);
   }
 
   clusterSimilarity(tagsA: string[] = [], tagsB: string[] = []): number {
@@ -221,7 +224,7 @@ export class PlatformIntelligenceService {
   rankStartupMatches(profile: ProfileSignal, startups: StartupMatchInput[]): IntelligenceScore[] {
     return startups
       .map((startup) => this.scoreStartupMatch(profile, startup))
-      .sort((a, b) => b.score - a.score);
+      .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
   }
 
   scoreStartupMatch(profile: ProfileSignal, startup: StartupMatchInput): IntelligenceScore {
@@ -268,7 +271,7 @@ export class PlatformIntelligenceService {
   rankJobMatches(profile: ProfileSignal, jobs: JobMatchInput[]): IntelligenceScore[] {
     return jobs
       .map((job) => this.scoreJobMatch(profile, job))
-      .sort((a, b) => b.score - a.score);
+      .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
   }
 
   scoreJobMatch(profile: ProfileSignal, job: JobMatchInput): IntelligenceScore {
@@ -302,17 +305,40 @@ export class PlatformIntelligenceService {
     };
   }
 
-  rankFeed(profile: ProfileSignal, posts: FeedRankingPost[], now = new Date(), avgEngagementRate = 0.05): IntelligenceScore[] {
+  rankFeed(
+    profile: ProfileSignal,
+    posts: FeedRankingPost[],
+    now = new Date(),
+    baselineEngagementVelocity?: number,
+  ): IntelligenceScore[] {
     const profileTokens = signalTokens(profile.bio, profile.tags);
-    const feedScores = posts.map((post) => {
+    const postSignals = posts.map((post) => {
       const ageHours = Math.max(0.1, (now.getTime() - new Date(post.created_at).getTime()) / 36e5);
-      const recency = Math.exp(-ageHours / 36);
-      
-      // Engagement and trending velocity
       const rawEngagement = post.likes_count * 1.2 + post.comments_count * 2.5;
+      return {
+        post,
+        ageHours,
+        rawEngagement,
+        velocity: rawEngagement / Math.max(ageHours, 1),
+      };
+    });
+    const observedVelocities = postSignals
+      .map(({ velocity }) => velocity)
+      .filter((velocity) => velocity > 0)
+      .sort((a, b) => a - b);
+    const cohortBaseline =
+      baselineEngagementVelocity ??
+      observedVelocities[Math.floor(observedVelocities.length / 2)] ??
+      0;
+
+    const feedScores = postSignals.map(({ post, ageHours, rawEngagement, velocity }) => {
+      const recency = Math.exp(-ageHours / 36);
       const engagement = clamp(Math.log1p(rawEngagement) / 6, 0, 1);
-      const velocity = rawEngagement / Math.max(ageHours, 1);
-      const trendingBoost = velocity > avgEngagementRate * 1.5 ? 0.12 : 0;
+      const trendingBoost =
+        rawEngagement >= 3 &&
+        velocity >= Math.max(0.25, cohortBaseline * 1.5)
+          ? 0.1
+          : 0;
 
       const contentQuality = clamp(tokenize(post.content).length / 18, 0, 1);
       const personalization = jaccard(profileTokens, signalTokens(post.content, post.tags));
@@ -334,7 +360,7 @@ export class PlatformIntelligenceService {
     });
 
     // Sort by score
-    feedScores.sort((a, b) => b.score - a.score);
+    feedScores.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
 
     // Diversity injection: demote posts if same author has multiple posts in top 5
     const authorCounts = new Map<string, number>();
@@ -345,10 +371,7 @@ export class PlatformIntelligenceService {
       if (post.author_id) {
         const count = authorCounts.get(post.author_id) ?? 0;
         authorCounts.set(post.author_id, count + 1);
-        if (count >= 2) {
-          // Demote the 3rd+ post by same author
-          finalScore = Math.max(0, finalScore - 0.25);
-        }
+        if (count >= 1) finalScore = Math.max(0, finalScore - Math.min(0.24, count * 0.1));
       }
       finalScores.push({
         id: post.id,
@@ -357,7 +380,7 @@ export class PlatformIntelligenceService {
       });
     }
 
-    return finalScores.sort((a, b) => b.score - a.score);
+    return finalScores.sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
   }
 
   scoreFounderMatch(user: ProfileSignal, other: ProfileSignal): IntelligenceScore {
@@ -419,7 +442,7 @@ export class PlatformIntelligenceService {
   rankFounderMatches(user: ProfileSignal, founders: ProfileSignal[]): IntelligenceScore[] {
     return founders
       .map((founder) => this.scoreFounderMatch(user, founder))
-      .sort((a, b) => b.score - a.score);
+      .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
   }
 
   generateIcebreakers(user: ProfileSignal, other: ProfileSignal, mutualConnectionNames?: string[], recentBuildLogTopic?: string): string[] {

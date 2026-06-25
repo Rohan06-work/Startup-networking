@@ -6,7 +6,7 @@ import type { FilterParams, JobWithStartup, PaginatedResult, Job } from "@/types
 
 const JOB_SELECT = `
   *,
-  startup:startups!startup_id!inner(id, slug, name, logo_url, stage, team_size, industry),
+  startup:startups!startup_id!inner(id, slug, name, logo_url, stage, team_size, industry, owner:profiles!owner_id(id, verification_status)),
   tags:job_tags!job_id(tag:tags(*)),
   application_count:applications(count)
 ` as const;

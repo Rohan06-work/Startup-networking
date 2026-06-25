@@ -1,22 +1,21 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import Link from "next/link";
 import { updateProfile } from "@/lib/actions/profile.actions";
 import { signOut } from "@/lib/actions/auth.actions";
-import { getUserKeysState, saveUserKeys, type UserKeysState, validateGeminiApiKey } from "@/lib/actions/key.actions";
 import { cn } from "@/lib/utils/helpers";
 import type { FounderWithDetails } from "@/types/app.types";
-import { Sparkles, X, Plus, Info, AlertTriangle, ShieldCheck, LogOut, Code } from "lucide-react";
+import { Sparkles, X, Plus, Info, AlertTriangle, ShieldCheck, LogOut } from "lucide-react";
+import { ImageUploader } from "@/components/shared/ImageUploader";
 
 export function SettingsForm({
   profile,
-  userEmail,
   allTags = [],
 }: {
   profile: FounderWithDetails;
   userEmail?: string | null;
   allTags?: { id: string; name: string }[];
+  tab?: string;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -34,33 +33,6 @@ export function SettingsForm({
 
   // Bio state
   const [bioText, setBioText] = useState(profile.bio ?? "");
-
-  // API keys state
-  const [hasKeys, setHasKeys] = useState<UserKeysState>({ hasGeminiKey: false, hasOpenaiKey: false });
-  const [testingKey, setTestingKey] = useState(false);
-  const [testResult, setTestResult] = useState<{ success: boolean; error: string | null } | null>(null);
-  const [geminiKeyInput, setGeminiKeyInput] = useState("");
-
-  const handleTestKey = async () => {
-    if (!geminiKeyInput.trim()) return;
-    setTestingKey(true);
-    setTestResult(null);
-    try {
-      const res = await validateGeminiApiKey(geminiKeyInput.trim());
-      setTestResult(res);
-    } catch (e: any) {
-      setTestResult({ success: false, error: e.message || "Failed to test key" });
-    } finally {
-      setTestingKey(false);
-    }
-  };
-
-  // Load API keys state
-  useEffect(() => {
-    getUserKeysState().then((res) => {
-      if (res.data) setHasKeys(res.data);
-    });
-  }, []);
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -86,22 +58,12 @@ export function SettingsForm({
       fd.append("tag_ids", t.id);
     });
 
-    const [profileRes, keysRes] = await Promise.all([
-      updateProfile(fd),
-      saveUserKeys(fd),
-    ]);
+    const profileRes = await updateProfile(fd);
 
     setLoading(false);
     if (profileRes.error) {
       setError(profileRes.error);
       return;
-    }
-    if (keysRes.error) {
-      setError(keysRes.error);
-      return;
-    }
-    if (keysRes.data) {
-      setHasKeys(keysRes.data);
     }
     setSuccess(true);
     setTimeout(() => setSuccess(false), 3000);
@@ -133,16 +95,6 @@ export function SettingsForm({
       !selectedTags.some((t) => t.id === tag.id)
   );
 
-  const getInitials = () => {
-    const name = profile.full_name || profile.username || "U";
-    return name
-      .split(" ")
-      .map((n) => n[0])
-      .slice(0, 2)
-      .join("")
-      .toUpperCase();
-  };
-
   return (
     <form onSubmit={handleSubmit} className="space-y-8 text-left">
       {error && (
@@ -158,61 +110,23 @@ export function SettingsForm({
         </div>
       )}
 
-      {/* Account Settings */}
-      <section className="rounded-2xl border border-slate-200/80 bg-white/80 p-6 backdrop-blur-md dark:border-zinc-800/80 dark:bg-zinc-900/60 relative overflow-hidden">
-        <h2 className="text-base font-black text-slate-800 dark:text-zinc-100 font-display">Account Heuristics</h2>
-        <p className="mt-1 text-xs text-muted-foreground">Core credentials and ecosystem role constraints.</p>
-
-        <div className="mt-6 grid gap-5 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <label className="text-xs font-black uppercase tracking-wider text-muted-foreground">Email</label>
-            <input value={userEmail ?? "Not available"} readOnly className={readOnlyInputCls} />
-          </div>
-          <div className="space-y-1.5">
-            <label className="text-xs font-black uppercase tracking-wider text-muted-foreground">Ecosystem Role</label>
-            <input value={profile.role} readOnly className={readOnlyInputCls} />
-          </div>
-          <div className="space-y-1.5">
-            <label className="text-xs font-black uppercase tracking-wider text-muted-foreground">Member Since</label>
-            <input value={new Date(profile.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} readOnly className={readOnlyInputCls} />
-          </div>
-          <div className="space-y-1.5">
-            <label className="text-xs font-black uppercase tracking-wider text-muted-foreground">Authentication Password</label>
-            <div className="flex items-center gap-3">
-              <input value="••••••••" readOnly className={readOnlyInputCls} />
-              <Link
-                href="/forgot-password"
-                className="whitespace-nowrap rounded-xl border border-slate-200/80 dark:border-zinc-850 px-4 py-2.5 text-xs font-black uppercase tracking-wider text-slate-700 dark:text-zinc-300 transition-colors hover:bg-slate-100 dark:hover:bg-zinc-800"
-              >
-                Reset
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* Public Profile & Avatar customizer */}
       <section className="rounded-2xl border border-slate-200/80 bg-white/80 p-6 backdrop-blur-md dark:border-zinc-800/80 dark:bg-zinc-900/60 relative overflow-hidden">
         <h2 className="text-base font-black text-slate-800 dark:text-zinc-100 font-display">Public Identity</h2>
         <p className="mt-1 text-xs text-muted-foreground">How other founders, investors, and builders see you across the platform.</p>
 
-        {/* Live Avatar Preview and Generator */}
-        <div className="mt-6 flex flex-col sm:flex-row items-center gap-5 pb-6 border-b border-slate-150 dark:border-zinc-800">
-          <div className="relative h-20 w-20 shrink-0 rounded-2xl overflow-hidden border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 flex items-center justify-center">
-            {avatarLoading ? (
-              <span className="animate-spin h-6 w-6 border-2 border-indigo-500 border-t-transparent rounded-full" />
-            ) : avatarUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={avatarUrl} alt="Avatar" className="h-full w-full object-cover" />
-            ) : (
-              <div className="h-full w-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center">
-                <span className="text-2xl font-black text-white">{getInitials()}</span>
-              </div>
-            )}
-          </div>
-          <div className="space-y-2 text-center sm:text-left flex-1 w-full">
-            <h4 className="text-sm font-bold text-slate-850 dark:text-zinc-100">Avatar Image</h4>
-            <p className="text-xs text-muted-foreground max-w-sm">Provide a secure URL to your photo or auto-generate a specialized robot builder seed avatar.</p>
+        {/* Live Avatar Preview and Image Uploader */}
+        <div className="mt-6 flex flex-col sm:flex-row items-start gap-6 pb-6 border-b border-slate-150 dark:border-zinc-800">
+          <ImageUploader
+            label="Avatar Image"
+            value={avatarUrl}
+            onChange={setAvatarUrl}
+            aspectRatio="square"
+            className="w-36 shrink-0"
+          />
+          <div className="space-y-2 text-left flex-1 w-full pt-6 sm:pt-4">
+            <h4 className="text-sm font-bold text-slate-850 dark:text-zinc-105">Profile Icon Customizer</h4>
+            <p className="text-xs text-muted-foreground max-w-sm">Provide a custom file upload, or auto-generate a robot avatar if you want a playful placeholder.</p>
             <div className="flex flex-wrap gap-2.5 pt-1">
               <button
                 type="button"
@@ -221,15 +135,6 @@ export function SettingsForm({
               >
                 <Sparkles className="h-3.5 w-3.5" /> Generate Seed Bot
               </button>
-              {avatarUrl && (
-                <button
-                  type="button"
-                  onClick={() => setAvatarUrl("")}
-                  className="rounded-xl border border-slate-200/85 dark:border-zinc-800 px-3.5 py-2 text-xs font-black uppercase tracking-wider text-muted-foreground hover:bg-slate-50 dark:hover:bg-zinc-850 transition-all"
-                >
-                  Clear Image
-                </button>
-              )}
             </div>
           </div>
         </div>
@@ -245,18 +150,8 @@ export function SettingsForm({
           </div>
         </div>
 
-        <div className="mt-5 space-y-1.5">
-          <label className="text-xs font-black uppercase tracking-wider text-muted-foreground">Avatar URL Override</label>
-          <input
-            name="avatar_url"
-            type="text"
-            inputMode="url"
-            value={avatarUrl}
-            onChange={(e) => setAvatarUrl(e.target.value)}
-            placeholder="https://images.example.com/avatar.jpg"
-            className={inputCls}
-          />
-        </div>
+        {/* Hidden field to pass avatarUrl in Form submission */}
+        <input type="hidden" name="avatar_url" value={avatarUrl} />
 
         <div className="mt-5 space-y-1.5">
           <div className="flex justify-between items-center">
@@ -441,77 +336,6 @@ export function SettingsForm({
         </div>
       </section>
 
-      {/* AI Intelligence Keys */}
-      <section className="rounded-2xl border border-slate-200/80 bg-white/80 p-6 backdrop-blur-md dark:border-zinc-800/80 dark:bg-zinc-900/60 relative overflow-hidden">
-        <h2 className="text-base font-black text-slate-800 dark:text-zinc-100 font-display flex items-center gap-2">
-          <Sparkles className="h-4.5 w-4.5 text-violet-500" />
-          AI Developer Credentials
-        </h2>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Configure your personal API keys to unlock real-time Gemini/OpenAI matchmaking and pitch critiques.
-        </p>
-
-        <div className="mt-6 grid gap-5 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <label className="text-xs font-black uppercase tracking-wider text-muted-foreground flex items-center justify-between">
-              <span className="flex items-center gap-1.5">
-                Gemini API Key
-                {hasKeys.hasGeminiKey && (
-                  <span className="text-[9px] font-black uppercase text-emerald-600 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.5 rounded">Saved</span>
-                )}
-              </span>
-            </label>
-            <div className="flex gap-2">
-              <input
-                type="password"
-                name="gemini_api_key"
-                value={geminiKeyInput}
-                onChange={(e) => {
-                  setGeminiKeyInput(e.target.value);
-                  setTestResult(null);
-                }}
-                placeholder={hasKeys.hasGeminiKey ? "••••••••••••••••••••••••••••••••" : "AIzaSy..."}
-                className={inputCls}
-              />
-              <button
-                type="button"
-                onClick={handleTestKey}
-                disabled={testingKey || !geminiKeyInput.trim()}
-                className="h-11 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white/50 dark:bg-zinc-900/50 px-4 text-xs font-bold hover:bg-slate-100 dark:hover:bg-zinc-800 transition-all active:scale-95 disabled:opacity-45 shrink-0"
-              >
-                {testingKey ? "Testing..." : "Test Key"}
-              </button>
-            </div>
-            {testResult && (
-              <p className={cn(
-                "text-[10px] font-bold mt-1.5",
-                testResult.success ? "text-emerald-500" : "text-red-500"
-              )}>
-                {testResult.success ? "✓ API Key works! Safe to save settings." : `✗ Error: ${testResult.error}`}
-              </p>
-            )}
-          </div>
-          <div className="space-y-1.5">
-            <label className="text-xs font-black uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-              OpenAI API Key
-              {hasKeys.hasOpenaiKey && (
-                <span className="text-[9px] font-black uppercase text-emerald-600 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.5 rounded">Saved</span>
-              )}
-            </label>
-            <input
-              type="password"
-              name="openai_api_key"
-              placeholder={hasKeys.hasOpenaiKey ? "••••••••••••••••••••••••••••••••" : "sk-proj-..."}
-              className={inputCls}
-            />
-          </div>
-        </div>
-        <p className="mt-4 text-[10px] font-black text-muted-foreground flex items-center gap-1.5 uppercase tracking-wider">
-          <Info className="h-4 w-4 text-violet-500 shrink-0" />
-          Keys are stored securely using Supabase RLS and are never shared or readable by other users. Leave blank to keep existing keys.
-        </p>
-      </section>
-
       {/* Form Submission Actions */}
       <div className="flex flex-wrap gap-3 pt-2">
         <button
@@ -536,9 +360,4 @@ export function SettingsForm({
 const inputCls = cn(
   "w-full rounded-xl border border-slate-200 bg-background/85 px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground",
   "focus:outline-none focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 transition-all font-medium"
-);
-
-const readOnlyInputCls = cn(
-  "w-full rounded-xl border border-slate-100 bg-slate-50 dark:border-zinc-800 dark:bg-zinc-950/40 px-4 py-2.5 text-sm text-muted-foreground cursor-default",
-  "focus:outline-none font-medium"
 );

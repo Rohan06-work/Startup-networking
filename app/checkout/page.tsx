@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, Suspense, useEffect } from "react";
+import { useState, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -12,26 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/navigation/footer";
-import { createStripeSession, upgradeBillingTier } from "@/lib/actions/payment.actions";
-
-function loadRazorpayScript(): Promise<boolean> {
-  return new Promise((resolve) => {
-    if (typeof window === "undefined") {
-      resolve(false);
-      return;
-    }
-    if ((window as any).Razorpay) {
-      resolve(true);
-      return;
-    }
-    const script = document.createElement("script");
-    script.src = "https://checkout.razorpay.com/v1/checkout.js";
-    script.async = true;
-    script.onload = () => resolve(true);
-    script.onerror = () => resolve(false);
-    document.body.appendChild(script);
-  });
-}
+import { createStripeSession } from "@/lib/actions/payment.actions";
 
 const PLANS = {
   builder: {
@@ -83,23 +64,6 @@ function CheckoutInner() {
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [paymentMethod, setPaymentMethod] = useState<"stripe" | "razorpay">("stripe");
-
-  const successParam = searchParams.get("success");
-  const planParam = searchParams.get("plan");
-
-  useEffect(() => {
-    if (successParam === "true" && planParam) {
-      upgradeBillingTier(planParam).then((res) => {
-        if (!res.error) {
-          setDone(true);
-        }
-      });
-      // Clear URL parameters quietly
-      const newUrl = `${window.location.pathname}?plan=${planParam}`;
-      window.history.replaceState({ ...window.history.state, as: newUrl, url: newUrl }, "", newUrl);
-    }
-  }, [successParam, planParam]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -117,52 +81,12 @@ function CheckoutInner() {
       return;
     }
 
-    if (paymentMethod === "stripe") {
-      const res = await createStripeSession(plan.id);
-      if (res.success && res.url) {
-        window.location.href = res.url;
-      } else {
-        setError(res.error || "Failed to create Stripe Checkout session");
-        setLoading(false);
-      }
+    const res = await createStripeSession(plan.id);
+    if (res.success && res.url) {
+      window.location.href = res.url;
     } else {
-      const scriptLoaded = await loadRazorpayScript();
-      const razorpayKey = process.env.NEXT_PUBLIC_RAZORPAY_KEY;
-
-      if (!scriptLoaded || !razorpayKey) {
-        console.warn("Razorpay script not loaded or key missing, falling back to simulated Razorpay payment.");
-        await new Promise(r => setTimeout(r, 1500));
-        setLoading(false);
-        setDone(true);
-        return;
-      }
-
-      try {
-        const options = {
-          key: razorpayKey,
-          amount: plan.price * 100,
-          currency: "USD",
-          name: "StartupSync",
-          description: `${plan.name} Plan Subscription`,
-          handler: function (response: any) {
-            setLoading(false);
-            setDone(true);
-          },
-          prefill: {
-            name: name,
-            email: email,
-          },
-          theme: {
-            color: "#2563EB",
-          },
-        };
-        const rzp = new (window as any).Razorpay(options);
-        rzp.open();
-      } catch (err: any) {
-        console.error("Razorpay initialization failed", err);
-        setError(err.message || "Razorpay initialization failed. Please try Stripe.");
-        setLoading(false);
-      }
+      setError(res.error || "Failed to create Stripe Checkout session");
+      setLoading(false);
     }
   };
 
@@ -331,60 +255,20 @@ function CheckoutInner() {
                     </div>
                   ) : (
                     <>
-                      <div className="grid grid-cols-2 gap-4">
-                        <button
-                          type="button"
-                          onClick={() => setPaymentMethod("stripe")}
-                          className={`flex flex-col items-center justify-center p-5 rounded-2xl border-2 transition-all ${
-                            paymentMethod === "stripe"
-                              ? "border-blue-600 bg-blue-50/20 dark:bg-blue-950/20 text-slate-900 dark:text-white"
-                              : "border-border/80 dark:border-white/10 text-muted-foreground hover:border-blue-500/50 bg-card"
-                          }`}
-                        >
+                      <div className="grid grid-cols-1 gap-4">
+                        <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-blue-600 bg-blue-50/20 p-5 text-slate-900 dark:bg-blue-950/20 dark:text-white">
                           <CreditCard className="h-6 w-6 mb-2 text-blue-500" />
                           <span className="font-bold text-sm">Stripe Checkout</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setPaymentMethod("razorpay")}
-                          className={`flex flex-col items-center justify-center p-5 rounded-2xl border-2 transition-all ${
-                            paymentMethod === "razorpay"
-                              ? "border-blue-600 bg-blue-50/20 dark:bg-blue-950/20 text-slate-900 dark:text-white"
-                              : "border-border/80 dark:border-white/10 text-muted-foreground hover:border-blue-500/50 bg-card"
-                          }`}
-                        >
-                          <Zap className="h-6 w-6 mb-2 text-indigo-500" />
-                          <span className="font-bold text-sm">Razorpay</span>
-                        </button>
+                        </div>
                       </div>
 
-                      {paymentMethod === "stripe" ? (
-                        <div className="rounded-2xl border-2 border-dashed border-border dark:border-white/10 bg-muted/20 dark:bg-white/[0.02] p-6 text-center space-y-3">
-                          <p className="font-bold text-slate-800 dark:text-white text-sm">
-                            Stripe Secure Checkout
-                          </p>
-                          <p className="text-xs text-muted-foreground max-w-xs mx-auto">
-                            Cards, Apple Pay, and Google Pay are supported. You will be redirected to Stripe's secure page.
-                          </p>
-                        </div>
-                      ) : (
-                        <div className="rounded-2xl border-2 border-dashed border-border dark:border-white/10 bg-muted/20 dark:bg-white/[0.02] p-6 text-center space-y-3">
-                          <p className="font-bold text-slate-800 dark:text-white text-sm">
-                            Razorpay Quick Checkout
-                          </p>
-                          <p className="text-xs text-muted-foreground max-w-xs mx-auto">
-                            UPI (GPay, PhonePe, Paytm), Netbanking, and Cards. Modal launches immediately on click.
-                          </p>
-                        </div>
-                      )}
-
-                      <div className="flex justify-center">
-                        <div className="inline-flex items-center gap-2 rounded-full bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/30 px-4 py-2">
-                          <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
-                          <p className="text-xs font-semibold text-amber-700 dark:text-amber-300 text-center">
-                            Demo mode active — test cards / mock redirect will be used if keys are absent
-                          </p>
-                        </div>
+                      <div className="rounded-2xl border-2 border-dashed border-border dark:border-white/10 bg-muted/20 dark:bg-white/[0.02] p-6 text-center space-y-3">
+                        <p className="font-bold text-slate-800 dark:text-white text-sm">
+                          Stripe Secure Checkout
+                        </p>
+                        <p className="text-xs text-muted-foreground max-w-xs mx-auto">
+                          Cards, Apple Pay, and Google Pay are supported. Subscription access activates only after a signed Stripe webhook is processed.
+                        </p>
                       </div>
                     </>
                   )}

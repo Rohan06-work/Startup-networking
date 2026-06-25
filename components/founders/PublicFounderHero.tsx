@@ -1,9 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import { Award, Calendar, MapPin, Rocket, Users, Flame, Github, Linkedin, Twitter, Globe } from "lucide-react";
+import { Award, Calendar, MapPin, Rocket, Users, Flame, Github, Linkedin, Twitter, Globe, BadgeCheck } from "lucide-react";
 import { Badge } from "@/components/shared/Badge";
-import { formatDate } from "@/lib/utils/helpers";
+import { formatDate, cleanImageSrc } from "@/lib/utils/helpers";
 import { FounderActionButtons } from "@/components/founders/FounderActionButtons";
 
 interface PublicFounderHeroProps {
@@ -45,8 +45,13 @@ export function PublicFounderHero({
           
           <div className="min-w-0 flex-1 pt-2">
             <BadgesList profile={profile} score={score} />
-            <h1 className="font-display text-3xl font-black tracking-tight text-slate-900 dark:text-white sm:text-4xl">
+            <h1 className="font-display text-3xl font-black tracking-tight text-slate-900 dark:text-white sm:text-4xl flex items-center gap-2">
               {displayName}
+              {profile.verification_status === "trusted" && (
+                <span title="Trusted Founder" className="inline-flex shrink-0">
+                  <BadgeCheck className="h-6 w-6 text-emerald-500 fill-emerald-500/10 shrink-0" />
+                </span>
+              )}
             </h1>
             <p className="mt-1 text-sm font-bold text-indigo-650 dark:text-indigo-400">@{profile.username}</p>
 
@@ -75,16 +80,17 @@ export function PublicFounderHero({
 }
 
 function AvatarBlock({ avatarUrl, username, displayName }: { avatarUrl?: string; username: string; displayName: string }) {
-  const isSvg = avatarUrl && (avatarUrl.includes(".svg") || avatarUrl.includes("/svg?"));
+  const cleanedUrl = avatarUrl ? cleanImageSrc(avatarUrl) : "";
+  const shouldSkipOptimization = cleanedUrl && (cleanedUrl.includes(".svg") || cleanedUrl.includes("/svg?") || cleanedUrl.startsWith("data:"));
   return (
     <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl border-2 border-white/80 bg-white shadow-lg dark:border-zinc-850 dark:bg-zinc-950 sm:h-28 sm:w-28 transition-transform group-hover:scale-[1.01] duration-300">
-      {avatarUrl ? (
+      {cleanedUrl ? (
         <Image
-          src={avatarUrl}
+          src={cleanedUrl}
           alt={displayName}
           fill
           className="object-cover"
-          unoptimized={!!isSvg}
+          unoptimized={!!shouldSkipOptimization}
         />
       ) : (
         <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-indigo-500/10 to-purple-500/10">
@@ -101,6 +107,12 @@ function BadgesList({ profile, score }: { profile: any; score: number }) {
   const modes = profile.availability_mode || [];
   return (
     <div className="mb-3 flex flex-wrap items-center gap-1.5">
+      {profile.verification_status === "trusted" && (
+        <Badge variant="success" className="rounded-lg px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider bg-emerald-500/10 text-emerald-600 border-emerald-500/20 dark:bg-emerald-500/20 dark:text-emerald-450 flex items-center gap-1">
+          <BadgeCheck className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+          Verified
+        </Badge>
+      )}
       {profile.role && (
         <Badge variant="default" className="rounded-lg px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-0">
           {profile.role}

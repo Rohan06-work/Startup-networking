@@ -10,7 +10,8 @@ export async function getThreadsForUser(
   const { data: participantRows } = await supabase
     .from("thread_participants")
     .select("thread_id")
-    .eq("profile_id", userId);
+    .eq("profile_id", userId)
+    .is("deleted_at", null);
 
   if (!participantRows?.length) return [];
 
@@ -22,9 +23,23 @@ export async function getThreadsForUser(
       `
       *,
       participants:thread_participants(
-        profile:profiles(id, username, full_name, avatar_url)
+        inbox_category,
+        deleted_at,
+        profile:profiles(
+          id,
+          username,
+          full_name,
+          avatar_url,
+          bio,
+          role,
+          location,
+          open_to_connect,
+          tags:profile_tags(
+            tag:tags(name)
+          )
+        )
       ),
-      messages(id, body, created_at, sender_id, read_at)
+      messages(id, body, created_at, sender_id, read_at, attachments)
     `
     )
     .in("id", threadIds)
@@ -43,7 +58,16 @@ export async function getMessagesForThread(
 
   const { data } = await supabase
     .from("messages")
-    .select("*, sender:profiles!sender_id(id, username, full_name, avatar_url)")
+    .select(`
+      *,
+      sender:profiles!sender_id(id, username, full_name, avatar_url),
+      reactions:message_reactions(
+        id,
+        emoji,
+        user_id,
+        user:profiles!user_id(id, full_name, username)
+      )
+    `)
     .eq("thread_id", threadId)
     .order("created_at", { ascending: true })
     .range(from, from + limit - 1);

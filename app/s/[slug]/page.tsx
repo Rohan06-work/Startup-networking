@@ -7,7 +7,7 @@ import { getStartupBySlug } from "@/lib/queries/startup.queries";
 import { getJobsByStartup } from "@/lib/queries/job.queries";
 import { Badge } from "@/components/shared/Badge";
 import { Avatar } from "@/components/shared/Avatar";
-import { formatDate, formatSalary } from "@/lib/utils/helpers";
+import { formatDate, formatSalary, cleanImageSrc } from "@/lib/utils/helpers";
 
 interface Props { params: Promise<{ slug: string }> }
 
@@ -47,7 +47,20 @@ export default async function PublicStartupPage({ params }: Props) {
       <div className="mx-auto max-w-4xl px-6 py-12">
         <div className="flex items-start gap-5">
           <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl border bg-muted">
-            {startup.logo_url ? <Image src={startup.logo_url} alt={startup.name} fill className="object-cover" sizes="80px" /> : <div className="flex h-full w-full items-center justify-center text-2xl font-bold text-brand-600">{startup.name[0]}</div>}
+            {startup.logo_url ? (
+              <Image
+                src={cleanImageSrc(startup.logo_url)}
+                alt={startup.name}
+                fill
+                className="object-cover"
+                sizes="80px"
+                unoptimized={cleanImageSrc(startup.logo_url).startsWith("data:")}
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center text-2xl font-bold text-brand-600">
+                {startup.name[0]}
+              </div>
+            )}
           </div>
           <div>
             <h1 className="font-[family-name:var(--font-display)] text-3xl font-bold">{startup.name}</h1>

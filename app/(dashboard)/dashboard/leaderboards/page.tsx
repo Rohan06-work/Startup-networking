@@ -6,7 +6,9 @@ export default async function LeaderboardsPage() {
   return (
     <div className="mx-auto max-w-6xl px-6 py-8">
       <h1 className="text-3xl font-bold">Leaderboards</h1>
-      <p className="mt-2 text-sm text-muted-foreground">Execution-first rankings that reward shipping, traction, and consistency.</p>
+      <p className="mt-2 text-sm text-muted-foreground">
+        Opt-in, rolling 30-day recognition for constructive execution. Paid spend and raw posting volume never affect rank.
+      </p>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-3">
         <section className="rounded-xl border bg-card p-4">

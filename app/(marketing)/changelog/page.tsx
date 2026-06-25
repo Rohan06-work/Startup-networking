@@ -4,6 +4,23 @@ import { Button } from "@/components/ui/button";
 
 const updates = [
   {
+    version: "v2.4.0",
+    date: "June 18, 2026",
+    title: "Supabase Database Synchronization & Inbox Management",
+    badge: "Minor Update",
+    icon: ShieldCheck,
+    description: "Successfully applied and synchronized missing database migrations and schema updates with the remote Supabase project. This update establishes correct database structures for premium billing tiers, AI usage tracking, and thread-based inbox organization, ensuring robust runtime operation.",
+    highlights: [
+      "Database Synchronization: Applied and registered migrations 023, 028, 029, and 032 directly to the active remote Supabase project.",
+      "Billing Tier Schema Integration: Added billing_tier column to profiles table to support Builder, Founder, and Recruiter tiers.",
+      "AI Usage Tracking: Created the ai_usage_logs table to audit and enforce query limits for AI search matchmaking and pitch validations.",
+      "Inbox Management: Expanded thread_participants with inbox_category and deleted_at columns for primary, general, and requests thread sorting.",
+      "Notifications RLS Security: Configured Notifications insert service role row-level security policy for secure server-side inserts.",
+      "System Verification: Achieved 100% test coverage compliance with all 65 unit tests passing successfully."
+    ],
+    howTo: "Premium feature gating, AI limits, and inbox categorization are now actively supported by the synced database schema. Go to your Thread Inbox to manage different inbox categories."
+  },
+  {
     version: "v2.3.0",
     date: "June 12, 2026",
     title: "Platform-Wide UI Overhaul, Rich Blog Engine & Page Redesigns",

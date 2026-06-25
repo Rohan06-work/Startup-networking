@@ -118,6 +118,7 @@ export function JobDetailsPane({
           <button
             onClick={handleToggleBookmark}
             disabled={loadingBookmark || !isAuthenticated}
+            aria-label={isBookmarked ? "Remove bookmark" : "Bookmark job"}
             className={cn(
               "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-all duration-200",
               !isAuthenticated
@@ -133,7 +134,11 @@ export function JobDetailsPane({
       </div>
 
       {/* ── Scrollable content ────────────────────────────────── */}
-      <div className="flex-1 space-y-5 overflow-y-auto p-5 text-left scrollbar-thin scrollbar-thumb-slate-200/50">
+      <div
+        tabIndex={0}
+        aria-label="Job details content"
+        className="flex-1 space-y-5 overflow-y-auto p-5 text-left scrollbar-thin scrollbar-thumb-slate-200/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+      >
         {/* Telemetry mini-cards */}
         <div className="grid grid-cols-3 gap-2.5">
           <TelemetryCard

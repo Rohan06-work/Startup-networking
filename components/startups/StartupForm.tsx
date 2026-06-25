@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils/helpers";
 import type { Startup } from "@/types/app.types";
 import { Sparkles, Building2, Target, Rocket, ArrowRight, ArrowLeft, Loader2, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ImageUploader } from "@/components/shared/ImageUploader";
 
 const STAGES = [
   { value: "idea", label: "Idea Stage" },
@@ -50,8 +51,10 @@ export function StartupForm({ startup }: StartupFormProps) {
           website: startup.website ?? "",
           team_size: startup.team_size ?? undefined,
           is_published: startup.is_published,
+          logo_url: startup.logo_url ?? "",
+          banner_url: startup.banner_url ?? "",
         }
-      : { is_published: true },
+      : { is_published: true, logo_url: "", banner_url: "" },
   });
 
   const nextStep = async () => {
@@ -149,6 +152,26 @@ export function StartupForm({ startup }: StartupFormProps) {
                   <Building2 className="h-6 w-6 text-indigo-500" /> Core Identity
                 </h2>
                 <p className="text-sm text-slate-500 dark:text-zinc-400 font-medium mt-1">Let's start with the basics. What are you building?</p>
+              </div>
+
+              {/* Logo & Banner Uploader */}
+              <div className="grid gap-6 md:grid-cols-3 items-end">
+                <div className="md:col-span-1">
+                  <ImageUploader
+                    label="Logo"
+                    aspectRatio="square"
+                    value={watch("logo_url") || ""}
+                    onChange={(url) => setValue("logo_url", url, { shouldValidate: true, shouldDirty: true })}
+                  />
+                </div>
+                <div className="md:col-span-2">
+                  <ImageUploader
+                    label="Banner Image"
+                    aspectRatio="banner"
+                    value={watch("banner_url") || ""}
+                    onChange={(url) => setValue("banner_url", url, { shouldValidate: true, shouldDirty: true })}
+                  />
+                </div>
               </div>
 
               <Field label="Startup Name" error={errors.name?.message}>

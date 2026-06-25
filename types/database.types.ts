@@ -14,6 +14,67 @@ export type Database = {
   }
   public: {
     Tables: {
+      achievements: {
+        Row: {
+          achievement_type: string
+          awarded_at: string
+          id: string
+          metadata: Json
+          profile_id: string
+        }
+        Insert: {
+          achievement_type: string
+          awarded_at?: string
+          id?: string
+          metadata?: Json
+          profile_id: string
+        }
+        Update: {
+          achievement_type?: string
+          awarded_at?: string
+          id?: string
+          metadata?: Json
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "achievements_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      ai_usage_logs: {
+        Row: {
+          created_at: string
+          id: string
+          profile_id: string | null
+          tool_name: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          profile_id?: string | null
+          tool_name: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          profile_id?: string | null
+          tool_name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ai_usage_logs_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       applications: {
         Row: {
           applicant_id: string
@@ -116,35 +177,6 @@ export type Database = {
           },
         ]
       }
-      ai_usage_logs: {
-        Row: {
-          id: string
-          profile_id: string | null
-          tool_name: string
-          created_at: string
-        }
-        Insert: {
-          id?: string
-          profile_id?: string | null
-          tool_name: string
-          created_at?: string
-        }
-        Update: {
-          id?: string
-          profile_id?: string | null
-          tool_name?: string
-          created_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "ai_usage_logs_profile_id_fkey"
-            columns: ["profile_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          }
-        ]
-      }
       autopilot_preferences: {
         Row: {
           created_at: string | null
@@ -195,41 +227,88 @@ export type Database = {
           },
         ]
       }
+      billing_events: {
+        Row: {
+          created_at: string
+          error_message: string | null
+          event_type: string
+          payload: Json
+          processed_at: string | null
+          status: string
+          stripe_event_id: string
+        }
+        Insert: {
+          created_at?: string
+          error_message?: string | null
+          event_type: string
+          payload?: Json
+          processed_at?: string | null
+          status?: string
+          stripe_event_id: string
+        }
+        Update: {
+          created_at?: string
+          error_message?: string | null
+          event_type?: string
+          payload?: Json
+          processed_at?: string | null
+          status?: string
+          stripe_event_id?: string
+        }
+        Relationships: []
+      }
       blogs: {
         Row: {
           author: string
+          author_id: string | null
           category: string
           content: string[]
           created_at: string | null
           excerpt: string
           id: string
+          image_url: string | null
           read_time: string
           title: string
           updated_at: string | null
+          view_count: number
         }
         Insert: {
           author?: string
+          author_id?: string | null
           category: string
           content: string[]
           created_at?: string | null
           excerpt: string
           id?: string
+          image_url?: string | null
           read_time?: string
           title: string
           updated_at?: string | null
+          view_count?: number
         }
         Update: {
           author?: string
+          author_id?: string | null
           category?: string
           content?: string[]
           created_at?: string | null
           excerpt?: string
           id?: string
+          image_url?: string | null
           read_time?: string
           title?: string
           updated_at?: string | null
+          view_count?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "blogs_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       bookmarks: {
         Row: {
@@ -313,6 +392,64 @@ export type Database = {
           },
           {
             foreignKeyName: "build_logs_startup_id_fkey"
+            columns: ["startup_id"]
+            isOneToOne: false
+            referencedRelation: "startups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      candidate_pipeline: {
+        Row: {
+          candidate_id: string
+          created_at: string | null
+          id: string
+          job_id: string | null
+          match_score: number | null
+          notes: string | null
+          stage: string | null
+          startup_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          candidate_id: string
+          created_at?: string | null
+          id?: string
+          job_id?: string | null
+          match_score?: number | null
+          notes?: string | null
+          stage?: string | null
+          startup_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          candidate_id?: string
+          created_at?: string | null
+          id?: string
+          job_id?: string | null
+          match_score?: number | null
+          notes?: string | null
+          stage?: string | null
+          startup_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "candidate_pipeline_candidate_id_fkey"
+            columns: ["candidate_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "candidate_pipeline_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "candidate_pipeline_startup_id_fkey"
             columns: ["startup_id"]
             isOneToOne: false
             referencedRelation: "startups"
@@ -791,6 +928,137 @@ export type Database = {
           },
         ]
       }
+      event_rsvps: {
+        Row: {
+          attendee_visibility: string
+          created_at: string
+          event_id: string
+          profile_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          attendee_visibility?: string
+          created_at?: string
+          event_id: string
+          profile_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          attendee_visibility?: string
+          created_at?: string
+          event_id?: string
+          profile_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_rsvps_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_rsvps_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      events: {
+        Row: {
+          capacity: number | null
+          created_at: string
+          description: string | null
+          ends_at: string
+          event_type: string
+          format: string
+          id: string
+          location: string | null
+          meeting_url: string | null
+          organizer_id: string
+          slug: string
+          starts_at: string
+          status: string
+          title: string
+          updated_at: string
+          visibility: string
+        }
+        Insert: {
+          capacity?: number | null
+          created_at?: string
+          description?: string | null
+          ends_at: string
+          event_type?: string
+          format?: string
+          id?: string
+          location?: string | null
+          meeting_url?: string | null
+          organizer_id: string
+          slug: string
+          starts_at: string
+          status?: string
+          title: string
+          updated_at?: string
+          visibility?: string
+        }
+        Update: {
+          capacity?: number | null
+          created_at?: string
+          description?: string | null
+          ends_at?: string
+          event_type?: string
+          format?: string
+          id?: string
+          location?: string | null
+          meeting_url?: string | null
+          organizer_id?: string
+          slug?: string
+          starts_at?: string
+          status?: string
+          title?: string
+          updated_at?: string
+          visibility?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "events_organizer_id_fkey"
+            columns: ["organizer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      feature_flags: {
+        Row: {
+          audience: Json
+          description: string | null
+          enabled: boolean
+          key: string
+          updated_at: string
+        }
+        Insert: {
+          audience?: Json
+          description?: string | null
+          enabled?: boolean
+          key: string
+          updated_at?: string
+        }
+        Update: {
+          audience?: Json
+          description?: string | null
+          enabled?: boolean
+          key?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       follows: {
         Row: {
           created_at: string | null
@@ -1145,6 +1413,45 @@ export type Database = {
           },
         ]
       }
+      launch_comments: {
+        Row: {
+          content: string
+          created_at: string | null
+          id: string
+          launch_id: string
+          profile_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string | null
+          id?: string
+          launch_id: string
+          profile_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string | null
+          id?: string
+          launch_id?: string
+          profile_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "launch_comments_launch_id_fkey"
+            columns: ["launch_id"]
+            isOneToOne: false
+            referencedRelation: "launches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "launch_comments_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       launch_votes: {
         Row: {
           created_at: string | null
@@ -1180,11 +1487,13 @@ export type Database = {
       }
       launches: {
         Row: {
+          clicks_count: number | null
           created_at: string | null
           description: string | null
           founder_id: string
           id: string
           launch_date: string | null
+          milestones_logs: Json | null
           product_url: string | null
           startup_id: string
           tagline: string
@@ -1194,11 +1503,13 @@ export type Database = {
           votes_count: number | null
         }
         Insert: {
+          clicks_count?: number | null
           created_at?: string | null
           description?: string | null
           founder_id: string
           id?: string
           launch_date?: string | null
+          milestones_logs?: Json | null
           product_url?: string | null
           startup_id: string
           tagline: string
@@ -1208,11 +1519,13 @@ export type Database = {
           votes_count?: number | null
         }
         Update: {
+          clicks_count?: number | null
           created_at?: string | null
           description?: string | null
           founder_id?: string
           id?: string
           launch_date?: string | null
+          milestones_logs?: Json | null
           product_url?: string | null
           startup_id?: string
           tagline?: string
@@ -1242,6 +1555,7 @@ export type Database = {
         Row: {
           created_at: string | null
           id: string
+          match_feedback: string | null
           match_type: string
           profile_id: string
           reasons: string[] | null
@@ -1254,6 +1568,7 @@ export type Database = {
         Insert: {
           created_at?: string | null
           id?: string
+          match_feedback?: string | null
           match_type: string
           profile_id: string
           reasons?: string[] | null
@@ -1266,6 +1581,7 @@ export type Database = {
         Update: {
           created_at?: string | null
           id?: string
+          match_feedback?: string | null
           match_type?: string
           profile_id?: string
           reasons?: string[] | null
@@ -1299,6 +1615,45 @@ export type Database = {
           },
         ]
       }
+      message_reactions: {
+        Row: {
+          created_at: string | null
+          emoji: string
+          id: string
+          message_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          emoji: string
+          id?: string
+          message_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          emoji?: string
+          id?: string
+          message_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "message_reactions_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "message_reactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       message_threads: {
         Row: {
           created_at: string | null
@@ -1319,6 +1674,7 @@ export type Database = {
       }
       messages: {
         Row: {
+          attachments: Json | null
           body: string
           created_at: string | null
           id: string
@@ -1327,6 +1683,7 @@ export type Database = {
           thread_id: string
         }
         Insert: {
+          attachments?: Json | null
           body: string
           created_at?: string | null
           id?: string
@@ -1335,6 +1692,7 @@ export type Database = {
           thread_id: string
         }
         Update: {
+          attachments?: Json | null
           body?: string
           created_at?: string | null
           id?: string
@@ -1397,6 +1755,142 @@ export type Database = {
           },
         ]
       }
+      moderation_audit_log: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          id: string
+          metadata: Json
+          target_id: string | null
+          target_type: string
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          metadata?: Json
+          target_id?: string | null
+          target_type: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          id?: string
+          metadata?: Json
+          target_id?: string | null
+          target_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "moderation_audit_log_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      moderation_reports: {
+        Row: {
+          created_at: string
+          details: string | null
+          id: string
+          reason: string
+          reporter_id: string
+          resolution_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          target_id: string
+          target_type: string
+        }
+        Insert: {
+          created_at?: string
+          details?: string | null
+          id?: string
+          reason: string
+          reporter_id: string
+          resolution_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          target_id: string
+          target_type: string
+        }
+        Update: {
+          created_at?: string
+          details?: string | null
+          id?: string
+          reason?: string
+          reporter_id?: string
+          resolution_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          target_id?: string
+          target_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "moderation_reports_reporter_id_fkey"
+            columns: ["reporter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "moderation_reports_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notification_preferences: {
+        Row: {
+          connections: boolean
+          events: boolean
+          jobs: boolean
+          matches: boolean
+          messages: boolean
+          product_updates: boolean
+          profile_id: string
+          updated_at: string
+        }
+        Insert: {
+          connections?: boolean
+          events?: boolean
+          jobs?: boolean
+          matches?: boolean
+          messages?: boolean
+          product_updates?: boolean
+          profile_id: string
+          updated_at?: string
+        }
+        Update: {
+          connections?: boolean
+          events?: boolean
+          jobs?: boolean
+          matches?: boolean
+          messages?: boolean
+          product_updates?: boolean
+          profile_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_preferences_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notifications: {
         Row: {
           created_at: string | null
@@ -1426,6 +1920,56 @@ export type Database = {
           {
             foreignKeyName: "notifications_recipient_id_fkey"
             columns: ["recipient_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      pitch_validations: {
+        Row: {
+          created_at: string
+          description: string
+          feedback: Json
+          id: string
+          idea_name: string
+          industry: string | null
+          pmf_score: number
+          profile_id: string
+          simulator_chat: Json | null
+          tagline: string | null
+          viability_score: number
+        }
+        Insert: {
+          created_at?: string
+          description: string
+          feedback: Json
+          id?: string
+          idea_name: string
+          industry?: string | null
+          pmf_score: number
+          profile_id: string
+          simulator_chat?: Json | null
+          tagline?: string | null
+          viability_score: number
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          feedback?: Json
+          id?: string
+          idea_name?: string
+          industry?: string | null
+          pmf_score?: number
+          profile_id?: string
+          simulator_chat?: Json | null
+          tagline?: string | null
+          viability_score?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pitch_validations_profile_id_fkey"
+            columns: ["profile_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -1467,6 +2011,11 @@ export type Database = {
       }
       posts: {
         Row: {
+          ai_demo_url: string | null
+          ai_repo_url: string | null
+          ai_stack_tags: string[] | null
+          ai_tool_name: string | null
+          ai_use_case: string | null
           author_id: string
           comments_count: number | null
           content: string
@@ -1479,8 +2028,14 @@ export type Database = {
           startup_id: string | null
           type: string | null
           updated_at: string | null
+          visibility: string
         }
         Insert: {
+          ai_demo_url?: string | null
+          ai_repo_url?: string | null
+          ai_stack_tags?: string[] | null
+          ai_tool_name?: string | null
+          ai_use_case?: string | null
           author_id: string
           comments_count?: number | null
           content: string
@@ -1493,8 +2048,14 @@ export type Database = {
           startup_id?: string | null
           type?: string | null
           updated_at?: string | null
+          visibility?: string
         }
         Update: {
+          ai_demo_url?: string | null
+          ai_repo_url?: string | null
+          ai_stack_tags?: string[] | null
+          ai_tool_name?: string | null
+          ai_use_case?: string | null
           author_id?: string
           comments_count?: number | null
           content?: string
@@ -1507,6 +2068,7 @@ export type Database = {
           startup_id?: string | null
           type?: string | null
           updated_at?: string | null
+          visibility?: string
         }
         Relationships: [
           {
@@ -1521,6 +2083,147 @@ export type Database = {
             columns: ["startup_id"]
             isOneToOne: false
             referencedRelation: "startups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      privacy_settings: {
+        Row: {
+          job_interest_visibility: string
+          profile_id: string
+          show_email: boolean
+          show_github: boolean
+          show_linkedin: boolean
+          show_twitter: boolean
+          show_website: boolean
+          updated_at: string
+        }
+        Insert: {
+          job_interest_visibility?: string
+          profile_id: string
+          show_email?: boolean
+          show_github?: boolean
+          show_linkedin?: boolean
+          show_twitter?: boolean
+          show_website?: boolean
+          updated_at?: string
+        }
+        Update: {
+          job_interest_visibility?: string
+          profile_id?: string
+          show_email?: boolean
+          show_github?: boolean
+          show_linkedin?: boolean
+          show_twitter?: boolean
+          show_website?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "privacy_settings_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      product_analytics: {
+        Row: {
+          created_at: string
+          event_name: string
+          id: string
+          profile_id: string | null
+          properties: Json
+          session_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          event_name: string
+          id?: string
+          profile_id?: string | null
+          properties?: Json
+          session_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          event_name?: string
+          id?: string
+          profile_id?: string | null
+          properties?: Json
+          session_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "product_analytics_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profile_blocks: {
+        Row: {
+          blocked_id: string
+          blocker_id: string
+          created_at: string
+        }
+        Insert: {
+          blocked_id: string
+          blocker_id: string
+          created_at?: string
+        }
+        Update: {
+          blocked_id?: string
+          blocker_id?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_blocks_blocked_id_fkey"
+            columns: ["blocked_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profile_blocks_blocker_id_fkey"
+            columns: ["blocker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profile_contact_methods: {
+        Row: {
+          method: string
+          profile_id: string
+          updated_at: string
+          value: string
+          visibility: string
+        }
+        Insert: {
+          method: string
+          profile_id: string
+          updated_at?: string
+          value: string
+          visibility?: string
+        }
+        Update: {
+          method?: string
+          profile_id?: string
+          updated_at?: string
+          value?: string
+          visibility?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_contact_methods_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -1557,55 +2260,115 @@ export type Database = {
       }
       profiles: {
         Row: {
+          availability_mode: string[] | null
           avatar_url: string | null
           billing_tier: string | null
           bio: string | null
           created_at: string | null
           full_name: string | null
+          github_stats: Json | null
+          github_url: string | null
           id: string
+          leaderboard_opt_in: boolean
           linkedin_url: string | null
           location: string | null
+          onboarding_completed_at: string | null
           onboarding_goal: string | null
+          onboarding_step: number
           open_to_connect: boolean | null
+          profile_visibility: string
           role: string
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          subscription_current_period_end: string | null
+          subscription_status: string | null
           twitter_handle: string | null
           updated_at: string | null
           username: string
+          verification_score: number
+          verification_status: string
           website: string | null
         }
         Insert: {
+          availability_mode?: string[] | null
           avatar_url?: string | null
           billing_tier?: string | null
           bio?: string | null
           created_at?: string | null
           full_name?: string | null
+          github_stats?: Json | null
+          github_url?: string | null
           id: string
+          leaderboard_opt_in?: boolean
           linkedin_url?: string | null
           location?: string | null
+          onboarding_completed_at?: string | null
           onboarding_goal?: string | null
+          onboarding_step?: number
           open_to_connect?: boolean | null
+          profile_visibility?: string
           role?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          subscription_current_period_end?: string | null
+          subscription_status?: string | null
           twitter_handle?: string | null
           updated_at?: string | null
           username: string
+          verification_score?: number
+          verification_status?: string
           website?: string | null
         }
         Update: {
+          availability_mode?: string[] | null
           avatar_url?: string | null
           billing_tier?: string | null
           bio?: string | null
           created_at?: string | null
           full_name?: string | null
+          github_stats?: Json | null
+          github_url?: string | null
           id?: string
+          leaderboard_opt_in?: boolean
           linkedin_url?: string | null
           location?: string | null
+          onboarding_completed_at?: string | null
           onboarding_goal?: string | null
+          onboarding_step?: number
           open_to_connect?: boolean | null
+          profile_visibility?: string
           role?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          subscription_current_period_end?: string | null
+          subscription_status?: string | null
           twitter_handle?: string | null
           updated_at?: string | null
           username?: string
+          verification_score?: number
+          verification_status?: string
           website?: string | null
+        }
+        Relationships: []
+      }
+      rate_limits: {
+        Row: {
+          expires_at: string
+          key: string
+          request_count: number
+          window_started_at: string
+        }
+        Insert: {
+          expires_at: string
+          key: string
+          request_count?: number
+          window_started_at: string
+        }
+        Update: {
+          expires_at?: string
+          key?: string
+          request_count?: number
+          window_started_at?: string
         }
         Relationships: []
       }
@@ -1928,16 +2691,22 @@ export type Database = {
       thread_participants: {
         Row: {
           created_at: string | null
+          deleted_at: string | null
+          inbox_category: string
           profile_id: string
           thread_id: string
         }
         Insert: {
           created_at?: string | null
+          deleted_at?: string | null
+          inbox_category?: string
           profile_id: string
           thread_id: string
         }
         Update: {
           created_at?: string | null
+          deleted_at?: string | null
+          inbox_category?: string
           profile_id?: string
           thread_id?: string
         }
@@ -1958,12 +2727,168 @@ export type Database = {
           },
         ]
       }
+      user_api_keys: {
+        Row: {
+          created_at: string | null
+          gemini_api_key: string | null
+          openai_api_key: string | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          gemini_api_key?: string | null
+          openai_api_key?: string | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          gemini_api_key?: string | null
+          openai_api_key?: string | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_preferences: {
+        Row: {
+          locale: string
+          profile_id: string
+          reduced_motion: boolean
+          text_scale: string
+          updated_at: string
+        }
+        Insert: {
+          locale?: string
+          profile_id: string
+          reduced_motion?: boolean
+          text_scale?: string
+          updated_at?: string
+        }
+        Update: {
+          locale?: string
+          profile_id?: string
+          reduced_motion?: boolean
+          text_scale?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_preferences_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      verification_reviews: {
+        Row: {
+          created_at: string
+          evidence: Json
+          id: string
+          profile_id: string
+          reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          evidence?: Json
+          id?: string
+          profile_id: string
+          reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          evidence?: Json
+          id?: string
+          profile_id?: string
+          reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "verification_reviews_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "verification_reviews_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      warm_intro_bounties: {
+        Row: {
+          created_at: string | null
+          description: string
+          id: string
+          job_id: string | null
+          reward_amount: number | null
+          startup_id: string
+          status: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          description: string
+          id?: string
+          job_id?: string | null
+          reward_amount?: number | null
+          startup_id: string
+          status?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          description?: string
+          id?: string
+          job_id?: string | null
+          reward_amount?: number | null
+          startup_id?: string
+          status?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "warm_intro_bounties_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "warm_intro_bounties_startup_id_fkey"
+            columns: ["startup_id"]
+            isOneToOne: false
+            referencedRelation: "startups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       warm_intros: {
         Row: {
           connector_id: string
           created_at: string | null
           id: string
           message: string
+          metadata: Json | null
           requester_id: string
           status: string | null
           target_profile_id: string
@@ -1974,6 +2899,7 @@ export type Database = {
           created_at?: string | null
           id?: string
           message: string
+          metadata?: Json | null
           requester_id: string
           status?: string | null
           target_profile_id: string
@@ -1984,6 +2910,7 @@ export type Database = {
           created_at?: string | null
           id?: string
           message?: string
+          metadata?: Json | null
           requester_id?: string
           status?: string | null
           target_profile_id?: string
@@ -2073,9 +3000,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      find_or_create_message_thread: {
+        Args: { p_other_profile_id: string }
+        Returns: string
+      }
       get_my_channels: { Args: never; Returns: string[] }
       get_my_circles: { Args: never; Returns: string[] }
       get_my_threads: { Args: never; Returns: string[] }
+      increment_blog_views: { Args: { blog_id: string }; Returns: number }
       is_startup_founder: {
         Args: { target_startup_id: string }
         Returns: boolean

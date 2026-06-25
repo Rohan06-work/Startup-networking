@@ -2,6 +2,7 @@ export * from "../src/domain/entities/Profile";
 export * from "../src/domain/entities/Startup";
 export * from "../src/domain/entities/Job";
 export * from "../src/domain/types";
+export * from "./notification.types";
 
 // App-specific compound types not in the domain layer
 export interface ThreadWithParticipants {
@@ -9,6 +10,8 @@ export interface ThreadWithParticipants {
   created_at: string;
   updated_at: string;
   participants: {
+    inbox_category?: "primary" | "general" | "requests";
+    deleted_at?: string | null;
     profile: {
       id: string;
       username: string;
@@ -21,6 +24,7 @@ export interface ThreadWithParticipants {
     body: string;
     created_at: string;
     sender_id: string;
+    read_at?: string | null;
   }[];
 }
 
@@ -29,15 +33,6 @@ export interface Message {
   thread_id: string;
   sender_id: string;
   body: string;
-  read_at: string | null;
-  created_at: string;
-}
-
-export interface Notification {
-  id: string;
-  recipient_id: string;
-  type: string;
-  payload: Record<string, any>;
   read_at: string | null;
   created_at: string;
 }

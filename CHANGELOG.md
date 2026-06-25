@@ -2,6 +2,32 @@
 
 All notable changes to the StartupSync platform are documented in this file.
 
+## [1.4.0] - 2026-06-19
+
+### Added
+- Progressive onboarding, completion guidance, simplified navigation, PWA installation, offline fallback, text scaling, reduced motion, and locale-ready preferences.
+- Layered verification, manual trusted-badge review, reporting, blocking, moderation queues, audit logs, and rate limits.
+- RLS-backed profile/post/contact privacy and granular notification preferences.
+- Typed multi-entity discovery search with location, industry, stage, remote, compensation, and skills contracts.
+- Curated events, RSVP/waitlists, constructive achievements, opt-in leaderboards, and first-party product analytics.
+- Stripe Checkout, customer portal, signed idempotent webhooks, billing-event history, and server-side entitlements.
+- Account export/deletion, AI transparency documentation, Playwright responsive tests, and axe accessibility checks.
+
+### Security
+- Removed client-controlled billing upgrades and demo payment activation.
+- Split profile contact methods into separately protected rows so visibility cannot be bypassed through direct profile reads.
+- Restricted authenticated profile updates from changing verification, subscription, Stripe, or billing-tier fields.
+
+## [1.3.1] - 2026-06-18
+
+### Fixed
+- **Database Schema Sync**: Applied and registered missing database migrations (`023`, `028`, `029`, and `032`) to the remote Supabase project to ensure alignment with codebase requirements:
+  - Added `Notifications insert service role` RLS policy to `notifications` table (`023`).
+  - Added `billing_tier` column to `profiles` table (`028`).
+  - Created `ai_usage_logs` telemetry table (`029`).
+  - Added `inbox_category`, `deleted_at` columns, check constraint, and index to `thread_participants` table (`032`).
+- **Health Checks**: Verified 100% green builds and passing unit tests (65/65).
+
 ## [1.3.0] - 2026-06-16
 
 ### Added

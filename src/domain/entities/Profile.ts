@@ -8,10 +8,20 @@ export interface Profile {
   website: string | null;
   linkedin_url: string | null;
   twitter_handle: string | null;
+  github_url?: string | null;
+  github_stats?: Record<string, unknown> | null;
+  contact_email?: string | null;
   role: "founder" | "investor" | "candidate";
   open_to_connect: boolean;
   onboarding_goal?: string | null;
+  onboarding_completed_at?: string | null;
+  onboarding_step?: number;
+  profile_visibility?: "public" | "members" | "private";
+  verification_status?: "unverified" | "pending" | "trusted" | "rejected";
+  verification_score?: number;
+  leaderboard_opt_in?: boolean;
   billing_tier?: "builder" | "founder" | "recruiter";
+  availability_mode?: string[] | null;
   created_at: string;
   updated_at: string;
 }

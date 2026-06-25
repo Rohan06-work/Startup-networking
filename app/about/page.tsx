@@ -19,9 +19,9 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
-  title: "About StartupSync",
+  title: "About StartupSync — Decentralized Ecosystem Network for Founders",
   description:
-    "What StartupSync is today: founder profiles, startup discovery, hiring, messaging, and network visibility.",
+    "Learn about StartupSync: an equity-transparent network for founders, builders, and recruiters. Connect, discover, and collaborate on the next wave of startups.",
   alternates: { canonical: "/about" },
 };
 

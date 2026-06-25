@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useState, useTransition } from "react";
+import React, { useState, useTransition, useEffect, useMemo } from "react";
 import { 
   FileText, Plus, Sparkles, Send, Share2, Eye, EyeOff, Trash2, 
-  Copy, ExternalLink, Edit, Check, ArrowRight, Loader2, BookOpen
+  Copy, ExternalLink, Edit, Check, ArrowRight, Loader2, BookOpen, Download, X, Settings, CheckCircle2
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
@@ -15,6 +15,11 @@ import {
 } from "@/lib/actions/growth.actions";
 import { SubmitButton } from "./SubmitButton";
 import { Asset } from "@/src/domain/entities/Asset";
+
+interface CustomTool {
+  name: string;
+  prompt: string;
+}
 
 // Custom simple Markdown Parser
 function parseMarkdown(md: string) {
@@ -34,12 +39,28 @@ function parseMarkdown(md: string) {
   html = html.replace(/\*(.*?)\*/g, '<em class="italic text-muted-foreground">$1</em>');
 
   // Code block
-  html = html.replace(/```([\s\S]*?)```/gm, '<pre class="bg-zinc-950 text-zinc-150 p-4 rounded-xl font-mono text-xs my-4 overflow-x-auto border border-white/5">$1</pre>');
+  html = html.replace(/```([\s\S]*?)```/gm, (match, code) => {
+    const cleanCode = code.trim();
+    return `<div class="relative group/code my-4">
+      <pre class="bg-zinc-950 text-zinc-150 p-4 rounded-xl font-mono text-xs overflow-x-auto border border-white/5 pr-12">${cleanCode}</pre>
+      <button 
+        onclick="navigator.clipboard.writeText(\`${cleanCode.replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$/g, '\\$')}\`)"
+        class="absolute top-2 right-2 p-1 rounded-lg bg-zinc-900 border border-white/10 hover:bg-zinc-800 text-zinc-400 hover:text-white opacity-0 group-hover/code:opacity-100 transition-all text-[10px]"
+        title="Copy code"
+      >
+        Copy
+      </button>
+    </div>`;
+  });
+  
   html = html.replace(/`([^`]+)`/g, '<code class="bg-zinc-100 dark:bg-zinc-900 px-1.5 py-0.5 rounded font-mono text-xs text-blue-600 dark:text-blue-400 border border-black/5 dark:border-white/5">$1</code>');
 
   // Bullet points
-  html = html.replace(/^\s*-\s+(.*$)/gim, '<li class="ml-4 list-disc text-sm text-zinc-600 dark:text-zinc-300 mb-1">$1</li>');
-  html = html.replace(/^\s*\*\s+(.*$)/gim, '<li class="ml-4 list-disc text-sm text-zinc-600 dark:text-zinc-300 mb-1">$1</li>');
+  html = html.replace(/^\s*-\s+(.*$)/gim, '<li class="ml-4 list-disc text-sm text-zinc-650 dark:text-zinc-300 mb-1.5 pl-1">$1</li>');
+  html = html.replace(/^\s*\*\s+(.*$)/gim, '<li class="ml-4 list-disc text-sm text-zinc-650 dark:text-zinc-300 mb-1.5 pl-1">$1</li>');
+
+  // Blockquotes
+  html = html.replace(/^>\s+(.*$)/gim, '<blockquote class="border-l-4 border-indigo-500/50 bg-indigo-500/[0.03] px-4 py-2.5 rounded-r-xl text-xs italic text-muted-foreground my-3 leading-relaxed">$1</blockquote>');
 
   // Line breaks
   html = html.replace(/\n$/gim, "<br />");
@@ -52,7 +73,7 @@ interface WorkspaceContainerProps {
   userId: string;
 }
 
-const TOOLS = [
+const STATIC_TOOLS = [
   "startup page generator",
   "pitch deck outline",
   "job description",
@@ -75,6 +96,12 @@ export function WorkspaceContainer({ initialAssets, userId }: WorkspaceContainer
   // Modal for new asset creation toggle
   const [isCreating, setIsCreating] = useState(initialAssets.length === 0);
   
+  // Custom tools state
+  const [customTools, setCustomTools] = useState<CustomTool[]>([]);
+  const [customToolModalOpen, setCustomToolModalOpen] = useState(false);
+  const [newToolName, setNewToolName] = useState("");
+  const [newToolPrompt, setNewToolPrompt] = useState("");
+
   // Pending transitions
   const [isRefining, startRefineTransition] = useTransition();
   const [isSaving, startSaveTransition] = useTransition();
@@ -92,20 +119,87 @@ export function WorkspaceContainer({ initialAssets, userId }: WorkspaceContainer
   // Copy feedback state
   const [copied, setCopied] = useState(false);
   const [copyShare, setCopyShare] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Form error/success banner for new asset generator
   const [newAssetError, setNewAssetError] = useState("");
 
   const activeAsset = assets.find((a) => a.id === activeAssetId) || null;
 
+  // Load Custom Tools & Bookmarks on Mount
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("startupsync-custom-ai-tools");
+      if (saved) {
+        setCustomTools(JSON.parse(saved));
+      }
+    } catch (e) {
+      console.error("Failed to load custom tools", e);
+    }
+  }, []);
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 3000);
+  };
+
   // Initialize edit fields when active asset changes
-  React.useEffect(() => {
+  useEffect(() => {
     if (activeAsset) {
       setEditTitle(activeAsset.title);
       setEditOutput(activeAsset.output);
       setDocTab("preview");
     }
-  }, [activeAssetId, assets]);
+  }, [activeAssetId, assets, activeAsset]);
+
+  // Combined tools list
+  const allTools = useMemo(() => {
+    return [...STATIC_TOOLS, ...customTools.map(t => t.name)];
+  }, [customTools]);
+
+  // Handle Save Custom Tool
+  const handleCreateCustomTool = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newToolName.trim() || !newToolPrompt.trim()) return;
+
+    const nameNormalized = newToolName.trim().toLowerCase();
+    
+    // Check if exists
+    if (STATIC_TOOLS.includes(nameNormalized) || customTools.some(t => t.name === nameNormalized)) {
+      alert("A tool with this name already exists.");
+      return;
+    }
+
+    const newTool: CustomTool = {
+      name: nameNormalized,
+      prompt: newToolPrompt.trim()
+    };
+
+    const updated = [...customTools, newTool];
+    setCustomTools(updated);
+    try {
+      localStorage.setItem("startupsync-custom-ai-tools", JSON.stringify(updated));
+      showToast("Custom AI Tool added!");
+    } catch (err) {
+      console.error(err);
+    }
+
+    setNewToolName("");
+    setNewToolPrompt("");
+    setCustomToolModalOpen(false);
+  };
+
+  // Delete Custom Tool
+  const handleDeleteCustomTool = (name: string) => {
+    const updated = customTools.filter(t => t.name !== name);
+    setCustomTools(updated);
+    try {
+      localStorage.setItem("startupsync-custom-ai-tools", JSON.stringify(updated));
+      showToast("Custom tool removed.");
+    } catch (err) {
+      console.error(err);
+    }
+  };
 
   // Handle manual saving
   const handleSaveDoc = () => {
@@ -116,6 +210,7 @@ export function WorkspaceContainer({ initialAssets, userId }: WorkspaceContainer
         alert("Failed to save: " + res.error);
       } else {
         setAssets(prev => prev.map(a => a.id === activeAsset.id ? { ...a, title: editTitle, output: editOutput } : a));
+        showToast("Document saved!");
       }
     });
   };
@@ -129,6 +224,7 @@ export function WorkspaceContainer({ initialAssets, userId }: WorkspaceContainer
         alert("Share toggle failed: " + res.error);
       } else {
         setAssets(prev => prev.map(a => a.id === activeAsset.id ? { ...a, is_public: isPublic } : a));
+        showToast(isPublic ? "Public link enabled!" : "Document set to private.");
       }
     });
   };
@@ -145,6 +241,7 @@ export function WorkspaceContainer({ initialAssets, userId }: WorkspaceContainer
       } else {
         const remaining = assets.filter((a) => a.id !== activeAsset.id);
         setAssets(remaining);
+        showToast("Document deleted.");
         if (remaining.length > 0) {
           setActiveAssetId(remaining[0].id);
         } else {
@@ -168,6 +265,7 @@ export function WorkspaceContainer({ initialAssets, userId }: WorkspaceContainer
         setEditOutput(res.data.output);
         setAssets(prev => prev.map(a => a.id === activeAsset.id ? { ...a, output: res.data.output } : a));
         setRefineText("");
+        showToast("AI Refined!");
       }
     });
   };
@@ -181,6 +279,13 @@ export function WorkspaceContainer({ initialAssets, userId }: WorkspaceContainer
     const context = formData.get("context") as string;
 
     if (!tool || !context) return;
+
+    // Check if custom tool is selected
+    const customTool = customTools.find(t => t.name === tool);
+    if (customTool) {
+      // Rewrite the context parameters to embed custom prompt instructions
+      formData.set("context", `[Custom AI Tool Template Instructions]: ${customTool.prompt}\n\n[Startup Context Details]: ${context}`);
+    }
 
     startGenerateTransition(async () => {
       const res = await generateAiFounderAssetWithState({ status: "idle", message: "" }, formData);
@@ -203,6 +308,7 @@ export function WorkspaceContainer({ initialAssets, userId }: WorkspaceContainer
         setAssets(prev => [newDoc, ...prev]);
         setActiveAssetId(newDoc.id);
         setIsCreating(false);
+        showToast("Document generated!");
       }
     });
   };
@@ -216,11 +322,40 @@ export function WorkspaceContainer({ initialAssets, userId }: WorkspaceContainer
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     }
+    showToast("Copied to clipboard!");
+  };
+
+  const handleExport = (format: "md" | "txt") => {
+    if (!activeAsset) return;
+    const filename = `${activeAsset.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.${format}`;
+    const blob = new Blob([editOutput], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(url);
+    showToast(`Exported as ${format.toUpperCase()}!`);
   };
 
   return (
-    <div className="mt-8 grid gap-6 lg:grid-cols-12 min-h-[calc(100vh-16rem)]">
+    <div className="mt-8 grid gap-6 lg:grid-cols-12 min-h-[calc(100vh-16rem)] relative">
       
+      {/* Toast Messages */}
+      <AnimatePresence>
+        {toastMessage && (
+          <motion.div
+            initial={{ opacity: 0, y: 50, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 20, scale: 0.9 }}
+            className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-2xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white shadow-xl dark:bg-white dark:text-slate-900"
+          >
+            <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+            <span>{toastMessage}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* 1. LEFT SIDEBAR: Assets List */}
       <aside className="lg:col-span-4 flex flex-col gap-4">
         <button
@@ -231,10 +366,18 @@ export function WorkspaceContainer({ initialAssets, userId }: WorkspaceContainer
           Create New Document
         </button>
 
-        <div className="premium-glass-card rounded-3xl p-4 flex-1 flex flex-col gap-2 max-h-[600px] overflow-y-auto">
-          <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60 px-2 pb-2 border-b border-border/40">
-            Saved Documents ({assets.length})
-          </p>
+        <div className="premium-glass-card rounded-3xl p-4 flex-1 flex flex-col gap-2 max-h-[500px] overflow-y-auto">
+          <div className="flex items-center justify-between px-2 pb-2 border-b border-border/40">
+            <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">
+              Saved Documents ({assets.length})
+            </p>
+            <button
+              onClick={() => setCustomToolModalOpen(true)}
+              className="text-[9px] font-black uppercase text-violet-600 dark:text-violet-400 hover:underline flex items-center gap-1"
+            >
+              <Settings className="h-3 w-3" /> Custom Tools
+            </button>
+          </div>
 
           <div className="space-y-1.5 mt-2 flex-1">
             {assets.map((asset) => {
@@ -248,12 +391,12 @@ export function WorkspaceContainer({ initialAssets, userId }: WorkspaceContainer
                   }}
                   className={`w-full flex items-start gap-3 p-3.5 rounded-2xl border transition-all text-left group ${
                     isActive
-                      ? "border-blue-500/20 bg-blue-600/10 text-blue-700 dark:text-blue-400 font-bold"
+                      ? "border-blue-500/20 bg-blue-600/10 text-blue-700 dark:text-blue-400 font-bold shadow-sm"
                       : "border-transparent bg-transparent hover:bg-muted text-muted-foreground hover:text-foreground"
                   }`}
                 >
                   <FileText className={`h-5 w-5 shrink-0 mt-0.5 ${
-                    isActive ? "text-blue-600 dark:text-blue-400" : "text-zinc-400 group-hover:text-zinc-600"
+                    isActive ? "text-blue-600 dark:text-blue-400" : "text-zinc-400 group-hover:text-zinc-650"
                   }`} />
                   <div className="min-w-0">
                     <p className={`text-sm truncate leading-tight ${isActive ? "font-bold" : "font-semibold"}`}>
@@ -305,15 +448,26 @@ export function WorkspaceContainer({ initialAssets, userId }: WorkspaceContainer
 
               <form onSubmit={handleGenerateNew} className="space-y-5 text-left">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-black uppercase tracking-wider text-muted-foreground">Select AI Asset Template</label>
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-black uppercase tracking-wider text-muted-foreground">Select AI Asset Template</label>
+                    <button
+                      type="button"
+                      onClick={() => setCustomToolModalOpen(true)}
+                      className="text-[10px] font-bold text-violet-600 dark:text-violet-400 hover:underline"
+                    >
+                      + Create Custom Prompt Template
+                    </button>
+                  </div>
                   <select 
                     name="tool" 
                     required 
-                    className="w-full rounded-xl border border-border/80 bg-background/50 px-4.5 py-3.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full rounded-xl border border-border/80 bg-background/50 px-4.5 py-3.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 capitalize"
                   >
-                    <option value="" className="bg-card">Select a templates</option>
-                    {TOOLS.map((t) => (
-                      <option key={t} value={t} className="bg-card capitalize">{t}</option>
+                    <option value="" className="bg-card">Select a template</option>
+                    {allTools.map((t: string) => (
+                      <option key={t} value={t} className="bg-card">
+                        {t} {customTools.some((ct) => ct.name === t) ? " (Custom)" : ""}
+                      </option>
                     ))}
                   </select>
                 </div>
@@ -409,7 +563,7 @@ export function WorkspaceContainer({ initialAssets, userId }: WorkspaceContainer
                       onClick={handleSaveDoc}
                       className="h-9 px-3 rounded-lg border bg-card hover:bg-muted text-xs font-bold transition-all active:scale-95 flex items-center gap-1.5"
                     >
-                      <Check className="h-4 w-4" /> Save
+                      <Check className="h-4 w-4 text-emerald-500" /> Save
                     </button>
                     <button
                       onClick={handleDeleteDoc}
@@ -448,6 +602,22 @@ export function WorkspaceContainer({ initialAssets, userId }: WorkspaceContainer
 
                   <div className="flex items-center gap-2">
                     <button
+                      onClick={() => handleExport("md")}
+                      className="h-8 px-2.5 rounded-lg border hover:bg-muted text-[10px] font-bold text-muted-foreground hover:text-foreground transition-all flex items-center gap-1"
+                      title="Export Markdown"
+                    >
+                      <Download className="h-3.5 w-3.5 text-blue-500" />
+                      MD
+                    </button>
+                    <button
+                      onClick={() => handleExport("txt")}
+                      className="h-8 px-2.5 rounded-lg border hover:bg-muted text-[10px] font-bold text-muted-foreground hover:text-foreground transition-all flex items-center gap-1"
+                      title="Export Text"
+                    >
+                      <Download className="h-3.5 w-3.5 text-zinc-500" />
+                      TXT
+                    </button>
+                    <button
                       onClick={() => copyToClipboard(editOutput)}
                       className="h-8 px-2.5 rounded-lg border hover:bg-muted text-[10px] font-bold text-muted-foreground hover:text-foreground transition-all flex items-center gap-1"
                     >
@@ -459,7 +629,7 @@ export function WorkspaceContainer({ initialAssets, userId }: WorkspaceContainer
                       ) : (
                         <>
                           <Copy className="h-3.5 w-3.5" />
-                          Copy MD
+                          Copy
                         </>
                       )}
                     </button>
@@ -470,7 +640,7 @@ export function WorkspaceContainer({ initialAssets, userId }: WorkspaceContainer
                 <div className="flex-1 flex flex-col min-h-[300px]">
                   {docTab === "preview" ? (
                     <div 
-                      className="flex-1 p-4 rounded-xl bg-background/30 border overflow-y-auto max-h-[450px] text-zinc-800 dark:text-zinc-200 select-text leading-relaxed text-sm whitespace-pre-line text-left break-words"
+                      className="flex-1 p-4 rounded-xl bg-background/30 border overflow-y-auto max-h-[400px] text-zinc-800 dark:text-zinc-200 select-text leading-relaxed text-sm whitespace-pre-line text-left break-words markdown-preview"
                       dangerouslySetInnerHTML={{ __html: parseMarkdown(editOutput) }}
                     />
                   ) : (
@@ -572,6 +742,94 @@ export function WorkspaceContainer({ initialAssets, userId }: WorkspaceContainer
           )}
         </AnimatePresence>
       </main>
+
+      {/* 3. CUSTOM AI TOOL CREATOR DIALOG MODAL */}
+      <AnimatePresence>
+        {customToolModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 dark:bg-black/60 backdrop-blur-xs p-4 text-left">
+            <div className="premium-glass-card rounded-[2rem] border border-white/20 bg-white dark:bg-zinc-950 p-6 md:p-8 max-w-md w-full shadow-2xl relative">
+              <button 
+                onClick={() => setCustomToolModalOpen(false)}
+                className="absolute top-5 right-5 p-2 rounded-lg hover:bg-muted text-muted-foreground hover:text-foreground transition-all"
+              >
+                <X className="h-4.5 w-4.5" />
+              </button>
+
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-500/10 border border-violet-500/20 px-2.5 py-1 text-[10px] font-black uppercase tracking-widest text-violet-600 dark:text-violet-400">
+                <Sparkles className="h-3.5 w-3.5" /> Custom Prompt Studio
+              </span>
+
+              <h3 className="font-display text-xl font-black text-slate-900 dark:text-white mt-4">
+                Create AI Custom Tool
+              </h3>
+              <p className="text-xs text-muted-foreground font-semibold mt-1">
+                Configure a custom document engine template with your own instructions.
+              </p>
+
+              {/* Custom tools list */}
+              {customTools.length > 0 && (
+                <div className="mt-4 border-b pb-4 max-h-[140px] overflow-y-auto space-y-2">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">Your Templates</p>
+                  {customTools.map(ct => (
+                    <div key={ct.name} className="flex items-center justify-between p-2 rounded-lg bg-slate-50 dark:bg-zinc-900 border text-xs">
+                      <span className="font-bold capitalize">{ct.name}</span>
+                      <button
+                        onClick={() => handleDeleteCustomTool(ct.name)}
+                        className="text-[10px] text-red-500 hover:underline font-bold"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <form onSubmit={handleCreateCustomTool} className="mt-4 space-y-4">
+                <label className="block space-y-1.5">
+                  <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Tool Name</span>
+                  <input
+                    type="text"
+                    value={newToolName}
+                    onChange={(e) => setNewToolName(e.target.value)}
+                    required
+                    placeholder="e.g. 'series a press release'"
+                    className="field-surface w-full text-xs h-10 px-3 rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 focus:outline-none focus:ring-1 focus:ring-violet-500"
+                  />
+                </label>
+
+                <label className="block space-y-1.5">
+                  <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">AI Instructions Prompt Template</span>
+                  <textarea
+                    value={newToolPrompt}
+                    onChange={(e) => setNewToolPrompt(e.target.value)}
+                    required
+                    rows={4}
+                    placeholder="e.g. 'Draft a press release highlighting our fundraising milestone. Target major tech journalists. Keep it factual and high-signal.'"
+                    className="field-surface w-full text-xs p-3 rounded-lg border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 focus:outline-none focus:ring-1 focus:ring-violet-500 resize-none font-medium leading-relaxed"
+                  />
+                </label>
+
+                <div className="mt-6 flex justify-end gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setCustomToolModalOpen(false)}
+                    className="rounded-xl border px-4.5 py-2.5 text-xs font-bold text-muted-foreground hover:bg-muted transition-all active:scale-95"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="rounded-xl bg-violet-650 hover:bg-violet-700 text-white px-5 py-2.5 text-xs font-bold shadow-lg shadow-violet-500/10 transition-all active:scale-95 flex items-center gap-1"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    Save Template
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

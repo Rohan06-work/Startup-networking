@@ -1,8 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "@/types/app.types";
+import { syncAchievements } from "@/lib/actions/achievement.actions";
 
 function isAdminEmail(email: string | null | undefined): boolean {
   const normalizeEmail = (value: string) => {
@@ -124,7 +125,8 @@ export async function setUserBillingTier(
   const { supabase, error } = await assertAdmin();
   if (error) return { data: null, error };
 
-  const { error: updateError } = await (supabase as any)
+  const adminClient = (await createAdminClient()) as any;
+  const { error: updateError } = await adminClient
     .from("profiles")
     .update({ billing_tier: billingTier, updated_at: new Date().toISOString() })
     .eq("id", profileId);
@@ -136,4 +138,225 @@ export async function setUserBillingTier(
   revalidatePath("/founders");
   return { data: { profileId, billingTier }, error: null };
 }
+
+export async function reviewVerification(
+  reviewId: string,
+  profileId: string,
+  decision: "approved" | "rejected",
+  reason?: string,
+): Promise<ActionResult<{ profileId: string; decision: "approved" | "rejected" }>> {
+  const parsedReviewId = reviewId.match(/^[0-9a-f-]{36}$/i);
+  const parsedProfileId = profileId.match(/^[0-9a-f-]{36}$/i);
+  if (!parsedReviewId || !parsedProfileId) {
+    return { data: null, error: "Invalid review" };
+  }
+
+  const { supabase, error } = await assertAdmin();
+  if (error) return { data: null, error };
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const admin = (await createAdminClient()) as any;
+  const reviewedAt = new Date().toISOString();
+
+  const { error: reviewError } = await admin
+    .from("verification_reviews")
+    .update({
+      status: decision,
+      reason: reason?.slice(0, 1000) || null,
+      reviewed_by: user!.id,
+      reviewed_at: reviewedAt,
+      updated_at: reviewedAt,
+    })
+    .eq("id", reviewId)
+    .eq("profile_id", profileId)
+    .eq("status", "pending");
+  if (reviewError) return { data: null, error: "Unable to update review" };
+
+  const { error: profileError } = await admin
+    .from("profiles")
+    .update({
+      verification_status: decision === "approved" ? "trusted" : "rejected",
+      updated_at: reviewedAt,
+    })
+    .eq("id", profileId);
+  if (profileError) return { data: null, error: "Unable to update profile" };
+
+  await admin.from("moderation_audit_log").insert({
+    actor_id: user!.id,
+    action: `verification_${decision}`,
+    target_type: "profile",
+    target_id: profileId,
+    metadata: { review_id: reviewId },
+  });
+  if (decision === "approved") await syncAchievements(profileId);
+
+  revalidatePath("/dashboard/admin");
+  revalidatePath("/dashboard/founders");
+  return { data: { profileId, decision }, error: null };
+}
+
+export async function resolveModerationReport(
+  reportId: string,
+  decision: "resolved" | "dismissed",
+  note?: string,
+): Promise<ActionResult<{ reportId: string; decision: "resolved" | "dismissed" }>> {
+  if (!reportId.match(/^[0-9a-f-]{36}$/i)) {
+    return { data: null, error: "Invalid report" };
+  }
+
+  const { supabase, error } = await assertAdmin();
+  if (error) return { data: null, error };
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const admin = (await createAdminClient()) as any;
+  const reviewedAt = new Date().toISOString();
+  const { data: report, error: reportError } = await admin
+    .from("moderation_reports")
+    .update({
+      status: decision,
+      resolution_note: note?.slice(0, 1000) || null,
+      reviewed_by: user!.id,
+      reviewed_at: reviewedAt,
+    })
+    .eq("id", reportId)
+    .in("status", ["open", "reviewing"])
+    .select("target_type, target_id")
+    .single();
+  if (reportError) return { data: null, error: "Unable to resolve report" };
+
+  if (decision === "resolved") {
+    if (report.target_type === "post") {
+      await admin.from("posts").delete().eq("id", report.target_id);
+      revalidatePath("/dashboard/feed");
+      revalidatePath("/dashboard");
+    } else if (report.target_type === "comment") {
+      await admin.from("comments").delete().eq("id", report.target_id);
+      revalidatePath("/dashboard/feed");
+    } else if (report.target_type === "profile") {
+      await admin
+        .from("profiles")
+        .update({
+          verification_status: "rejected",
+          updated_at: reviewedAt,
+        })
+        .eq("id", report.target_id);
+      revalidatePath("/dashboard/founders");
+      revalidatePath("/founders");
+    } else if (report.target_type === "job") {
+      await admin
+        .from("jobs")
+        .update({
+          status: "closed",
+          updated_at: reviewedAt,
+        })
+        .eq("id", report.target_id);
+      revalidatePath("/dashboard/jobs");
+      revalidatePath("/jobs");
+    } else if (report.target_type === "startup") {
+      await admin
+        .from("startups")
+        .update({
+          is_published: false,
+          updated_at: reviewedAt,
+        })
+        .eq("id", report.target_id);
+      revalidatePath("/dashboard/startups");
+      revalidatePath("/startups");
+    } else if (report.target_type === "event") {
+      await admin
+        .from("events")
+        .update({
+          status: "cancelled",
+          updated_at: reviewedAt,
+        })
+        .eq("id", report.target_id);
+      revalidatePath("/dashboard/events");
+      revalidatePath("/events");
+    }
+  }
+
+  await admin.from("moderation_audit_log").insert({
+    actor_id: user!.id,
+    action: `report_${decision}`,
+    target_type: report.target_type,
+    target_id: report.target_id,
+    metadata: { report_id: reportId },
+  });
+
+  revalidatePath("/dashboard/admin");
+  return { data: { reportId, decision }, error: null };
+}
+
+export async function toggleFeatureFlag(
+  key: string,
+  enabled: boolean
+): Promise<ActionResult<{ key: string; enabled: boolean }>> {
+  const { supabase, error } = await assertAdmin();
+  if (error) return { data: null, error };
+
+  const { error: updateError } = await (supabase as any)
+    .from("feature_flags")
+    .update({ enabled, updated_at: new Date().toISOString() })
+    .eq("key", key);
+
+  if (updateError) return { data: null, error: updateError.message };
+
+  revalidatePath("/dashboard/admin");
+  return { data: { key, enabled }, error: null };
+}
+
+export async function updateUserSubscriptionDetails(
+  profileId: string,
+  updates: {
+    billing_tier: "builder" | "founder" | "recruiter";
+    subscription_status: string;
+    stripe_customer_id: string;
+    stripe_subscription_id: string;
+  }
+): Promise<ActionResult<{ profileId: string }>> {
+  if (!profileId.match(/^[0-9a-f-]{36}$/i)) {
+    return { data: null, error: "Invalid profile ID" };
+  }
+
+  const { supabase, error } = await assertAdmin();
+  if (error) return { data: null, error };
+
+  const { data: { user: adminUser } } = await supabase.auth.getUser();
+  const adminClient = (await createAdminClient()) as any;
+
+  const { error: updateError } = await adminClient
+    .from("profiles")
+    .update({
+      billing_tier: updates.billing_tier,
+      subscription_status: updates.subscription_status || null,
+      stripe_customer_id: updates.stripe_customer_id || null,
+      stripe_subscription_id: updates.stripe_subscription_id || null,
+      updated_at: new Date().toISOString()
+    })
+    .eq("id", profileId);
+
+  if (updateError) return { data: null, error: updateError.message };
+
+  // Log in moderation audit log
+  await adminClient.from("moderation_audit_log").insert({
+    actor_id: adminUser?.id || null,
+    action: updates.subscription_status === "gifted" || updates.subscription_status === "lifetime" ? "subscription_giveaway" : "subscription_update",
+    target_type: "profile",
+    target_id: profileId,
+    metadata: {
+      billing_tier: updates.billing_tier,
+      subscription_status: updates.subscription_status,
+      stripe_customer_id: updates.stripe_customer_id,
+      stripe_subscription_id: updates.stripe_subscription_id
+    }
+  });
+
+  revalidatePath("/dashboard/admin");
+  revalidatePath("/dashboard/founders");
+  revalidatePath("/founders");
+  return { data: { profileId }, error: null };
+}
+
 

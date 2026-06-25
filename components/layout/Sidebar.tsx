@@ -14,6 +14,7 @@ import {
   Settings,
   Plus,
   BookOpenCheck,
+  BookOpen,
   ChevronLeft,
   Zap,
   Trophy,
@@ -29,9 +30,12 @@ import {
   UserPlus,
   Telescope,
   UserCheck,
+  Search,
+  CalendarDays,
 } from "lucide-react";
 import { cn } from "@/lib/utils/helpers";
 import { Avatar } from "@/components/shared/Avatar";
+import { Logo } from "@/components/shared/Logo";
 import { useUIStore } from "@/stores/useUIStore";
 import { useUserStore } from "@/stores/useUserStore";
 import { signOut } from "@/lib/actions/auth.actions";
@@ -60,7 +64,10 @@ const iconMap = {
   userPlus: UserPlus,
   telescope: Telescope,
   bookOpenCheck: BookOpenCheck,
+  bookOpen: BookOpen,
   userCheck: UserCheck,
+  search: Search,
+  calendar: CalendarDays,
 } as const;
 
 type NavIconKey = keyof typeof iconMap;
@@ -68,28 +75,24 @@ type NavIconKey = keyof typeof iconMap;
 // ── Core navigation (high-frequency social & engagement habit loop) ──────────
 const coreNavItems: Array<{ href: string; label: string; icon: NavIconKey; badge?: string }> = [
   { href: "/dashboard/feed",          label: "Feed",           icon: "dashboard" },
-  { href: "/dashboard/connections",   label: "My Network",     icon: "userCheck" },
-  { href: "/dashboard/community",     label: "Community Chat", icon: "hash" },
+  { href: "/dashboard/search",        label: "Discover",       icon: "search" },
+  { href: "/dashboard/jobs",          label: "Jobs",           icon: "briefcase" },
   { href: "/dashboard/messages",      label: "Messages",       icon: "message" },
   { href: "/dashboard/notifications", label: "Notifications",  icon: "bell" },
 ];
 
 // ── Founder OS (platform utilities & discovery surfaces) ─────────────────────
 const founderOsItems: Array<{ href: string; label: string; icon: NavIconKey; badge?: string }> = [
-  { href: "/dashboard/founders",      label: "Founders",       icon: "users" },
   { href: "/dashboard/startups",      label: "Startups",       icon: "rocket" },
-  { href: "/dashboard/jobs",          label: "Jobs",           icon: "briefcase", badge: "🔥 Hiring" },
+  { href: "/dashboard/founders",      label: "Founders",       icon: "users" },
+  { href: "/dashboard/events",        label: "Events",         icon: "calendar" },
+  { href: "/dashboard/connections",   label: "My Network",     icon: "userCheck" },
+  { href: "/dashboard/network-map",   label: "Ecosystem Map",  icon: "map" },
+  { href: "/dashboard/community",     label: "Community Chat", icon: "hash" },
   { href: "/dashboard/recruiting",    label: "Hiring Room",    icon: "userPlus" },
-  { href: "/dashboard/scout",         label: "Investor Scout", icon: "telescope" },
-  { href: "/dashboard/communities",   label: "Founder Circles", icon: "network" },
   { href: "/dashboard/resources",     label: "Resources",      icon: "bookOpenCheck", badge: "Guide" },
-  { href: "/dashboard/matches",       label: "Smart Matches",  icon: "userRoundSearch" },
-  { href: "/dashboard/warm-intros",   label: "Warm Intros",    icon: "handshake" },
-  { href: "/dashboard/build-log",     label: "Build Log",      icon: "scroll" },
-  { href: "/dashboard/launches",      label: "Launches",       icon: "star" },
-  { href: "/dashboard/ai-tools",      label: "AI Workspace",   icon: "cpu", badge: "Pro" },
+  { href: "/dashboard/ai-tools",      label: "AI Tools",       icon: "cpu", badge: "Pro" },
   { href: "/dashboard/ai-shipyard",   label: "AI Shipyard",    icon: "sparkles" },
-  { href: "/dashboard/pitch-validator", label: "Pitch Validator", icon: "lightbulb", badge: "New" },
 ];
 
 interface SidebarProps {
@@ -136,20 +139,17 @@ export function Sidebar({ profile, isAdmin = false }: SidebarProps) {
                 exit={{ opacity: 0, x: -10 }}
                 className="overflow-hidden whitespace-nowrap"
               >
-                <Link href="/" className="flex items-center gap-2 group">
-                  <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 shadow-[0_12px_24px_-18px_rgba(37,99,235,0.75)]">
-                    <Zap className="h-5 w-5 text-white fill-white" />
-                  </div>
-                  <div>
-                    <span className="block text-lg font-black tracking-tight text-foreground">StartupSync</span>
-                    <span className="block text-[10px] font-bold uppercase tracking-[0.24em] text-muted-foreground">Network</span>
-                  </div>
+                <Link href="/" className="block group">
+                  <Logo />
                 </Link>
               </motion.div>
             )}
           </AnimatePresence>
           <button
+            type="button"
             onClick={() => setSidebarOpen(!sidebarOpen)}
+            aria-label={sidebarOpen ? "Collapse navigation" : "Expand navigation"}
+            aria-expanded={sidebarOpen}
             className={cn(
               "rounded-xl border border-border/70 bg-card/55 p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
               !sidebarOpen && "mx-auto"
@@ -199,6 +199,9 @@ export function Sidebar({ profile, isAdmin = false }: SidebarProps) {
               <Link
                 key={href}
                 href={href}
+                aria-label={label}
+                aria-current={isActive ? "page" : undefined}
+                title={!sidebarOpen ? label : undefined}
                 className={cn("nav-item group", isActive ? "nav-item-active" : "nav-item-muted")}
               >
                 {isActive && (
@@ -240,7 +243,7 @@ export function Sidebar({ profile, isAdmin = false }: SidebarProps) {
           <div className="pt-3">
             {sidebarOpen && (
               <div className="flex items-center gap-2 px-3 pb-1.5">
-                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">Founder OS</p>
+                <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground/60">More</p>
                 <div className="h-px flex-1 bg-border/50" />
               </div>
             )}
@@ -252,6 +255,9 @@ export function Sidebar({ profile, isAdmin = false }: SidebarProps) {
                 <Link
                   key={href}
                   href={href}
+                  aria-label={label}
+                  aria-current={isActive ? "page" : undefined}
+                  title={!sidebarOpen ? label : undefined}
                   className={cn("nav-item group", isActive ? "nav-item-active" : "nav-item-muted")}
                 >
                   {isActive && (
@@ -284,6 +290,8 @@ export function Sidebar({ profile, isAdmin = false }: SidebarProps) {
         <div className="space-y-2 border-t border-border/70 bg-background/45 px-3 py-4">
           <Link
             href="/dashboard/settings"
+            aria-label="Settings"
+            title={!sidebarOpen ? "Settings" : undefined}
             className={cn(
               "nav-item group",
               pathname.startsWith("/dashboard/settings") 

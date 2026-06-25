@@ -4,7 +4,7 @@ import Image from "next/image";
 import {
   Search, MapPin, MessageSquare, Award, Users,
   BriefcaseBusiness, Sparkles, ArrowRight, Star,
-  TrendingUp, Zap, Filter
+  TrendingUp, Zap, Filter, BadgeCheck
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Navbar } from "@/components/navigation/navbar";
@@ -143,8 +143,9 @@ export default async function FoundersDirectoryPage({
                   ))}
                 </div>
                 <div className="space-y-2 pt-3">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-zinc-400">Sort by</p>
+                  <label htmlFor="sort-select" className="block text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-zinc-400">Sort by</label>
                   <select
+                    id="sort-select"
                     name="sort"
                     defaultValue={sort}
                     className="h-11 w-full rounded-xl border border-slate-200/80 dark:border-zinc-800/80 bg-white/50 dark:bg-zinc-950/50 px-3 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50"
@@ -217,6 +218,11 @@ export default async function FoundersDirectoryPage({
                           <div>
                             <h3 className="font-display text-lg font-black text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors flex items-center gap-2">
                               {founder.full_name || founder.username}
+                              {founder.verification_status === "trusted" && (
+                                <span title="Trusted Founder" className="inline-flex shrink-0">
+                                  <BadgeCheck className="h-5 w-5 text-emerald-500 fill-emerald-500/10 shrink-0" />
+                                </span>
+                              )}
                               {idx < 3 && <Award className="h-4 w-4 text-amber-500" />}
                             </h3>
                             <p className="text-sm font-bold text-blue-600 dark:text-blue-400 capitalize">{founder.role}</p>

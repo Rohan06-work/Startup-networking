@@ -11,6 +11,8 @@ import { CircularProgress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { analyzeSkillGap } from "@/src/domain/services/HiringWedgeService";
+import { useDialogFocus } from "@/hooks/useDialogFocus";
+import { useCallback } from "react";
 
 interface MatchItemProps {
   match: {
@@ -51,6 +53,8 @@ export function MatchItem({ match, currentUserTags = [], onActionComplete }: Mat
   const [isDrafting, startDraftingTransition] = useTransition();
   const [isConnecting, startConnectingTransition] = useTransition();
   const [isDismissing, startDismissingTransition] = useTransition();
+  const closeModal = useCallback(() => setIsModalOpen(false), [setIsModalOpen]);
+  const dialogRef = useDialogFocus<HTMLDivElement>(isModalOpen, closeModal);
   
   const matchPercent = Math.round(match.score);
   const matchLabel = MATCH_TYPE_LABELS[match.match_type] ?? "Ecosystem Alignment";
@@ -226,6 +230,11 @@ export function MatchItem({ match, currentUserTags = [], onActionComplete }: Mat
         {isModalOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
             <motion.div
+              ref={dialogRef}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby={`match-dialog-${match.id}`}
+              tabIndex={-1}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -245,7 +254,7 @@ export function MatchItem({ match, currentUserTags = [], onActionComplete }: Mat
                     <Sparkles className="h-6 w-6" />
                   </div>
                   <div>
-                    <h3 className="font-display text-2xl font-black text-slate-900 dark:text-white">AI-Assisted Pitch</h3>
+                    <h3 id={`match-dialog-${match.id}`} className="font-display text-2xl font-black text-slate-900 dark:text-white">AI-Assisted Pitch</h3>
                     <p className="text-xs text-slate-500 dark:text-zinc-400 font-bold mt-1 uppercase tracking-wider">Target: {titleName}</p>
                   </div>
                 </div>

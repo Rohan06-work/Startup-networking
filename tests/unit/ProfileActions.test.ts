@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const updateProfileMock = vi.fn();
 const revalidatePathMock = vi.fn();
+const contactUpsertMock = vi.fn();
 
 vi.mock("next/cache", () => ({
   revalidatePath: revalidatePathMock,
@@ -9,15 +10,21 @@ vi.mock("next/cache", () => ({
 
 vi.mock("@/lib/supabase/server", () => ({
   createClient: vi.fn().mockResolvedValue({
-    from: vi.fn(() => ({
+    from: vi.fn((table: string) => ({
       select: vi.fn(() => ({
         eq: vi.fn(() => ({
           single: vi.fn().mockResolvedValue({ data: { username: "founder" }, error: null }),
         })),
       })),
       delete: vi.fn(() => ({
-        eq: vi.fn().mockResolvedValue({ error: null }),
+        eq: vi.fn(() => ({
+          eq: vi.fn().mockResolvedValue({ error: null }),
+        })),
       })),
+      upsert:
+        table === "profile_contact_methods"
+          ? contactUpsertMock.mockResolvedValue({ error: null })
+          : undefined,
     })),
   }),
 }));
@@ -36,6 +43,7 @@ describe("profile actions", () => {
   beforeEach(() => {
     updateProfileMock.mockReset();
     revalidatePathMock.mockClear();
+    contactUpsertMock.mockClear();
     updateProfileMock.mockResolvedValue({ id: "user-1" });
   });
 
@@ -58,9 +66,23 @@ describe("profile actions", () => {
     expect(updateProfileMock).toHaveBeenCalledWith(
       "user-1",
       expect.objectContaining({
-        website: "https://adafounder.dev",
-        linkedin_url: "https://linkedin.com/in/ada-founder",
+        full_name: "Ada Founder",
+        username: "ada_founder",
       })
+    );
+    expect(contactUpsertMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        method: "website",
+        value: "https://adafounder.dev",
+      }),
+      { onConflict: "profile_id,method" },
+    );
+    expect(contactUpsertMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        method: "linkedin",
+        value: "https://linkedin.com/in/ada-founder",
+      }),
+      { onConflict: "profile_id,method" },
     );
   });
 });

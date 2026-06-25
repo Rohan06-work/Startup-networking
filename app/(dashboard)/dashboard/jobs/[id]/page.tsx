@@ -6,7 +6,7 @@ import { MapPin, Clock, Banknote, ArrowLeft, Orbit, ArrowUpRight, Award, HelpCir
 import { getJobById, getUserApplication } from "@/lib/queries/job.queries";
 import { getCurrentUser } from "@/lib/actions/auth.actions";
 import { Badge } from "@/components/shared/Badge";
-import { formatSalary, formatEquity, formatDate } from "@/lib/utils/helpers";
+import { formatSalary, formatEquity, formatDate, cleanImageSrc } from "@/lib/utils/helpers";
 import { ApplicationFormClient } from "./application-form";
 import { JobSynergyWidget } from "@/components/jobs/JobSynergyWidget";
 import { platformIntelligenceService, profileRepository } from "@/src/config/dependencies";
@@ -82,11 +82,12 @@ export default async function JobDetailPage({ params }: Props) {
               <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-slate-200/60 bg-slate-50 dark:border-zinc-800 dark:bg-zinc-800/60 shadow-sm flex items-center justify-center">
                 {job.startup?.logo_url ? (
                   <Image 
-                    src={job.startup.logo_url} 
+                    src={cleanImageSrc(job.startup.logo_url)} 
                     alt={job.startup.name} 
                     fill 
                     className="object-cover" 
                     sizes="56px" 
+                    unoptimized={cleanImageSrc(job.startup.logo_url).startsWith("data:")}
                   />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center text-lg font-black text-indigo-600 dark:text-indigo-400 bg-indigo-500/5">

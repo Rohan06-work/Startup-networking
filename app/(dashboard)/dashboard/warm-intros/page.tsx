@@ -18,10 +18,10 @@ export default async function WarmIntrosPage() {
 
   const { data: intros } = await supabase
     .from("warm_intros")
-    .select("*, connector:profiles!warm_intros_connector_id_fkey(full_name, username), target:profiles!warm_intros_target_profile_id_fkey(full_name, username)")
-    .eq("requester_id", user.id)
+    .select("*, requester:profiles!warm_intros_requester_id_fkey(full_name, username, avatar_url), connector:profiles!warm_intros_connector_id_fkey(full_name, username, avatar_url), target:profiles!warm_intros_target_profile_id_fkey(full_name, username, avatar_url)")
+    .or(`requester_id.eq.${user.id},connector_id.eq.${user.id},target_profile_id.eq.${user.id}`)
     .order("created_at", { ascending: false })
-    .limit(20);
+    .limit(50);
 
   const { data: bounties } = await (supabase as any)
     .from("warm_intro_bounties")

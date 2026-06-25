@@ -1,6 +1,6 @@
-const OPENAI_RESPONSES_URL = "https://api.openai.com/v1/responses";
-export const DEFAULT_OPENAI_MODEL_LOW = "gpt-5.4-nano";
-export const DEFAULT_OPENAI_MODEL_BALANCED = "gpt-5.4-mini";
+const OPENAI_COMPLETIONS_URL = "https://api.openai.com/v1/chat/completions";
+export const DEFAULT_OPENAI_MODEL_LOW = "gpt-4o-mini";
+export const DEFAULT_OPENAI_MODEL_BALANCED = "gpt-4o-mini";
 
 export type OpenAIModelTier = "low" | "balanced";
 export type OpenAIReasoningEffort = "none" | "low" | "medium";
@@ -15,19 +15,19 @@ export type OpenAIGenerationOptions = {
   reasoningEffort?: OpenAIReasoningEffort;
 };
 
-type OpenAIResponseContent = {
-  type?: string;
-  text?: string;
-};
-
-type OpenAIResponseOutput = {
-  type?: string;
-  content?: OpenAIResponseContent[];
-};
-
 type OpenAIResponse = {
+  choices?: Array<{
+    message?: {
+      role?: string;
+      content?: string;
+    };
+  }>;
   output_text?: string;
-  output?: OpenAIResponseOutput[];
+  output?: Array<{
+    content?: Array<{
+      text?: string;
+    }>;
+  }>;
   error?: { message?: string };
 };
 
@@ -76,10 +76,8 @@ async function createOpenAIResponse(
     throw new Error("OPENAI_API_KEY is not configured");
   }
   const tier = options.tier || "low";
-  const verbosity = options.verbosity || "low";
-  const reasoningEffort = options.reasoningEffort || (tier === "balanced" ? "low" : "none");
 
-  const res = await fetch(OPENAI_RESPONSES_URL, {
+  const res = await fetch(OPENAI_COMPLETIONS_URL, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,
@@ -87,13 +85,11 @@ async function createOpenAIResponse(
     },
     body: JSON.stringify({
       model: getOpenAIModel({ ...options, tier }),
-      input: [
+      messages: [
         ...(system ? [{ role: "system", content: system }] : []),
         { role: "user", content: prompt },
       ],
-      ...(options.maxOutputTokens ? { max_output_tokens: options.maxOutputTokens } : {}),
-      text: { verbosity },
-      reasoning: { effort: reasoningEffort },
+      max_tokens: options.maxOutputTokens || 900,
     }),
   });
 
@@ -105,6 +101,9 @@ async function createOpenAIResponse(
 }
 
 function extractOpenAIText(response: OpenAIResponse) {
+  if (response.choices?.[0]?.message?.content) {
+    return response.choices[0].message.content.trim();
+  }
   if (response.output_text) return response.output_text.trim();
 
   const text = response.output

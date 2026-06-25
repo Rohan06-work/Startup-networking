@@ -13,12 +13,21 @@ describe("OpenAI helper", () => {
       "fetch",
       vi.fn().mockResolvedValue({
         ok: true,
-        json: async () => ({ output_text: "{\"ok\":true}" }),
+        json: async () => ({
+          choices: [
+            {
+              message: {
+                role: "assistant",
+                content: '{"ok":true}',
+              },
+            },
+          ],
+        }),
       })
     );
   });
 
-  it("sends low-tier nano options with output and verbosity caps", async () => {
+  it("sends low-tier options with output caps", async () => {
     const { generateOpenAIJson } = await import("@/lib/ai/openai");
 
     await generateOpenAIJson("Return JSON", "System", {
@@ -27,13 +36,15 @@ describe("OpenAI helper", () => {
     });
 
     const body = JSON.parse((fetch as any).mock.calls[0][1].body);
-    expect(body.model).toBe("gpt-5.4-nano");
-    expect(body.max_output_tokens).toBe(500);
-    expect(body.text).toEqual({ verbosity: "low" });
-    expect(body.reasoning).toEqual({ effort: "none" });
+    expect(body.model).toBe("gpt-4o-mini");
+    expect(body.max_tokens).toBe(500);
+    expect(body.messages).toEqual([
+      { role: "system", content: "System" },
+      { role: "user", content: "Return JSON\n\nReturn only valid JSON. Do not wrap the JSON in markdown fences." },
+    ]);
   });
 
-  it("sends balanced mini options with low reasoning effort", async () => {
+  it("sends balanced options with max tokens", async () => {
     const { generateOpenAIJson } = await import("@/lib/ai/openai");
 
     await generateOpenAIJson("Return JSON", "System", {
@@ -42,10 +53,12 @@ describe("OpenAI helper", () => {
     });
 
     const body = JSON.parse((fetch as any).mock.calls[0][1].body);
-    expect(body.model).toBe("gpt-5.4-mini");
-    expect(body.max_output_tokens).toBe(900);
-    expect(body.text).toEqual({ verbosity: "low" });
-    expect(body.reasoning).toEqual({ effort: "low" });
+    expect(body.model).toBe("gpt-4o-mini");
+    expect(body.max_tokens).toBe(900);
+    expect(body.messages).toEqual([
+      { role: "system", content: "System" },
+      { role: "user", content: "Return JSON\n\nReturn only valid JSON. Do not wrap the JSON in markdown fences." },
+    ]);
   });
 
   it("allows OPENAI_MODEL to override tier defaults", async () => {

@@ -1,8 +1,8 @@
 import Link from "next/link";
 import Image from "next/image";
-import { MapPin, Users, Briefcase, Zap } from "lucide-react";
+import { MapPin, Users, Briefcase, Zap, BadgeCheck } from "lucide-react";
 import { Badge } from "@/components/shared/Badge";
-import { cn, truncate } from "@/lib/utils/helpers";
+import { cn, truncate, cleanImageSrc } from "@/lib/utils/helpers";
 import type { StartupWithOwner } from "@/src/domain/entities/Startup";
 
 const STAGE_LABELS: Record<string, string> = {
@@ -56,11 +56,12 @@ export function StartupCard({ startup, synergyScore, synergyReasons, className }
         <div className="relative z-10 h-14 w-14 shrink-0 overflow-hidden rounded-2xl border border-white/10 bg-muted shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]">
           {startup.logo_url ? (
             <Image
-              src={startup.logo_url}
+              src={cleanImageSrc(startup.logo_url)}
               alt={startup.name}
               fill
               className="object-cover"
               sizes="56px"
+              unoptimized={cleanImageSrc(startup.logo_url).startsWith("data:")}
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center bg-blue-50 text-xl font-black text-blue-700">
@@ -71,8 +72,13 @@ export function StartupCard({ startup, synergyScore, synergyReasons, className }
 
         <div className="relative z-10 min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2">
-            <h3 className="truncate text-lg font-black tracking-tight text-foreground transition-colors group-hover:text-blue-700">
+            <h3 className="truncate text-lg font-black tracking-tight text-foreground transition-colors group-hover:text-blue-700 flex items-center gap-1.5">
               {startup.name}
+              {startup.owner?.verification_status === "trusted" && (
+                <span title="Trusted Startup" className="inline-flex shrink-0">
+                  <BadgeCheck className="h-4.5 w-4.5 text-emerald-500 fill-emerald-500/10 shrink-0" />
+                </span>
+              )}
             </h3>
             {startup.stage && (
               <Badge variant="secondary" className="shrink-0">

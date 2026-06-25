@@ -5,7 +5,7 @@ import { PaginatedResult, FilterParams } from "../../domain/types";
 
 const POST_SELECT = `
   *,
-  author:profiles!posts_author_id_fkey(id, username, full_name, avatar_url),
+  author:profiles!posts_author_id_fkey(id, username, full_name, avatar_url, verification_status),
   startup:startups(id, name, logo_url)
 ` as const;
 
@@ -139,6 +139,7 @@ export class SupabasePostRepository implements IPostRepository {
 
   private async triggerPostNotification(post: any) {
     if (!post || !post.author_id) return;
+    if (post.visibility === "private") return;
     try {
       const supabase = await createClient();
       const { data: profile } = await supabase
@@ -164,9 +165,8 @@ export class SupabasePostRepository implements IPostRepository {
             excerpt: post.content ? post.content.substring(0, 60) : "",
           },
         }));
-        const { createAdminClient } = await import("@/lib/supabase/server");
-        const adminSupabase = await createAdminClient();
-        await adminSupabase.from("notifications").insert(notifications);
+        const { createNotifications } = await import("@/lib/actions/notification.actions");
+        await createNotifications(notifications as any);
       }
     } catch (err) {
       console.error("Failed to generate new_post notifications:", err);
@@ -188,7 +188,7 @@ export class SupabasePostRepository implements IPostRepository {
     const { data, error } = await (supabase.from("comments") as any)
       .select(`
         *,
-        author:profiles!comments_author_id_fkey(id, username, full_name, avatar_url)
+        author:profiles!comments_author_id_fkey(id, username, full_name, avatar_url, verification_status)
       `)
       .eq("post_id", postId)
       .order("created_at", { ascending: true });
@@ -204,7 +204,7 @@ export class SupabasePostRepository implements IPostRepository {
       .insert(data as any)
       .select(`
         *,
-        author:profiles!comments_author_id_fkey(id, username, full_name, avatar_url)
+        author:profiles!comments_author_id_fkey(id, username, full_name, avatar_url, verification_status)
       `)
       .single();
 

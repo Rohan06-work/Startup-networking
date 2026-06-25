@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Calendar, Globe, Linkedin, MapPin, Twitter, Orbit, Flame } from "lucide-react";
+import { Calendar, Globe, Linkedin, MapPin, Twitter, Orbit, Flame, BadgeCheck } from "lucide-react";
 import { Avatar } from "@/components/shared/Avatar";
 import { FounderProfileActions } from "@/app/(dashboard)/dashboard/founders/[username]/profile-actions";
 
@@ -87,6 +87,11 @@ function AvatarRow({ founder }: { founder: any }) {
       <div className="pt-2 text-left">
         <h1 className="font-display font-black text-slate-950 dark:text-white text-2xl leading-none flex items-center gap-2 flex-wrap">
           {founder.full_name ?? founder.username}
+          {founder.verification_status === "trusted" && (
+            <span title="Trusted Founder" className="inline-flex shrink-0">
+              <BadgeCheck className="h-5.5 w-5.5 text-emerald-500 fill-emerald-500/10 shrink-0" />
+            </span>
+          )}
           {founder.open_to_connect && (
             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 text-[9px] font-black text-emerald-400 uppercase tracking-widest animate-pulse">
               🟢 Open to Connect

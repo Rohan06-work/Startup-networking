@@ -5,7 +5,7 @@ export interface Startup {
   tagline: string | null;
   description: string | null;
   logo_url: string | null;
-  cover_url: string | null;
+  banner_url: string | null;
   website: string | null;
   stage: "idea" | "pre-seed" | "seed" | "series-a" | "series-b" | "growth" | null;
   industry: string | null;
@@ -23,6 +23,7 @@ export interface StartupWithOwner extends Startup {
     username: string;
     full_name: string | null;
     avatar_url: string | null;
+    verification_status?: string | null;
   };
   tags: { id: string; name: string; slug: string }[];
   member_count: number;

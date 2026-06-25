@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { getFounders } from "@/lib/queries/founder.queries";
 import { FounderCard } from "@/components/founders/FounderCard";
 import { EmptyState } from "@/components/shared/EmptyState";
-import { Users, Search, Sparkles, Orbit, Compass, Zap, Flame, Activity, TrendingUp, MapPin, Filter } from "lucide-react";
+import { Users, Search, Sparkles, Orbit, Flame, Activity, TrendingUp, MapPin } from "lucide-react";
 import Link from "next/link";
 import { getCurrentUser } from "@/lib/actions/auth.actions";
 import { platformIntelligenceService, profileRepository } from "@/src/config/dependencies";
@@ -82,6 +82,33 @@ export default async function FoundersPage({ searchParams }: Props) {
     rankedFounders = rankedFounders.sort((a, b) => (b.matchScore || 0) - (a.matchScore || 0));
   }
 
+  const scoredFounders = rankedFounders.filter(
+    (founder) => founder.id !== currentUserProfile?.id,
+  );
+  const averageRelevance = scoredFounders.length
+    ? Math.round(
+        (scoredFounders.reduce(
+          (sum, founder) => sum + (founder.matchScore ?? 0),
+          0,
+        ) /
+          scoredFounders.length) *
+          100,
+      )
+    : 0;
+  const openToConnectCount = foundersData.filter(
+    (founder) => founder.open_to_connect,
+  ).length;
+  const tagCounts = new Map<string, number>();
+  for (const founder of foundersData) {
+    for (const tag of founder.tags ?? []) {
+      const name = typeof tag === "string" ? tag : tag.name;
+      if (name) tagCounts.set(name, (tagCounts.get(name) ?? 0) + 1);
+    }
+  }
+  const topTags = [...tagCounts.entries()]
+    .sort((left, right) => right[1] - left[1] || left[0].localeCompare(right[0]))
+    .slice(0, 3);
+
   return (
     <div className="w-full px-4 py-6 sm:px-6 lg:px-8 2xl:mx-auto 2xl:max-w-[1520px] animate-rise-in text-left">
       {/* Premium Command Center Header */}
@@ -122,14 +149,21 @@ export default async function FoundersPage({ searchParams }: Props) {
               <TrendingUp className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-[10px] font-black uppercase tracking-wider text-muted-foreground/60 font-display">Match Velocity</p>
-              <h4 className="font-display font-black text-slate-800 dark:text-zinc-100 text-lg leading-tight mt-0.5">94.8% Synergy</h4>
+              <p className="text-[10px] font-black uppercase tracking-wider text-muted-foreground/60 font-display">Match relevance</p>
+              <h4 className="font-display font-black text-slate-800 dark:text-zinc-100 text-lg leading-tight mt-0.5">
+                {currentUserProfile ? `${averageRelevance}% average` : "Add your profile"}
+              </h4>
             </div>
           </div>
           <div className="w-full bg-slate-100 dark:bg-zinc-800 h-1.5 rounded-full overflow-hidden mb-2">
-            <div className="bg-indigo-600 h-full rounded-full w-[94.8%] animate-pulse" />
+            <div
+              className="h-full rounded-full bg-indigo-600 transition-[width]"
+              style={{ width: `${averageRelevance}%` }}
+            />
           </div>
-          <p className="text-xs text-muted-foreground font-semibold">Average compatibility accuracy across active builder matches</p>
+          <p className="text-xs text-muted-foreground font-semibold">
+            Directional relevance from profile, skills, location, activity, and network context—not a claim of accuracy.
+          </p>
         </div>
 
         {/* Stat 2: Active Competencies */}
@@ -141,15 +175,21 @@ export default async function FoundersPage({ searchParams }: Props) {
             </div>
             <div>
               <p className="text-[10px] font-black uppercase tracking-wider text-muted-foreground/60 font-display">Trending Competencies</p>
-              <h4 className="font-display font-black text-slate-800 dark:text-zinc-100 text-lg leading-tight mt-0.5">AI Agents & SaaS</h4>
+              <h4 className="font-display font-black text-slate-800 dark:text-zinc-100 text-lg leading-tight mt-0.5">
+                {topTags[0]?.[0] ?? "Profile skills"}
+              </h4>
             </div>
           </div>
           <div className="flex flex-wrap gap-1.5 mb-1.5">
-            <span className="text-[9px] font-bold px-2 py-0.5 rounded-full border border-emerald-500/20 bg-emerald-500/5 text-emerald-600 dark:text-emerald-400">AI Agents</span>
-            <span className="text-[9px] font-bold px-2 py-0.5 rounded-full border border-indigo-500/20 bg-indigo-500/5 text-indigo-600 dark:text-indigo-400">Next.js</span>
-            <span className="text-[9px] font-bold px-2 py-0.5 rounded-full border border-violet-500/20 bg-violet-500/5 text-violet-600 dark:text-violet-400">Solidity</span>
+            {topTags.length > 0 ? topTags.map(([name, tagCount]) => (
+              <span key={name} className="text-[9px] font-bold px-2 py-0.5 rounded-full border border-emerald-500/20 bg-emerald-500/5 text-emerald-600 dark:text-emerald-400">
+                {name} · {tagCount}
+              </span>
+            )) : (
+              <span className="text-[9px] font-bold text-muted-foreground">No skill tags in this result set yet</span>
+            )}
           </div>
-          <p className="text-xs text-muted-foreground font-semibold">Highest-velocity developer skillset demands this week</p>
+          <p className="text-xs text-muted-foreground font-semibold">Most common skills in the current filtered directory.</p>
         </div>
 
         {/* Stat 3: Live Pulse */}
@@ -164,19 +204,13 @@ export default async function FoundersPage({ searchParams }: Props) {
               </span>
             </div>
             <div>
-              <p className="text-[10px] font-black uppercase tracking-wider text-muted-foreground/60 font-display">Live Ecosystem Pulse</p>
-              <h4 className="font-display font-black text-slate-800 dark:text-zinc-100 text-lg leading-tight mt-0.5">42 Active Sessions</h4>
+              <p className="text-[10px] font-black uppercase tracking-wider text-muted-foreground/60 font-display">Available builders</p>
+              <h4 className="font-display font-black text-slate-800 dark:text-zinc-100 text-lg leading-tight mt-0.5">{openToConnectCount} open to connect</h4>
             </div>
           </div>
-          <div className="flex items-center gap-1.5 mb-2">
-            <div className="flex -space-x-1.5">
-              <div className="h-5 w-5 rounded-full bg-indigo-500 border border-white dark:border-zinc-900 flex items-center justify-center text-[8px] text-white font-black">A</div>
-              <div className="h-5 w-5 rounded-full bg-emerald-500 border border-white dark:border-zinc-900 flex items-center justify-center text-[8px] text-white font-black">R</div>
-              <div className="h-5 w-5 rounded-full bg-purple-500 border border-white dark:border-zinc-900 flex items-center justify-center text-[8px] text-white font-black">N</div>
-            </div>
-            <span className="text-[10px] font-bold text-slate-500 dark:text-zinc-400">+39 others active now</span>
-          </div>
-          <p className="text-xs text-muted-foreground font-semibold">Developers actively building-in-public and networking</p>
+          <p className="text-xs text-muted-foreground font-semibold">
+            Based on explicit member availability in the {foundersData.length} profiles loaded on this page.
+          </p>
         </div>
       </div>
 
@@ -217,6 +251,7 @@ export default async function FoundersPage({ searchParams }: Props) {
             <select
               name="sort"
               defaultValue={sortVal}
+              aria-label="Sort founders"
               className="rounded-xl border border-slate-200/80 bg-white/50 px-3 py-3 text-sm font-semibold text-slate-705 dark:text-zinc-350 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 dark:border-zinc-800/80 dark:bg-zinc-950/50"
             >
               <option value="relevant">Most relevant</option>

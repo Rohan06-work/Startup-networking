@@ -137,4 +137,35 @@ describe("PlatformIntelligenceService", () => {
     expect(ranked[0].id).toBe("fresh-relevant");
     expect(ranked[0].score).toBeGreaterThan(ranked[1].score);
   });
+
+  it("treats future activity timestamps as current instead of decaying them", () => {
+    const now = new Date("2026-06-22T00:00:00.000Z");
+    const futureTimestamp = new Date("2026-07-22T00:00:00.000Z");
+
+    expect(service.activityDecayScore(futureTimestamp, now)).toBe(1);
+  });
+
+  it("normalizes the mutual-network signal before applying its ranking weight", () => {
+    expect(service.mutualNetworkBoost(0)).toBe(0);
+    expect(service.mutualNetworkBoost(5)).toBe(1);
+    expect(service.mutualNetworkBoost(50)).toBe(1);
+  });
+
+  it("gives a meaningful lift to trusted mutual connections", () => {
+    const candidate: ProfileSignal = {
+      ...baseProfile,
+      id: "candidate",
+      role: "candidate",
+      lastActiveAt: new Date(),
+      mutualConnectionCount: 0,
+    };
+
+    const withoutMutuals = service.scoreFounderMatch(baseProfile, candidate);
+    const withMutuals = service.scoreFounderMatch(baseProfile, {
+      ...candidate,
+      mutualConnectionCount: 5,
+    });
+
+    expect(withMutuals.score - withoutMutuals.score).toBeGreaterThanOrEqual(0.14);
+  });
 });
