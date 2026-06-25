@@ -172,13 +172,13 @@ export default async function BlogPage(props: PageProps) {
                 <div className="flex flex-wrap gap-2">
                   <Link 
                     href={q ? `/blog?q=${encodeURIComponent(q)}` : "/blog"} 
-                    className={`inline-flex rounded-lg border px-3 py-2 text-xs font-semibold transition-all ${
+                    className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-2.5 text-[10px] font-black uppercase tracking-widest transition-all duration-300 hover:scale-[1.03] select-none ${
                       !category 
-                        ? "border-blue-500 bg-blue-500/10 text-blue-600 dark:text-blue-400" 
-                        : "border-border/50 bg-muted/30 text-muted-foreground hover:bg-blue-500/10 hover:text-blue-600 dark:hover:text-blue-400 hover:border-blue-500/30"
+                        ? "border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400 shadow-[0_4px_12px_rgba(59,130,246,0.12)]" 
+                        : "border-border/60 bg-white/50 dark:bg-zinc-900/30 text-muted-foreground hover:bg-blue-500/10 hover:text-blue-600 dark:hover:text-blue-400 hover:border-blue-500/30 hover:shadow-sm"
                     }`}
                   >
-                    All Categories
+                    All
                   </Link>
                   {categories.map((cat) => {
                     const isSelected = category?.toLowerCase() === cat.toLowerCase();
@@ -186,16 +186,30 @@ export default async function BlogPage(props: PageProps) {
                       ? (q ? `/blog?q=${encodeURIComponent(q)}` : "/blog") 
                       : `/blog?category=${encodeURIComponent(cat)}${q ? `&q=${encodeURIComponent(q)}` : ""}`;
 
+                    // Simple deterministic color map for categories
+                    const getColor = (name: string) => {
+                      const lowercase = name.toLowerCase();
+                      if (lowercase.includes("growth")) return "bg-emerald-500";
+                      if (lowercase.includes("fund")) return "bg-amber-500";
+                      if (lowercase.includes("ai")) return "bg-violet-500";
+                      if (lowercase.includes("hiring")) return "bg-blue-500";
+                      if (lowercase.includes("remote")) return "bg-cyan-500";
+                      return "bg-rose-500";
+                    };
+
+                    const dotColor = getColor(cat);
+
                     return (
                       <Link 
                         key={cat} 
                         href={href} 
-                        className={`inline-flex rounded-lg border px-3 py-2 text-xs font-semibold transition-all ${
+                        className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-[10px] font-black uppercase tracking-widest transition-all duration-300 hover:scale-[1.03] select-none ${
                           isSelected 
-                            ? "border-blue-500 bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/30" 
-                            : "border-border/50 bg-muted/30 text-muted-foreground hover:bg-blue-500/10 hover:text-blue-600 dark:hover:text-blue-400 hover:border-blue-500/30"
+                            ? "border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400 shadow-[0_4px_12px_rgba(59,130,246,0.12)]" 
+                            : "border-border/60 bg-white/50 dark:bg-zinc-900/30 text-muted-foreground hover:bg-blue-500/10 hover:text-blue-600 dark:hover:text-blue-400 hover:border-blue-500/30 hover:shadow-sm"
                         }`}
                       >
+                        <span className={`h-1.5 w-1.5 rounded-full ${dotColor}`} />
                         {cat}
                       </Link>
                     );

@@ -26,10 +26,11 @@ export function StartupCard({ startup, synergyScore, synergyReasons, className }
     <Link
       href={`/startups/${startup.id}`}
       className={cn(
-        "saas-card saas-card-hover group flex flex-col p-6",
+        "saas-card saas-card-hover group flex flex-col p-6 relative overflow-hidden",
         className
       )}
     >
+      <div className="card-reflection" />
       <div className="flex items-start gap-4">
         {synergyScore !== undefined && (
           <div className="absolute right-4 top-4 z-10 flex flex-col items-end gap-1">

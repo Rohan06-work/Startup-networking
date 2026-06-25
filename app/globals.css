@@ -998,3 +998,72 @@
 .group:hover .stat-orb {
   opacity: 0.6;
 }
+
+/* Card Reflection and Glowing Border UX Extensions */
+.card-reflection-container {
+  position: relative;
+  overflow: hidden;
+}
+
+.card-reflection {
+  position: absolute;
+  top: 0;
+  left: -150%;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.18) 30%,
+    rgba(255, 255, 255, 0.3) 50%,
+    rgba(255, 255, 255, 0.18) 70%,
+    transparent
+  );
+  transform: skewX(-25deg);
+  transition: none;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.group:hover .card-reflection {
+  left: 150%;
+  transition: left 0.9s cubic-bezier(0.2, 0.6, 0.2, 1);
+}
+
+/* Dark mode reflection variant */
+.dark .card-reflection {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.08) 30%,
+    rgba(255, 255, 255, 0.15) 50%,
+    rgba(255, 255, 255, 0.08) 70%,
+    transparent
+  );
+}
+
+.glow-mesh-spot {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.15;
+  transition: all 0.5s ease;
+}
+
+.group:hover .glow-mesh-spot {
+  opacity: 0.25;
+  transform: scale(1.1);
+}
+
+/* Custom interactive inputs styling */
+.premium-input {
+  @apply bg-background/55 border border-border/70 focus:border-blue-500/50 focus:ring-2 focus:ring-blue-500/25 transition-all duration-300 rounded-xl px-4 py-2.5 outline-none font-medium;
+}
+
+/* Glassmorphism improvements */
+.premium-glass {
+  @apply backdrop-blur-xl bg-white/40 dark:bg-zinc-900/35 border border-white/20 dark:border-zinc-800/30;
+}
+

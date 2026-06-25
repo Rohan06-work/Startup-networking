@@ -182,8 +182,10 @@ export default async function DashboardPage() {
     <DashboardInteractiveShell>
       <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-8 animate-card-in">
         <CheckoutSuccessHandler />
-        <header className="mb-8 flex flex-col gap-6 border-b border-border/60 pb-7 md:flex-row md:items-end md:justify-between text-left">
-          <div>
+        <header className="premium-glass-card group rounded-[2rem] p-6 sm:p-8 relative overflow-hidden mb-8 flex flex-col gap-6 md:flex-row md:items-end md:justify-between text-left border border-border/60">
+          <div className="card-reflection" />
+          <div className="absolute top-0 right-0 w-64 h-64 bg-blue-600/[0.04] dark:bg-blue-500/[0.08] blur-[80px] rounded-full pointer-events-none" />
+          <div className="relative z-10">
             <span className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50/80 dark:border-blue-900/40 dark:bg-blue-950/40 px-3 py-1.5 text-xs font-bold text-blue-700 dark:text-blue-400">
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
@@ -198,7 +200,7 @@ export default async function DashboardPage() {
               All dashboard insights and metrics are updated in real time from your live database.
             </p>
           </div>
-          <div className="flex flex-wrap gap-3">
+          <div className="relative z-10 flex flex-wrap gap-3">
             <Link href="/dashboard/jobs/new">
               <Button variant="outline" className="h-11 rounded-xl border-border/80 bg-white/70 dark:bg-card/70 px-5 font-bold hover:bg-muted/75">
                 Post a Job

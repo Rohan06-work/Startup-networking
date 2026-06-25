@@ -70,6 +70,9 @@ export function FounderCard({ founder, className, matchScore, matchReasons }: Fo
           className
         )}
       >
+        {/* Shine Hover Effect */}
+        <div className="card-reflection" />
+
         {/* Dynamic Glowing Mesh */}
         <div className={cn(
           "absolute -right-20 -top-20 h-44 w-44 rounded-full bg-gradient-to-tr opacity-[0.03] dark:opacity-[0.06] blur-2xl transition-all duration-700 group-hover:scale-150 pointer-events-none",

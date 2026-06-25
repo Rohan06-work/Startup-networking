@@ -171,6 +171,7 @@ export function PostCard({ post }: PostCardProps) {
           : "ring-1 ring-inset ring-slate-900/5 dark:ring-white/10"
       }`}
     >
+      <div className="card-reflection" />
       {(post.type === "ai_build" || post.type === "hiring" || post.type === "launch" || post.type === "update") && (
         <div
           className={`absolute inset-x-5 top-0 h-[3px] rounded-b-full opacity-70 ${

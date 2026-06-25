@@ -39,6 +39,7 @@ export function JobCard({ job, className, matchScore }: JobCardProps) {
         className
       )}
     >
+      <div className="card-reflection" />
       {/* Subtle corner glow */}
       <div
         className={cn(
