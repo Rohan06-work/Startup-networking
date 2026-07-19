@@ -351,6 +351,45 @@ export function AiMatchmaker() {
                   </div>
                 )}
 
+                {/* Personality & Alignment Bars */}
+                {match.personality_scores && (
+                  <div className="mt-3.5 border-t border-border/85 pt-3 space-y-2 text-left">
+                    <div className="flex items-center justify-between text-[11px] font-bold text-foreground">
+                      <span className="text-muted-foreground/90 uppercase tracking-widest text-[9px] font-black">Work-Style Archetype</span>
+                      <span className="text-blue-600 dark:text-blue-400 bg-blue-500/10 px-2 py-0.5 rounded-md border border-blue-500/20 text-[10px] font-extrabold uppercase">{match.personality_type || "Sovereign Builder"}</span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-3 pt-0.5">
+                      <div className="space-y-1">
+                        <div className="flex justify-between text-[9px] font-black text-muted-foreground uppercase tracking-wider">
+                          <span>Risk Tolerance</span>
+                          <span>{Math.round((match.personality_scores as any).risk_tolerance * 100)}%</span>
+                        </div>
+                        <div className="h-1 w-full bg-muted dark:bg-zinc-800 rounded-full overflow-hidden">
+                          <div className="h-full bg-rose-500 rounded-full transition-all duration-500" style={{ width: `${Math.round((match.personality_scores as any).risk_tolerance * 100)}%` }} />
+                        </div>
+                      </div>
+                      <div className="space-y-1">
+                        <div className="flex justify-between text-[9px] font-black text-muted-foreground uppercase tracking-wider">
+                          <span>Execution Pace</span>
+                          <span>{Math.round((match.personality_scores as any).execution_pace * 100)}%</span>
+                        </div>
+                        <div className="h-1 w-full bg-muted dark:bg-zinc-800 rounded-full overflow-hidden">
+                          <div className="h-full bg-amber-500 rounded-full transition-all duration-500" style={{ width: `${Math.round((match.personality_scores as any).execution_pace * 100)}%` }} />
+                        </div>
+                      </div>
+                      <div className="space-y-1">
+                        <div className="flex justify-between text-[9px] font-black text-muted-foreground uppercase tracking-wider">
+                          <span>Comm Style</span>
+                          <span>{Math.round((match.personality_scores as any).communication_style * 100)}%</span>
+                        </div>
+                        <div className="h-1 w-full bg-muted dark:bg-zinc-800 rounded-full overflow-hidden">
+                          <div className="h-full bg-emerald-500 rounded-full transition-all duration-500" style={{ width: `${Math.round((match.personality_scores as any).communication_style * 100)}%` }} />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 {/* AI Rationale */}
                 <div className="mt-3.5 rounded-xl bg-blue-500/[0.015] dark:bg-blue-950/[0.02] border border-blue-500/10 p-3.5">
                   <p className="text-xs font-semibold text-slate-800 dark:text-zinc-300 leading-relaxed">

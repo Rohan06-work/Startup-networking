@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, CheckSquare, Square, Plus, Award, AlertTriangle, ShieldCheck, Calendar, Activity, MessageCircle, Star, Sparkles } from "lucide-react";
-import { toggleMilestoneStatus, addMilestone, submitTrialFeedback, type TrialDetails, type Milestone } from "@/lib/actions/cofounderTrial.actions";
+import { ArrowLeft, CheckSquare, Square, Plus, Award, AlertTriangle, ShieldCheck, Calendar, Activity, MessageCircle, Star, Sparkles, FileText, CheckCircle } from "lucide-react";
+import { toggleMilestoneStatus, addMilestone, submitTrialFeedback, createTrialAgreement, signTrialAgreement, type TrialDetails, type Milestone, type TrialAgreement } from "@/lib/actions/cofounderTrial.actions";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -20,15 +20,33 @@ function formatFriendlyDate(dateString: string | Date, includeYear = false) {
   return `${day} ${month}`;
 }
 
+const AGREEMENT_TEMPLATES = [
+  {
+    title: "Founder Collaboration MoU",
+    content: `# Memorandum of Understanding: Founder Collaboration\n\nThis Memorandum of Understanding ("MoU") outlines the initial working understanding between the undersigned potential co-founders.\n\n## 1. Objective of Trial Sprint\nThe parties agree to participate in a 30-day collaborative trial sprint focused on validating product market fit and building an MVP.\n\n## 2. Roles & Contribution Expectations\n- **Creator/Lead**: Drives product strategy, designs system architecture, and integrates APIs.\n- **Partner/Builder**: Implements core workflows, tests features, and validates with users.\n\n## 3. Confidentiality & Non-Disclosure\nAll proprietary ideas, codebase, and data shared during this sprint remain strictly confidential and cannot be used outside this collaboration.\n\n## 4. No Legal Partnership (Yet)\nThis MoU does not constitute a formal legal partnership, company formation, or final equity allocation. That will be negotiated upon graduation.`,
+  },
+  {
+    title: "FAST Standard Advisor MoU",
+    content: `# FAST Advisor Agreement (Ecosystem Adapted)\n\nThis agreement defines the relationship between the startup project and advisors supporting the build cycle.\n\n## 1. Services\nAdvisor agrees to provide strategic advice, introductions, and code reviews during the trial cycle.\n\n## 2. Advisory Equity Compensation\nIf the project graduates and incorporates, the advisor will receive a baseline advisory equity grant (e.g., 0.25% to 1.0%) vesting monthly over 2 years, subject to board approval.\n\n## 3. Term\nThis agreement will terminate automatically at the end of the 30-day sandbox trial unless extended in writing.`,
+  },
+  {
+    title: "Intellectual Property Assignment",
+    content: `# Intellectual Property Assignment Agreement\n\nTo secure project assets, all code and designs created during the trial must be properly assigned to the final entity.\n\n## 1. Assignment of IP\nEach participant hereby assigns and transfers all rights, title, and interest in and to any intellectual property created during the trial to the final entity formed upon graduation.\n\n## 2. Warranties\nEach participant warrants that their contributions are original and do not infringe on any third-party copyrights or licenses.`,
+  }
+];
+
 interface SandboxDetailsPortalProps {
   initialTrial: TrialDetails;
   initialMilestones: Milestone[];
+  initialAgreements: TrialAgreement[];
   currentUserId: string;
 }
 
-export function SandboxDetailsPortal({ initialTrial, initialMilestones, currentUserId }: SandboxDetailsPortalProps) {
+export function SandboxDetailsPortal({ initialTrial, initialMilestones, initialAgreements, currentUserId }: SandboxDetailsPortalProps) {
   const [trial, setTrial] = useState<TrialDetails>(initialTrial);
   const [milestones, setMilestones] = useState<Milestone[]>(initialMilestones);
+  const [agreements, setAgreements] = useState<TrialAgreement[]>(initialAgreements);
+  const [activeTab, setActiveTab] = useState<"milestones" | "agreements">("milestones");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -36,6 +54,10 @@ export function SandboxDetailsPortal({ initialTrial, initialMilestones, currentU
   const [newTitle, setNewTitle] = useState("");
   const [newDesc, setNewDesc] = useState("");
   const [newDueDate, setNewDueDate] = useState("");
+
+  // New Agreement Form / Details Modal
+  const [selectedAgreement, setSelectedAgreement] = useState<TrialAgreement | null>(null);
+  const [isAgreementModalOpen, setIsAgreementModalOpen] = useState(false);
 
   // Review Modal States
   const [isReviewModalOpen, setIsReviewModalOpen] = useState(false);
@@ -124,6 +146,64 @@ export function SandboxDetailsPortal({ initialTrial, initialMilestones, currentU
     }
   };
 
+  const handleLaunchTemplate = async (templateTitle: string, templateContent: string) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await createTrialAgreement(trial.id, templateTitle, templateContent);
+      if (res.error) {
+        setError(res.error);
+      } else if (res.data) {
+        setAgreements((prev) => [...prev, res.data!]);
+      }
+    } catch (err: any) {
+      setError(err.message || "Failed to create agreement");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSignAgreement = async (agreementId: string) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await signTrialAgreement(agreementId, trial.id);
+      if (res.error) {
+        setError(res.error);
+      } else {
+        setAgreements((prev) =>
+          prev.map((a) => {
+            if (a.id === agreementId) {
+              const isCreator = trial.creator_id === currentUserId;
+              return {
+                ...a,
+                creator_signed: isCreator ? true : a.creator_signed,
+                partner_signed: isCreator ? a.partner_signed : true,
+                creator_signed_at: isCreator ? new Date().toISOString() : a.creator_signed_at,
+                partner_signed_at: isCreator ? a.partner_signed_at : new Date().toISOString(),
+              };
+            }
+            return a;
+          })
+        );
+        if (selectedAgreement && selectedAgreement.id === agreementId) {
+          const isCreator = trial.creator_id === currentUserId;
+          setSelectedAgreement({
+            ...selectedAgreement,
+            creator_signed: isCreator ? true : selectedAgreement.creator_signed,
+            partner_signed: isCreator ? selectedAgreement.partner_signed : true,
+            creator_signed_at: isCreator ? new Date().toISOString() : selectedAgreement.creator_signed_at,
+            partner_signed_at: isCreator ? selectedAgreement.partner_signed_at : new Date().toISOString(),
+          });
+        }
+      }
+    } catch (err: any) {
+      setError(err.message || "Failed to sign agreement");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="space-y-6 text-left font-sans text-xs">
       {/* Back button */}
@@ -176,93 +256,220 @@ export function SandboxDetailsPortal({ initialTrial, initialMilestones, currentU
         </div>
       )}
 
+      {/* Tabs Navigation */}
+      <div className="flex gap-2 border-b border-border/60 pb-1.5 mt-4">
+        <button
+          onClick={() => setActiveTab("milestones")}
+          className={`px-4 py-2 text-xs font-black uppercase tracking-wider rounded-xl transition-all border ${
+            activeTab === "milestones"
+              ? "border-blue-500 bg-blue-500/10 text-blue-300 shadow-[0_0_12px_rgba(59,130,246,0.15)]"
+              : "border-transparent text-zinc-400 hover:text-white"
+          }`}
+        >
+          🏃 Milestones Checklist
+        </button>
+        <button
+          onClick={() => setActiveTab("agreements")}
+          className={`px-4 py-2 text-xs font-black uppercase tracking-wider rounded-xl transition-all border ${
+            activeTab === "agreements"
+              ? "border-blue-500 bg-blue-500/10 text-blue-300 shadow-[0_0_12px_rgba(59,130,246,0.15)]"
+              : "border-transparent text-zinc-400 hover:text-white"
+          }`}
+        >
+          📜 Agreements & Vesting Hub
+        </button>
+      </div>
+
       {/* 2. Interactive Columns */}
       <div className="grid gap-6 md:grid-cols-3">
-        {/* Left column: milestones list */}
+        {/* Left column: milestones or agreements */}
         <div className="md:col-span-2 space-y-4">
-          <Card variant="glass" className="p-5 border-border/80">
-            <CardHeader className="p-0 mb-4 flex flex-row items-center justify-between">
-              <div>
-                <CardTitle className="text-base font-black text-white flex items-center gap-2">
-                  <Activity className="h-4.5 w-4.5 text-blue-500" />
-                  Sprint Milestones
-                </CardTitle>
-                <CardDescription className="text-[10px] mt-0.5">
-                  Complete tasks in sequence to track execution progress.
-                </CardDescription>
-              </div>
-
-              <div className="text-right">
-                <span className="text-lg font-black text-white">{completedCount}/{totalCount}</span>
-                <span className="text-[9px] text-muted-foreground block font-bold">Milestones</span>
-              </div>
-            </CardHeader>
-
-            <CardContent className="p-0 space-y-4">
-              {/* Progress bar */}
-              <div className="space-y-1">
-                <div className="flex justify-between items-center text-[10px] font-black text-zinc-400 mb-1">
-                  <span>Sprint Completion</span>
+          {activeTab === "milestones" && (
+            <Card variant="glass" className="p-5 border-border/80">
+              <CardHeader className="p-0 mb-4 flex flex-row items-center justify-between">
+                <div>
+                  <CardTitle className="text-base font-black text-white flex items-center gap-2">
+                    <Activity className="h-4.5 w-4.5 text-blue-500" />
+                    Sprint Milestones
+                  </CardTitle>
+                  <CardDescription className="text-[10px] mt-0.5">
+                    Complete tasks in sequence to track execution progress.
+                  </CardDescription>
                 </div>
-                <Progress value={progressPercent} variant="gradient" size="lg" animated showLabel />
-              </div>
 
-              {/* Milestones Checklist */}
-              {milestones.length > 0 ? (
-                <div className="space-y-2.5 pt-2">
-                  {milestones.map((m) => {
-                    const isDone = m.status === "done";
-                    return (
-                      <div
-                        key={m.id}
-                        onClick={() => trial.status === "active" && handleToggleMilestone(m.id, m.status)}
-                        className={`flex items-start gap-3 rounded-xl border p-3 transition-all ${
-                          trial.status === "active" ? "cursor-pointer" : ""
-                        } ${
-                          isDone
-                            ? "border-emerald-500/25 bg-emerald-500/[0.02]"
-                            : "border-border/60 bg-background/20 hover:border-border"
-                        }`}
-                      >
-                        <button
-                          type="button"
-                          className={`mt-0.5 shrink-0 transition-colors ${
-                            isDone ? "text-emerald-500" : "text-muted-foreground"
+                <div className="text-right">
+                  <span className="text-lg font-black text-white">{completedCount}/{totalCount}</span>
+                  <span className="text-[9px] text-muted-foreground block font-bold">Milestones</span>
+                </div>
+              </CardHeader>
+
+              <CardContent className="p-0 space-y-4">
+                {/* Progress bar */}
+                <div className="space-y-1">
+                  <div className="flex justify-between items-center text-[10px] font-black text-zinc-400 mb-1">
+                    <span>Sprint Completion</span>
+                  </div>
+                  <Progress value={progressPercent} variant="gradient" size="lg" animated showLabel />
+                </div>
+
+                {/* Milestones Checklist */}
+                {milestones.length > 0 ? (
+                  <div className="space-y-2.5 pt-2">
+                    {milestones.map((m) => {
+                      const isDone = m.status === "done";
+                      return (
+                        <div
+                          key={m.id}
+                          onClick={() => trial.status === "active" && handleToggleMilestone(m.id, m.status)}
+                          className={`flex items-start gap-3 rounded-xl border p-3 transition-all ${
+                            trial.status === "active" ? "cursor-pointer" : ""
+                          } ${
+                            isDone
+                              ? "border-emerald-500/25 bg-emerald-500/[0.02]"
+                              : "border-border/60 bg-background/20 hover:border-border"
                           }`}
                         >
-                          {isDone ? (
-                            <CheckSquare className="h-4.5 w-4.5" />
-                          ) : (
-                            <Square className="h-4.5 w-4.5" />
-                          )}
-                        </button>
+                          <button
+                            type="button"
+                            className={`mt-0.5 shrink-0 transition-colors ${
+                              isDone ? "text-emerald-500" : "text-muted-foreground"
+                            }`}
+                          >
+                            {isDone ? (
+                              <CheckSquare className="h-4.5 w-4.5" />
+                            ) : (
+                              <Square className="h-4.5 w-4.5" />
+                            )}
+                          </button>
 
-                        <div className="flex-1 min-w-0">
-                          <p className={`font-bold text-xs ${isDone ? "text-emerald-400 line-through" : "text-white"}`}>
-                            {m.title}
-                          </p>
-                          {m.description && (
-                            <p className="text-[10px] text-muted-foreground mt-0.5 leading-normal">
-                              {m.description}
+                          <div className="flex-1 min-w-0">
+                            <p className={`font-bold text-xs ${isDone ? "text-emerald-400 line-through" : "text-white"}`}>
+                              {m.title}
                             </p>
-                          )}
-                          {m.due_date && (
-                            <span className="text-[9px] text-muted-foreground inline-flex items-center gap-1 mt-1">
-                              <Calendar className="h-3 w-3" /> Due {formatFriendlyDate(m.due_date)}
-                            </span>
-                          )}
+                            {m.description && (
+                              <p className="text-[10px] text-muted-foreground mt-0.5 leading-normal">
+                                {m.description}
+                              </p>
+                            )}
+                            {m.due_date && (
+                              <span className="text-[9px] text-muted-foreground inline-flex items-center gap-1 mt-1">
+                                <Calendar className="h-3 w-3" /> Due {formatFriendlyDate(m.due_date)}
+                              </span>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="py-8 text-center text-muted-foreground">
+                    No milestones defined yet.
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {activeTab === "agreements" && (
+            <Card variant="glass" className="p-5 border-border/80">
+              <CardHeader className="p-0 mb-4">
+                <CardTitle className="text-base font-black text-white flex items-center gap-2">
+                  <FileText className="h-4.5 w-4.5 text-blue-500" />
+                  Trial Collaboration Agreements
+                </CardTitle>
+                <CardDescription className="text-[10px] mt-0.5">
+                  Load legal agreements and sign them to secure your partnership assets.
+                </CardDescription>
+              </CardHeader>
+
+              <CardContent className="p-0 space-y-4">
+                {/* Templates launcher (only active trial) */}
+                {trial.status === "active" && (
+                  <div className="space-y-2.5">
+                    <p className="text-[9px] font-black uppercase tracking-widest text-zinc-500">Available Templates Launcher</p>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      {AGREEMENT_TEMPLATES.map((tmpl) => {
+                        const isLaunched = agreements.some((a) => a.title === tmpl.title);
+                        return (
+                          <button
+                            key={tmpl.title}
+                            type="button"
+                            disabled={isLaunched || loading}
+                            onClick={() => handleLaunchTemplate(tmpl.title, tmpl.content)}
+                            className={`p-3 rounded-xl border text-[10px] font-bold text-left transition-all ${
+                              isLaunched
+                                ? "border-zinc-800 bg-zinc-900/30 text-zinc-500 cursor-not-allowed"
+                                : "border-blue-500/20 bg-blue-500/[0.02] text-blue-400 hover:bg-blue-500/10"
+                            }`}
+                          >
+                            🚀 {tmpl.title}
+                            <span className="block text-[8px] text-muted-foreground mt-1 font-semibold">
+                              {isLaunched ? "Initialized into Workspace" : "Load Template Agreement"}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Agreement records list */}
+                <div className="space-y-2.5 pt-3 border-t border-border/40">
+                  <p className="text-[9px] font-black uppercase tracking-widest text-zinc-500">Sandbox Agreement Ledger</p>
+                  {agreements.length > 0 ? (
+                    <div className="space-y-2">
+                      {agreements.map((a) => {
+                        const creatorSigned = a.creator_signed;
+                        const partnerSigned = a.partner_signed;
+
+                        return (
+                          <div
+                            key={a.id}
+                            className="flex items-center justify-between rounded-xl border border-border/60 bg-background/20 p-4 transition-all hover:border-border"
+                          >
+                            <div className="min-w-0 flex-1 pr-4">
+                              <h4 className="font-bold text-white text-xs">{a.title}</h4>
+                              <div className="flex items-center gap-3 mt-1.5 flex-wrap">
+                                <span className="text-[9px] text-muted-foreground flex items-center gap-1">
+                                  Creator: {creatorSigned ? (
+                                    <Badge className="bg-emerald-500/10 text-emerald-400 border-emerald-500/15 text-[8px] px-1 py-0 font-extrabold uppercase">Signed</Badge>
+                                  ) : (
+                                    <Badge variant="outline" className="text-[8px] px-1 py-0 font-extrabold uppercase">Pending</Badge>
+                                  )}
+                                </span>
+                                <span className="text-[9px] text-muted-foreground flex items-center gap-1">
+                                  Partner: {partnerSigned ? (
+                                    <Badge className="bg-emerald-500/10 text-emerald-400 border-emerald-500/15 text-[8px] px-1 py-0 font-extrabold uppercase">Signed</Badge>
+                                  ) : (
+                                    <Badge variant="outline" className="text-[8px] px-1 py-0 font-extrabold uppercase">Pending</Badge>
+                                  )}
+                                </span>
+                              </div>
+                            </div>
+
+                            <Button
+                              onClick={() => {
+                                setSelectedAgreement(a);
+                                setIsAgreementModalOpen(true);
+                              }}
+                              size="sm"
+                              className="bg-zinc-800 hover:bg-zinc-700 text-white font-bold px-3 rounded-lg text-[10px]"
+                            >
+                              Open Agreement
+                            </Button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="py-8 text-center text-muted-foreground text-[10px] font-semibold">
+                      No agreements have been loaded yet. Choose a template above to initialize it.
+                    </div>
+                  )}
                 </div>
-              ) : (
-                <div className="py-8 text-center text-muted-foreground">
-                  No milestones defined yet.
-                </div>
-              )}
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          )}
         </div>
 
         {/* Right column: actions panel */}
@@ -488,6 +695,84 @@ export function SandboxDetailsPortal({ initialTrial, initialMilestones, currentU
                 </Button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+      {/* Agreement Preview / Sign Modal */}
+      {isAgreementModalOpen && selectedAgreement && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/80 backdrop-blur-md p-4">
+          <div className="w-full max-w-2xl rounded-2xl border border-border bg-card p-6 shadow-2xl space-y-4 text-left relative overflow-hidden flex flex-col max-h-[90vh]">
+            <div className="absolute top-0 right-0 w-48 h-48 bg-blue-500/5 blur-[50px] rounded-full pointer-events-none" />
+
+            <div className="flex justify-between items-center pb-2 border-b border-border/60">
+              <h3 className="text-base font-extrabold text-white flex items-center gap-1.5">
+                <FileText className="h-4.5 w-4.5 text-blue-400" />
+                {selectedAgreement.title}
+              </h3>
+              <button
+                onClick={() => {
+                  setSelectedAgreement(null);
+                  setIsAgreementModalOpen(false);
+                }}
+                className="text-xs text-muted-foreground hover:text-white font-bold"
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto pr-1 py-1 custom-scrollbar text-[11px] font-semibold text-zinc-300 whitespace-pre-wrap leading-relaxed border-b border-border/40 pb-4 font-mono bg-zinc-950/40 p-4 rounded-xl border border-border/40">
+              {selectedAgreement.content}
+            </div>
+
+            <div className="space-y-4 pt-2">
+              <div className="grid grid-cols-2 gap-4">
+                <div className="rounded-xl border border-border/40 p-3 bg-background/30 text-left">
+                  <p className="text-[9px] font-black uppercase text-zinc-500">Creator Signature</p>
+                  <p className="text-[9px] text-muted-foreground mt-1">
+                    {selectedAgreement.creator_signed ? (
+                      <span className="text-emerald-400 flex items-center gap-1">
+                        <CheckSquare className="h-3.5 w-3.5" /> Signed {formatFriendlyDate(selectedAgreement.creator_signed_at || new Date())}
+                      </span>
+                    ) : (
+                      "Pending Signature"
+                    )}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-border/40 p-3 bg-background/30 text-left">
+                  <p className="text-[9px] font-black uppercase text-zinc-500">Partner Signature</p>
+                  <p className="text-[9px] text-muted-foreground mt-1">
+                    {selectedAgreement.partner_signed ? (
+                      <span className="text-emerald-400 flex items-center gap-1">
+                        <CheckSquare className="h-3.5 w-3.5" /> Signed {formatFriendlyDate(selectedAgreement.partner_signed_at || new Date())}
+                      </span>
+                    ) : (
+                      "Pending Signature"
+                    )}
+                  </p>
+                </div>
+              </div>
+
+              {/* Sign Button */}
+              {trial.status === "active" && (
+                <div className="flex justify-end gap-3 pt-2">
+                  {((trial.creator_id === currentUserId && !selectedAgreement.creator_signed) ||
+                    (trial.partner_id === currentUserId && !selectedAgreement.partner_signed)) ? (
+                    <Button
+                      onClick={() => handleSignAgreement(selectedAgreement.id)}
+                      disabled={loading}
+                      className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 px-6 rounded-xl cursor-pointer"
+                    >
+                      {loading ? "Signing..." : "✍️ Sign This Agreement"}
+                    </Button>
+                  ) : (
+                    <span className="text-[10px] text-emerald-400 font-bold flex items-center gap-1">
+                      <CheckCircle className="h-4 w-4" /> You have signed this agreement.
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}

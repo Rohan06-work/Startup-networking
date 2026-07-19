@@ -405,3 +405,110 @@ export async function generateCustomSprintMilestones(
   }
 }
 
+export interface TrialAgreement {
+  id: string;
+  trial_id: string;
+  title: string;
+  content: string;
+  creator_signed: boolean;
+  partner_signed: boolean;
+  creator_signed_at: string | null;
+  partner_signed_at: string | null;
+  created_at: string;
+}
+
+export async function getTrialAgreements(trialId: string): Promise<ActionResult<TrialAgreement[]>> {
+  try {
+    const supabase = (await createClient()) as any;
+    const user = await getCurrentUser();
+    if (!user) return { data: null, error: "Not authenticated" };
+
+    const { data, error } = await supabase
+      .from("cofounder_trial_agreements")
+      .select("*")
+      .eq("trial_id", trialId)
+      .order("created_at", { ascending: true });
+
+    if (error) return { data: null, error: error.message };
+    return { data, error: null };
+  } catch (err: any) {
+    return { data: null, error: err.message || "Failed to load agreements" };
+  }
+}
+
+export async function createTrialAgreement(
+  trialId: string,
+  title: string,
+  content: string
+): Promise<ActionResult<TrialAgreement>> {
+  try {
+    const supabase = (await createClient()) as any;
+    const user = await getCurrentUser();
+    if (!user) return { data: null, error: "Not authenticated" };
+
+    const { data, error } = await supabase
+      .from("cofounder_trial_agreements")
+      .insert({
+        trial_id: trialId,
+        title,
+        content,
+      })
+      .select("*")
+      .single();
+
+    if (error) return { data: null, error: error.message };
+    revalidatePath(`/dashboard/sandbox/${trialId}`);
+    return { data, error: null };
+  } catch (err: any) {
+    return { data: null, error: err.message || "Failed to create agreement" };
+  }
+}
+
+export async function signTrialAgreement(
+  agreementId: string,
+  trialId: string
+): Promise<ActionResult<{ success: boolean }>> {
+  try {
+    const supabase = (await createClient()) as any;
+    const user = await getCurrentUser();
+    if (!user) return { data: null, error: "Not authenticated" };
+
+    const { data: trial, error: trialErr } = await supabase
+      .from("cofounder_trials")
+      .select("creator_id, partner_id")
+      .eq("id", trialId)
+      .single();
+
+    if (trialErr || !trial) {
+      return { data: null, error: trialErr?.message || "Trial not found" };
+    }
+
+    const isCreator = trial.creator_id === user.id;
+    const isPartner = trial.partner_id === user.id;
+
+    if (!isCreator && !isPartner) {
+      return { data: null, error: "You are not a participant in this trial" };
+    }
+
+    const updateData: any = {};
+    if (isCreator) {
+      updateData.creator_signed = true;
+      updateData.creator_signed_at = new Date().toISOString();
+    } else {
+      updateData.partner_signed = true;
+      updateData.partner_signed_at = new Date().toISOString();
+    }
+
+    const { error } = await supabase
+      .from("cofounder_trial_agreements")
+      .update(updateData)
+      .eq("id", agreementId);
+
+    if (error) return { data: null, error: error.message };
+    revalidatePath(`/dashboard/sandbox/${trialId}`);
+    return { data: { success: true }, error: null };
+  } catch (err: any) {
+    return { data: null, error: err.message || "Failed to sign agreement" };
+  }
+}
+

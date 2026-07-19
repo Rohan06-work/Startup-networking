@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import {
   completeOnboarding,
   saveOnboardingProgress,
+  savePersonalitySurvey,
 } from "@/lib/actions/onboarding.actions";
 import {
   User,
@@ -53,10 +54,18 @@ export default function OnboardingPage() {
   >("founder");
   const [analysisStatus, setAnalysisStatus] = useState("Calibrating synergy matrices...");
   const [realMatches, setRealMatches] = useState<any[]>([]);
+  const [surveyAnswers, setSurveyAnswers] = useState({
+    q1: "A" as "A" | "B",
+    q2: "A" as "A" | "B",
+    q3: "A" as "A" | "B",
+    q4: "A" as "A" | "B",
+    q5: "A" as "A" | "B",
+    q6: "A" as "A" | "B",
+  });
 
   useEffect(() => {
     const profileId = profile?.id;
-    if (step === 4 && profileId) {
+    if (step === 5 && profileId) {
       async function fetchComputedMatches() {
         const { data } = await supabase
           .from("match_recommendations")
@@ -127,9 +136,9 @@ export default function OnboardingPage() {
     loadUser();
   }, [router, supabase]);
 
-  // Loading stages simulation for Step 4
+  // Loading stages simulation for Step 5
   useEffect(() => {
-    if (step === 4) {
+    if (step === 5) {
       const timers = [
         setTimeout(() => setAnalysisStatus("Analyzing your engineering stack..."), 1200),
         setTimeout(() => setAnalysisStatus("Scanning local ecosystem founders..."), 2600),
@@ -189,6 +198,14 @@ export default function OnboardingPage() {
   const handleSubmit = async () => {
     setError(null);
     setSubmitting(true);
+
+    // Save personality survey first
+    const surveyRes = await savePersonalitySurvey(surveyAnswers);
+    if (surveyRes.error) {
+      setError(surveyRes.error);
+      setSubmitting(false);
+      return;
+    }
     
     const form = new FormData();
     Object.entries(formData).forEach(([key, value]) => {
@@ -205,8 +222,8 @@ export default function OnboardingPage() {
         setError(result.error);
         setSubmitting(false);
       } else {
-        // Transition to Step 4 (The 60s Value Hook)
-        setStep(4);
+        // Transition to Step 5 (The 60s Value Hook)
+        setStep(5);
       }
     } catch (e: any) {
       setError("An unexpected error occurred. Please try again.");
@@ -255,9 +272,9 @@ export default function OnboardingPage() {
 
         <div className="premium-glass-card rounded-[2.5rem] p-8 sm:p-12 shadow-sovereign overflow-hidden">
           {/* Timeline Step Indicators */}
-          {step <= 3 && (
+          {step <= 4 && (
             <div className="flex gap-2.5 mb-10">
-              {[1, 2, 3].map((s) => (
+              {[1, 2, 3, 4].map((s) => (
                 <div
                   key={s}
                   className={`h-1 flex-1 rounded-full ${
@@ -527,6 +544,188 @@ export default function OnboardingPage() {
                     <ChevronLeft className="mr-2 h-4 w-4" /> Back
                   </Button>
                   <Button
+                    onClick={() => setStep(4)}
+                    className="h-12 px-8 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-md"
+                  >
+                    Next: Work Style <ChevronRight className="ml-2 h-4 w-4" />
+                  </Button>
+                </div>
+              </motion.div>
+            )}
+
+            {/* Step 4: Personality Survey */}
+            {step === 4 && (
+              <motion.div
+                key="step4"
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 20 }}
+                className="space-y-6 text-left"
+              >
+                <div>
+                  <h2 className="text-2xl font-bold text-white mb-1">Work Style & Personality</h2>
+                  <p className="text-xs text-zinc-400 font-semibold">
+                    We match co-founders by risk, execution, and communication style. Pick the answers that best represent your preferences.
+                  </p>
+                </div>
+
+                <div className="space-y-6 max-h-[380px] overflow-y-auto pr-1 py-1 custom-scrollbar">
+                  {/* Q1 */}
+                  <div className="space-y-3">
+                    <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500">1. Speed vs. Architecture: How do you launch?</label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setSurveyAnswers({ ...surveyAnswers, q1: "A" })}
+                        className={`p-4 rounded-2xl border text-xs font-semibold text-left transition-all ${
+                          surveyAnswers.q1 === "A" ? "border-blue-500 bg-blue-500/10 text-white" : "border-zinc-800 bg-zinc-900/40 text-zinc-400 hover:border-zinc-700"
+                        }`}
+                      >
+                        🚀 Ship daily, iterate in public, learn from breaks.
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSurveyAnswers({ ...surveyAnswers, q1: "B" })}
+                        className={`p-4 rounded-2xl border text-xs font-semibold text-left transition-all ${
+                          surveyAnswers.q1 === "B" ? "border-blue-500 bg-blue-500/10 text-white" : "border-zinc-800 bg-zinc-900/40 text-zinc-400 hover:border-zinc-700"
+                        }`}
+                      >
+                        🛡️ Rigorous planning, safety, and zero-downtime releases.
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Q2 */}
+                  <div className="space-y-3">
+                    <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500">2. Feedback: What is your communication stance?</label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setSurveyAnswers({ ...surveyAnswers, q2: "A" })}
+                        className={`p-4 rounded-2xl border text-xs font-semibold text-left transition-all ${
+                          surveyAnswers.q2 === "A" ? "border-blue-500 bg-blue-500/10 text-white" : "border-zinc-800 bg-zinc-900/40 text-zinc-400 hover:border-zinc-700"
+                        }`}
+                      >
+                        ⚡ Direct honesty, immediate critiques, results-first feedback.
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSurveyAnswers({ ...surveyAnswers, q2: "B" })}
+                        className={`p-4 rounded-2xl border text-xs font-semibold text-left transition-all ${
+                          surveyAnswers.q2 === "B" ? "border-blue-500 bg-blue-500/10 text-white" : "border-zinc-800 bg-zinc-900/40 text-zinc-400 hover:border-zinc-700"
+                        }`}
+                      >
+                        🤝 Soft delivery, empathetic alignment, and team morale.
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Q3 */}
+                  <div className="space-y-3">
+                    <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500">3. Scale Path: What funding style do you prefer?</label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setSurveyAnswers({ ...surveyAnswers, q3: "A" })}
+                        className={`p-4 rounded-2xl border text-xs font-semibold text-left transition-all ${
+                          surveyAnswers.q3 === "A" ? "border-blue-500 bg-blue-500/10 text-white" : "border-zinc-800 bg-zinc-900/40 text-zinc-400 hover:border-zinc-700"
+                        }`}
+                      >
+                        🌱 Bootstrapped, profitable, sustainable organic growth.
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSurveyAnswers({ ...surveyAnswers, q3: "B" })}
+                        className={`p-4 rounded-2xl border text-xs font-semibold text-left transition-all ${
+                          surveyAnswers.q3 === "B" ? "border-blue-500 bg-blue-500/10 text-white" : "border-zinc-800 bg-zinc-900/40 text-zinc-400 hover:border-zinc-700"
+                        }`}
+                      >
+                        🦄 Venture-backed hyper-growth (go big or go home).
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Q4 */}
+                  <div className="space-y-3">
+                    <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500">4. MVP Architecture: Clean vs. Hack?</label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setSurveyAnswers({ ...surveyAnswers, q4: "A" })}
+                        className={`p-4 rounded-2xl border text-xs font-semibold text-left transition-all ${
+                          surveyAnswers.q4 === "A" ? "border-blue-500 bg-blue-500/10 text-white" : "border-zinc-800 bg-zinc-900/40 text-zinc-400 hover:border-zinc-700"
+                        }`}
+                      >
+                        💻 Quick hacky code, validate first, rebuild later.
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSurveyAnswers({ ...surveyAnswers, q4: "B" })}
+                        className={`p-4 rounded-2xl border text-xs font-semibold text-left transition-all ${
+                          surveyAnswers.q4 === "B" ? "border-blue-500 bg-blue-500/10 text-white" : "border-zinc-800 bg-zinc-900/40 text-zinc-400 hover:border-zinc-700"
+                        }`}
+                      >
+                        📈 Proper architecture, scale-ready from first line.
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Q5 */}
+                  <div className="space-y-3">
+                    <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500">5. Direction: How do you handle changes?</label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setSurveyAnswers({ ...surveyAnswers, q5: "A" })}
+                        className={`p-4 rounded-2xl border text-xs font-semibold text-left transition-all ${
+                          surveyAnswers.q5 === "A" ? "border-blue-500 bg-blue-500/10 text-white" : "border-zinc-800 bg-zinc-900/40 text-zinc-400 hover:border-zinc-700"
+                        }`}
+                      >
+                        🔄 Pivot early and often based on user feedback signals.
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSurveyAnswers({ ...surveyAnswers, q5: "B" })}
+                        className={`p-4 rounded-2xl border text-xs font-semibold text-left transition-all ${
+                          surveyAnswers.q5 === "B" ? "border-blue-500 bg-blue-500/10 text-white" : "border-zinc-800 bg-zinc-900/40 text-zinc-400 hover:border-zinc-700"
+                        }`}
+                      >
+                        🎯 Commit to the initial vision, execute the long roadmap.
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Q6 */}
+                  <div className="space-y-3">
+                    <label className="text-[10px] font-black uppercase tracking-widest text-zinc-500">6. Conflict Resolution: How do you align debates?</label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setSurveyAnswers({ ...surveyAnswers, q6: "A" })}
+                        className={`p-4 rounded-2xl border text-xs font-semibold text-left transition-all ${
+                          surveyAnswers.q6 === "A" ? "border-blue-500 bg-blue-500/10 text-white" : "border-zinc-800 bg-zinc-900/40 text-zinc-400 hover:border-zinc-700"
+                        }`}
+                      >
+                        🗣️ Settle live in active calls/debates immediately.
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setSurveyAnswers({ ...surveyAnswers, q6: "B" })}
+                        className={`p-4 rounded-2xl border text-xs font-semibold text-left transition-all ${
+                          surveyAnswers.q6 === "B" ? "border-blue-500 bg-blue-500/10 text-white" : "border-zinc-800 bg-zinc-900/40 text-zinc-400 hover:border-zinc-700"
+                        }`}
+                      >
+                        📝 Document arguments, sleep on it, review calmly.
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-6 flex justify-between">
+                  <Button variant="ghost" onClick={() => setStep(3)} className="text-zinc-500 hover:text-white px-0 font-bold">
+                    <ChevronLeft className="mr-2 h-4 w-4" /> Back
+                  </Button>
+                  <Button
                     onClick={handleSubmit}
                     disabled={submitting}
                     className="h-12 px-8 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-md disabled:opacity-50"
@@ -537,10 +736,10 @@ export default function OnboardingPage() {
               </motion.div>
             )}
 
-            {/* Step 4: The 60-Second Value Hook & Recommendations splash */}
-            {step === 4 && (
+            {/* Step 5: The 60-Second Value Hook & Recommendations splash */}
+            {step === 5 && (
               <motion.div
-                key="step4"
+                key="step5"
                 initial={{ opacity: 0, scale: 0.95 }}
                 animate={{ opacity: 1, scale: 1 }}
                 className="space-y-8 py-2 text-left"
@@ -578,8 +777,8 @@ export default function OnboardingPage() {
                         const sub = isProfile ? (match.target_profile.role || "Synergy Match") : `${match.target_startup.stage || "Pre-Seed"} Startup`;
                         const percentage = Math.round(match.score);
                         const img = isProfile
-                          ? (cleanImageSrc(match.target_profile.avatar_url) || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80")
-                          : (cleanImageSrc(match.target_startup.logo_url) || "");
+                           ? (cleanImageSrc(match.target_profile.avatar_url) || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80")
+                           : (cleanImageSrc(match.target_startup.logo_url) || "");
                         const description = match.reasons?.[0] || (isProfile ? match.target_profile.bio : match.target_startup.tagline) || "High alignment fit profile";
                         const link = isProfile ? `/dashboard/founders/${match.target_profile.username}` : `/dashboard/startups/${match.target_startup.id}`;
                         const label = isProfile ? "Synergy Match" : "Startup Match";

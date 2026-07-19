@@ -178,3 +178,64 @@ export async function completeOnboarding(formData: FormData) {
   });
   return { success: true };
 }
+
+export async function savePersonalitySurvey(survey: {
+  q1: "A" | "B";
+  q2: "A" | "B";
+  q3: "A" | "B";
+  q4: "A" | "B";
+  q5: "A" | "B";
+  q6: "A" | "B";
+}) {
+  const user = await getCurrentUser();
+  if (!user) return { error: "Not authenticated" };
+
+  // Calculate scores (start from baseline 0.5)
+  let risk = 0.5;
+  let pace = 0.5;
+  let comm = 0.5;
+
+  if (survey.q1 === "A") { pace += 0.25; risk += 0.1; } else { pace -= 0.25; risk -= 0.1; }
+  if (survey.q2 === "A") { comm += 0.25; } else { comm -= 0.25; }
+  if (survey.q3 === "B") { risk += 0.25; pace += 0.1; } else { risk -= 0.2; }
+  if (survey.q4 === "A") { pace += 0.25; } else { pace -= 0.25; }
+  if (survey.q5 === "A") { risk += 0.2; } else { risk -= 0.2; }
+  if (survey.q6 === "A") { comm += 0.25; } else { comm -= 0.25; }
+
+  // Clamp values between 0 and 1
+  risk = Math.max(0, Math.min(1, risk));
+  pace = Math.max(0, Math.min(1, pace));
+  comm = Math.max(0, Math.min(1, comm));
+
+  let type = "Methodical Systems Engineer";
+  if (pace >= 0.5 && risk >= 0.5) {
+    type = "Visionary Speedrun Operator";
+  } else if (pace < 0.5 && risk >= 0.5) {
+    type = "Strategic Venture Architect";
+  } else if (pace >= 0.5 && risk < 0.5) {
+    type = "Pragmatic Bootstrapping Builder";
+  }
+
+  const supabase = await createClient();
+  const { error } = await (supabase as any)
+    .from("profiles")
+    .update({
+      personality_survey: survey,
+      personality_type: type,
+      personality_scores: {
+        risk_tolerance: parseFloat(risk.toFixed(2)),
+        execution_pace: parseFloat(pace.toFixed(2)),
+        communication_style: parseFloat(comm.toFixed(2))
+      },
+      updated_at: new Date().toISOString()
+    })
+    .eq("id", user.id);
+
+  if (error) {
+    return { error: "Failed to save survey results: " + error.message };
+  }
+
+  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/search");
+  return { success: true, type };
+}

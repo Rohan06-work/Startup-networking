@@ -750,6 +750,50 @@ export type Database = {
           },
         ]
       }
+      cofounder_trial_agreements: {
+        Row: {
+          content: string
+          created_at: string
+          creator_signed: boolean
+          creator_signed_at: string | null
+          id: string
+          partner_signed: boolean
+          partner_signed_at: string | null
+          title: string
+          trial_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          creator_signed?: boolean
+          creator_signed_at?: string | null
+          id?: string
+          partner_signed?: boolean
+          partner_signed_at?: string | null
+          title: string
+          trial_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          creator_signed?: boolean
+          creator_signed_at?: string | null
+          id?: string
+          partner_signed?: boolean
+          partner_signed_at?: string | null
+          title?: string
+          trial_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cofounder_trial_agreements_trial_id_fkey"
+            columns: ["trial_id"]
+            isOneToOne: false
+            referencedRelation: "cofounder_trials"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cofounder_trial_milestones: {
         Row: {
           created_at: string
@@ -2396,6 +2440,9 @@ export type Database = {
           onboarding_goal: string | null
           onboarding_step: number
           open_to_connect: boolean | null
+          personality_scores: Json | null
+          personality_survey: Json | null
+          personality_type: string | null
           portfolio_url: string | null
           previous_startups: string[] | null
           profile_visibility: string
@@ -2439,6 +2486,9 @@ export type Database = {
           onboarding_goal?: string | null
           onboarding_step?: number
           open_to_connect?: boolean | null
+          personality_scores?: Json | null
+          personality_survey?: Json | null
+          personality_type?: string | null
           portfolio_url?: string | null
           previous_startups?: string[] | null
           profile_visibility?: string
@@ -2482,6 +2532,9 @@ export type Database = {
           onboarding_goal?: string | null
           onboarding_step?: number
           open_to_connect?: boolean | null
+          personality_scores?: Json | null
+          personality_survey?: Json | null
+          personality_type?: string | null
           portfolio_url?: string | null
           previous_startups?: string[] | null
           profile_visibility?: string

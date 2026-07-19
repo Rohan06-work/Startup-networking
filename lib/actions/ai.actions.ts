@@ -28,6 +28,8 @@ export interface MatchmakerResponse {
       emoji: string;
       label: string;
     } | null;
+    personality_type?: string | null;
+    personality_scores?: any | null;
   }>;
   error?: string;
 }
@@ -173,17 +175,41 @@ export async function queryAiMatchmaker(userQuery: string): Promise<MatchmakerRe
 
       const scoreResult = platformIntelligenceService.scoreFounderMatch(currentUserSignal, candidateSignal);
       
+      // Calculate personality compatibility if scores exist
+      let personalityCompatibility = 0.5; // baseline
+      let hasPersonalityData = false;
+      if (currentUser.personality_scores && c.personality_scores) {
+        const uS = currentUser.personality_scores as any;
+        const cS = c.personality_scores as any;
+        const diffRisk = Math.abs((uS.risk_tolerance ?? 0.5) - (cS.risk_tolerance ?? 0.5));
+        const diffPace = Math.abs((uS.execution_pace ?? 0.5) - (cS.execution_pace ?? 0.5));
+        const diffComm = Math.abs((uS.communication_style ?? 0.5) - (cS.communication_style ?? 0.5));
+        
+        personalityCompatibility = 1 - (diffRisk + diffPace + diffComm) / 3;
+        hasPersonalityData = true;
+      }
+
+      const baseScore = scoreResult.score;
+      const finalScore = hasPersonalityData 
+        ? Math.round((baseScore * 0.65 + personalityCompatibility * 0.35) * 100)
+        : Math.round(baseScore * 100);
+
       const scoreVal = Array.isArray(c.founder_scores)
         ? (c.founder_scores[0]?.score ?? 0)
         : ((c.founder_scores as any)?.score ?? 0);
       const percentile = calculatePercentile(scoreVal, allScores);
       const tierBadge = getTierBadge(percentile);
 
+      const matchReasons = [...scoreResult.reasons];
+      if (hasPersonalityData && personalityCompatibility > 0.75) {
+        matchReasons.push("Work-Style Aligned");
+      }
+
       return {
         profile: c,
         signal: candidateSignal,
-        score: Math.round(scoreResult.score * 100),
-        reasons: scoreResult.reasons,
+        score: finalScore,
+        reasons: matchReasons,
         tier: tierBadge,
       };
     });
@@ -222,6 +248,13 @@ export async function queryAiMatchmaker(userQuery: string): Promise<MatchmakerRe
         let aiAnalysis = `Highly compatible match based on roles (${currentUser.role} & ${match.profile.role}) and shared tags.`;
         let suggestedIntro = `Hi ${match.profile.full_name?.split(" ")[0] || "there"}, I saw your profile on StartupSync. I am currently working as a ${currentUser.role} and noticed our mutual interests. Let's connect!`;
 
+        const uScores = currentUser.personality_scores as any;
+        const cScores = match.profile.personality_scores as any;
+        const personalityContext = uScores && cScores 
+          ? `User A Personality Type: ${currentUser.personality_type || "Unknown"} (Scores - Risk: ${uScores.risk_tolerance}, Speed: ${uScores.execution_pace}, Comm: ${uScores.communication_style})
+             User B Personality Type: ${match.profile.personality_type || "Unknown"} (Scores - Risk: ${cScores.risk_tolerance}, Speed: ${cScores.execution_pace}, Comm: ${cScores.communication_style})`
+          : "Personality assessments not completed yet.";
+
         const prompt = `
           You are an AI Matchmaker on StartupSync, a network for founders and developers.
           We are matching:
@@ -239,11 +272,14 @@ export async function queryAiMatchmaker(userQuery: string): Promise<MatchmakerRe
           - Tags: ${match.signal.tags.join(", ")}
           - Location: ${match.profile.location}
 
+          Work Style / Personality Context:
+          ${personalityContext}
+
           User query/goals: "${userQuery}"
 
           Provide a response in strict JSON format:
           {
-            "analysis": "A 1-2 sentence explanation of why they are an outstanding match for the user's query.",
+            "analysis": "A 1-2 sentence explanation of why they are an outstanding match, highlighting any interesting work style synergy (e.g. Speedrun builder + methodical architect complement).",
             "intro": "A short, engaging, personalized warm introduction message (under 300 characters) that User A can send to User B to connect."
           }
         `;
@@ -256,7 +292,7 @@ export async function queryAiMatchmaker(userQuery: string): Promise<MatchmakerRe
               {
                 apiKey: openaiKey,
                 tier: "balanced",
-                maxOutputTokens: 500,
+                maxOutputTokens: 505,
               }
             );
             if (parsed.analysis) aiAnalysis = parsed.analysis;
@@ -305,6 +341,8 @@ export async function queryAiMatchmaker(userQuery: string): Promise<MatchmakerRe
           aiAnalysis,
           suggestedIntro,
           tier: match.tier,
+          personality_type: match.profile.personality_type,
+          personality_scores: match.profile.personality_scores,
         };
       })
     );
