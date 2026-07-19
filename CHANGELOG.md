@@ -2,6 +2,18 @@
 
 All notable changes to the StartupSync platform are documented in this file.
 
+## [1.5.0] - 2026-07-09
+
+### Added
+- **Account Security Audit Logs**: Implemented a secure database audit ledger logging user operations such as logins, registration, credential updates, and profile visibility settings changes.
+- **Settings HUD Security tab**: Created the [SecurityLogsCard](file:///Users/apple/Desktop/VIBE%20CODER/Startup%20networking/components/settings/SecurityLogsCard.tsx) component detailing security event types, IP addresses, user agents, and timestamps under a new RLS-secured settings section.
+- **Logo Cloud Marquee animations**: Configured `marquee-left` and `marquee-right` animations inside [tailwind.config.ts](file:///Users/apple/Desktop/VIBE%20CODER/Startup%20networking/tailwind.config.ts) for an infinite scrolling company logo track.
+
+### Fixed
+- **Founder Profile syntax**: Fixed broken brackets causing page layout crashes on the developer dashboard founders sub-routes.
+- **TypeScript Tab Typings**: Declared proper `TabItem` interfaces for `TABS` arrays inside [FounderDashboardTabs](file:///Users/apple/Desktop/VIBE%20CODER/Startup%20networking/components/founders/FounderDashboardTabs.tsx) and [StartupDashboardTabs](file:///Users/apple/Desktop/VIBE%20CODER/Startup%20networking/components/startups/StartupDashboardTabs.tsx) to resolve TS2339 union type errors.
+- **Launch Entity validation**: Added the missing optional `trending_score` to the core domain `Launch` entity definition, fixing compilation errors in `LaunchCard.tsx`.
+
 ## [1.4.0] - 2026-06-19
 
 ### Added

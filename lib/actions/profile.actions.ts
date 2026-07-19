@@ -10,6 +10,8 @@ import { createNotification } from "@/lib/actions/notification.actions";
 import { syncAchievements } from "@/lib/actions/achievement.actions";
 import { recordProductEvent } from "@/lib/actions/analytics.actions";
 import { saveProfileContactMethods } from "@/lib/profile/contact-methods";
+import { updateProfileEmbedding } from "@/lib/ai/embeddings";
+import { logSecurityEvent } from "./security.actions";
 
 export async function updateProfile(formData: FormData): Promise<ActionResult<any>> {
   try {
@@ -23,6 +25,11 @@ export async function updateProfile(formData: FormData): Promise<ActionResult<an
       ...normalized,
       open_to_connect: normalized.open_to_connect === "true",
       tag_ids: formData.getAll("tag_ids"),
+      skills: formData.getAll("skills").filter(Boolean),
+      looking_for: formData.getAll("looking_for").filter(Boolean),
+      languages: formData.getAll("languages").filter(Boolean),
+      previous_startups: formData.getAll("previous_startups").filter(Boolean),
+      availability_mode: formData.getAll("availability_mode").filter(Boolean),
     });
 
     if (!parsed.success) {
@@ -46,6 +53,15 @@ export async function updateProfile(formData: FormData): Promise<ActionResult<an
         twitter: twitter_handle,
         github: github_url,
       });
+
+      // Generate vector embedding asynchronously
+      profileRepository.getProfileById(user.id).then((fullProfile) => {
+        if (fullProfile) {
+          updateProfileEmbedding(user.id, fullProfile);
+        }
+      }).catch((err) => {
+        console.error("Failed to generate embedding for profile update:", err);
+      });
     } catch (error: any) {
       console.error("updateProfile: DB repository error:", error);
       return { data: null, error: error.message };
@@ -66,6 +82,12 @@ export async function updateProfile(formData: FormData): Promise<ActionResult<an
       .eq("id", user.id)
       .single();
 
+    await logSecurityEvent(
+      user.id,
+      "Profile Updated",
+      "User successfully updated their profile details and visibility configuration"
+    );
+
     revalidatePath(`/founders/${(profile as any)?.username}`);
     revalidatePath("/dashboard/settings");
     return { data: null, error: null };
@@ -77,7 +99,16 @@ export async function updateProfile(formData: FormData): Promise<ActionResult<an
 
 function normalizeProfileFormValues(raw: Record<string, FormDataEntryValue>) {
   const normalized = { ...raw };
-  for (const field of ["avatar_url", "website", "linkedin_url"] as const) {
+  const urlFields = [
+    "avatar_url", 
+    "website", 
+    "linkedin_url", 
+    "portfolio_url", 
+    "calendar_url",
+    "github_url"
+  ] as const;
+  
+  for (const field of urlFields) {
     const value = normalized[field];
     if (typeof value === "string") {
       normalized[field] = normalizeOptionalUrl(value);

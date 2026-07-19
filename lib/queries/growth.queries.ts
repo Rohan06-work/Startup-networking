@@ -23,26 +23,58 @@ export async function getBuildLogs(profileId: string, page = 1, limit = 20) {
   return (data as any[]) || [];
 }
 
+export async function getNetworkBuildLogs(page = 1, limit = 30) {
+  const supabase = await createClient();
+  const from = (page - 1) * limit;
+  const to = from + limit - 1;
+  const { data } = await supabase
+    .from("build_logs")
+    .select(`
+      *,
+      author:profiles!build_logs_profile_id_fkey(id, username, full_name, avatar_url, role),
+      startup:startups(id, name, logo_url)
+    `)
+    .eq("visibility", "public")
+    .order("created_at", { ascending: false })
+    .range(from, to);
+  return (data as any[]) || [];
+}
+
+export async function getNetworkExecutionStats() {
+  const supabase = await createClient();
+  const { data, count } = await supabase
+    .from("founder_scores")
+    .select("github_commits_count, linear_tickets_completed, stripe_revenue_usd", { count: "exact" });
+  
+  const rows = (data as any[]) || [];
+  return {
+    totalFounders: count || 0,
+    totalCommits: rows.reduce((sum: number, r: any) => sum + (r.github_commits_count || 0), 0),
+    totalTickets: rows.reduce((sum: number, r: any) => sum + (r.linear_tickets_completed || 0), 0),
+    totalRevenue: rows.reduce((sum: number, r: any) => sum + (r.stripe_revenue_usd || 0), 0),
+  };
+}
+
 export async function getLeaderboards() {
   const supabase = await createClient();
   const recentWindow = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
   const [{ data: founders }, { data: launches }, { data: streaks }] = await Promise.all([
     supabase
       .from("founder_scores")
-      .select("score, launches_count, build_streak_days, profile:profiles!inner(id, username, full_name, leaderboard_opt_in)")
+      .select("score, launches_count, build_streak_days, profile:profiles!inner(id, username, full_name, avatar_url, leaderboard_opt_in)")
       .eq("profile.leaderboard_opt_in", true)
       .order("score", { ascending: false })
       .limit(20),
     supabase
       .from("launches")
-      .select("id, title, votes_count, created_at, startup:startups(name), founder:profiles!inner(id, leaderboard_opt_in)")
+      .select("id, title, votes_count, created_at, startup:startups(name, logo_url), founder:profiles!inner(id, username, full_name, avatar_url, leaderboard_opt_in)")
       .eq("founder.leaderboard_opt_in", true)
       .gte("created_at", recentWindow)
       .order("votes_count", { ascending: false })
       .limit(20),
     supabase
       .from("founder_scores")
-      .select("build_streak_days, profile:profiles!inner(id, username, full_name, leaderboard_opt_in)")
+      .select("build_streak_days, profile:profiles!inner(id, username, full_name, avatar_url, leaderboard_opt_in)")
       .eq("profile.leaderboard_opt_in", true)
       .order("build_streak_days", { ascending: false })
       .limit(20),
@@ -246,4 +278,21 @@ export async function getCircleBySlug(slug: string) {
     .eq("slug", slug)
     .maybeSingle();
   return data || null;
+}
+
+export async function getStartupBuildLogs(startupId: string, page = 1, limit = 20) {
+  const supabase = await createClient();
+  const from = (page - 1) * limit;
+  const to = from + limit - 1;
+  const { data } = await supabase
+    .from("build_logs")
+    .select(`
+      *,
+      author:profiles!build_logs_profile_id_fkey(id, username, full_name, avatar_url, role)
+    `)
+    .eq("startup_id", startupId)
+    .eq("visibility", "public")
+    .order("created_at", { ascending: false })
+    .range(from, to);
+  return (data as any[]) || [];
 }

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Avatar, AvatarFallback } from "../ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import { createClient } from "@/lib/supabase/server";
 import { profileRepository } from "@/src/config/dependencies";
 
@@ -7,6 +7,7 @@ type LiveBuilder = {
   id: string;
   username: string;
   full_name: string | null;
+  avatar_url: string | null;
 };
 type RecentPostRow = { author_id: string | null };
 
@@ -26,14 +27,15 @@ export async function LiveBuilders() {
     const candidates = await Promise.all(
       activeAuthorIds.slice(0, 12).map((id) => profileRepository.getProfileById(id))
     );
-    builders = candidates
-      .filter((profile): profile is NonNullable<typeof profile> => !!profile && !!profile.username)
-      .map((profile) => ({
-        id: profile.id,
-        username: profile.username,
-        full_name: profile.full_name,
-      }));
-  }
+      builders = candidates
+        .filter((profile): profile is NonNullable<typeof profile> => !!profile && !!profile.username)
+        .map((profile) => ({
+          id: profile.id,
+          username: profile.username,
+          full_name: profile.full_name,
+          avatar_url: profile.avatar_url,
+        }));
+    }
 
   const visibleBuilders = builders.slice(0, 5);
   const extraCount = Math.max(0, builders.length - visibleBuilders.length);
@@ -54,6 +56,7 @@ export async function LiveBuilders() {
             className="relative group cursor-pointer"
           >
             <Avatar className="h-9 w-9 ring-2 ring-background dark:ring-zinc-950 group-hover:scale-110 group-hover:z-20 transition-all duration-300 shadow-md">
+              <AvatarImage src={builder.avatar_url || ''} />
               <AvatarFallback className="bg-primary/10 text-primary font-bold">
                 {(builder.full_name?.[0] || builder.username[0] || "B").toUpperCase()}
               </AvatarFallback>
@@ -61,7 +64,7 @@ export async function LiveBuilders() {
             <div className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-emerald-500 border-2 border-background dark:border-zinc-950 shadow-sm" />
             
             <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 px-2.5 py-1.5 bg-slate-950 dark:bg-zinc-900 border border-slate-800 dark:border-zinc-800 rounded-xl text-[10px] text-white opacity-0 group-hover:opacity-100 transition-opacity duration-200 shadow-lg whitespace-nowrap z-50 pointer-events-none">
-              {builder.full_name || `@${builder.username}`} active now
+              {builder.full_name || `@${builder.username}`} posted recently
             </div>
           </Link>
         ))}

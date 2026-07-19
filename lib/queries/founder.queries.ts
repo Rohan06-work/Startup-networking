@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import type { FilterParams, FounderWithDetails, PaginatedResult } from "@/types/app.types";
 import { hydrateProfileContacts } from "@/lib/profile/contact-methods";
+import { generateQueryEmbedding } from "@/lib/ai/embeddings";
 
 const FOUNDER_SELECT_FULL = `
   *,
@@ -41,6 +42,71 @@ export async function getFounders(
   const { search, location, open, startup, tag, sort, page = 1, limit = 24 } = filters;
   const from = (page - 1) * limit;
 
+  // Try pgvector semantic query first if search is active
+  if (search) {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const queryEmbedding = await generateQueryEmbedding(user.id, search);
+        const vectorString = `[${queryEmbedding.join(",")}]`;
+        const { data: vectorCandidates, error: vectorError } = await supabase.rpc("match_profiles", {
+          query_embedding: vectorString,
+          match_threshold: 0.1,
+          match_count: 80,
+          filter_role: "founder",
+        });
+
+        if (!vectorError && vectorCandidates && vectorCandidates.length > 0) {
+          const candidateIds = vectorCandidates.map((c: any) => c.id);
+          let selectStr: string = FOUNDER_SELECT_FULL;
+          let { data: hydrated, error: hydError } = await (supabase as any)
+            .from("profiles")
+            .select(selectStr)
+            .in("id", candidateIds);
+
+          if (hydError && selectStr === FOUNDER_SELECT_FULL) {
+            selectStr = FOUNDER_SELECT_SAFE;
+            const res = await (supabase as any)
+              .from("profiles")
+              .select(selectStr)
+              .in("id", candidateIds);
+            hydrated = res.data;
+          }
+
+          if (hydrated && hydrated.length > 0) {
+            const { data: blocks } = await (supabase as any)
+              .from("profile_blocks")
+              .select("blocked_id")
+              .eq("blocker_id", user.id);
+            const blockedIds = (blocks || []).map((block: any) => block.blocked_id);
+
+            const filteredAndSorted = vectorCandidates
+              .map((vc: any) => {
+                const h = hydrated.find((x: any) => x.id === vc.id);
+                if (!h || blockedIds.includes(h.id)) return null;
+                return {
+                  ...h,
+                  similarity: vc.similarity,
+                };
+              })
+              .filter(Boolean);
+
+            const pagedCandidates = filteredAndSorted.slice(from, from + limit);
+
+            return {
+              data: pagedCandidates.map(normalizeFounder),
+              count: filteredAndSorted.length,
+              hasMore: from + limit < filteredAndSorted.length,
+            };
+          }
+        }
+      }
+    } catch (e) {
+      console.warn("Skipping semantic search inside getFounders; falling back. Error:", e);
+    }
+  }
+
+  // Original fallback standard query logic
   let selectStr: string = FOUNDER_SELECT_FULL;
 
   let query = (supabase as any)

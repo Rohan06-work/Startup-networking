@@ -4,7 +4,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   CheckCircle2, ChevronRight, Loader2, Sparkles,
-  FileText, Link2, User2, Calendar, ArrowLeft, Zap, HelpCircle
+  FileText, Link2, User2, Calendar, ArrowLeft, HelpCircle
 } from "lucide-react";
 import { applyToJob } from "@/lib/actions/job.actions";
 import { AiAutopilotTab } from "./AiAutopilotTab";
@@ -12,18 +12,21 @@ import { AiOptimizerPanel } from "./AiOptimizerPanel";
 
 interface ApplicationFormClientProps {
   jobId: string;
+  questionnaire?: { id: string; question: string }[] | any;
 }
 
-const STEPS = ["Cover Letter", "Links", "Availability"];
-
 const PROMPT_CHIPS = [
-  "Why this mission excites me",
-  "My biggest relevant win",
-  "How I work with founders",
-  "What I'll own in 90 days",
+  "Mission Excitement",
+  "Biggest Win",
+  "Founder Synergy",
+  "90-Day Ownership",
 ];
 
-export function ApplicationFormClient({ jobId }: ApplicationFormClientProps) {
+export function ApplicationFormClient({ jobId, questionnaire }: ApplicationFormClientProps) {
+  const hasQuestions = Array.isArray(questionnaire) && questionnaire.length > 0;
+  const STEPS = hasQuestions 
+    ? ["Cover Letter", "Links", "Questions", "Availability"]
+    : ["Cover Letter", "Links", "Availability"];
   const [applyMode, setApplyMode] = useState<"manual" | "autopilot">("autopilot");
   const [step, setStep] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -36,6 +39,7 @@ export function ApplicationFormClient({ jobId }: ApplicationFormClientProps) {
   const [portfolioUrl, setPortfolioUrl] = useState("");
   const [linkedinUrl, setLinkedinUrl] = useState("");
   const [availability, setAvailability] = useState("");
+  const [answers, setAnswers] = useState<Record<string, string>>({});
 
   // AI Autopilot state
   const [aiParsed, setAiParsed] = useState(false);
@@ -43,14 +47,16 @@ export function ApplicationFormClient({ jobId }: ApplicationFormClientProps) {
     skills: string[];
     matchScore: number;
     bulletsCount: number;
+    rawBullets: any[];
+    rawOutreach: string;
   } | null>(null);
 
   const charCount = coverLetter.trim().length;
   const quality = Math.min(100, Math.round((charCount / 300) * 100));
   const qualityColor =
-    quality < 30 ? "bg-red-500" : quality < 70 ? "bg-amber-500" : "bg-emerald-500";
+    quality < 30 ? "bg-rose-500" : quality < 70 ? "bg-amber-500" : "bg-emerald-500";
   const qualityLabel =
-    quality < 30 ? "Too short" : quality < 70 ? "Good start" : "Strong ✓";
+    quality < 30 ? "Concise" : quality < 70 ? "Good depth" : "High signal";
 
   async function handleManualSubmit() {
     setError(null);
@@ -67,6 +73,9 @@ export function ApplicationFormClient({ jobId }: ApplicationFormClientProps) {
 
     fd.set("cover_letter", combined);
     fd.set("resume_url", resumeUrl);
+    if (Object.keys(answers).length > 0) {
+      fd.set("answers", JSON.stringify(answers));
+    }
 
     const result = await applyToJob(jobId, fd);
     setLoading(false);
@@ -87,7 +96,7 @@ export function ApplicationFormClient({ jobId }: ApplicationFormClientProps) {
 
     const fd = new FormData();
     fd.set("cover_letter", optimizedData.coverLetter);
-    fd.set("resume_url", optimizedData.portfolioUrl); // Use portfolio/resume link as attachment
+    fd.set("resume_url", optimizedData.portfolioUrl); // Auto attached
 
     const result = await applyToJob(jobId, fd);
     setLoading(false);
@@ -105,30 +114,30 @@ export function ApplicationFormClient({ jobId }: ApplicationFormClientProps) {
 
   /* ── Render Mode Tabs ────────────────────────────────────────────── */
   const ModeSelector = () => (
-    <div className="flex gap-1.5 p-1 rounded-2xl bg-white/5 border border-white/8 mb-6">
+    <div className="flex gap-1.5 p-1 rounded-2xl bg-slate-500/5 border border-slate-200/50 dark:border-zinc-800/50 mb-6">
       <button
         type="button"
         onClick={() => setApplyMode("autopilot")}
-        className={`flex-1 flex items-center justify-center gap-2 rounded-xl py-3 text-xs font-black uppercase tracking-wider transition-all ${
+        className={`flex-1 flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-black uppercase tracking-wider transition-all ${
           applyMode === "autopilot"
-            ? "bg-gradient-to-r from-cyan-500 to-blue-600 text-[#ffffff] shadow-lg"
-            : "text-slate-400 hover:text-[#ffffff]"
+            ? "bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-500/10"
+            : "text-slate-500 dark:text-zinc-450 hover:text-slate-900 dark:hover:text-white"
         }`}
       >
-        <Zap className={`h-4 w-4 ${applyMode === "autopilot" ? "fill-white/20" : ""}`} />
+        <Sparkles className={`h-4 w-4 ${applyMode === "autopilot" ? "fill-white/10" : ""}`} />
         AI Autopilot
       </button>
       <button
         type="button"
         onClick={() => setApplyMode("manual")}
-        className={`flex-1 flex items-center justify-center gap-2 rounded-xl py-3 text-xs font-black uppercase tracking-wider transition-all ${
+        className={`flex-1 flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-black uppercase tracking-wider transition-all ${
           applyMode === "manual"
-            ? "bg-white/10 text-[#ffffff]"
-            : "text-slate-400 hover:text-[#ffffff]"
+            ? "bg-slate-500/10 text-slate-900 dark:text-white border border-slate-200 dark:border-zinc-850"
+            : "text-slate-500 dark:text-zinc-450 hover:text-slate-900 dark:hover:text-white"
         }`}
       >
         <User2 className="h-4 w-4" />
-        Standard Apply
+        Manual Mode
       </button>
     </div>
   );
@@ -145,19 +154,19 @@ export function ApplicationFormClient({ jobId }: ApplicationFormClientProps) {
           >
             <div className={`h-7 w-7 rounded-full border-2 flex items-center justify-center text-xs font-black transition-all ${
               i < step
-                ? "border-emerald-400 bg-emerald-400/20 text-emerald-300"
+                ? "border-emerald-500 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
                 : i === step
-                ? "border-cyan-400 bg-cyan-400/15 text-cyan-300"
-                : "border-white/15 bg-white/5 text-slate-500"
+                ? "border-indigo-500 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400"
+                : "border-slate-200 dark:border-zinc-800 bg-slate-500/5 text-slate-400 dark:text-zinc-500"
             }`}>
               {i < step ? <CheckCircle2 className="h-4 w-4" /> : i + 1}
             </div>
             <span className={`hidden sm:block text-[10px] font-bold whitespace-nowrap transition-colors ${
-              i === step ? "text-[#ffffff]" : "text-slate-500"
+              i === step ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-zinc-550"
             }`}>{label}</span>
           </button>
           {i < STEPS.length - 1 && (
-            <div className={`h-px flex-1 transition-colors ${i < step ? "bg-emerald-400/40" : "bg-white/10"}`} />
+            <div className={`h-px flex-1 transition-colors ${i < step ? "bg-emerald-500/30" : "bg-slate-200 dark:bg-zinc-800"}`} />
           )}
         </div>
       ))}
@@ -174,33 +183,33 @@ export function ApplicationFormClient({ jobId }: ApplicationFormClientProps) {
         transition={{ type: "spring", stiffness: 260, damping: 20 }}
       >
         <div className="relative">
-          <div className="absolute inset-0 rounded-full bg-emerald-500/20 blur-xl scale-150" />
-          <div className="relative h-20 w-20 rounded-full bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center">
-            <CheckCircle2 className="h-10 w-10 text-emerald-400" />
+          <div className="absolute inset-0 rounded-full bg-emerald-500/10 blur-xl scale-150" />
+          <div className="relative h-20 w-20 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
+            <CheckCircle2 className="h-10 w-10 text-emerald-600 dark:text-emerald-400" />
           </div>
         </div>
         <div>
-          <p className="text-xl font-black text-[#ffffff]">
-            {applyMode === "autopilot" ? "Autopilot Launched! 🎉" : "Application sent!"}
+          <p className="text-xl font-black text-slate-900 dark:text-white">
+            {applyMode === "autopilot" ? "Autopilot Submitted! 🎉" : "Application Sent!"}
           </p>
-          <p className="mt-1.5 text-sm text-slate-400 leading-relaxed max-w-sm mx-auto">
+          <p className="mt-1.5 text-sm font-semibold text-slate-500 dark:text-zinc-400 leading-relaxed max-w-sm mx-auto">
             {applyMode === "autopilot"
-              ? "Every application step has been customized: rewritten resume bullets, tailored answers, and direct founder message delivered."
-              : "The founder will review your application. You'll be notified when they respond."}
+              ? "Your resume bullets have been optimized, answers tailored, and direct founder message delivered."
+              : "Your application is submitted. The founder will review and reply."}
           </p>
         </div>
-        <div className="mt-2 w-full rounded-2xl border border-white/10 bg-white/5 p-4 text-xs text-slate-400 space-y-1.5 text-left">
+        <div className="mt-2 w-full rounded-2xl border border-slate-200/50 dark:border-zinc-800/50 bg-slate-500/[0.02] dark:bg-zinc-900/10 p-4 text-xs font-semibold text-slate-500 dark:text-zinc-400 space-y-1.5 text-left">
           <p className="flex items-center gap-2">
-            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-            {applyMode === "autopilot" ? "AI Tailored Cover Letter submitted" : "Cover letter submitted"}
+            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+            {applyMode === "autopilot" ? "AI Tailored Pitch submitted" : "Cover pitch submitted"}
           </p>
           <p className="flex items-center gap-2">
-            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-            {applyMode === "autopilot" ? "Dynamic Resume bullet optimizations active" : "Resume details processed"}
+            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+            {applyMode === "autopilot" ? "Optimized resume bullets active" : "Profile info attached"}
           </p>
           <p className="flex items-center gap-2">
-            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
-            {applyMode === "autopilot" ? "Direct Founder message queued" : "Links indexed successfully"}
+            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
+            {applyMode === "autopilot" ? "Direct Founder message delivered" : "Links indexed successfully"}
           </p>
         </div>
       </motion.div>
@@ -208,11 +217,11 @@ export function ApplicationFormClient({ jobId }: ApplicationFormClientProps) {
   }
 
   return (
-    <div className="space-y-0">
+    <div className="space-y-0 text-left">
       <ModeSelector />
 
       {error && (
-        <div className="mb-4 rounded-xl border border-red-400/30 bg-red-400/10 px-4 py-3 text-sm text-red-300">
+        <div className="mb-4 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-650 dark:text-red-400">
           {error}
         </div>
       )}
@@ -222,15 +231,17 @@ export function ApplicationFormClient({ jobId }: ApplicationFormClientProps) {
         <div className="space-y-4">
           {!aiParsed ? (
             <div className="space-y-4">
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Upload your resume, and our AI will automatically tailor your profile, rewrite bullet points to match the stack, and craft a bespoke founder application.
+              <p className="text-xs font-semibold text-slate-550 dark:text-zinc-400 leading-relaxed">
+                Upload your resume. Our AI will align your profile, optimize experience bullets, and draft a tailored founder pitch.
               </p>
-              <AiAutopilotTab onParsed={handleAiParsed} />
+              <AiAutopilotTab jobId={jobId} onParsed={handleAiParsed} />
             </div>
           ) : (
             <AiOptimizerPanel
               onOptimizeCompleted={handleAutopilotSubmit}
               loadingSubmit={loading}
+              rawBullets={aiData?.rawBullets}
+              rawOutreach={aiData?.rawOutreach}
             />
           )}
         </div>
@@ -253,14 +264,14 @@ export function ApplicationFormClient({ jobId }: ApplicationFormClientProps) {
               >
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
-                    <label className="flex items-center gap-2 text-sm font-bold text-[#ffffff]">
-                      <FileText className="h-4 w-4 text-cyan-400" />
-                      Cover Letter <span className="text-red-400 text-xs">*</span>
+                    <label className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+                      <FileText className="h-4 w-4 text-indigo-500" />
+                      Cover Pitch <span className="text-red-400 text-xs">*</span>
                     </label>
                     <span className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${
-                      quality >= 70 ? "bg-emerald-400/15 text-emerald-300" :
-                      quality >= 30 ? "bg-amber-400/15 text-amber-300" :
-                      "bg-red-400/15 text-red-300"
+                      quality >= 70 ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" :
+                      quality >= 30 ? "bg-amber-500/15 text-amber-600 dark:text-amber-400" :
+                      "bg-rose-500/15 text-rose-600 dark:text-rose-400"
                     }`}>{qualityLabel}</span>
                   </div>
 
@@ -274,7 +285,7 @@ export function ApplicationFormClient({ jobId }: ApplicationFormClientProps) {
                             v.includes(chip) ? v : `${v}${v ? "\n\n" : ""}${chip}: `
                           )
                         }
-                        className="flex items-center gap-1.5 rounded-full border border-cyan-400/20 bg-cyan-400/8 px-3 py-1 text-[11px] font-semibold text-cyan-300 hover:bg-cyan-400/15 hover:border-cyan-400/35 transition-all"
+                        className="flex items-center gap-1.5 rounded-full border border-indigo-500/15 bg-indigo-500/5 px-3 py-1 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/10 hover:border-indigo-500/25 transition-all"
                       >
                         <Sparkles className="h-3 w-3" />
                         {chip}
@@ -287,15 +298,15 @@ export function ApplicationFormClient({ jobId }: ApplicationFormClientProps) {
                     placeholder="Why are you excited about this role? What will you bring in the first 90 days?"
                     value={coverLetter}
                     onChange={(e) => setCoverLetter(e.target.value)}
-                    className="w-full rounded-2xl border border-white/12 bg-white/5 px-4 py-3.5 text-sm text-[#ffffff] placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 resize-none transition-all leading-relaxed"
+                    className="w-full rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-500/[0.01] dark:bg-zinc-900/20 px-4 py-3.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 resize-none transition-all leading-relaxed"
                   />
 
                   <div className="space-y-1">
-                    <div className="flex justify-between text-[11px] text-slate-500">
+                    <div className="flex justify-between text-[11px] text-slate-400 dark:text-zinc-550 font-semibold">
                       <span>{charCount} characters</span>
                       <span>Target 300+</span>
                     </div>
-                    <div className="h-1.5 w-full rounded-full bg-white/8 overflow-hidden">
+                    <div className="h-1.5 w-full rounded-full bg-slate-100 dark:bg-zinc-800 overflow-hidden border border-slate-200/40 dark:border-zinc-800/40">
                       <motion.div
                         className={`h-full rounded-full ${qualityColor}`}
                         initial={{ width: 0 }}
@@ -310,7 +321,7 @@ export function ApplicationFormClient({ jobId }: ApplicationFormClientProps) {
                   type="button"
                   onClick={() => { if (charCount >= 50) setStep(1); }}
                   disabled={charCount < 50}
-                  className="w-full flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 disabled:opacity-40 disabled:cursor-not-allowed text-[#ffffff] font-black py-3.5 text-sm transition-all shadow-lg"
+                  className="w-full flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-black py-3.5 text-sm transition-all shadow-lg shadow-indigo-500/10"
                 >
                   Continue
                   <ChevronRight className="h-4 w-4" />
@@ -333,16 +344,16 @@ export function ApplicationFormClient({ jobId }: ApplicationFormClientProps) {
                   { label: "LinkedIn URL", value: linkedinUrl, onChange: setLinkedinUrl, placeholder: "https://linkedin.com/in/username", icon: User2 },
                 ].map(({ label, value, onChange, placeholder, icon: Icon }) => (
                   <div key={label} className="space-y-1.5">
-                    <label className="flex items-center gap-2 text-sm font-bold text-[#ffffff]">
-                      <Icon className="h-4 w-4 text-cyan-400" />
-                      {label} <span className="text-slate-500 font-normal text-xs">(optional)</span>
+                    <label className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+                      <Icon className="h-4 w-4 text-indigo-500" />
+                      {label} <span className="text-slate-400 dark:text-zinc-550 font-normal text-xs">(optional)</span>
                     </label>
                     <input
                       type="url"
                       value={value}
                       onChange={(e) => onChange(e.target.value)}
                       placeholder={placeholder}
-                      className="w-full rounded-2xl border border-white/12 bg-white/5 px-4 py-3 text-sm text-[#ffffff] placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/50 transition-all"
+                      className="w-full rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-500/[0.01] dark:bg-zinc-900/20 px-4 py-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-450 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 transition-all"
                     />
                   </div>
                 ))}
@@ -351,14 +362,14 @@ export function ApplicationFormClient({ jobId }: ApplicationFormClientProps) {
                   <button
                     type="button"
                     onClick={() => setStep(0)}
-                    className="flex items-center gap-2 rounded-2xl border border-white/12 bg-white/5 hover:bg-white/8 px-5 py-3.5 text-sm font-bold text-slate-300 transition-all"
+                    className="flex items-center gap-2 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white/40 dark:bg-zinc-900/40 hover:bg-slate-100 dark:hover:bg-zinc-850 px-5 py-3.5 text-sm font-bold text-slate-600 dark:text-zinc-400 transition-all"
                   >
                     <ArrowLeft className="h-4 w-4" />
                   </button>
                   <button
                     type="button"
-                    onClick={() => setStep(2)}
-                    className="flex-1 flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-[#ffffff] font-black py-3.5 text-sm transition-all shadow-lg"
+                    onClick={() => setStep(hasQuestions ? 2 : 1)}
+                    className="flex-1 flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-black py-3.5 text-sm transition-all shadow-lg shadow-indigo-500/10"
                   >
                     Continue
                     <ChevronRight className="h-4 w-4" />
@@ -367,9 +378,57 @@ export function ApplicationFormClient({ jobId }: ApplicationFormClientProps) {
               </motion.div>
             )}
 
-            {step === 2 && (
+            {step === 2 && hasQuestions && (
               <motion.div
-                key="step2"
+                key="step2_questions"
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
+                transition={{ duration: 0.18 }}
+                className="space-y-4"
+              >
+                <div className="space-y-4">
+                  {questionnaire.map((q: any) => (
+                    <div key={q.id} className="space-y-1.5">
+                      <label className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+                        <HelpCircle className="h-4 w-4 text-indigo-500" />
+                        {q.question} <span className="text-red-400 text-xs">*</span>
+                      </label>
+                      <textarea
+                        value={answers[q.id] || ""}
+                        onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })}
+                        rows={3}
+                        required
+                        className="w-full rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-500/[0.01] dark:bg-zinc-900/20 px-4 py-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-450 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 resize-none transition-all leading-relaxed"
+                      />
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setStep(1)}
+                    className="flex items-center gap-2 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white/40 dark:bg-zinc-900/40 hover:bg-slate-100 dark:hover:bg-zinc-850 px-5 py-3.5 text-sm font-bold text-slate-600 dark:text-zinc-400 transition-all"
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setStep(3)}
+                    disabled={questionnaire.some((q: any) => !(answers[q.id] || "").trim())}
+                    className="flex-1 flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 disabled:opacity-40 text-white font-black py-3.5 text-sm transition-all shadow-lg shadow-indigo-500/10"
+                  >
+                    Continue
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                </div>
+              </motion.div>
+            )}
+
+            {step === (hasQuestions ? 3 : 2) && (
+              <motion.div
+                key="step_availability"
                 initial={{ opacity: 0, x: 20 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -20 }}
@@ -377,9 +436,9 @@ export function ApplicationFormClient({ jobId }: ApplicationFormClientProps) {
                 className="space-y-4"
               >
                 <div className="space-y-1.5">
-                  <label className="flex items-center gap-2 text-sm font-bold text-[#ffffff]">
-                    <Calendar className="h-4 w-4 text-cyan-400" />
-                    When can you start? <span className="text-slate-500 font-normal text-xs">(optional)</span>
+                  <label className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
+                    <Calendar className="h-4 w-4 text-indigo-500" />
+                    When can you start? <span className="text-slate-400 dark:text-zinc-550 font-normal text-xs">(optional)</span>
                   </label>
                   <div className="flex flex-wrap gap-2 mb-2">
                     {["Immediately", "2 weeks", "1 month", "3 months+"].map((opt) => (
@@ -389,8 +448,8 @@ export function ApplicationFormClient({ jobId }: ApplicationFormClientProps) {
                         onClick={() => setAvailability(opt)}
                         className={`rounded-xl px-4 py-2 text-sm font-semibold border transition-all ${
                           availability === opt
-                            ? "border-cyan-400 bg-cyan-400/10 text-cyan-300"
-                            : "border-white/12 bg-white/5 text-slate-400 hover:text-[#ffffff]"
+                            ? "border-indigo-550 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400"
+                            : "border-slate-200 dark:border-zinc-800 bg-white/40 dark:bg-zinc-900/40 text-slate-500 hover:text-slate-900 dark:hover:text-white"
                         }`}
                       >
                         {opt}
@@ -402,15 +461,15 @@ export function ApplicationFormClient({ jobId }: ApplicationFormClientProps) {
                     value={availability}
                     onChange={(e) => setAvailability(e.target.value)}
                     placeholder="Or type custom availability details..."
-                    className="w-full rounded-2xl border border-white/12 bg-white/5 px-4 py-3 text-sm text-[#ffffff] focus:outline-none focus:ring-2 focus:ring-cyan-500/50 transition-all"
+                    className="w-full rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-500/[0.01] dark:bg-zinc-900/20 px-4 py-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-450 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 transition-all"
                   />
                 </div>
 
                 <div className="flex gap-3">
                   <button
                     type="button"
-                    onClick={() => setStep(1)}
-                    className="flex items-center gap-2 rounded-2xl border border-white/12 bg-white/5 hover:bg-white/8 px-5 py-3.5 text-sm font-bold text-slate-300 transition-all"
+                    onClick={() => setStep(hasQuestions ? 2 : 1)}
+                    className="flex items-center gap-2 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white/40 dark:bg-zinc-900/40 hover:bg-slate-100 dark:hover:bg-zinc-850 px-5 py-3.5 text-sm font-bold text-slate-600 dark:text-zinc-400 transition-all"
                   >
                     <ArrowLeft className="h-4 w-4" />
                   </button>
@@ -418,7 +477,7 @@ export function ApplicationFormClient({ jobId }: ApplicationFormClientProps) {
                     type="button"
                     onClick={handleManualSubmit}
                     disabled={loading}
-                    className="flex-1 flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-cyan-600 hover:from-emerald-400 hover:to-cyan-500 disabled:opacity-50 text-[#ffffff] font-black py-3.5 text-sm transition-all shadow-lg"
+                    className="flex-1 flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:opacity-50 text-white font-black py-3.5 text-sm transition-all shadow-lg shadow-emerald-500/10"
                   >
                     {loading ? (
                       <><Loader2 className="h-4 w-4 animate-spin" /> Submitting...</>

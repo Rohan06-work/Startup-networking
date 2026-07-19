@@ -6,7 +6,8 @@ import {
   saveAutopilotPreferences, 
   getAutopilotLogs, 
   getAutopilotLogById,
-  triggerAutopilotWorkerSimulation 
+  triggerAutopilotWorkerSimulation,
+  triggerConnectionScoutSimulation
 } from "@/lib/actions/autopilot.actions";
 import { 
   Cpu, 
@@ -21,7 +22,8 @@ import {
   MapPin, 
   DollarSign, 
   Sparkles,
-  Zap
+  Zap,
+  UserPlus
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -34,6 +36,7 @@ export default function AutopilotDashboard() {
   const [saving, setSaving] = useState(false);
   const [runningSim, setRunningSim] = useState(false);
   const [simLogs, setSimLogs] = useState<string[]>([]);
+  const [simulationMode, setSimulationMode] = useState<"job" | "connection">("job");
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
 
   // Load preferences and logs on mount
@@ -74,55 +77,102 @@ export default function AutopilotDashboard() {
     }
     setRunningSim(true);
     setMessage(null);
-    setSimLogs([
-      "🔄 Initializing HireFT serverless autopilot cycle...",
-      "⚙️ Fetching candidate profile and custom filter sets...",
-      "🔍 Scanning StartupSync database for matches...",
-    ]);
 
-    const res = await triggerAutopilotWorkerSimulation();
-    
-    if (res.error || !res.success || !res.logId) {
-      setRunningSim(false);
-      const errText = res.error || res.message || "Simulation failed to start.";
-      setSimLogs((prev) => [...prev, `❌ Error: ${errText}`]);
-      setMessage({ type: "error", text: errText });
-      return;
-    }
+    if (simulationMode === "job") {
+      setSimLogs([
+        "🔄 Initializing HireFT serverless autopilot cycle...",
+        "⚙️ Fetching candidate profile and custom filter sets...",
+        "🔍 Scanning StartupSync database for matches...",
+      ]);
 
-    const logId = res.logId;
-    
-    // Poll progress log every 1000ms
-    const intervalId = setInterval(async () => {
-      const pollRes = await getAutopilotLogById(logId);
-      if (pollRes.error || !pollRes.data) {
-        clearInterval(intervalId);
+      const res = await triggerAutopilotWorkerSimulation();
+      
+      if (res.error || !res.success || !res.logId) {
         setRunningSim(false);
-        const pollErr = pollRes.error || "Failed to fetch background progress.";
-        setSimLogs((prev) => [...prev, `❌ Error: ${pollErr}`]);
-        setMessage({ type: "error", text: pollErr });
+        const errText = res.error || res.message || "Simulation failed to start.";
+        setSimLogs((prev) => [...prev, `❌ Error: ${errText}`]);
+        setMessage({ type: "error", text: errText });
         return;
       }
 
-      const logData = pollRes.data;
-      if (logData.logs) {
-        setSimLogs(logData.logs);
+      const logId = res.logId;
+      
+      const intervalId = setInterval(async () => {
+        const pollRes = await getAutopilotLogById(logId);
+        if (pollRes.error || !pollRes.data) {
+          clearInterval(intervalId);
+          setRunningSim(false);
+          const pollErr = pollRes.error || "Failed to fetch background progress.";
+          setSimLogs((prev) => [...prev, `❌ Error: ${pollErr}`]);
+          setMessage({ type: "error", text: pollErr });
+          return;
+        }
+
+        const logData = pollRes.data;
+        if (logData.logs) {
+          setSimLogs(logData.logs);
+        }
+
+        if (logData.status !== "tailoring") {
+          clearInterval(intervalId);
+          setRunningSim(false);
+          if (logData.status === "failed") {
+            setMessage({ type: "error", text: "Autopilot simulation run failed." });
+          } else {
+            setMessage({ type: "success", text: `Autopilot simulation completed successfully! Swiped match: "${logData.job?.title}"` });
+          }
+          const logsRes = await getAutopilotLogs();
+          if (logsRes.data) setLogs(logsRes.data);
+        }
+      }, 1000);
+    } else {
+      setSimLogs([
+        "🔄 Initializing StartupSync serverless network scout cycle...",
+        "⚙️ Fetching networking criteria and profile preferences...",
+        "🔍 Scanning ecosystem network map for active builders...",
+      ]);
+
+      const res = await triggerConnectionScoutSimulation();
+
+      if (res.error || !res.success || !res.logId) {
+        setRunningSim(false);
+        const errText = res.error || res.message || "Simulation failed to start.";
+        setSimLogs((prev) => [...prev, `❌ Error: ${errText}`]);
+        setMessage({ type: "error", text: errText });
+        return;
       }
 
-      // Check if status is no longer 'tailoring'
-      if (logData.status !== "tailoring") {
-        clearInterval(intervalId);
-        setRunningSim(false);
-        if (logData.status === "failed") {
-          setMessage({ type: "error", text: "Autopilot simulation run failed." });
-        } else {
-          setMessage({ type: "success", text: `Autopilot simulation completed successfully! Swiped match: "${logData.job?.title}"` });
+      const logId = res.logId;
+
+      const intervalId = setInterval(async () => {
+        const pollRes = await getAutopilotLogById(logId);
+        if (pollRes.error || !pollRes.data) {
+          clearInterval(intervalId);
+          setRunningSim(false);
+          const pollErr = pollRes.error || "Failed to fetch background progress.";
+          setSimLogs((prev) => [...prev, `❌ Error: ${pollErr}`]);
+          setMessage({ type: "error", text: pollErr });
+          return;
         }
-        // Refresh full history logs
-        const logsRes = await getAutopilotLogs();
-        if (logsRes.data) setLogs(logsRes.data);
-      }
-    }, 1000);
+
+        const logData = pollRes.data;
+        if (logData.logs) {
+          setSimLogs(logData.logs);
+        }
+
+        if (logData.status !== "tailoring") {
+          clearInterval(intervalId);
+          setRunningSim(false);
+          if (logData.status === "failed") {
+            setMessage({ type: "error", text: "Connection scout simulation run failed." });
+          } else {
+            setMessage({ type: "success", text: `Connection scout completed successfully! Invited match: "${logData.outreach_sent_to}"` });
+          }
+          const logsRes = await getAutopilotLogs();
+          if (logsRes.data) setLogs(logsRes.data);
+        }
+      }, 1000);
+    }
   };
 
   if (loading) {
@@ -279,11 +329,25 @@ export default function AutopilotDashboard() {
         <div className="lg:col-span-7 space-y-6">
           {/* Simulation panel */}
           <div className="p-6 rounded-[2rem] glass-panel border border-border/40 bg-card/30 backdrop-blur-md">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-bold flex items-center gap-2">
-                <Terminal className="h-5 w-5 text-indigo-400" />
-                Live Autopilot simulation
-              </h2>
+            <div className="flex items-center justify-between flex-wrap gap-4 mb-4">
+              <div className="space-y-1 text-left">
+                <h2 className="text-xl font-bold flex items-center gap-2">
+                  <Terminal className="h-5 w-5 text-indigo-400" />
+                  Live Autopilot simulation
+                </h2>
+                {/* Select dropdown mode */}
+                <div className="flex items-center gap-2 mt-1 bg-white/5 border border-border/20 rounded-lg px-2.5 py-1">
+                  <span className="text-[10px] font-black uppercase text-muted-foreground">Mode:</span>
+                  <select 
+                    value={simulationMode}
+                    onChange={(e) => setSimulationMode(e.target.value as any)}
+                    className="bg-transparent border-none text-xs font-bold text-indigo-400 outline-none cursor-pointer"
+                  >
+                    <option value="job">AI Job Hunter</option>
+                    <option value="connection">AI Connection Scout</option>
+                  </select>
+                </div>
+              </div>
               <Button 
                 onClick={handleSimulate} 
                 disabled={runningSim || !preferences?.is_enabled}
@@ -315,51 +379,64 @@ export default function AutopilotDashboard() {
 
             {logs.length > 0 ? (
               <div className="space-y-4 max-h-[400px] overflow-y-auto pr-2">
-                {logs.map((item) => (
-                  <div key={item.id} className="p-6 rounded-2xl glass-card border border-border/40 hover:border-brand-500/30 transition-all space-y-4">
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="h-10 w-10 bg-brand-500/10 border border-brand-500/20 rounded-xl flex items-center justify-center">
-                          <Briefcase className="h-5 w-5 text-brand-400" />
+                {logs.map((item) => {
+                  const isConnectionScout = !item.job;
+                  return (
+                    <div key={item.id} className="p-6 rounded-2xl glass-card border border-border/40 hover:border-brand-500/30 transition-all space-y-4 text-left">
+                      <div className="flex items-start justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="h-10 w-10 bg-brand-500/10 border border-brand-500/20 rounded-xl flex items-center justify-center">
+                            {isConnectionScout ? (
+                              <UserPlus className="h-5 w-5 text-indigo-400" />
+                            ) : (
+                              <Briefcase className="h-5 w-5 text-brand-400" />
+                            )}
+                          </div>
+                          <div>
+                            <h3 className="font-bold text-lg text-foreground">
+                              {isConnectionScout ? "AI Network Connection Pitch" : (item.job?.title || "AI Software Engineer")}
+                            </h3>
+                            <p className="text-sm text-muted-foreground">
+                              {isConnectionScout ? `Invited: ${item.outreach_sent_to || "Builder"}` : (item.job?.startup?.name || "StartupSync AI")}
+                            </p>
+                          </div>
                         </div>
-                        <div>
-                          <h3 className="font-bold text-lg text-foreground">{item.job?.title || "AI Software Engineer"}</h3>
-                          <p className="text-sm text-muted-foreground">{item.job?.startup?.name || "StartupSync AI"}</p>
-                        </div>
+                        <span className="px-3 py-1 bg-green-500/10 text-green-400 border border-green-500/20 text-xs font-bold rounded-full">
+                          {item.status}
+                        </span>
                       </div>
-                      <span className="px-3 py-1 bg-green-500/10 text-green-400 border border-green-500/20 text-xs font-bold rounded-full">
-                        {item.status}
-                      </span>
-                    </div>
 
-                    {/* Resume Tailored Bullet */}
-                    <div className="p-4 rounded-xl bg-white/5 border border-border/20">
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1.5 flex items-center gap-1.5">
-                        <FileText className="h-3.5 w-3.5 text-blue-400" />
-                        Dynamically Tailored Resume bullet point
-                      </h4>
-                      <p className="text-sm text-foreground/90 italic">
-                        {item.outreach_email ? "• Emphasized specialized experience matching the role stack." : "• Tailoring matching keywords..."}
-                      </p>
-                    </div>
-
-                    {/* Email Outreach */}
-                    {item.outreach_email && (
-                      <div className="p-4 rounded-xl bg-white/5 border border-border/20">
-                        <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1.5 flex items-center gap-1.5">
-                          <Mail className="h-3.5 w-3.5 text-indigo-400" />
-                          Generated Outreach Referral Email (Tone: {preferences?.outreach_tone || "professional"})
-                        </h4>
-                        <pre className="text-xs text-foreground/90 font-sans whitespace-pre-wrap leading-relaxed">
-                          {item.outreach_email}
-                        </pre>
-                        <div className="mt-3 flex items-center gap-1 text-[11px] text-muted-foreground">
-                          <MapPin className="h-3 w-3" /> Dispatched to: <span className="text-foreground/90 font-medium">{item.outreach_sent_to}</span>
+                      {/* Resume Tailored Bullet (only for Job hunting) */}
+                      {!isConnectionScout && (
+                        <div className="p-4 rounded-xl bg-white/5 border border-border/20">
+                          <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1.5 flex items-center gap-1.5">
+                            <FileText className="h-3.5 w-3.5 text-blue-400" />
+                            Dynamically Tailored Resume bullet point
+                          </h4>
+                          <p className="text-sm text-foreground/90 italic">
+                            {item.outreach_email ? "• Emphasized specialized experience matching the role stack." : "• Tailoring matching keywords..."}
+                          </p>
                         </div>
-                      </div>
-                    )}
-                  </div>
-                ))}
+                      )}
+
+                      {/* Email Outreach */}
+                      {item.outreach_email && (
+                        <div className="p-4 rounded-xl bg-white/5 border border-border/20">
+                          <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1.5 flex items-center gap-1.5">
+                            <Mail className="h-3.5 w-3.5 text-indigo-400" />
+                            {isConnectionScout ? "Generated Collaborator Pitch Icebreaker" : `Generated Outreach Referral Email (Tone: ${preferences?.outreach_tone || "professional"})`}
+                          </h4>
+                          <pre className="text-xs text-foreground/90 font-sans whitespace-pre-wrap leading-relaxed">
+                            {item.outreach_email}
+                          </pre>
+                          <div className="mt-3 flex items-center gap-1 text-[11px] text-muted-foreground">
+                            <MapPin className="h-3 w-3" /> Dispatched to: <span className="text-foreground/90 font-medium">{item.outreach_sent_to}</span>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             ) : (
               <div className="py-12 text-center glass-panel rounded-[2rem] border border-border/40 bg-card/30 backdrop-blur-md">

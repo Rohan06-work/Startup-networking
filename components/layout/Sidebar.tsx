@@ -32,6 +32,7 @@ import {
   UserCheck,
   Search,
   CalendarDays,
+  Building2,
 } from "lucide-react";
 import { cn } from "@/lib/utils/helpers";
 import { Avatar } from "@/components/shared/Avatar";
@@ -68,13 +69,16 @@ const iconMap = {
   userCheck: UserCheck,
   search: Search,
   calendar: CalendarDays,
+  building: Building2,
+  zap: Zap,
 } as const;
 
 type NavIconKey = keyof typeof iconMap;
 
 // ── Core navigation (high-frequency social & engagement habit loop) ──────────
 const coreNavItems: Array<{ href: string; label: string; icon: NavIconKey; badge?: string }> = [
-  { href: "/dashboard/feed",          label: "Feed",           icon: "dashboard" },
+  { href: "/dashboard",               label: "Dashboard",      icon: "dashboard" },
+  { href: "/dashboard/feed",          label: "Feed",           icon: "zap" },
   { href: "/dashboard/search",        label: "Discover",       icon: "search" },
   { href: "/dashboard/jobs",          label: "Jobs",           icon: "briefcase" },
   { href: "/dashboard/messages",      label: "Messages",       icon: "message" },
@@ -83,7 +87,8 @@ const coreNavItems: Array<{ href: string; label: string; icon: NavIconKey; badge
 
 // ── Founder OS (platform utilities & discovery surfaces) ─────────────────────
 const founderOsItems: Array<{ href: string; label: string; icon: NavIconKey; badge?: string }> = [
-  { href: "/dashboard/startups",      label: "Startups",       icon: "rocket" },
+  { href: "/dashboard/startups",      label: "Startups",       icon: "building" },
+  { href: "/dashboard/launches",      label: "Launchpad",      icon: "rocket", badge: "New" },
   { href: "/dashboard/founders",      label: "Founders",       icon: "users" },
   { href: "/dashboard/events",        label: "Events",         icon: "calendar" },
   { href: "/dashboard/connections",   label: "My Network",     icon: "userCheck" },
@@ -91,9 +96,16 @@ const founderOsItems: Array<{ href: string; label: string; icon: NavIconKey; bad
   { href: "/dashboard/community",     label: "Community Chat", icon: "hash" },
   { href: "/dashboard/recruiting",    label: "Hiring Room",    icon: "userPlus" },
   { href: "/dashboard/resources",     label: "Resources",      icon: "bookOpenCheck", badge: "Guide" },
-  { href: "/dashboard/ai-tools",      label: "AI Tools",       icon: "cpu", badge: "Pro" },
-  { href: "/dashboard/ai-shipyard",   label: "AI Shipyard",    icon: "sparkles" },
+  { href: "/dashboard/ai-tools",      label: "AI Tools",       icon: "lightbulb", badge: "Pro" },
+  { href: "/dashboard/ai-shipyard",   label: "AI Shipyard",    icon: "cpu" },
+  { href: "/dashboard/sandbox",       label: "Trial Sandbox",  icon: "sparkles", badge: "Beta" },
+  { href: "/dashboard/sandbox/synergy-room", label: "Synergy Room", icon: "handshake", badge: "AI" },
+  { href: "/dashboard/build-log",     label: "Execution Feed", icon: "zap",      badge: "New" },
+  { href: "/dashboard/communities",   label: "Circles",        icon: "scroll" },
+  { href: "/dashboard/warm-intros",   label: "Warm Intros",    icon: "handshake" },
+  { href: "/dashboard/leaderboards",  label: "Leaderboards",   icon: "trophy" },
 ];
+
 
 interface SidebarProps {
   profile: Profile | null;
@@ -121,10 +133,10 @@ export function Sidebar({ profile, isAdmin = false }: SidebarProps) {
       </AnimatePresence>
 
       <motion.aside
-        layout
+        animate={{ width: sidebarOpen ? 256 : 72 }}
+        transition={{ type: "spring", stiffness: 300, damping: 30 }}
         className={cn(
-          "fixed left-0 top-0 z-30 flex h-full flex-col border-r border-border/70 bg-background/60 backdrop-blur-2xl transition-all duration-300 shadow-[18px_0_60px_-44px_rgba(0,0,0,0.95)] lg:m-4 lg:h-[calc(100vh-2rem)] lg:rounded-[2rem] lg:border lg:border-border/80",
-          sidebarOpen ? "w-64" : "w-16",
+          "fixed left-0 top-0 z-30 flex h-full flex-col border-r border-border/70 bg-background/60 backdrop-blur-2xl shadow-[18px_0_60px_-44px_rgba(0,0,0,0.95)] lg:m-4 lg:h-[calc(100vh-2rem)] lg:rounded-[2rem] lg:border lg:border-border/80",
           "lg:relative lg:z-auto"
         )}
       >
@@ -165,24 +177,23 @@ export function Sidebar({ profile, isAdmin = false }: SidebarProps) {
         </div>
 
         {/* New startup CTA */}
-        <AnimatePresence>
-          {sidebarOpen && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: "auto" }}
-              exit={{ opacity: 0, height: 0 }}
-              className="px-4 py-4"
-            >
-              <Link
-                href="/dashboard/startups/new"
-                className="group flex w-full items-center justify-center gap-2 rounded-xl border border-blue-600 bg-blue-600 px-4 py-3 text-sm font-bold text-white shadow-[0_12px_24px_-18px_rgba(37,99,235,0.75)] transition-all hover:bg-blue-700"
-              >
-                <Plus className="h-4 w-4 transition-transform group-hover:rotate-90" />
+        <div className="px-3 py-4 flex justify-center">
+          <Link
+            href="/dashboard/startups/new"
+            className={cn(
+              "group flex items-center justify-center gap-2 rounded-xl border border-blue-600 bg-blue-600 text-white shadow-[0_12px_24px_-18px_rgba(37,99,235,0.75)] transition-all hover:bg-blue-700",
+              sidebarOpen ? "w-full px-4 py-3 text-sm font-bold" : "h-10 w-10 p-0"
+            )}
+            title="New Startup"
+          >
+            <Plus className="h-4 w-4 shrink-0 transition-transform duration-300 group-hover:rotate-90 group-hover:scale-110" />
+            {sidebarOpen && (
+              <span className="whitespace-nowrap">
                 New Startup
-              </Link>
-            </motion.div>
-          )}
-        </AnimatePresence>
+              </span>
+            )}
+          </Link>
+        </div>
 
         {/* Nav */}
         <nav className="mt-2 flex-1 overflow-y-auto px-3 py-2 space-y-0.5">
@@ -207,12 +218,12 @@ export function Sidebar({ profile, isAdmin = false }: SidebarProps) {
                 {isActive && (
                   <motion.div
                     layoutId="sidebar-active"
-                    className="absolute inset-0 border border-blue-200 dark:border-blue-900/60 bg-blue-50/40 dark:bg-blue-950/20 rounded-2xl shadow-[0_4px_12px_rgba(37,99,235,0.06)]"
+                    className="absolute inset-0 border border-blue-500/20 dark:border-blue-400/20 bg-gradient-to-r from-blue-50/80 to-blue-50/30 dark:from-blue-500/10 dark:to-blue-500/5 rounded-xl shadow-sm backdrop-blur-md"
                   />
                 )}
                 <Icon className={cn(
-                  "relative z-10 h-5 w-5 shrink-0 transition-all duration-300 ease-out",
-                  isActive ? "text-blue-700 dark:text-blue-400" : "text-muted-foreground group-hover:text-foreground group-hover:scale-110"
+                  "relative z-10 h-5 w-5 shrink-0 transition-transform duration-300 ease-out",
+                  isActive ? "text-blue-600 dark:text-blue-400" : "text-slate-400 dark:text-zinc-500 group-hover:text-foreground group-hover:scale-110"
                 )} />
                 <AnimatePresence>
                   {sidebarOpen && (
@@ -337,17 +348,29 @@ export function Sidebar({ profile, isAdmin = false }: SidebarProps) {
                     initial={{ opacity: 0, width: 0 }}
                     animate={{ opacity: 1, width: "auto" }}
                     exit={{ opacity: 0, width: 0 }}
-                    className="flex-1 min-w-0 overflow-hidden"
+                    className="flex-1 min-w-0 overflow-hidden flex flex-col gap-1 text-left"
                   >
-                    <Link href="/dashboard/settings" className="block truncate text-sm font-bold text-foreground transition-colors hover:text-blue-700">
+                    <Link href="/dashboard/settings" className="block truncate text-sm font-bold text-foreground transition-colors hover:text-blue-700 leading-none">
                       {profile.full_name}
                     </Link>
-                    <button
-                      onClick={() => signOut()}
-                      className="text-xs text-muted-foreground hover:text-red-400 transition-colors"
-                    >
-                      Sign out
-                    </button>
+                    
+                    <div className="flex items-center justify-between gap-2 mt-0.5">
+                      <span className={cn(
+                        "text-[8px] font-black uppercase tracking-wider rounded px-1.5 py-0.5 border leading-none shrink-0",
+                        profile.billing_tier === "founder" && "bg-blue-500/10 text-blue-600 border-blue-500/25 dark:text-blue-400",
+                        profile.billing_tier === "recruiter" && "bg-amber-500/10 text-amber-600 border-amber-500/25 dark:text-amber-400",
+                        (!profile.billing_tier || profile.billing_tier === "builder") && "bg-slate-100 dark:bg-zinc-800 text-slate-500 border-slate-200 dark:border-zinc-700"
+                      )}>
+                        {profile.billing_tier || "Builder"}
+                      </span>
+                      
+                      <button
+                        onClick={() => signOut()}
+                        className="text-[10px] font-bold text-muted-foreground hover:text-red-400 transition-colors shrink-0"
+                      >
+                        Sign out
+                      </button>
+                    </div>
                   </motion.div>
                 )}
               </AnimatePresence>

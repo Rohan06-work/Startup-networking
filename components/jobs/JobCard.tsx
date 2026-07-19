@@ -28,18 +28,18 @@ export function JobCard({ job, className, matchScore }: JobCardProps) {
   return (
     <div
       className={cn(
-        "group relative overflow-hidden rounded-2xl border p-5 transition-all duration-300",
-        "bg-white/60 backdrop-blur-xl dark:bg-zinc-900/60",
-        "hover:shadow-md hover:-translate-y-0.5",
+        "group relative overflow-hidden rounded-3xl border p-6 transition-all duration-500",
+        "bg-white/40 backdrop-blur-2xl dark:bg-zinc-900/40",
+        "hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] hover:-translate-y-1 hover:bg-white/60 dark:hover:bg-zinc-900/60",
         score && score >= 85
-          ? "border-emerald-500/25 hover:border-emerald-500/40"
+          ? "border-emerald-500/20 hover:border-emerald-500/40"
           : score && score >= 70
-          ? "border-indigo-500/25 hover:border-indigo-500/40"
-          : "border-slate-200/80 dark:border-zinc-800/80 hover:border-slate-300 dark:hover:border-zinc-700",
+          ? "border-indigo-500/20 hover:border-indigo-500/40"
+          : "border-white/40 dark:border-zinc-800/50 hover:border-slate-300 dark:hover:border-zinc-700/80",
         className
       )}
     >
-      <div className="card-reflection" />
+      <div className="absolute inset-0 bg-gradient-to-br from-white/40 to-white/0 dark:from-white/5 dark:to-white/0 pointer-events-none" />
       {/* Subtle corner glow */}
       <div
         className={cn(
@@ -52,7 +52,7 @@ export function JobCard({ job, className, matchScore }: JobCardProps) {
         )}
       />
 
-      {/* ── Row 1: Logo + Title + Match Badge ───────────────── */}
+      {/* === Row 1: Logo + Title + Match Badge ======================== */}
       <div className="flex items-start gap-3.5">
         {/* Logo */}
         <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-slate-200/60 bg-slate-50 shadow-sm dark:border-zinc-800/60 dark:bg-zinc-800/60">
@@ -106,7 +106,7 @@ export function JobCard({ job, className, matchScore }: JobCardProps) {
         )}
       </div>
 
-      {/* ── Row 2: Metadata chips ───────────────────────────── */}
+      {/* === Row 2: Metadata chips ==================================== */}
       <div className="mt-3 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[11px] font-bold text-slate-500 dark:text-zinc-400">
         {(job.location || job.is_remote) && (
           <span className="inline-flex items-center gap-1">
@@ -124,7 +124,7 @@ export function JobCard({ job, className, matchScore }: JobCardProps) {
         )}
       </div>
 
-      {/* ── Row 3: Type + Trust ──────────────────────────────── */}
+      {/* === Row 3: Type + Trust ====================================== */}
       <div className="mt-2 flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-zinc-500">
         <span className="inline-flex items-center gap-1 text-slate-500 dark:text-zinc-400">
           <Clock className="h-3 w-3 shrink-0" />
@@ -137,7 +137,7 @@ export function JobCard({ job, className, matchScore }: JobCardProps) {
         </span>
       </div>
 
-      {/* ── Row 4: Skill tags ────────────────────────────────── */}
+      {/* === Row 4: Skill tags ======================================== */}
       {job.tags && job.tags.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-1.5">
           {job.tags.slice(0, 3).map((t: any) => (

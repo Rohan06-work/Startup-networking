@@ -4,25 +4,25 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center whitespace-nowrap rounded-xl text-sm font-semibold tracking-[-0.01em] ring-offset-background transition-all duration-200 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-ring/15 disabled:pointer-events-none disabled:opacity-50 active:scale-[0.985]",
+  "inline-flex items-center justify-center whitespace-nowrap rounded-xl text-sm font-semibold tracking-tight ring-offset-background transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 active:scale-[0.97]",
   {
     variants: {
       variant: {
         default:
-          "border border-blue-600 bg-blue-600 text-white shadow-[0_12px_24px_-18px_rgba(37,99,235,0.7)] hover:border-blue-700 hover:bg-blue-700 hover:shadow-[0_16px_30px_-20px_rgba(37,99,235,0.75)]",
+          "border border-blue-600/50 bg-blue-600 text-white shadow-[0_4px_14px_0_rgba(37,99,235,0.39)] hover:shadow-[0_6px_20px_rgba(37,99,235,0.23)] hover:-translate-y-0.5 hover:bg-blue-600/90",
         destructive:
-          "border border-rose-600 bg-rose-600 text-white shadow-[0_12px_24px_-18px_rgba(225,29,72,0.7)] hover:bg-rose-700",
+          "border border-rose-600/50 bg-rose-600 text-white shadow-[0_4px_14px_0_rgba(225,29,72,0.39)] hover:shadow-[0_6px_20px_rgba(225,29,72,0.23)] hover:-translate-y-0.5 hover:bg-rose-600/90",
         outline:
-          "border border-border bg-white dark:bg-card/50 text-foreground shadow-[0_8px_18px_-16px_rgba(15,23,42,0.25)] hover:border-blue-200 dark:hover:border-blue-900/60 hover:bg-blue-50/70 dark:hover:bg-blue-950/20 hover:text-blue-700 dark:hover:text-blue-400",
+          "border border-border/80 bg-background/50 backdrop-blur-sm text-foreground shadow-sm hover:border-blue-500/30 hover:bg-blue-50/50 dark:hover:bg-blue-950/30 hover:text-blue-600 dark:hover:text-blue-400 hover:-translate-y-0.5",
         secondary:
-          "border border-transparent bg-secondary text-secondary-foreground hover:bg-slate-200/80 dark:hover:bg-slate-800",
-        ghost: "text-muted-foreground hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-foreground",
+          "border border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80 hover:-translate-y-0.5 shadow-sm",
+        ghost: "text-muted-foreground hover:bg-slate-100/80 dark:hover:bg-slate-800/80 hover:text-foreground",
         link: "text-primary underline-offset-4 hover:underline",
-        gradient: "relative overflow-hidden border-0 bg-gradient-to-r from-blue-600 via-emerald-500 to-rose-500 text-white shadow-[0_12px_28px_-18px_rgba(37,99,235,0.6)] hover:shadow-[0_16px_32px_-18px_rgba(37,99,235,0.7)] before:absolute before:inset-0 before:bg-gradient-to-r before:from-blue-700 before:via-emerald-600 before:to-rose-600 before:opacity-0 before:transition-opacity hover:before:opacity-100",
-        glow: "border border-blue-500/30 bg-blue-600 text-white shadow-[0_0_20px_rgba(59,130,246,0.4)] hover:shadow-[0_0_30px_rgba(59,130,246,0.6)] hover:bg-blue-700",
-        premium: "border border-white/10 bg-slate-900 text-white shadow-[0_12px_24px_-18px_rgba(0,0,0,0.5)] hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:border-slate-200 dark:hover:bg-slate-100",
-        success: "border border-emerald-600 bg-emerald-600 text-white shadow-[0_12px_24px_-18px_rgba(16,185,129,0.7)] hover:bg-emerald-700 hover:border-emerald-700",
-        danger: "border border-rose-500/80 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-950/30 dark:text-rose-400 dark:border-rose-800 dark:hover:bg-rose-950/50"
+        gradient: "relative overflow-hidden border border-blue-500/30 bg-[linear-gradient(110deg,#2563eb,45%,#3b82f6,55%,#2563eb)] dark:bg-[linear-gradient(110deg,#3b82f6,45%,#60a5fa,55%,#3b82f6)] bg-[length:200%_100%] hover:animate-shimmer text-white shadow-[0_4px_14px_0_rgba(37,99,235,0.39)] hover:shadow-[0_6px_20px_rgba(37,99,235,0.23)] hover:-translate-y-0.5",
+        glow: "border border-blue-500/30 bg-blue-600 text-white shadow-[0_0_20px_rgba(59,130,246,0.4)] hover:shadow-[0_0_30px_rgba(59,130,246,0.6)] hover:bg-blue-500 hover:-translate-y-0.5",
+        premium: "border border-white/10 bg-slate-900 text-white shadow-[0_4px_14px_0_rgba(0,0,0,0.39)] hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:border-slate-200 dark:hover:bg-slate-100 hover:shadow-[0_6px_20px_rgba(0,0,0,0.23)] hover:-translate-y-0.5",
+        success: "border border-emerald-600/50 bg-emerald-600 text-white shadow-[0_4px_14px_0_rgba(16,185,129,0.39)] hover:shadow-[0_6px_20px_rgba(16,185,129,0.23)] hover:-translate-y-0.5 hover:bg-emerald-600/90",
+        danger: "border border-rose-500/30 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-950/30 dark:text-rose-400 dark:border-rose-800 dark:hover:bg-rose-950/50 hover:-translate-y-0.5 shadow-sm"
       },
       size: {
         default: "h-11 px-5 py-2.5",

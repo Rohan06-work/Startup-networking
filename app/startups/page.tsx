@@ -4,7 +4,10 @@ import { Search, Rocket, Users, ArrowRight, ChevronDown, TrendingUp, Zap, Star }
 import { Input } from "@/components/ui/input";
 import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/navigation/footer";
-import { startupRepository } from "@/src/config/dependencies";
+import { createClient } from "@/lib/supabase/server";
+import { getCurrentUser } from "@/lib/actions/auth.actions";
+import { startupRepository, profileRepository, platformIntelligenceService } from "@/src/config/dependencies";
+
 
 export const metadata: Metadata = {
   title: "Startups Directory | StartupSync",
@@ -22,12 +25,61 @@ export default async function StartupsPage({
   const industryParam = typeof params.industry === "string" ? params.industry : "";
   const stageParam = typeof params.stage === "string" ? params.stage : "";
 
+  const currentUser = await getCurrentUser();
+  const profile = currentUser ? await profileRepository.getFounderDetails(currentUser.id) : null;
+
   const { data: startups } = await startupRepository.getStartups({
     search: query || undefined,
     industry: industryParam || undefined,
     stage: stageParam || undefined,
     limit: 24,
   });
+
+  const rankedStartups = startups.map((startup) => {
+    if (profile) {
+      const userSignal = {
+        id: profile.id,
+        role: profile.role as any,
+        bio: profile.bio,
+        location: profile.location,
+        open_to_connect: profile.open_to_connect,
+        tags: profile.tags?.map((t: any) => t.name) || [],
+        preferredSalaryMin: (profile as any).preferred_salary_min || null,
+        remotePreference: (profile as any).remote_preference || 'any',
+      };
+
+      const startupSignal = {
+        id: startup.id,
+        name: startup.name,
+        tagline: startup.tagline,
+        description: startup.description,
+        industry: startup.industry,
+        stage: startup.stage as any,
+        location: null,
+        tags: startup.tags?.map((t: any) => t.name) || [],
+        open_jobs_count: startup.open_jobs_count,
+        member_count: startup.member_count,
+      };
+
+      const matchResult = platformIntelligenceService.scoreStartupMatch(userSignal, startupSignal);
+      return {
+        ...startup,
+        matchScore: matchResult.score,
+        matchReasons: matchResult.reasons,
+      };
+    }
+    return {
+      ...startup,
+      matchScore: 0,
+      matchReasons: [],
+    };
+  });
+
+  // Sort startups by match score if logged in
+  if (profile) {
+    rankedStartups.sort((a, b) => (b.matchScore || 0) - (a.matchScore || 0));
+  }
+
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 dark:bg-[#0A0A0A] selection:bg-blue-500/30">
@@ -135,7 +187,7 @@ export default async function StartupsPage({
               <span className="flex h-2 w-2 rounded-full bg-emerald-500">
                 <span className="animate-ping absolute inline-flex h-2 w-2 rounded-full bg-emerald-400 opacity-75" />
               </span>
-              <strong className="text-slate-900 dark:text-white font-black">{startups.length}</strong> startups found
+              <strong className="text-slate-900 dark:text-white font-black">{rankedStartups.length}</strong> startups found
             </span>
             <span className="flex items-center gap-2"><TrendingUp className="h-4 w-4 text-blue-500" />Updated live</span>
             <span className="flex items-center gap-2"><Zap className="h-4 w-4 text-indigo-500" />Equity opportunities included</span>
@@ -143,7 +195,7 @@ export default async function StartupsPage({
 
           {/* ── Grid ─────────────────────────────────────────────────────── */}
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {startups.map((startup, idx) => (
+            {rankedStartups.map((startup, idx) => (
               <Link key={startup.id} href={`/startups/${startup.id}`} className="block h-full group">
                 <div className="relative h-full rounded-3xl border border-white/40 bg-white/30 p-7 backdrop-blur-2xl shadow-sm dark:border-zinc-800/50 dark:bg-zinc-900/30 transition-all duration-500 hover:-translate-y-2 hover:border-blue-500/40 hover:shadow-xl hover:shadow-blue-500/10 dark:hover:bg-zinc-900/50 flex flex-col overflow-hidden">
                   {/* Hover glow */}
@@ -154,9 +206,21 @@ export default async function StartupsPage({
                     <div className="h-14 w-14 rounded-2xl border-2 border-white/60 bg-white shadow-sm dark:border-zinc-800/80 dark:bg-zinc-950 flex items-center justify-center transition-all duration-300 group-hover:scale-110">
                       <Rocket className="h-6 w-6 text-blue-600 dark:text-blue-400" />
                     </div>
-                    {idx < 3 && (
-                      <span className="flex items-center gap-1 rounded-lg bg-emerald-500/10 px-2.5 py-1 text-[10px] uppercase tracking-wider font-black text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                        <Star className="h-3 w-3 fill-current" /> Featured
+                    {startup.matchScore && startup.matchScore > 0 ? (
+                      <span className="flex items-center gap-1 rounded-lg bg-blue-500/10 dark:bg-blue-500/20 px-2.5 py-1 text-[10px] font-black text-blue-600 dark:text-blue-400 border border-blue-500/20">
+                        <Zap className="h-3 w-3 fill-current" /> {Math.round(startup.matchScore * 100)}% Match
+                      </span>
+                    ) : profile ? (
+                      // Profile is logged in but match score is extremely low / 0, show featured as fallback
+                      idx < 3 ? (
+                        <span className="flex items-center gap-1 rounded-lg bg-emerald-500/10 px-2.5 py-1 text-[10px] uppercase tracking-wider font-black text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+                          <Star className="h-3 w-3 fill-current" /> Featured
+                        </span>
+                      ) : null
+                    ) : (
+                      // Anonymous visitor, prompt to log in
+                      <span className="flex items-center gap-1 rounded-lg bg-indigo-500/5 dark:bg-indigo-500/10 px-2.5 py-1 text-[9px] uppercase tracking-wider font-bold text-indigo-500 dark:text-indigo-400 border border-indigo-500/10 hover:bg-blue-500/15 transition-all">
+                        Sign in for Match
                       </span>
                     )}
                   </div>
@@ -200,7 +264,7 @@ export default async function StartupsPage({
             ))}
           </div>
 
-          {startups.length === 0 && (
+          {rankedStartups.length === 0 && (
             <div className="py-24 text-center">
               <div className="h-20 w-20 rounded-2xl bg-blue-500/5 flex items-center justify-center mx-auto mb-5 border border-blue-500/10">
                 <Rocket className="h-10 w-10 text-blue-600/50" />
@@ -211,6 +275,7 @@ export default async function StartupsPage({
               </Link>
             </div>
           )}
+
         </div>
       </main>
       <Footer />

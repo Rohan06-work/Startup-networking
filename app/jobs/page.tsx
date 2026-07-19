@@ -84,13 +84,27 @@ export default async function JobsPage({ searchParams }: Props) {
         tags: job.tags?.map((t: any) => t.name) || [],
       };
 
-      const matchResult = platformIntelligenceService.scoreJobMatch(userSignal, jobSignal);
+      const startupSignal = job.startup ? {
+        id: job.startup.id,
+        name: job.startup.name,
+        tagline: null,
+        description: null,
+        industry: job.startup.industry,
+        stage: job.startup.stage,
+        location: null,
+        tags: [],
+        open_jobs_count: job.startup.team_size || undefined,
+        member_count: undefined,
+      } : undefined;
+
+      const matchResult = platformIntelligenceService.scoreJobMatch(userSignal, jobSignal, startupSignal);
       return {
         ...job,
         matchScore: matchResult.score,
         matchReasons: matchResult.reasons,
       };
     }
+
     return {
       ...job,
       matchScore: 0.5,
@@ -101,10 +115,8 @@ export default async function JobsPage({ searchParams }: Props) {
   return (
     <div className="relative flex min-h-screen flex-col bg-background overflow-hidden">
       {/* ── Ambient background ────────────────────────────────── */}
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute inset-x-0 top-0 h-[600px] bg-gradient-to-b from-cyan-50/50 via-blue-50/15 to-transparent dark:from-cyan-950/15 dark:via-blue-950/5 dark:to-transparent" />
-        <div className="absolute -top-40 right-0 h-[600px] w-[600px] rounded-full bg-cyan-400/8 blur-[140px] dark:bg-cyan-500/5" />
-        <div className="absolute top-60 -left-40 h-[400px] w-[400px] rounded-full bg-blue-400/6 blur-[120px]" />
+      <div className="pointer-events-none absolute inset-0 overflow-hidden flex justify-center z-0">
+        <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] opacity-20 dark:opacity-40" />
       </div>
 
       <Navbar />
@@ -121,7 +133,7 @@ export default async function JobsPage({ searchParams }: Props) {
 
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-black tracking-tight leading-[1.05] mb-4 text-slate-900 dark:text-white">
             Find your next{" "}
-            <span className="bg-gradient-to-r from-cyan-500 via-blue-500 to-indigo-500 bg-clip-text text-transparent">
+            <span className="text-blue-600 dark:text-blue-500">
               mission
             </span>
           </h1>

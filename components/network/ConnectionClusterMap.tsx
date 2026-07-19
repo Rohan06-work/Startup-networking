@@ -70,8 +70,8 @@ const FILTERS: Array<{ value: "all" | NodeType; label: string; icon: typeof Netw
 function polarToCartesian(cx: number, cy: number, r: number, angleDeg: number) {
   const angle = (angleDeg * Math.PI) / 180;
   return {
-    x: cx + r * Math.cos(angle),
-    y: cy + r * Math.sin(angle),
+    x: Number((cx + r * Math.cos(angle)).toFixed(4)),
+    y: Number((cy + r * Math.sin(angle)).toFixed(4)),
   };
 }
 
@@ -175,8 +175,8 @@ export function ConnectionClusterMap({
   const [draggedNodeId, setDraggedNodeId] = useState<string | null>(null);
 
   // Physics Simulation States
-  const [kAttract, setKAttract] = useState(0.015);
-  const [kGravity, setKGravity] = useState(0.008);
+  const [kAttract, setKAttract] = useState(0.02);
+  const [kGravity, setKGravity] = useState(0.012);
   const [showParticles, setShowParticles] = useState(true);
   const [freezePhysics, setFreezePhysics] = useState(false);
   const [lockedNodes, setLockedNodes] = useState<Record<string, boolean>>({});
@@ -299,9 +299,9 @@ export function ConnectionClusterMap({
         return;
       }
 
-      const kRepel = 24.0; // repulsion coefficient
-      const friction = 0.85; // damping friction
-      const maxSpeed = 3.0; // speed limit per frame to keep it smooth and stable
+      const kRepel = 18.0; // repulsion coefficient
+      const friction = 0.75; // damping friction
+      const maxSpeed = 2.5; // speed limit per frame to keep it smooth and stable
 
       // 1. Calculate repulsion & collision forces (all pairs)
       const forces: Record<string, { fx: number; fy: number }> = {};
@@ -550,27 +550,28 @@ export function ConnectionClusterMap({
           <div className="relative mx-auto aspect-square w-full max-w-[720px] overflow-hidden rounded-[1.5rem] border border-border/70 bg-[linear-gradient(145deg,hsl(var(--background)/0.92),hsl(var(--card)/0.76))] shadow-inner">
             
             {/* Floating Zoom Controls */}
-            <div className="absolute right-4 top-4 z-20 flex flex-col gap-1.5 rounded-xl border border-border/80 bg-white/70 p-1 backdrop-blur-md shadow-sm dark:bg-card/70 pointer-events-auto">
+            <div className="absolute right-5 top-5 z-20 flex flex-col gap-1.5 rounded-2xl border border-white/20 bg-white/40 p-1.5 shadow-xl backdrop-blur-2xl pointer-events-auto dark:border-white/10 dark:bg-black/40">
               <button
                 type="button"
                 onClick={() => setScale((s) => Math.min(1.6, s + 0.15))}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted/75 hover:text-foreground"
+                className="group flex h-9 w-9 items-center justify-center rounded-xl bg-white/50 text-slate-600 transition-all hover:bg-white hover:text-blue-600 hover:shadow-md dark:bg-zinc-900/50 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-blue-400"
                 title="Zoom In"
               >
-                <Maximize2 className="h-4 w-4" />
+                <Maximize2 className="h-4 w-4 transition-transform group-hover:scale-110" />
               </button>
               <button
                 type="button"
                 onClick={() => setScale((s) => Math.max(0.65, s - 0.15))}
-                className="flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted/75 hover:text-foreground"
+                className="group flex h-9 w-9 items-center justify-center rounded-xl bg-white/50 text-slate-600 transition-all hover:bg-white hover:text-blue-600 hover:shadow-md dark:bg-zinc-900/50 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-blue-400"
                 title="Zoom Out"
               >
-                <Minimize2 className="h-4 w-4" />
+                <Minimize2 className="h-4 w-4 transition-transform group-hover:scale-110" />
               </button>
+              <div className="mx-1 my-0.5 h-[1px] bg-slate-300/50 dark:bg-zinc-700/50" />
               <button
                 type="button"
                 onClick={() => setScale(1)}
-                className="flex h-8 w-8 items-center justify-center text-xs font-bold text-muted-foreground hover:bg-muted/75 hover:text-foreground border-t border-border/60 mt-0.5 pt-0.5"
+                className="flex h-8 w-9 items-center justify-center rounded-lg text-[10px] font-black text-slate-500 transition-all hover:text-slate-800 dark:text-zinc-500 dark:hover:text-zinc-300"
                 title="Reset Zoom"
               >
                 1:1
@@ -578,15 +579,20 @@ export function ConnectionClusterMap({
             </div>
 
             {/* Simulation Physics Controls */}
-            <div className="absolute left-4 top-4 z-20 flex flex-col gap-3 rounded-2xl border border-border/80 bg-white/80 p-3.5 backdrop-blur-md shadow-sm dark:bg-card/80 text-left w-[200px]">
-              <span className="text-[10px] font-black uppercase tracking-wider text-zinc-550 flex items-center gap-1.5">
-                <SlidersHorizontal className="h-3.5 w-3.5 text-blue-500" /> Map Physics
-              </span>
+            <div className="absolute left-5 top-5 z-20 flex w-[220px] flex-col gap-4 rounded-[1.5rem] border border-white/20 bg-white/40 p-4 text-left shadow-2xl backdrop-blur-2xl dark:border-white/10 dark:bg-black/40">
+              <div className="flex items-center gap-2">
+                <div className="flex h-6 w-6 items-center justify-center rounded-md border border-blue-200/50 bg-blue-100/50 text-blue-600 dark:border-blue-500/20 dark:bg-blue-500/10 dark:text-blue-400">
+                  <SlidersHorizontal className="h-3.5 w-3.5" />
+                </div>
+                <span className="text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-zinc-300">
+                  Map Physics
+                </span>
+              </div>
               
-              <div className="space-y-1">
-                <label className="flex items-center justify-between text-[9px] font-bold text-muted-foreground uppercase">
+              <div className="space-y-1.5">
+                <label className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
                   <span>Attraction</span>
-                  <span>{Math.round(kAttract * 1000)}</span>
+                  <span className="text-blue-600 dark:text-blue-400">{Math.round(kAttract * 1000)}</span>
                 </label>
                 <input
                   type="range"
@@ -595,14 +601,14 @@ export function ConnectionClusterMap({
                   step="0.005"
                   value={kAttract}
                   onChange={(e) => setKAttract(parseFloat(e.target.value))}
-                  className="w-full h-1 bg-slate-200 dark:bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-blue-500 animate-none"
+                  className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-slate-200 accent-blue-500 outline-none dark:bg-zinc-800"
                 />
               </div>
 
-              <div className="space-y-1">
-                <label className="flex items-center justify-between text-[9px] font-bold text-muted-foreground uppercase">
+              <div className="space-y-1.5">
+                <label className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
                   <span>Gravity</span>
-                  <span>{Math.round(kGravity * 1000)}</span>
+                  <span className="text-amber-600 dark:text-amber-400">{Math.round(kGravity * 1000)}</span>
                 </label>
                 <input
                   type="range"
@@ -611,30 +617,32 @@ export function ConnectionClusterMap({
                   step="0.002"
                   value={kGravity}
                   onChange={(e) => setKGravity(parseFloat(e.target.value))}
-                  className="w-full h-1 bg-slate-200 dark:bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-blue-500 animate-none"
+                  className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-slate-200 accent-amber-500 outline-none dark:bg-zinc-800"
                 />
               </div>
 
-              <div className="flex items-center justify-between border-t border-border/40 pt-2 mt-1">
-                <span className="text-[9px] font-black text-muted-foreground uppercase">Flow Streams</span>
-                <button
-                  type="button"
-                  onClick={() => setShowParticles(!showParticles)}
-                  className={`h-4.5 w-9 rounded-full transition-all relative ${showParticles ? "bg-violet-650" : "bg-slate-300 dark:bg-zinc-800"}`}
-                >
-                  <span className={`absolute top-0.5 left-0.5 h-3.5 w-3.5 rounded-full bg-white transition-all ${showParticles ? "translate-x-4.5" : "translate-x-0"}`} />
-                </button>
-              </div>
+              <div className="mt-1 border-t border-slate-300/50 pt-3 dark:border-zinc-700/50">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-zinc-400">Flow Streams</span>
+                  <button
+                    type="button"
+                    onClick={() => setShowParticles(!showParticles)}
+                    className={`relative h-5 w-9 rounded-full transition-colors duration-300 ${showParticles ? "bg-violet-500 shadow-inner shadow-violet-900/20" : "bg-slate-300 dark:bg-zinc-800"}`}
+                  >
+                    <span className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform duration-300 ${showParticles ? "translate-x-4" : "translate-x-0"}`} />
+                  </button>
+                </div>
 
-              <div className="flex items-center justify-between">
-                <span className="text-[9px] font-black text-muted-foreground uppercase">Freeze Physics</span>
-                <button
-                  type="button"
-                  onClick={() => setFreezePhysics(!freezePhysics)}
-                  className={`h-4.5 w-9 rounded-full transition-all relative ${freezePhysics ? "bg-amber-600" : "bg-slate-300 dark:bg-zinc-800"}`}
-                >
-                  <span className={`absolute top-0.5 left-0.5 h-3.5 w-3.5 rounded-full bg-white transition-all ${freezePhysics ? "translate-x-4.5" : "translate-x-0"}`} />
-                </button>
+                <div className="mt-3 flex items-center justify-between">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-zinc-400">Freeze Layout</span>
+                  <button
+                    type="button"
+                    onClick={() => setFreezePhysics(!freezePhysics)}
+                    className={`relative h-5 w-9 rounded-full transition-colors duration-300 ${freezePhysics ? "bg-rose-500 shadow-inner shadow-rose-900/20" : "bg-slate-300 dark:bg-zinc-800"}`}
+                  >
+                    <span className={`absolute left-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-transform duration-300 ${freezePhysics ? "translate-x-4" : "translate-x-0"}`} />
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -647,33 +655,48 @@ export function ConnectionClusterMap({
               <svg viewBox="0 0 100 100" className="absolute inset-0 h-full w-full pointer-events-none select-none">
                 <style>{`
                   @keyframes particleFlow {
-                    from { stroke-dashoffset: 20; }
+                    from { stroke-dashoffset: 24; }
                     to { stroke-dashoffset: 0; }
                   }
                   .connection-particle-flow {
-                    animation: particleFlow 1.6s linear infinite;
+                    animation: particleFlow 1.2s linear infinite;
                   }
                   @keyframes ringPulse {
-                    0% { transform: scale(1); opacity: 0.8; }
-                    100% { transform: scale(1.6); opacity: 0; }
+                    0% { transform: scale(1); opacity: 0.9; stroke-width: 0.5px; }
+                    100% { transform: scale(2.2); opacity: 0; stroke-width: 0.1px; }
                   }
                   .sonar-pulse-ring {
-                    animation: ringPulse 2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+                    animation: ringPulse 3s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+                    transform-origin: 50% 50%;
+                  }
+                  @keyframes dashFlow {
+                    to { stroke-dashoffset: -20; }
+                  }
+                  .core-ring-spin {
+                    animation: dashFlow 20s linear infinite;
                   }
                 `}</style>
                 <defs>
                   <linearGradient id="networkLine" x1="0%" x2="100%" y1="0%" y2="100%">
-                    <stop offset="0%" stopColor="rgba(37,99,235,0.36)" />
-                    <stop offset="50%" stopColor="rgba(16,185,129,0.32)" />
-                    <stop offset="100%" stopColor="rgba(245,158,11,0.30)" />
+                    <stop offset="0%" stopColor="rgba(59,130,246,0.6)" />
+                    <stop offset="50%" stopColor="rgba(139,92,246,0.5)" />
+                    <stop offset="100%" stopColor="rgba(236,72,153,0.6)" />
                   </linearGradient>
-                  <radialGradient id="networkCore" cx="50%" cy="50%">
-                    <stop offset="0%" stopColor="rgba(37,99,235,0.18)" />
-                    <stop offset="100%" stopColor="rgba(37,99,235,0)" />
+                  <radialGradient id="networkCore" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%" stopColor="rgba(59,130,246,0.25)" />
+                    <stop offset="60%" stopColor="rgba(59,130,246,0.05)" />
+                    <stop offset="100%" stopColor="rgba(59,130,246,0)" />
                   </radialGradient>
+                  <pattern id="gridPattern" width="4" height="4" patternUnits="userSpaceOnUse">
+                    <path d="M 4 0 L 0 0 0 4" fill="none" stroke="rgba(255,255,255,0.03)" strokeWidth="0.05" />
+                  </pattern>
                 </defs>
 
-                <circle cx="50" cy="50" r="17" fill="url(#networkCore)" />
+                <rect width="100" height="100" fill="url(#gridPattern)" />
+                <circle cx="50" cy="50" r="22" fill="url(#networkCore)" />
+                <circle cx="50" cy="50" r="8" fill="none" stroke="rgba(59,130,246,0.8)" strokeWidth="0.1" className="sonar-pulse-ring" style={{ animationDelay: "0s" }} />
+                <circle cx="50" cy="50" r="8" fill="none" stroke="rgba(139,92,246,0.6)" strokeWidth="0.1" className="sonar-pulse-ring" style={{ animationDelay: "1.5s" }} />
+
                 {[18, 29, 42].map((radius) => (
                   <circle
                     key={radius}
@@ -681,9 +704,11 @@ export function ConnectionClusterMap({
                     cy="50"
                     r={radius}
                     fill="none"
-                    stroke="rgba(100,116,139,0.18)"
-                    strokeWidth="0.35"
-                    strokeDasharray={radius === 42 ? "2 2.8" : "1.2 2.4"}
+                    stroke="rgba(100,116,139,0.25)"
+                    strokeWidth="0.15"
+                    strokeDasharray={radius === 42 ? "1 3" : "0.5 1.5"}
+                    className="core-ring-spin"
+                    style={{ animationDirection: radius % 2 === 0 ? 'normal' : 'reverse', animationDuration: `${radius}s` }}
                   />
                 ))}
 
@@ -750,7 +775,7 @@ export function ConnectionClusterMap({
                     {isMe && (
                       <>
                         <div className="absolute inset-[-15px] rounded-full border border-blue-500/25 sonar-pulse-ring pointer-events-none" style={{ animationDelay: "0s" }} />
-                        <div className="absolute inset-[-15px] rounded-full border border-blue-500/15 sonar-pulse-ring pointer-events-none" style={{ animationDelay: "1s" }} />
+                        <div className="absolute inset-[-15px] rounded-full border border-blue-500/15 sonar-pulse-ring pointer-events-none" style={{ animationDelay: "1.5s" }} />
                       </>
                     )}
                     <button
@@ -761,24 +786,33 @@ export function ConnectionClusterMap({
                       onClick={() => setActiveNodeId(node.id)}
                       onMouseEnter={() => setActiveNodeId(node.id)}
                       className={cn(
-                        "group relative flex items-center justify-center rounded-full font-black shadow-[0_18px_32px_-24px_rgba(15,23,42,0.65)] ring-8 transition-shadow duration-200 cursor-grab active:cursor-grabbing select-none touch-none",
+                        "group relative flex items-center justify-center rounded-full font-black shadow-[0_12px_24px_-12px_rgba(0,0,0,0.8)] ring-4 ring-white/10 dark:ring-white/5 transition-all duration-300 cursor-grab active:cursor-grabbing select-none touch-none",
                         getNodeSize(node),
                         tone.dot,
-                        !isRelated && selectedNode ? "opacity-45" : "opacity-100",
-                        isSelected && "scale-110 shadow-[0_22px_40px_-24px_rgba(37,99,235,0.70)]"
+                        !isRelated && selectedNode ? "opacity-30 grayscale-[50%]" : "opacity-100",
+                        isSelected ? "scale-[1.15] shadow-[0_0_30px_rgba(59,130,246,0.6)] ring-blue-500/50" : "hover:scale-110 hover:shadow-[0_0_20px_rgba(255,255,255,0.2)]"
                       )}
                       aria-label={`Inspect ${node.label}`}
-                      title={node.subtitle ? `${node.label} - ${node.subtitle}` : node.label}
                     >
+                      {/* Tooltip on Hover */}
+                      <div className="pointer-events-none absolute -top-12 left-1/2 -translate-x-1/2 scale-90 whitespace-nowrap rounded-xl border border-white/20 bg-black/60 px-3 py-1.5 text-xs font-bold text-white opacity-0 shadow-xl backdrop-blur-md transition-all duration-200 group-hover:-translate-y-2 group-hover:scale-100 group-hover:opacity-100 z-50">
+                        {node.label}
+                        <div className="mt-0.5 text-[9px] text-zinc-300">{node.subtitle}</div>
+                      </div>
+
                       {isSelected && (
-                        <span className="absolute inset-[-12px] rounded-full border border-blue-500/30 animate-ring-halo pointer-events-none" />
+                        <span className="absolute inset-[-6px] rounded-full border-2 border-dashed border-blue-400/50 animate-[spin_8s_linear_infinite] pointer-events-none" />
                       )}
-                      <span className={cn("absolute inset-[-8px] rounded-full opacity-0 blur-md transition-opacity group-hover:opacity-100", tone.halo)} />
+                      <span className={cn("absolute inset-0 rounded-full opacity-0 blur-md transition-opacity group-hover:opacity-100", tone.halo)} />
+                      
+                      <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-black/20 to-transparent pointer-events-none z-10" />
+                      <div className="absolute inset-[1px] rounded-full border border-white/20 pointer-events-none z-10" />
+
                       {node.avatarUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={node.avatarUrl} alt="" className="relative h-full w-full rounded-full object-cover pointer-events-none" />
                       ) : node.type === "startup" ? (
-                        <InitialIcon className="relative h-4 w-4 pointer-events-none" />
+                        <InitialIcon className="relative h-4 w-4 pointer-events-none z-0" />
                       ) : (
                         <span className="relative pointer-events-none">{getInitials(node.label)}</span>
                       )}
@@ -799,52 +833,69 @@ export function ConnectionClusterMap({
       </div>
 
       <aside className="space-y-4">
-        <div className="rounded-[1.75rem] border border-border/80 bg-card/90 p-5 shadow-[0_18px_45px_-34px_rgba(15,23,42,0.28)] backdrop-blur-xl relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-blue-500/[0.02] blur-xl rounded-full pointer-events-none" />
+        <motion.div
+          key={selectedNode?.id || 'empty'}
+          initial={{ opacity: 0, y: 10, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+          className="rounded-[1.75rem] border border-white/20 bg-white/40 p-5 shadow-2xl backdrop-blur-2xl relative overflow-hidden dark:border-white/10 dark:bg-black/40"
+        >
+          <div className="absolute top-0 right-0 w-32 h-32 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-blue-500/20 to-transparent blur-2xl pointer-events-none" />
+          <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:16px_16px] pointer-events-none dark:bg-[linear-gradient(rgba(255,255,255,0.01)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.01)_1px,transparent_1px)]" />
 
           {/* Large Avatar & Name */}
-          <div className="flex flex-col items-center text-center mb-5 border-b border-border/40 pb-4">
-            <div className="relative mb-3">
+          <div className="relative flex flex-col items-center text-center mb-6 border-b border-white/20 pb-5 dark:border-white/10">
+            <div className="relative mb-4">
               {selectedNode?.type === "me" && (
                 <>
-                  <div className="absolute inset-[-6px] rounded-full border border-blue-500/20 animate-pulse pointer-events-none" />
-                  <div className="absolute inset-[-12px] rounded-full border border-blue-500/10 animate-ping pointer-events-none" />
+                  <div className="absolute inset-[-8px] rounded-full border border-blue-500/30 animate-[ping_3s_cubic-bezier(0,0,0.2,1)_infinite] pointer-events-none" />
+                  <div className="absolute inset-[-14px] rounded-full border border-blue-500/10 animate-[spin_4s_linear_infinite] border-t-blue-400 pointer-events-none" />
                 </>
               )}
-              <Avatar src={selectedNode?.avatarUrl} name={selectedNode?.label || ""} size="lg" className="border-2 border-border" />
+              <Avatar src={selectedNode?.avatarUrl} name={selectedNode?.label || ""} size="lg" className="border-4 border-white/50 shadow-xl dark:border-white/10" />
             </div>
 
-            <div className="flex items-center gap-1.5 justify-center flex-wrap">
-              <h2 className="font-display text-lg font-black text-foreground">{selectedNode?.label ?? meLabel}</h2>
+            <div className="flex items-center gap-2 justify-center flex-wrap">
+              <h2 className="font-display text-xl font-black tracking-tight text-slate-800 dark:text-zinc-100">{selectedNode?.label ?? meLabel}</h2>
               {selectedNode && (
-                <span className={cn("rounded-full border px-2 py-0.5 text-[9px] font-black uppercase tracking-widest", nodeTone(selectedNode.type).panel)}>
+                <span className={cn("rounded-full border px-2 py-0.5 text-[9px] font-black uppercase tracking-widest shadow-inner", nodeTone(selectedNode.type).panel)}>
                   {selectedNode.type === "me" ? "You" : selectedNode.type}
                 </span>
               )}
             </div>
-            {selectedNode?.subtitle && <p className="mt-0.5 text-xs font-semibold text-muted-foreground">{selectedNode.subtitle}</p>}
+            {selectedNode?.subtitle && <p className="mt-1 text-xs font-bold text-slate-500 dark:text-zinc-400">{selectedNode.subtitle}</p>}
           </div>
 
           {/* Compatibility Breakdown (If connection) */}
           {selectedNode && selectedNode.type !== "me" && (
-            <div className="mb-5 rounded-2xl border border-violet-500/10 dark:border-violet-400/15 bg-violet-500/[0.01] dark:bg-violet-950/10 p-3.5 text-left">
-              <span className="text-[9px] uppercase tracking-wider text-violet-650 dark:text-violet-450 font-black flex items-center gap-1 mb-1.5">
-                <Sparkles className="h-3.5 w-3.5 text-violet-500 animate-pulse" />
-                Compatibility Breakdown
+            <motion.div
+              initial={{ opacity: 0, x: 10 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.1, duration: 0.4 }}
+              className="relative mb-6 overflow-hidden rounded-2xl border border-violet-500/20 bg-gradient-to-br from-violet-500/5 to-fuchsia-500/5 p-4 text-left shadow-inner dark:border-violet-500/15 dark:from-violet-900/20 dark:to-fuchsia-900/10"
+            >
+              <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_var(--tw-gradient-stops))] from-violet-500/10 to-transparent opacity-50 mix-blend-screen" />
+              <span className="text-[10px] uppercase tracking-widest text-violet-700 dark:text-violet-400 font-black flex items-center gap-1.5 mb-2 relative z-10">
+                <Sparkles className="h-4 w-4 text-violet-500 animate-pulse" />
+                Compatibility Matrix
               </span>
-              <div className="h-1.5 w-full bg-violet-500/10 dark:bg-violet-500/20 rounded-full overflow-hidden mb-3">
-                <div
-                  style={{ width: `${getCompatibilityData(selectedNode.id).score}%` }}
-                  className="h-full bg-gradient-to-r from-blue-500 via-indigo-500 to-violet-500 rounded-full"
-                />
+              <div className="h-2 w-full bg-white/40 dark:bg-black/40 rounded-full overflow-hidden mb-3 relative z-10 shadow-inner">
+                <motion.div
+                  initial={{ width: 0 }}
+                  animate={{ width: `${getCompatibilityData(selectedNode.id).score}%` }}
+                  transition={{ delay: 0.3, duration: 0.8, type: "spring" }}
+                  className="h-full bg-gradient-to-r from-blue-500 via-indigo-500 to-violet-500 rounded-full relative overflow-hidden"
+                >
+                  <div className="absolute inset-0 bg-[linear-gradient(90deg,transparent_0%,rgba(255,255,255,0.4)_50%,transparent_100%)] animate-[translateX_2s_linear_infinite] w-[200%]" />
+                </motion.div>
               </div>
-              <div className="space-y-1.5">
-                <div className="text-[10px] font-bold text-slate-800 dark:text-zinc-150 flex gap-1 leading-relaxed">
+              <div className="space-y-1.5 relative z-10">
+                <div className="text-[11px] font-bold text-slate-700 dark:text-zinc-200 flex gap-1.5 leading-relaxed">
                   <span>🚀</span>
-                  <span>{getCompatibilityData(selectedNode.id).breakdown[0]}: <span className="text-[9.5px] text-muted-foreground font-semibold">{getCompatibilityData(selectedNode.id).breakdown[1]}</span></span>
+                  <span>{getCompatibilityData(selectedNode.id).breakdown[0]}: <span className="text-[10px] text-slate-500 dark:text-zinc-400 font-semibold">{getCompatibilityData(selectedNode.id).breakdown[1]}</span></span>
                 </div>
               </div>
-            </div>
+            </motion.div>
           )}
 
           {selectedNode?.meta && <p className="text-xs text-muted-foreground leading-relaxed text-center mb-5 italic">"{selectedNode.meta}"</p>}
@@ -922,7 +973,7 @@ export function ConnectionClusterMap({
               )}
             </div>
           )}
-        </div>
+        </motion.div>
 
         <div className="rounded-[1.5rem] border border-border/80 bg-card/90 p-4 shadow-[0_18px_45px_-34px_rgba(15,23,42,0.28)] backdrop-blur-xl">
           <div className="flex items-center justify-between gap-3">

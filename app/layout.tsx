@@ -134,7 +134,7 @@ export default function RootLayout({
             } catch {}
           })();
         `}</Script>
-        <Script
+        <script
           id="schema-org"
           type="application/ld+json"
           dangerouslySetInnerHTML={{

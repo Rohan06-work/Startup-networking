@@ -15,6 +15,8 @@ export async function createPost(formData: FormData) {
   const type = formData.get("type") as any || "text";
   const startup_id = formData.get("startup_id") as string || null;
   const media_urls = formData.getAll("media_urls") as string[];
+  const media_files = formData.getAll("media_files") as File[];
+  
   const ai_tool_name = (formData.get("ai_tool_name") as string) || null;
   const ai_use_case = (formData.get("ai_use_case") as string) || null;
   const ai_demo_url = (formData.get("ai_demo_url") as string) || null;
@@ -29,12 +31,38 @@ export async function createPost(formData: FormData) {
     .parse(formData.get("visibility"));
 
   try {
+    // Process local file uploads
+    const uploadedUrls: string[] = [];
+    if (media_files && media_files.length > 0) {
+      const fs = require('fs');
+      const path = require('path');
+      const uploadsDir = path.join(process.cwd(), 'public/uploads');
+      
+      if (!fs.existsSync(uploadsDir)) {
+        fs.mkdirSync(uploadsDir, { recursive: true });
+      }
+
+      for (const file of media_files) {
+        if (file.size === 0) continue;
+        const bytes = await file.arrayBuffer();
+        const buffer = Buffer.from(bytes);
+        // Replace spaces and special characters in filename to make it safe
+        const safeName = file.name.replace(/[^a-zA-Z0-9.\-_]/g, '');
+        const fileName = `${Date.now()}-${safeName}`;
+        const filePath = path.join(uploadsDir, fileName);
+        fs.writeFileSync(filePath, buffer);
+        uploadedUrls.push(`/uploads/${fileName}`);
+      }
+    }
+
+    const all_media_urls = [...media_urls, ...uploadedUrls];
+
     await postRepository.createPost({
       author_id: user.id,
       startup_id,
       content,
       type,
-      media_urls,
+      media_urls: all_media_urls,
       ai_tool_name,
       ai_use_case,
       ai_demo_url,

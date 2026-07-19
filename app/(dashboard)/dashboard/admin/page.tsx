@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { Shield, Activity, CreditCard, Sliders, BookOpen, Terminal, FileText, LayoutDashboard } from "lucide-react";
+import { Shield, Activity, CreditCard, Sliders, BookOpen, Terminal, FileText, LayoutDashboard, BarChart3, Cpu } from "lucide-react";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { AdminLiveMonitor } from "../../../../components/dashboard/AdminLiveMonitor";
 import { AdminSubscriptionManager } from "../../../../components/dashboard/AdminSubscriptionManager";
@@ -9,6 +9,10 @@ import { AdminBlogManager } from "../../../../components/dashboard/AdminBlogMana
 import { AdminTaskOrchestrator } from "../../../../components/dashboard/admin/AdminTaskOrchestrator";
 import { AdminAuditLedger } from "../../../../components/dashboard/admin/AdminAuditLedger";
 import { AdminOperationsOverview } from "../../../../components/dashboard/admin/AdminOperationsOverview";
+import { AdminAnalyticsPanel } from "../../../../components/dashboard/admin/AdminAnalyticsPanel";
+import { AdminAgentsPanel } from "../../../../components/dashboard/admin/AdminAgentsPanel";
+import { AdminSecurityPanel } from "../../../../components/dashboard/admin/AdminSecurityPanel";
+import { AdminIssuesPanel } from "../../../../components/dashboard/admin/AdminIssuesPanel";
 
 export default async function AdminPage({
   searchParams,
@@ -68,6 +72,7 @@ export default async function AdminPage({
   let openReports: any[] = [];
   let recentUsers: any[] = [];
   let dbBlogs: any[] = [];
+  let systemIssues: any[] = [];
 
   if (currentTab === "billing") {
     if (userQuery) {
@@ -120,13 +125,23 @@ export default async function AdminPage({
     } catch (err) {
       console.warn("Blogs table read error:", err);
     }
+  } else if (currentTab === "issues") {
+    try {
+      const { data } = await supabase
+        .from("system_issues")
+        .select("*")
+        .order("created_at", { ascending: false });
+      systemIssues = data || [];
+    } catch (err) {
+      console.warn("System issues read error:", err);
+    }
   }
 
   // Active Tab Style helper
   const getTabStyle = (tab: string) => {
     return currentTab === tab
-      ? "border-primary bg-primary/10 text-foreground"
-      : "border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/30";
+      ? "bg-blue-600 text-white shadow-md shadow-blue-600/15"
+      : "text-muted-foreground hover:text-foreground hover:bg-white/5";
   };
 
   return (
@@ -141,61 +156,97 @@ export default async function AdminPage({
         </p>
       </header>
 
-      <nav className="mb-8 flex gap-2 overflow-x-auto border-b border-border/80 pb-4">
+      <nav className="mb-8 flex gap-1.5 overflow-x-auto border border-border/60 bg-muted/20 p-1.5 rounded-2xl max-w-max">
         <Link 
           href="/dashboard/admin?tab=overview" 
-          className={`flex shrink-0 items-center gap-2 rounded-lg border px-4 py-2.5 text-xs font-black transition-all ${getTabStyle("overview")}`}
+          className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-black transition-all ${getTabStyle("overview")}`}
         >
           <LayoutDashboard className="h-4 w-4" />
           Overview
         </Link>
         <Link 
+          href="/dashboard/admin?tab=analytics" 
+          className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-black transition-all ${getTabStyle("analytics")}`}
+        >
+          <BarChart3 className="h-4 w-4" />
+          Analytics
+        </Link>
+        <Link 
+          href="/dashboard/admin?tab=agents" 
+          className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-black transition-all ${getTabStyle("agents")}`}
+        >
+          <Cpu className="h-4 w-4" />
+          AI Agents
+        </Link>
+        <Link 
           href="/dashboard/admin?tab=monitor" 
-          className={`flex shrink-0 items-center gap-2 rounded-lg border px-4 py-2.5 text-xs font-black transition-all ${getTabStyle("monitor")}`}
+          className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-black transition-all ${getTabStyle("monitor")}`}
         >
           <Activity className="h-4 w-4" />
           Live Monitor
         </Link>
         <Link 
           href="/dashboard/admin?tab=billing" 
-          className={`flex shrink-0 items-center gap-2 rounded-lg border px-4 py-2.5 text-xs font-black transition-all ${getTabStyle("billing")}`}
+          className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-black transition-all ${getTabStyle("billing")}`}
         >
           <CreditCard className="h-4 w-4" />
           Billing
         </Link>
         <Link 
           href="/dashboard/admin?tab=orchestrator" 
-          className={`flex shrink-0 items-center gap-2 rounded-lg border px-4 py-2.5 text-xs font-black transition-all ${getTabStyle("orchestrator")}`}
+          className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-black transition-all ${getTabStyle("orchestrator")}`}
         >
           <Terminal className="h-4 w-4" />
           Orchestrator
         </Link>
         <Link 
           href="/dashboard/admin?tab=audit" 
-          className={`flex shrink-0 items-center gap-2 rounded-lg border px-4 py-2.5 text-xs font-black transition-all ${getTabStyle("audit")}`}
+          className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-black transition-all ${getTabStyle("audit")}`}
         >
           <FileText className="h-4 w-4" />
           Audit Ledger
         </Link>
         <Link 
           href="/dashboard/admin?tab=control" 
-          className={`flex shrink-0 items-center gap-2 rounded-lg border px-4 py-2.5 text-xs font-black transition-all ${getTabStyle("control")}`}
+          className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-black transition-all ${getTabStyle("control")}`}
         >
           <Sliders className="h-4 w-4" />
           Controls
         </Link>
         <Link 
+          href="/dashboard/admin?tab=security" 
+          className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-black transition-all ${getTabStyle("security")}`}
+        >
+          <Shield className="h-4 w-4" />
+          Security Guard
+        </Link>
+        <Link 
           href="/dashboard/admin?tab=blogs" 
-          className={`flex shrink-0 items-center gap-2 rounded-lg border px-4 py-2.5 text-xs font-black transition-all ${getTabStyle("blogs")}`}
+          className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-black transition-all ${getTabStyle("blogs")}`}
         >
           <BookOpen className="h-4 w-4" />
           Publisher
+        </Link>
+        <Link 
+          href="/dashboard/admin?tab=issues" 
+          className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-black transition-all ${getTabStyle("issues")}`}
+        >
+          <Shield className="h-4 w-4" />
+          Issues
         </Link>
       </nav>
 
       <main className="space-y-6">
         {currentTab === "overview" && (
           <AdminOperationsOverview />
+        )}
+
+        {currentTab === "analytics" && (
+          <AdminAnalyticsPanel />
+        )}
+
+        {currentTab === "agents" && (
+          <AdminAgentsPanel />
         )}
 
         {currentTab === "monitor" && (
@@ -229,6 +280,10 @@ export default async function AdminPage({
           />
         )}
 
+        {currentTab === "security" && (
+          <AdminSecurityPanel />
+        )}
+
         {currentTab === "blogs" && (
           <section className="animate-rise-in rounded-lg border border-border/80 bg-card/90 p-6">
             <div className="mb-6 text-left">
@@ -241,6 +296,12 @@ export default async function AdminPage({
               </p>
             </div>
             <AdminBlogManager initialBlogs={dbBlogs} />
+          </section>
+        )}
+
+        {currentTab === "issues" && (
+          <section className="animate-rise-in rounded-lg border border-border/80 bg-card/90 p-6">
+            <AdminIssuesPanel issues={systemIssues} />
           </section>
         )}
       </main>

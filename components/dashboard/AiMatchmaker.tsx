@@ -210,11 +210,20 @@ export function AiMatchmaker() {
             initial={{ opacity: 0, y: 5 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
-            className="rounded-2xl border border-blue-500/10 bg-blue-500/[0.01] p-8 text-center"
+            className="rounded-3xl border border-blue-500/10 bg-blue-500/[0.01] p-10 text-center flex flex-col items-center justify-center"
           >
-            <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-2xl bg-blue-500/10 border border-blue-500/20 text-blue-600 shadow-sm">
-              <Cpu className="h-5.5 w-5.5 animate-spin" />
+            {/* Concentric Sweep Radar Animation */}
+            <div className="relative mb-6 flex h-24 w-24 items-center justify-center rounded-full border border-blue-500/10 bg-blue-500/5 overflow-hidden">
+              <div className="absolute inset-2 rounded-full border border-blue-500/15 animate-ping [animation-duration:2.5s]" />
+              <div className="absolute inset-6 rounded-full border border-blue-500/10 animate-ping [animation-duration:1.8s] [animation-delay:0.4s]" />
+              <div className="absolute inset-10 rounded-full border border-blue-500/5 animate-ping [animation-duration:1.2s] [animation-delay:0.8s]" />
+              <div className="absolute inset-0 bg-gradient-to-tr from-blue-500/20 to-transparent rounded-full animate-spin [animation-duration:3s] origin-center" />
+              
+              <div className="relative z-10 flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-white shadow-[0_0_15px_rgba(37,99,235,0.4)]">
+                <Cpu className="h-5.5 w-5.5 animate-pulse" />
+              </div>
             </div>
+
             <p className="text-sm font-black text-foreground">Querying AI Matchmaker...</p>
             <p className="mt-1 text-xs text-muted-foreground font-semibold animate-pulse">{PHASES[phase]}</p>
           </motion.div>
@@ -301,10 +310,46 @@ export function AiMatchmaker() {
                     </div>
                   </div>
 
-                  <div className="rounded-full bg-blue-500/10 border border-blue-500/20 px-3 py-1 text-xs font-black text-blue-600 dark:text-blue-400">
+                  {/* Synergy pill with explaining tooltip */}
+                  <div className="relative group/tooltip flex items-center gap-1 rounded-full bg-blue-500/10 border border-blue-500/20 px-3 py-1 text-xs font-black text-blue-600 dark:text-blue-400 cursor-help select-none">
                     💡 {match.synergyScore}% Synergy
+                    
+                    <div className="absolute right-0 bottom-full mb-2 w-52 bg-zinc-950/95 text-white text-[10px] rounded-xl p-3 shadow-2xl border border-zinc-800 opacity-0 pointer-events-none group-hover/tooltip:opacity-100 transition-opacity duration-200 z-50 text-left leading-relaxed font-semibold">
+                      <p className="font-black text-blue-400 flex items-center gap-1">
+                        Synergy Parameters
+                      </p>
+                      <p className="text-zinc-400 mt-1 border-t border-zinc-900 pt-1">
+                        Calculated by comparing tag overlaps, complementary developer/founder roles, and active build streaks inside the network.
+                      </p>
+                    </div>
                   </div>
                 </div>
+
+                {/* HSL color-coded reason tags */}
+                {match.reasons && match.reasons.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 mt-3">
+                    {match.reasons.map((reason, rIdx) => {
+                      const colorIndex = reason.charCodeAt(0) % 4;
+                      const colors = [
+                        "bg-blue-550/10 border-blue-550/20 text-blue-600 dark:text-blue-400",
+                        "bg-violet-550/10 border-violet-550/20 text-violet-600 dark:text-violet-400",
+                        "bg-emerald-550/10 border-emerald-550/20 text-emerald-600 dark:text-emerald-400",
+                        "bg-amber-550/10 border-amber-550/20 text-amber-600 dark:text-amber-400",
+                      ];
+                      return (
+                        <span 
+                          key={rIdx} 
+                          className={cn(
+                            "rounded-lg border px-2.5 py-0.5 text-[9.5px] font-black uppercase tracking-wider",
+                            colors[colorIndex]
+                          )}
+                        >
+                          {reason}
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
 
                 {/* AI Rationale */}
                 <div className="mt-3.5 rounded-xl bg-blue-500/[0.015] dark:bg-blue-950/[0.02] border border-blue-500/10 p-3.5">

@@ -11,6 +11,7 @@ import { format } from "date-fns";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRealtimePresence } from "@/hooks/useRealtimePresence";
 import { ProfileHoverCard } from "@/components/shared/ProfileHoverCard";
+import { triggerCircleAiFacilitator } from "@/lib/actions/circles.actions";
 
 interface ChatWindowProps {
   channel: Channel;
@@ -175,6 +176,12 @@ export function ChatWindow({ channel, user }: ChatWindowProps) {
         });
 
       if (error) throw error;
+
+      if (messageContent.toLowerCase().includes("@ai") || messageContent.toLowerCase().includes("@moderator")) {
+        triggerCircleAiFacilitator(channel.id, messageContent).catch((err) =>
+          console.error("Circle AI facilitator trigger error:", err)
+        );
+      }
     } catch (error) {
       const message = error instanceof Error ? error.message : "Message could not be sent.";
       setError(message);

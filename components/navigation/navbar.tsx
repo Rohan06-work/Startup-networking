@@ -85,8 +85,8 @@ export function Navbar() {
               <ThemeToggle />
               {user ? (
                 <div className="flex items-center gap-3">
-                  <Link href="/dashboard/feed">
-                    <Button className="group rounded-2xl px-5">
+                  <Link href="/dashboard">
+                    <Button variant="gradient" className="group rounded-full px-5">
                       Dashboard
                       <ChevronRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" />
                     </Button>
@@ -94,7 +94,7 @@ export function Navbar() {
                   <Button
                     variant="ghost"
                     onClick={handleSignOut}
-                    className="rounded-2xl text-xs font-bold text-muted-foreground hover:text-foreground"
+                    className="rounded-full text-xs font-bold text-muted-foreground hover:text-foreground"
                   >
                     Log out
                   </Button>
@@ -102,12 +102,12 @@ export function Navbar() {
               ) : (
                 <>
                   <Link href="/login">
-                    <Button variant="ghost" className="rounded-2xl text-sm font-bold text-muted-foreground hover:bg-accent hover:text-foreground">
+                    <Button variant="ghost" className="rounded-full text-sm font-bold text-muted-foreground hover:bg-accent hover:text-foreground">
                       Log in
                     </Button>
                   </Link>
                   <Link href="/signup">
-                    <Button className="group rounded-2xl px-5">
+                    <Button variant="gradient" className="group rounded-full px-5">
                       Start Building
                       <Sparkles className="w-4 h-4 ml-1" />
                     </Button>
@@ -154,16 +154,38 @@ export function Navbar() {
                 <span className="text-sm font-semibold text-muted-foreground">Appearance</span>
                 <ThemeToggle />
               </div>
-              <Link href="/login" onClick={() => setIsOpen(false)}>
-                <Button variant="ghost" className="w-full text-base py-6 rounded-xl hover:bg-muted text-muted-foreground hover:text-foreground">
-                  Log in
-                </Button>
-              </Link>
-              <Link href="/signup" onClick={() => setIsOpen(false)}>
-                <Button className="w-full rounded-xl py-6 text-base">
-                  Start Building
-                </Button>
-              </Link>
+              {user ? (
+                <>
+                  <Link href="/dashboard" onClick={() => setIsOpen(false)}>
+                    <Button variant="gradient" className="w-full rounded-xl py-6 text-base">
+                      Dashboard
+                    </Button>
+                  </Link>
+                  <Button
+                    variant="ghost"
+                    onClick={() => {
+                      handleSignOut();
+                      setIsOpen(false);
+                    }}
+                    className="w-full text-base py-6 rounded-xl hover:bg-muted text-muted-foreground hover:text-foreground font-bold"
+                  >
+                    Log out
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Link href="/login" onClick={() => setIsOpen(false)}>
+                    <Button variant="ghost" className="w-full text-base py-6 rounded-xl hover:bg-muted text-muted-foreground hover:text-foreground">
+                      Log in
+                    </Button>
+                  </Link>
+                  <Link href="/signup" onClick={() => setIsOpen(false)}>
+                    <Button className="w-full rounded-xl py-6 text-base">
+                      Start Building
+                    </Button>
+                  </Link>
+                </>
+              )}
             </div>
           </motion.div>
         )}

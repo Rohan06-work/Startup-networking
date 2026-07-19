@@ -12,6 +12,7 @@ import { useRealtimeFeed } from "@/hooks/useRealtimeFeed";
 import type { PostWithAuthor } from "@/src/domain/entities/Post";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { summarizeFeedOperations } from "@/lib/feed/operations";
+import { FeedPulse } from "./FeedPulse";
 
 const feedFilters = [
   { key: "all", label: "All", icon: Radio },
@@ -193,51 +194,6 @@ export function FeedClient({
     });
   }, [posts, query, activeFilter, sortBy]);
 
-  const liveBuilders = useMemo(() => {
-    const builders = new Map<
-      string,
-      {
-        id: string;
-        username: string;
-        name: string;
-        avatar_url: string | null;
-        postCount: number;
-        lastPostAt: string;
-        focus: string;
-      }
-    >();
-
-    posts.forEach((post) => {
-      const existing = builders.get(post.author.id);
-      const current = {
-        id: post.author.id,
-        username: post.author.username,
-        name: post.author.full_name || post.author.username,
-        avatar_url: post.author.avatar_url ?? null,
-        postCount: (existing?.postCount ?? 0) + 1,
-        lastPostAt:
-          !existing || new Date(post.created_at) > new Date(existing.lastPostAt)
-            ? post.created_at
-            : existing.lastPostAt,
-        focus:
-          post.type === "ai_build"
-            ? "AI build"
-            : post.type === "hiring"
-            ? "Hiring"
-            : post.type === "launch"
-            ? "Launch"
-            : "Update",
-      };
-      builders.set(post.author.id, current);
-    });
-
-    return Array.from(builders.values())
-      .sort((a, b) => {
-        if (b.postCount !== a.postCount) return b.postCount - a.postCount;
-        return new Date(b.lastPostAt).getTime() - new Date(a.lastPostAt).getTime();
-      })
-      .slice(0, 8);
-  }, [posts]);
 
   const visibleSummary = useMemo(
     () =>
@@ -296,162 +252,80 @@ export function FeedClient({
         </div>
       </div>
 
-      <section className="rounded-lg border border-border/80 bg-card/90 p-4 text-left shadow-sm">
-        <div className="flex flex-col gap-4 border-b border-border/60 pb-4">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-            <div>
-              <p className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-primary">
-                <LayoutGrid className="h-4 w-4" />
-                Feed Operations
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Filter the live stream, scan active builders, and publish the next high-signal update.
-              </p>
-            </div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-emerald-600 dark:text-emerald-400">
-              <span className="h-2 w-2 rounded-full bg-emerald-500" />
-              Live
-            </span>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-3">
-            {[
-              { label: "In view", value: visibleSummary.totalPosts, icon: BarChart3 },
-              { label: "Builders", value: visibleSummary.activeBuilders, icon: Users },
-              { label: "Signals", value: visibleSummary.engagementSignals, icon: TrendingUp },
-            ].map((metric) => (
-              <div key={metric.label} className="rounded-lg border border-border/70 bg-background/45 p-3">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">{metric.label}</span>
-                  <metric.icon className="h-4 w-4 text-primary" />
-                </div>
-                <p className="mt-2 text-2xl font-black text-foreground">{metric.value}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="mt-4 grid gap-4">
-          <div className="group relative">
-            <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground transition-colors group-focus-within:text-primary" />
-            <Input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search posts, builders, and startup mentions..."
-              className="h-12 rounded-lg border-border/80 bg-background pl-11 text-sm shadow-none focus:border-primary/50"
-            />
-          </div>
-
-          <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="mr-1 inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
-                <SlidersHorizontal className="h-3.5 w-3.5" /> Filter
-              </span>
-              {feedFilters.map((filter) => (
-                <button
-                  key={filter.key}
-                  type="button"
-                  onClick={() => setActiveFilter(filter.key as typeof activeFilter)}
-                  aria-pressed={activeFilter === filter.key}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-bold transition-colors ${
-                    activeFilter === filter.key
-                      ? "border-primary bg-primary text-primary-foreground"
-                      : "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
-                  }`}
-                >
-                  <filter.icon className="h-3.5 w-3.5" />
-                  {filter.label}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex items-center gap-2 rounded-lg border border-border/70 bg-background p-1">
-              <Clock3 className="ml-2 h-3.5 w-3.5 text-muted-foreground" />
-              {sortOptions.map((sortOption) => (
-                <button
-                  key={sortOption.key}
-                  type="button"
-                  onClick={() => setSortBy(sortOption.key as typeof sortBy)}
-                  aria-pressed={sortBy === sortOption.key}
-                  className={`rounded-md px-3 py-1.5 text-[10px] font-black uppercase tracking-wider transition-colors ${
-                    sortBy === sortOption.key
-                      ? "bg-primary text-primary-foreground"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                  }`}
-                >
-                  {sortOption.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="grid gap-3 border-t border-border/60 pt-4 md:grid-cols-[1fr_auto] md:items-center">
-            <div className="hide-scrollbar flex gap-3 overflow-x-auto">
-              {(liveBuilders.length > 0 ? liveBuilders : [{
-                id: currentUser.id,
-                username: currentUser.username,
-                name: currentUser.full_name || currentUser.username,
-                avatar_url: currentUser.avatar_url,
-                postCount: 0,
-                lastPostAt: new Date().toISOString(),
-                focus: "Ready",
-              }]).map((founder) => (
-                <Link
-                  key={founder.id}
-                  href={`/dashboard/founders/${founder.username}`}
-                  className="flex min-w-[145px] items-center gap-3 rounded-lg border border-border/70 bg-background/45 p-2.5 transition-colors hover:border-primary/35 hover:bg-muted/40"
-                >
-                  <Avatar className="h-9 w-9 border border-border">
-                    <AvatarImage src={founder.avatar_url || ""} />
-                    <AvatarFallback className="bg-primary/10 text-primary text-xs font-bold">
-                      {founder.name[0]?.toUpperCase() || "B"}
-                    </AvatarFallback>
-                  </Avatar>
-                  <span className="min-w-0 text-left">
-                    <span className="block truncate text-xs font-black text-foreground">
-                      {founder.name}
-                    </span>
-                    <span className="block truncate text-[10px] font-bold text-muted-foreground">
-                      {founder.focus} · {founder.postCount} posts
-                    </span>
-                  </span>
-                </Link>
-              ))}
-            </div>
-
-            <div className="flex flex-wrap gap-2 md:justify-end">
-              <Link href="/dashboard/startups/new" className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-xs font-bold text-foreground hover:bg-muted">
-                <PlusCircle className="h-3.5 w-3.5" /> Startup
-              </Link>
-              <Link href="/dashboard/jobs/new" className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-xs font-bold text-foreground hover:bg-muted">
-                <PlusCircle className="h-3.5 w-3.5" /> Role
-              </Link>
-              <Link href="/dashboard/repos" className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-xs font-bold text-foreground hover:bg-muted">
-                <PlusCircle className="h-3.5 w-3.5" /> Repo
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
-
       <CreatePost
         user={currentUser}
         isPosting={isPosting}
         onPostSubmitted={() => setIsPosting(true)}
-        contextLabel="Publish Signal"
-        placeholder="Share what changed: shipped feature, hiring need, blocker, launch, metric, or repo."
+        placeholder="Share what changed: shipped feature, hiring need, blocker, launch, metric, or repo..."
       />
+
+      <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between sticky top-[5rem] z-20 bg-white/70 dark:bg-zinc-950/70 backdrop-blur-xl py-4 border-b border-slate-200/50 dark:border-zinc-800/50 mt-2 mb-6 -mx-4 px-4 sm:-mx-6 sm:px-6 shadow-sm transition-all">
+        <div className="group relative w-full xl:max-w-md">
+          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+            <Search className="h-4 w-4 text-slate-400 group-focus-within:text-blue-500 transition-colors" />
+          </div>
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search founders, topics, startups..."
+            className="h-11 w-full rounded-2xl border border-slate-200/80 dark:border-zinc-800/80 bg-white/50 dark:bg-zinc-900/50 pl-10 pr-4 text-sm font-medium shadow-sm outline-none focus:border-blue-500/50 focus:bg-white dark:focus:bg-zinc-900 focus:ring-4 focus:ring-blue-500/10 transition-all placeholder:text-slate-400 dark:placeholder:text-zinc-500"
+          />
+        </div>
+
+        <div className="flex items-center gap-2 overflow-x-auto hide-scrollbar pb-1 xl:pb-0">
+          <div className="flex bg-slate-100/50 dark:bg-zinc-800/30 p-1 rounded-2xl border border-slate-200/50 dark:border-zinc-700/50">
+            {feedFilters.map((filter) => (
+              <button
+                key={filter.key}
+                type="button"
+                onClick={() => setActiveFilter(filter.key as typeof activeFilter)}
+                aria-pressed={activeFilter === filter.key}
+                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all whitespace-nowrap ${
+                  activeFilter === filter.key
+                    ? "bg-white dark:bg-zinc-700 text-blue-600 dark:text-blue-400 shadow-sm border border-slate-200/50 dark:border-zinc-600/50"
+                    : "text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200 hover:bg-slate-200/50 dark:hover:bg-zinc-700/30"
+                }`}
+              >
+                <filter.icon className={`h-3.5 w-3.5 ${activeFilter === filter.key ? "text-blue-500" : ""}`} />
+                {filter.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="h-8 w-px bg-slate-200 dark:bg-zinc-800 mx-1 shrink-0" />
+          
+          <div className="flex items-center gap-1">
+            {sortOptions.map((sortOption) => (
+              <button
+                key={sortOption.key}
+                type="button"
+                onClick={() => setSortBy(sortOption.key as typeof sortBy)}
+                aria-pressed={sortBy === sortOption.key}
+                className={`rounded-xl px-3 py-2 text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap ${
+                  sortBy === sortOption.key
+                    ? "bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border border-indigo-500/20"
+                    : "text-slate-400 hover:text-slate-700 dark:hover:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-800"
+                }`}
+              >
+                {sortOption.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <FeedPulse summary={visibleSummary} />
 
       <div className="space-y-3">
         {filteredPosts.length > 0 ? (
           filteredPosts.map((post) => <PostCard key={post.id} post={post} />)
         ) : (
-          <div className="premium-card rounded-lg p-10 text-center flex flex-col items-center justify-center min-h-[250px]">
-            <div className="h-16 w-16 bg-blue-500/10 rounded-full flex items-center justify-center mb-4">
-              <Sparkles className="h-8 w-8 text-blue-500" />
+          <div className="rounded-3xl border border-white/20 bg-white/50 dark:bg-zinc-900/40 p-10 backdrop-blur-3xl shadow-xl text-center flex flex-col items-center justify-center min-h-[250px] transition-all hover:shadow-2xl">
+            <div className="h-20 w-20 bg-blue-500/10 rounded-2xl flex items-center justify-center mb-5 rotate-3 hover:rotate-0 transition-transform duration-300">
+              <Sparkles className="h-10 w-10 text-blue-500" />
             </div>
-            <p className="text-lg font-bold text-foreground mb-1">No posts match your filters</p>
-            <p className="text-sm text-muted-foreground mb-6 max-w-sm">
+            <p className="text-xl font-black text-slate-900 dark:text-white mb-2 font-display tracking-tight">No posts match your filters</p>
+            <p className="text-sm text-slate-500 dark:text-zinc-400 mb-6 max-w-sm font-semibold">
               Try adjusting your search or filters, or be the first to start the momentum.
             </p>
             <Button
@@ -462,7 +336,7 @@ export function FeedClient({
                 // Focus the create post textarea by finding it (hacky but works for UX)
                 document.querySelector("textarea")?.focus();
               }}
-              className="bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-[0_8px_16px_-6px_rgba(37,99,235,0.4)]"
+              className="rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-[0_8px_16px_-6px_rgba(37,99,235,0.4)] transition-all hover:scale-105 active:scale-95 px-6 py-5 text-sm"
             >
               Clear Filters & Post
             </Button>

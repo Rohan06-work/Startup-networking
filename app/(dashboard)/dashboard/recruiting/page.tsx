@@ -1,14 +1,24 @@
 import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/actions/auth.actions";
-import { profileRepository, startupRepository } from "@/src/config/dependencies";
+import { profileRepository } from "@/src/config/dependencies";
 import { createClient } from "@/lib/supabase/server";
 import { HiringKanban } from "@/components/recruiting/HiringKanban";
-import { Target, AlertCircle, Plus } from "lucide-react";
+import { IncomingApplications } from "@/components/recruiting/IncomingApplications";
+import { scoreApplications } from "@/lib/actions/recruiting.actions";
+import { Target, AlertCircle, Plus, ClipboardList, Layers } from "lucide-react";
 import Link from "next/link";
+import { cn } from "@/lib/utils/helpers";
 
-export default async function RecruitingPage() {
+export default async function RecruitingPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ tab?: string }>;
+}) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+
+  const params = searchParams ? await searchParams : undefined;
+  const activeTab = params?.tab || "pipeline";
 
   const profile = await profileRepository.getFounderDetails(user.id);
   const supabase = await createClient();
@@ -42,8 +52,10 @@ export default async function RecruitingPage() {
     );
   }
 
+  const startupIds = startups.map((s) => s.id);
+  const jobIds = startups.flatMap((s) => s.jobs || []).map((j) => j.id);
+
   // Get pipeline candidates for these startups
-  const startupIds = startups.map(s => s.id);
   const { data: pipelineData } = await (supabase as any)
     .from("candidate_pipeline")
     .select(`
@@ -54,12 +66,39 @@ export default async function RecruitingPage() {
     .in("startup_id", startupIds)
     .order("created_at", { ascending: false });
 
-  // Get some AI matches as suggestions
-  const activeJobs = startups.flatMap(s => s.jobs).filter(j => j.status === 'open');
+  // Get pending applications with full tags and founder scores
+  let pendingApplications: any[] = [];
+  if (jobIds.length > 0) {
+    const { data: apps } = await (supabase as any)
+      .from("applications")
+      .select(`
+        *,
+        applicant:profiles(
+          *,
+          profile_tags(tags(name)),
+          founder_scores(
+            score, rank_label, build_streak_days, launches_count, 
+            successful_hires_count, endorsements_count, collaborations_count, open_source_points
+          )
+        ),
+        job:jobs(
+          *,
+          job_tags(tags(name))
+        )
+      `)
+      .in("job_id", jobIds)
+      .eq("status", "pending")
+      .order("created_at", { ascending: false });
+    
+    pendingApplications = await scoreApplications(apps || []);
+  }
+
+  const activeJobs = startups.flatMap((s) => s.jobs).filter((j) => j.status === "open");
 
   return (
     <div className="w-full px-4 py-6 sm:px-6 lg:px-8 2xl:mx-auto 2xl:max-w-[1520px] animate-rise-in text-left">
-      <div className="mb-10 rounded-3xl border border-white/50 bg-white/40 p-6 sm:p-8 md:p-10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] backdrop-blur-2xl dark:border-zinc-800/50 dark:bg-zinc-900/40 relative overflow-hidden group">
+      {/* Kicker Header */}
+      <div className="mb-8 rounded-3xl border border-white/50 bg-white/40 dark:border-zinc-800/50 dark:bg-zinc-900/40 p-6 sm:p-8 md:p-10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] backdrop-blur-2xl relative overflow-hidden group">
         <div className="absolute top-0 left-0 w-full h-1/2 bg-gradient-to-b from-indigo-500/5 to-transparent dark:from-indigo-500/10 opacity-50 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
         
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between relative z-10">
@@ -69,10 +108,10 @@ export default async function RecruitingPage() {
               Founder Hiring Room
             </span>
             <h1 className="font-display font-black text-slate-900 dark:text-white text-3xl tracking-tight sm:text-4xl">
-              Candidate Pipeline
+              Hiring & Sourcing Center
             </h1>
             <p className="mt-2 text-sm text-slate-500 dark:text-zinc-400 font-semibold max-w-xl leading-relaxed">
-              Track your high-signal matches, generate AI-assisted outreach, and manage your founding team hiring pipeline from shortlist to close.
+              Track candidate pipelines, shortlist direct applicants, compile AI insights, and launch tailored outreach.
             </p>
           </div>
           <div className="flex items-center gap-3 shrink-0">
@@ -86,12 +125,52 @@ export default async function RecruitingPage() {
         </div>
       </div>
 
-      <HiringKanban 
-        startups={startups} 
-        activeJobs={activeJobs}
-        initialPipeline={pipelineData || []} 
-        currentUserId={user.id}
-      />
+      {/* Tabs Menu */}
+      <div className="flex border-b border-slate-200/50 dark:border-zinc-800/50 mb-8 gap-2">
+        <Link
+          href="/dashboard/recruiting?tab=pipeline"
+          className={cn(
+            "px-5 py-3 border-b-2 text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2",
+            activeTab === "pipeline"
+              ? "border-indigo-600 text-indigo-600 dark:text-indigo-400"
+              : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-zinc-300"
+          )}
+        >
+          <Layers className="h-4 w-4" />
+          Hiring Kanban
+        </Link>
+        <Link
+          href="/dashboard/recruiting?tab=applications"
+          className={cn(
+            "px-5 py-3 border-b-2 text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2",
+            activeTab === "applications"
+              ? "border-indigo-600 text-indigo-600 dark:text-indigo-400"
+              : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-zinc-300"
+          )}
+        >
+          <ClipboardList className="h-4 w-4" />
+          Direct Applications
+          {pendingApplications.length > 0 && (
+            <span className="bg-indigo-600 text-white rounded-full text-[9px] px-2 py-0.5 font-black animate-pulse">
+              {pendingApplications.length}
+            </span>
+          )}
+        </Link>
+      </div>
+
+      {activeTab === "pipeline" ? (
+        <HiringKanban 
+          startups={startups} 
+          activeJobs={activeJobs}
+          initialPipeline={pipelineData || []} 
+          currentUserId={user.id}
+        />
+      ) : (
+        <IncomingApplications
+          initialApplications={pendingApplications}
+          startups={startups}
+        />
+      )}
     </div>
   );
 }

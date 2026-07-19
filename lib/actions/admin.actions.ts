@@ -359,4 +359,55 @@ export async function updateUserSubscriptionDetails(
   return { data: { profileId }, error: null };
 }
 
+export async function reportSystemIssue(
+  title: string,
+  description: string,
+  severity: "low" | "medium" | "high" | "critical"
+): Promise<ActionResult<{ issueId: string }>> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
 
+  if (!user) {
+    return { data: null, error: "Must be logged in to report an issue" };
+  }
+
+  const { data, error } = await supabase
+    .from("system_issues")
+    .insert({
+      reporter_id: user.id,
+      title: title.slice(0, 200),
+      description: description.slice(0, 5000),
+      severity,
+      status: "open"
+    })
+    .select("id")
+    .single();
+
+  if (error) {
+    return { data: null, error: error.message };
+  }
+
+  revalidatePath("/dashboard/admin");
+  return { data: { issueId: data.id }, error: null };
+}
+
+export async function updateIssueStatus(
+  issueId: string,
+  status: "open" | "investigating" | "resolved"
+): Promise<ActionResult<{ issueId: string; status: string }>> {
+  const { supabase, error: authError } = await assertAdmin();
+  if (authError) return { data: null, error: authError };
+
+  const adminClient = (await createAdminClient()) as any;
+  const { error } = await adminClient
+    .from("system_issues")
+    .update({ status, updated_at: new Date().toISOString() })
+    .eq("id", issueId);
+
+  if (error) {
+    return { data: null, error: error.message };
+  }
+
+  revalidatePath("/dashboard/admin");
+  return { data: { issueId, status }, error: null };
+}

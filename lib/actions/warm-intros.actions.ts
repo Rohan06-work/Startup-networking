@@ -6,6 +6,7 @@ import { getCurrentUser } from "./auth.actions";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { getEffectiveGeminiApiKey } from "@/lib/actions/key.actions";
 import type { ActionResult } from "@/types/app.types";
+import { z } from "zod";
 
 export async function draftForwardableEmail(
   introId: string,
@@ -145,4 +146,150 @@ export async function updateIntroStatus(
     console.error("Failed to update intro status:", err);
     return { data: null, error: err.message || "Failed to update intro status" };
   }
+}
+
+const bountySchema = z.object({
+  startup_id: z.string().uuid(),
+  job_id: z.string().uuid().optional().or(z.literal("")),
+  description: z.string().min(10).max(1000),
+  reward_amount: z.number().int().min(0).default(0),
+});
+
+export async function createWarmIntroBounty(
+  formData: FormData
+): Promise<ActionResult<{ id: string }>> {
+  const user = await getCurrentUser();
+  if (!user) return { data: null, error: "Not authenticated" };
+
+  const raw = {
+    startup_id: formData.get("startup_id"),
+    job_id: formData.get("job_id"),
+    description: formData.get("description"),
+    reward_amount: Number(formData.get("reward_amount") || "0"),
+  };
+
+  const parsed = bountySchema.safeParse(raw);
+  if (!parsed.success) {
+    return { data: null, error: parsed.error.errors[0].message };
+  }
+
+  const supabase = await createClient();
+
+  // Verify user owns or is a member of the startup
+  const { data: startup } = await supabase
+    .from("startups")
+    .select("owner_id")
+    .eq("id", parsed.data.startup_id)
+    .single();
+
+  if (!startup) {
+    return { data: null, error: "Startup not found" };
+  }
+
+  if (startup.owner_id !== user.id) {
+    const { data: membership } = await supabase
+      .from("startup_members")
+      .select("role")
+      .eq("startup_id", parsed.data.startup_id)
+      .eq("profile_id", user.id)
+      .maybeSingle();
+
+    if (!membership) {
+      return { data: null, error: "Not authorized to create bounties for this startup" };
+    }
+  }
+
+  const { data, error } = await supabase
+    .from("warm_intro_bounties")
+    .insert({
+      startup_id: parsed.data.startup_id,
+      job_id: parsed.data.job_id || null,
+      description: parsed.data.description,
+      reward_amount: parsed.data.reward_amount,
+      status: "open",
+    })
+    .select("id")
+    .single();
+
+  if (error) {
+    console.error("createWarmIntroBounty error:", error);
+    return { data: null, error: error.message };
+  }
+
+  revalidatePath("/dashboard/warm-intros");
+  return { data: { id: (data as any).id }, error: null };
+}
+
+const referralSchema = z.object({
+  bounty_id: z.string().uuid(),
+  target_profile_id: z.string().uuid(),
+  message: z.string().min(10).max(1000),
+});
+
+export async function submitWarmIntroReferral(
+  formData: FormData
+): Promise<ActionResult<{ ok: true }>> {
+  const user = await getCurrentUser();
+  if (!user) return { data: null, error: "Not authenticated" };
+
+  const raw = {
+    bounty_id: formData.get("bounty_id"),
+    target_profile_id: formData.get("target_profile_id"),
+    message: formData.get("message"),
+  };
+
+  const parsed = referralSchema.safeParse(raw);
+  if (!parsed.success) {
+    return { data: null, error: parsed.error.errors[0].message };
+  }
+
+  const supabase = await createClient();
+
+  // Get bounty and the startup owner ID (who is the requester of the intro)
+  const { data: bounty } = await supabase
+    .from("warm_intro_bounties")
+    .select("*, startup:startups(owner_id)")
+    .eq("id", parsed.data.bounty_id)
+    .single();
+
+  if (!bounty) {
+    return { data: null, error: "Bounty not found" };
+  }
+
+  const requesterId = (bounty as any).startup?.owner_id;
+  if (!requesterId) {
+    return { data: null, error: "Startup owner not found" };
+  }
+
+  if (requesterId === user.id) {
+    return { data: null, error: "You cannot fulfill your own bounty" };
+  }
+
+  // Insert warm intro request
+  const { error } = await supabase.from("warm_intros").insert({
+    requester_id: requesterId,
+    connector_id: user.id,
+    target_profile_id: parsed.data.target_profile_id,
+    message: parsed.data.message,
+    status: "requested",
+    metadata: { bountyId: parsed.data.bounty_id },
+  });
+
+  if (error) {
+    console.error("submitWarmIntroReferral error:", error);
+    return { data: null, error: error.message };
+  }
+
+  // Notify the startup owner
+  const { createNotification } = await import("@/lib/actions/notification.actions");
+  await createNotification({
+    recipient_id: requesterId,
+    type: "match_suggestion",
+    payload: {
+      excerpt: `A connector has offered an introduction to fulfill your warm intro bounty!`,
+    },
+  });
+
+  revalidatePath("/dashboard/warm-intros");
+  return { data: { ok: true }, error: null };
 }

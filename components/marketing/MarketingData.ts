@@ -1,63 +1,66 @@
 import {
   Rocket,
-  Briefcase,
+  LineChart,
   Users,
-  MessageSquare,
+  Lightbulb,
   Globe,
   Shield,
   Target,
   Search,
   Network,
+  Zap,
+  TrendingUp,
+  Cpu
 } from "lucide-react";
 
 export const features = [
   {
     icon: Rocket,
-    title: "Startup Profiles",
+    title: "Startup Acceleration Hub",
     description:
-      "Create a public page for your startup with your stage, stack, and traction updates.",
+      "Access a centralized hub of resources, growth playbooks, and execution strategies to scale faster.",
   },
   {
-    icon: Briefcase,
-    title: "Job Board",
+    icon: LineChart,
+    title: "Growth Analytics",
     description:
-      "Post roles with salary and equity details. Attract builders aligned with your mission.",
+      "Track your startup's momentum and compare your velocity with other top-tier founders in the ecosystem.",
   },
   {
     icon: Users,
-    title: "Founder Network",
+    title: "Expert Network",
     description:
-      "Connect with founders building complementary products and discover collaboration opportunities.",
+      "Connect with seasoned founders, industry experts, and potential mentors to overcome your toughest hurdles.",
   },
   {
-    icon: MessageSquare,
-    title: "Direct Messaging",
+    icon: Lightbulb,
+    title: "Innovation Tools",
     description:
-      "Real-time conversations with founders and candidates without platform friction.",
+      "Leverage AI-driven insights to refine your product roadmap, optimize GTM strategies, and identify market gaps.",
   },
   {
     icon: Globe,
-    title: "Discovery Feed",
+    title: "Investor Discovery",
     description:
-      "Browse startups by stage, industry, and hiring status in one place.",
+      "Get matched with aligned investors based on your stage, traction, and specific capital requirements.",
   },
   {
     icon: Shield,
-    title: "Verified Profiles",
+    title: "Verified Ecosystem",
     description:
-      "Build trust through richer profiles and authentic activity history.",
+      "Operate in a high-trust environment where every founder, operator, and investor is vetted for authenticity.",
   },
 ];
 
 export const categories = [
-  "Artificial Intelligence", "SaaS", "Fintech", "Healthtech", "Edtech", "Web3"
+  "AI & Machine Learning", "SaaS Tools", "Fintech Innovations", "Health & Wellness", "Edtech Solutions", "Web3 Infrastructure"
 ];
 
 export const proofPoints = [
-  "Equity shown on every job",
-  "Verified founder profiles",
-  "Warm intros, not cold DMs",
-  "Built for Indian startups",
+  "Actionable growth playbooks",
+  "High-signal founder network",
+  "AI-powered market insights",
+  "Built to accelerate scaling",
 ];
 
 export const audiences = [
@@ -65,39 +68,39 @@ export const audiences = [
     icon: Target,
     title: "For founders",
     description:
-      "Show your traction, find aligned collaborators, and keep every launch signal in one polished profile.",
+      "Access the exact resources, network, and insights you need to navigate growth bottlenecks and hit your next milestone.",
   },
   {
-    icon: Search,
-    title: "For operators",
+    icon: Zap,
+    title: "For growth teams",
     description:
-      "Discover serious teams by stage, category, hiring need, and builder momentum before you apply or intro.",
+      "Discover proven GTM strategies, benchmark your metrics against the best, and leverage tools to optimize your conversion funnels.",
   },
   {
     icon: Network,
-    title: "For communities",
+    title: "For the ecosystem",
     description:
-      "Turn scattered members into a searchable network with jobs, launches, messages, and live activity loops.",
+      "A unified platform where innovation thrives through shared knowledge, transparent data, and high-value connections.",
   },
 ];
 
 export const workflow = [
   {
     step: "01",
-    title: "Publish your signal",
+    title: "Define your value vector",
     description:
-      "Create a founder and startup profile that explains what you are building, who you need, and what is moving now.",
+      "Set up your startup's profile, outline your current stage, and identify the specific challenges holding back your growth.",
   },
   {
     step: "02",
-    title: "Find high-context matches",
+    title: "Access targeted resources",
     description:
-      "Filter founders, startups, and jobs by real attributes instead of scrolling through generic directories.",
+      "Get matched with the exact tools, playbooks, and expert connections needed to solve your immediate bottlenecks.",
   },
   {
     step: "03",
-    title: "Convert momentum into action",
+    title: "Execute and accelerate",
     description:
-      "Move from discovery to messages, applications, warm intros, and launch updates without losing context.",
+      "Apply the insights, measure your momentum through our analytics, and watch your startup's trajectory transform.",
   },
 ];

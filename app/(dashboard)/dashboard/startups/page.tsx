@@ -23,7 +23,8 @@ export default async function DashboardStartupsPage() {
       </div>
 
       {/* Premium Command Center Header */}
-      <div className="mb-10 rounded-3xl border border-white/50 bg-white/40 p-6 sm:p-8 md:p-10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] backdrop-blur-2xl dark:border-zinc-800/50 dark:bg-zinc-900/40 relative overflow-hidden group">
+      <div className="premium-glass-card mb-10 p-6 sm:p-8 md:p-10 relative overflow-hidden group">
+        <div className="card-reflection" />
         {/* Inner Glow */}
         <div className="absolute top-0 left-0 w-full h-1/2 bg-gradient-to-b from-blue-500/5 to-transparent dark:from-blue-500/10 opacity-50 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
         
@@ -88,8 +89,9 @@ export default async function DashboardStartupsPage() {
             <Link
               key={startup.id}
               href={`/dashboard/startups/${startup.id}`}
-              className="group relative flex flex-col justify-between overflow-hidden rounded-3xl border border-white/40 bg-white/30 p-6 backdrop-blur-xl transition-all duration-500 hover:-translate-y-1 hover:bg-white/50 hover:shadow-xl hover:shadow-blue-500/10 dark:border-zinc-800/50 dark:bg-zinc-900/30 dark:hover:bg-zinc-900/50"
+              className="premium-glass-card group relative flex flex-col justify-between p-6 transition-all duration-500 hover:-translate-y-2 hover:shadow-2xl hover:shadow-indigo-500/20"
             >
+              <div className="card-reflection" />
               {/* Glow overlay */}
               <div className="absolute -right-20 -bottom-20 h-56 w-56 rounded-full bg-gradient-to-tl from-blue-500/10 to-indigo-500/10 dark:from-blue-500/20 dark:to-indigo-500/20 blur-[50px] opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
               
@@ -138,7 +140,7 @@ export default async function DashboardStartupsPage() {
                 </div>
               </div>
               
-              <div className="relative z-10 mt-6 pt-5 border-t border-slate-200/50 dark:border-zinc-800/50 flex items-center justify-between">
+              <div className="relative z-10 mt-6 pt-5 border-t border-white/10 dark:border-zinc-800/50 flex items-center justify-between">
                 <span className="text-xs font-black uppercase tracking-wider text-slate-400 transition-colors group-hover:text-blue-600 dark:group-hover:text-blue-400 flex items-center gap-1.5">
                   Manage Venture <ArrowRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1" />
                 </span>

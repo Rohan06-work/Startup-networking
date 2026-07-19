@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import { Button } from "../ui/button";
-import { Image as ImageIcon, Zap, Send, Trash, X, CheckCircle2 } from "lucide-react";
+import { Image as ImageIcon, Zap, Send, Trash, X, CheckCircle2, Rocket, BriefcaseBusiness, Activity, Lightbulb } from "lucide-react";
 import { createPost } from "@/lib/actions/social.actions";
 import type { Profile } from "@/src/domain/entities/Profile";
 
@@ -28,6 +28,8 @@ export function CreatePost({
 }: CreatePostProps) {
   const [content, setContent] = useState("");
   const [isAiBuild, setIsAiBuild] = useState(defaultAiBuild);
+  const [postType, setPostType] = useState<"update" | "launch" | "hiring" | "ai_build">(defaultAiBuild ? "ai_build" : "update");
+  const [showTemplates, setShowTemplates] = useState(false);
   const [toolName, setToolName] = useState("");
   const [useCase, setUseCase] = useState("");
   const [demoUrl, setDemoUrl] = useState("");
@@ -36,6 +38,7 @@ export function CreatePost({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mediaUrls, setMediaUrls] = useState<string[]>([]);
+  const [mediaFiles, setMediaFiles] = useState<File[]>([]);
   const [isAddingPhoto, setIsAddingPhoto] = useState(false);
   const [customPhotoUrl, setCustomPhotoUrl] = useState("");
   const [promptIndex, setPromptIndex] = useState(0);
@@ -94,7 +97,7 @@ export function CreatePost({
 
     const formData = new FormData();
     formData.append("content", content);
-    formData.append("type", isAiBuild ? "ai_build" : "text");
+    formData.append("type", isAiBuild ? "ai_build" : postType);
     formData.append("visibility", visibility);
     if (isAiBuild) {
       formData.append("ai_tool_name", toolName);
@@ -106,6 +109,9 @@ export function CreatePost({
 
     mediaUrls.forEach((url) => {
       formData.append("media_urls", url);
+    });
+    mediaFiles.forEach((file) => {
+      formData.append("media_files", file);
     });
     
     const result = await createPost(formData);
@@ -123,6 +129,7 @@ export function CreatePost({
     setRepoUrl("");
     setStackTags("");
     setMediaUrls([]);
+    setMediaFiles([]);
     setIsAddingPhoto(false);
     setCustomPhotoUrl("");
     setIsSubmitting(false);
@@ -130,17 +137,17 @@ export function CreatePost({
   };
 
   return (
-    <div className="premium-card mb-6 p-5 md:p-6 text-left relative overflow-hidden group">
-      <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/[0.02] blur-3xl rounded-full pointer-events-none" />
+    <div className="rounded-3xl border border-white/20 bg-white/50 dark:bg-zinc-900/40 p-5 md:p-6 backdrop-blur-3xl shadow-xl relative overflow-hidden group mb-8 transition-all hover:shadow-2xl">
+      <div className="absolute top-0 right-0 w-40 h-40 bg-blue-500/10 blur-[80px] rounded-full pointer-events-none" />
       {contextLabel && (
         <p className="section-kicker relative z-10 mb-4.5">
           {contextLabel}
         </p>
       )}
       <div className="relative z-10 flex gap-4">
-        <Avatar className="h-10 w-10 border border-blue-500/10 shrink-0">
+        <Avatar className="h-12 w-12 border-2 border-white/40 dark:border-zinc-700/50 shadow-md shrink-0 transition-transform group-hover:scale-105">
           <AvatarImage src={user.avatar_url || ""} />
-          <AvatarFallback className="bg-blue-500/10 text-blue-500 font-extrabold font-display">
+          <AvatarFallback className="bg-gradient-to-br from-blue-500/20 to-indigo-500/20 text-blue-600 font-extrabold font-display">
             {user.full_name?.[0] || user.username?.[0]}
           </AvatarFallback>
         </Avatar>
@@ -178,7 +185,49 @@ export function CreatePost({
               </select>
             </div>
           )}
-          <div className="relative rounded-2xl border border-border/80 bg-slate-500/[0.02] dark:bg-zinc-800/[0.04] p-1.5 focus-within:border-blue-500/30 transition-all duration-300">
+          {/* Post Type Selector */}
+          {!isAiBuild && (
+            <div className="flex flex-wrap gap-1.5 mb-3">
+              <button
+                type="button"
+                onClick={() => setPostType("update")}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider border transition-all duration-200 ${
+                  postType === "update"
+                    ? "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/30 shadow-sm"
+                    : "bg-white/40 dark:bg-zinc-800/40 text-slate-500 dark:text-zinc-400 border-transparent hover:border-slate-300 dark:hover:border-zinc-600"
+                }`}
+              >
+                <Activity className="h-3 w-3" />
+                Update
+              </button>
+              <button
+                type="button"
+                onClick={() => setPostType("launch")}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider border transition-all duration-200 ${
+                  postType === "launch"
+                    ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30 shadow-sm"
+                    : "bg-white/40 dark:bg-zinc-800/40 text-slate-500 dark:text-zinc-400 border-transparent hover:border-slate-300 dark:hover:border-zinc-600"
+                }`}
+              >
+                <Rocket className="h-3 w-3" />
+                Launch
+              </button>
+              <button
+                type="button"
+                onClick={() => setPostType("hiring")}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider border transition-all duration-200 ${
+                  postType === "hiring"
+                    ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 shadow-sm"
+                    : "bg-white/40 dark:bg-zinc-800/40 text-slate-500 dark:text-zinc-400 border-transparent hover:border-slate-300 dark:hover:border-zinc-600"
+                }`}
+              >
+                <BriefcaseBusiness className="h-3 w-3" />
+                Hiring
+              </button>
+            </div>
+          )}
+
+          <div className="relative rounded-2xl border border-white/40 dark:border-zinc-700/50 bg-white/60 dark:bg-zinc-800/50 p-2 focus-within:border-blue-500/50 focus-within:bg-white dark:focus-within:bg-zinc-900 focus-within:shadow-[0_0_20px_-10px_rgba(59,130,246,0.5)] transition-all duration-300">
             <textarea
               value={content}
               onChange={(e) => setContent(e.target.value)}
@@ -194,9 +243,43 @@ export function CreatePost({
                   ? "Share the problem, outcome, and why your AI build matters..."
                   : MOMENTUM_PROMPTS[promptIndex])
               }
-              className="w-full min-h-[110px] resize-none border-0 bg-transparent px-3 py-2 text-sm text-foreground placeholder:text-slate-400/80 dark:placeholder:text-zinc-500/80 placeholder:transition-opacity outline-none focus:ring-0"
+              className="w-full min-h-[110px] resize-none border-0 bg-transparent px-4 py-3 text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-zinc-400 placeholder:transition-opacity outline-none focus:ring-0"
             />
+            {/* Character count */}
+            <div className={`absolute bottom-2 right-3 text-[10px] font-bold transition-colors ${
+              content.length > 2000 ? "text-rose-500" : content.length > 1500 ? "text-amber-500" : "text-slate-400 dark:text-zinc-500"
+            }`}>
+              {content.length > 0 && `${content.length}/2000`}
+            </div>
           </div>
+
+          {/* Quick Templates */}
+          {content.length === 0 && !isAiBuild && (
+            <div className="mt-2.5 space-y-1.5">
+              <button
+                type="button"
+                onClick={() => setShowTemplates(!showTemplates)}
+                className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-500 dark:text-zinc-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+              >
+                <Lightbulb className="h-3 w-3" />
+                {showTemplates ? "Hide templates" : "Need inspiration? Try a template"}
+              </button>
+              {showTemplates && (
+                <div className="flex flex-col gap-1.5">
+                  {quickTemplates.map((tmpl, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => { setContent(tmpl); setShowTemplates(false); }}
+                      className="text-left rounded-xl border border-blue-500/10 dark:border-blue-400/10 bg-blue-500/[0.03] dark:bg-blue-950/20 px-3.5 py-2 text-[11px] font-medium text-slate-600 dark:text-zinc-300 hover:bg-blue-500/10 dark:hover:bg-blue-900/30 hover:border-blue-500/20 transition-all cursor-pointer"
+                    >
+                      {tmpl}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           {isAiBuild && (
             <div className="mt-4 grid gap-3 sm:grid-cols-2 bg-blue-500/[0.01] dark:bg-blue-950/[0.02] p-4 rounded-2xl border border-blue-500/10 dark:border-blue-500/20">
@@ -264,15 +347,40 @@ export function CreatePost({
                 </button>
               </div>
 
-              {/* URL Input */}
-              <div className="flex gap-2">
-                <input
-                  type="url"
-                  placeholder="Paste any image URL (https://...)"
-                  value={customPhotoUrl}
-                  onChange={(e) => setCustomPhotoUrl(e.target.value)}
-                  className="flex-1 rounded-xl border border-border/80 bg-background/55 px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground/60 outline-none focus:border-blue-500/30"
-                />
+              {/* Upload & URL Input */}
+              <div className="flex flex-col gap-3">
+                <label className="flex items-center justify-center w-full h-24 border-2 border-dashed border-blue-500/30 rounded-xl hover:border-blue-500/60 hover:bg-blue-500/5 transition-colors cursor-pointer">
+                  <div className="flex flex-col items-center gap-1">
+                    <ImageIcon className="h-6 w-6 text-blue-500/70" />
+                    <span className="text-xs font-medium text-muted-foreground">Click to upload from device</span>
+                  </div>
+                  <input 
+                    type="file" 
+                    accept="image/*" 
+                    className="hidden" 
+                    multiple
+                    onChange={(e) => {
+                      if (e.target.files) {
+                        setMediaFiles(prev => [...prev, ...Array.from(e.target.files!)]);
+                      }
+                    }}
+                  />
+                </label>
+                
+                <div className="flex items-center gap-2 w-full">
+                  <div className="h-px bg-border flex-1" />
+                  <span className="text-[10px] text-muted-foreground font-bold uppercase">OR PASTE URL</span>
+                  <div className="h-px bg-border flex-1" />
+                </div>
+
+                <div className="flex gap-2">
+                  <input
+                    type="url"
+                    placeholder="Paste any image URL (https://...)"
+                    value={customPhotoUrl}
+                    onChange={(e) => setCustomPhotoUrl(e.target.value)}
+                    className="flex-1 rounded-xl border border-border/80 bg-background/55 px-3 py-2 text-xs text-foreground placeholder:text-muted-foreground/60 outline-none focus:border-blue-500/30"
+                  />
                 <Button
                   type="button"
                   size="sm"
@@ -286,6 +394,7 @@ export function CreatePost({
                 >
                   Add
                 </Button>
+                </div>
               </div>
 
               {/* Stock Selector */}
@@ -315,119 +424,88 @@ export function CreatePost({
           )}
 
           {/* Attachment Previews */}
-          {mediaUrls.length > 0 && (
+          {(mediaUrls.length > 0 || mediaFiles.length > 0) && (
             <div className="mt-4 grid grid-cols-2 gap-2 relative z-10">
               {mediaUrls.map((url, idx) => (
-                <div key={idx} className="relative rounded-2xl overflow-hidden border border-border aspect-video bg-zinc-900 shadow-sm">
+                <div key={`url-${idx}`} className="relative rounded-2xl overflow-hidden border border-border aspect-video bg-zinc-900 shadow-sm">
                   <img src={url} alt="Post media preview" className="h-full w-full object-cover" />
                   <button
                     type="button"
                     onClick={() => setMediaUrls((prev) => prev.filter((_, i) => i !== idx))}
-                    className="absolute top-2 right-2 p-1.5 rounded-lg bg-black/60 text-white hover:bg-red-500 transition-colors"
+                    className="absolute top-2 right-2 rounded-full bg-black/60 p-1.5 text-white hover:bg-black/80 transition-colors"
                   >
-                    <Trash className="h-3.5 w-3.5" />
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+              {mediaFiles.map((file, idx) => (
+                <div key={`file-${idx}`} className="relative rounded-2xl overflow-hidden border border-border aspect-video bg-zinc-900 shadow-sm">
+                  <img src={URL.createObjectURL(file)} alt="Post media preview" className="h-full w-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => setMediaFiles((prev) => prev.filter((_, i) => i !== idx))}
+                    className="absolute top-2 right-2 rounded-full bg-black/60 p-1.5 text-white hover:bg-black/80 transition-colors"
+                  >
+                    <X className="h-3.5 w-3.5" />
                   </button>
                 </div>
               ))}
             </div>
           )}
           
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-4">
-            <div className="flex items-center gap-2 flex-wrap">
-              <button
-                type="button"
-                onClick={() => setIsAiBuild(false)}
-                aria-pressed={!isAiBuild}
-                className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition-all border ${
-                  !isAiBuild
-                    ? "border-blue-600/20 bg-blue-500/10 text-blue-600 dark:text-blue-400"
-                    : "border-border bg-transparent text-muted-foreground hover:border-slate-300 hover:text-foreground"
-                }`}
-              >
-                Discussion
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsAiBuild(true)}
-                aria-pressed={isAiBuild}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition-all border ${
-                  isAiBuild
-                    ? "border-blue-600 bg-blue-600 text-white shadow-[0_8px_16px_-8px_rgba(37,99,235,0.95)]"
-                    : "border-border bg-transparent text-muted-foreground hover:border-blue-600/35 hover:text-blue-600"
-                }`}
-              >
-                <Zap className="h-3.5 w-3.5" />
-                Share AI Build
-              </button>
+          <div className="mt-4 flex items-center justify-between gap-3 border-t border-border/40 pt-3">
+            <div className="flex items-center gap-1">
               <Button
                 type="button"
                 variant="ghost"
-                size="sm"
+                size="icon"
                 onClick={() => setIsAddingPhoto(!isAddingPhoto)}
-                className={`rounded-full text-xs font-semibold ${
-                  isAddingPhoto || mediaUrls.length > 0
-                    ? "bg-blue-500/10 text-blue-600 dark:text-blue-400 hover:bg-blue-500/25"
-                    : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"
-                }`}
+                className={`h-8 w-8 rounded-full ${isAddingPhoto || mediaUrls.length > 0 ? "text-blue-500 bg-blue-500/10" : "text-muted-foreground hover:bg-muted/80 hover:text-foreground"}`}
+                title="Add Photo"
               >
-                <ImageIcon className="h-3.5 w-3.5 mr-1.5" />
-                Photo
+                <ImageIcon className="h-4 w-4" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => setIsAiBuild(!isAiBuild)}
+                className={`h-8 w-8 rounded-full ${isAiBuild ? "text-violet-500 bg-violet-500/10" : "text-muted-foreground hover:bg-muted/80 hover:text-foreground"}`}
+                title="Share AI Build"
+              >
+                <Zap className="h-4 w-4" />
               </Button>
             </div>
             
-            <div className="flex items-center gap-2">
-              <label>
-                <span className="sr-only">Post visibility</span>
-                <select
-                  value={visibility}
-                  onChange={(event) =>
-                    setVisibility(event.target.value as typeof visibility)
-                  }
-                  className="min-h-11 rounded-xl border border-border bg-background px-3 text-xs font-bold text-foreground"
-                >
-                  <option value="public">Public</option>
-                  <option value="members">Members</option>
-                  <option value="connections">Connections</option>
-                  <option value="private">Private</option>
-                </select>
-              </label>
+            <div className="flex items-center gap-3">
+              <select
+                value={visibility}
+                onChange={(event) =>
+                  setVisibility(event.target.value as typeof visibility)
+                }
+                className="h-8 rounded-full border border-transparent bg-transparent hover:bg-muted/50 px-2 text-xs font-semibold text-muted-foreground outline-none cursor-pointer"
+              >
+                <option value="public">Public</option>
+                <option value="members">Members</option>
+                <option value="connections">Connections</option>
+                <option value="private">Private</option>
+              </select>
               <button
                 type="button"
                 onClick={handleSubmit}
                 disabled={isSubmitting || !content.trim()}
-                className="rounded-xl font-bold bg-blue-600 hover:bg-blue-700 disabled:bg-blue-600/50 disabled:cursor-not-allowed text-white shadow-[0_12px_20px_-14px_rgba(37,99,235,0.95)] px-6 py-2.5 inline-flex items-center text-xs transition-all active:scale-[0.98]"
+                className="rounded-full font-bold bg-primary hover:bg-primary/90 disabled:bg-primary/50 disabled:cursor-not-allowed text-primary-foreground shadow-sm px-5 py-1.5 inline-flex items-center text-xs transition-all active:scale-[0.98]"
               >
                 {isSubmitting ? (
-                  <div className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  <div className="h-3 w-3 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                 ) : (
-                  <>
-                    Post <Send className="ml-2 h-3.5 w-3.5" />
-                  </>
+                  <>Post</>
                 )}
               </button>
             </div>
           </div>
-          <div className="mt-3.5 flex flex-wrap gap-2 items-center">
-            <span className="text-[10px] font-extrabold uppercase tracking-wide text-muted-foreground/80">Draft Templates:</span>
-            {quickTemplates.map((template, index) => (
-              <button
-                key={template}
-                type="button"
-                onClick={() => setContent(template)}
-                title={template}
-                className="rounded-full border border-border/80 bg-background/55 px-3 py-1.5 text-[10px] font-bold text-muted-foreground transition-all hover:border-blue-600/35 hover:text-foreground"
-              >
-                Template {index + 1}
-              </button>
-            ))}
-          </div>
           {error && <p className="pt-3 text-xs text-rose-500 font-bold">{error}</p>}
         </div>
-      </div>
-      
-      <div className="relative z-10 mt-4.5 flex flex-wrap items-center justify-between gap-2 text-[10px] text-muted-foreground font-semibold border-t border-border/30 pt-3">
-        <span>Tip: Press Cmd/Ctrl + Enter to post instantly</span>
-        {isPosting && <span className="text-green-600 font-bold signal-pulse">Posting live...</span>}
       </div>
     </div>
   );

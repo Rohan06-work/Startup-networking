@@ -69,7 +69,7 @@ export function JobsDashboardClient({
   const [isMobileDetailOpen, setIsMobileDetailOpen] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
 
-  // ── Debounced URL Syncing ─────────────────────────────────────────
+  // === Debounced URL Syncing ==========================================
   useEffect(() => {
     const timer = setTimeout(() => {
       const params = new URLSearchParams();
@@ -91,7 +91,7 @@ export function JobsDashboardClient({
     return () => clearTimeout(timer);
   }, [filters, sortBy, pathname, router]);
 
-  // ── Client-side Real-time Filtering ───────────────────────────────
+  // === Client-side Real-time Filtering ================================
   const filteredJobs = initialJobs
     .filter((job) => {
       if (filters.search) {
@@ -170,16 +170,18 @@ export function JobsDashboardClient({
 
   return (
     <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-4">
-      {/* ── Search Toolbar ────────────────────────────────────── */}
-      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-2xl border border-slate-200/50 bg-white/50 p-3 px-4 shadow-sm backdrop-blur-xl dark:border-zinc-800/50 dark:bg-zinc-900/50">
+      {/* === Search Toolbar ================================================= */}
+      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-3xl border border-white/20 bg-white/50 p-4 px-5 shadow-xl backdrop-blur-3xl dark:bg-zinc-900/40 transition-all hover:shadow-2xl">
         {/* Search input */}
         <div className="relative w-full max-w-md group">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 transition-colors group-focus-within:text-indigo-500" />
+          <div className="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none">
+            <Search className="h-4 w-4 text-slate-400 transition-colors group-focus-within:text-indigo-500" />
+          </div>
           <input
             value={filters.search}
             onChange={(e) => setFilters((prev) => ({ ...prev, search: e.target.value }))}
             placeholder="Search roles, startups, keywords…"
-            className="h-10 w-full rounded-xl border border-slate-200/80 bg-white/70 pl-10 pr-4 text-sm font-semibold placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 dark:border-zinc-800/80 dark:bg-zinc-950/50 dark:text-white"
+            className="h-11 w-full rounded-2xl border border-white/40 dark:border-zinc-700/50 bg-white/60 dark:bg-zinc-800/50 pl-11 pr-4 text-sm font-semibold placeholder:text-slate-500 dark:placeholder:text-zinc-400 focus:outline-none focus:border-indigo-500/50 focus:bg-white dark:focus:bg-zinc-900 focus:shadow-[0_0_20px_-10px_rgba(99,102,241,0.5)] transition-all duration-300 dark:text-white"
           />
         </div>
 
@@ -227,7 +229,7 @@ export function JobsDashboardClient({
         </div>
       </div>
 
-      {/* ── 3-Column Layout ───────────────────────────────────── */}
+      {/* === 3-Column Layout ================================================ */}
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
         {/* Column 1: Filters (collapsible on mobile) */}
         <aside className={cn("lg:col-span-3", showFilters ? "block" : "hidden lg:block")}>
@@ -259,10 +261,10 @@ export function JobsDashboardClient({
                       setIsMobileDetailOpen(true);
                     }}
                     className={cn(
-                      "cursor-pointer rounded-2xl p-[1.5px] transition-all duration-300",
+                      "cursor-pointer rounded-[1.4rem] p-[2px] transition-all duration-500",
                       isActive
-                        ? "bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 shadow-lg shadow-indigo-500/10 scale-[1.01]"
-                        : "bg-transparent hover:bg-gradient-to-r hover:from-slate-200/60 hover:via-slate-100/40 hover:to-slate-200/60 dark:hover:from-zinc-800/40 dark:hover:via-zinc-700/30 dark:hover:to-zinc-800/40"
+                        ? "bg-gradient-to-br from-indigo-500 to-purple-500 shadow-[0_0_20px_rgba(99,102,241,0.2)] scale-[1.02]"
+                        : "bg-transparent hover:bg-white/40 dark:hover:bg-zinc-800/40"
                     )}
                   >
                     <JobCard
@@ -297,7 +299,7 @@ export function JobsDashboardClient({
         </section>
       </div>
 
-      {/* ── Mobile Slide-Over ─────────────────────────────────── */}
+      {/* === Mobile Slide-Over ============================================== */}
       {isMobileDetailOpen && activeJob && (
         <div
           className="fixed inset-0 z-50 flex lg:hidden"

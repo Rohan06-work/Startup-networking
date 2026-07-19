@@ -268,13 +268,13 @@ export class PlatformIntelligenceService {
     };
   }
 
-  rankJobMatches(profile: ProfileSignal, jobs: JobMatchInput[]): IntelligenceScore[] {
+  rankJobMatches(profile: ProfileSignal, jobs: (JobMatchInput & { startup?: StartupMatchInput })[]): IntelligenceScore[] {
     return jobs
-      .map((job) => this.scoreJobMatch(profile, job))
+      .map((job) => this.scoreJobMatch(profile, job, job.startup))
       .sort((a, b) => b.score - a.score || a.id.localeCompare(b.id));
   }
 
-  scoreJobMatch(profile: ProfileSignal, job: JobMatchInput): IntelligenceScore {
+  scoreJobMatch(profile: ProfileSignal, job: JobMatchInput, startup?: StartupMatchInput): IntelligenceScore {
     const profileTokensArray = signalTokensArray(profile.bio, profile.tags);
     const jobTokensArray = signalTokensArray(`${job.title} ${job.description}`, job.tags);
 
@@ -291,19 +291,52 @@ export class PlatformIntelligenceService {
     const salaryFit = salaryScore(profile.preferredSalaryMin, job.salary_min, job.salary_max);
     const typeFit = job.type === "full-time" ? 0.85 : 0.65;
 
-    const score = 0.48 * semantic + 0.18 * remoteFit + 0.14 * locationFit + 0.12 * salaryFit + 0.08 * typeFit;
+    let score = 0.48 * semantic + 0.18 * remoteFit + 0.14 * locationFit + 0.12 * salaryFit + 0.08 * typeFit;
+
+    // ── Algorithmic Enhancement: Startup Culture & Stage Integration ──
+    let startupScore = 0.5;
+    let hasStartupBlend = false;
+    if (startup) {
+      const startupResult = this.scoreStartupMatch(profile, startup);
+      startupScore = startupResult.score;
+      hasStartupBlend = true;
+      // Blend 80% job specific + 20% startup company stage fit
+      score = 0.8 * score + 0.2 * startupScore;
+    }
+
+    // Identify exact common skills
+    const commonSkills = profile.tags?.filter(t => 
+      job.tags?.some(jt => jt.toLowerCase() === t.toLowerCase())
+    ) || [];
+
+    const reasons: string[] = [];
+    if (commonSkills.length > 0) {
+      reasons.push(`Matches your skills: ${commonSkills.slice(0, 3).join(", ")}`);
+    } else if (semantic >= 0.18) {
+      reasons.push("Role language overlaps with your profile");
+    }
+
+    if (remoteFit >= 0.9) {
+      reasons.push(job.is_remote ? "Fully Remote position" : "Onsite preference matches");
+    }
+
+    if (salaryFit >= 0.8) {
+      reasons.push(job.salary_max ? `Comp ($${Math.round(job.salary_min || 0)}k - $${Math.round(job.salary_max)}k) meets target` : `Comp ($${Math.round(job.salary_min || 0)}k) meets target`);
+    }
+
+    if (hasStartupBlend && startupScore >= 0.75) {
+      reasons.push(`Strong alignment with ${startup?.name}'s stage (${startup?.stage})`);
+    } else if (locationFit >= 0.9 && !job.is_remote) {
+      reasons.push("Location fit is strong");
+    }
 
     return {
       id: job.id,
       score: roundScore(score),
-      reasons: compactReasons([
-        semantic >= 0.18 ? "Role language overlaps with your profile" : "",
-        remoteFit >= 0.9 ? "Remote preference is aligned" : "",
-        salaryFit >= 0.8 ? "Salary range matches expectations" : "",
-        locationFit >= 0.9 ? "Location fit is strong" : "",
-      ]),
+      reasons: compactReasons(reasons),
     };
   }
+
 
   rankFeed(
     profile: ProfileSignal,

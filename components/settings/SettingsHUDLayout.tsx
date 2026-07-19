@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { User, Sliders, Sparkles, CreditCard, UserPlus, AlertTriangle } from "lucide-react";
+import { User, Sliders, Sparkles, CreditCard, UserPlus, AlertTriangle, GitBranch, Shield } from "lucide-react";
 import { cn } from "@/lib/utils/helpers";
 
 interface SettingsHUDLayoutProps {
@@ -36,10 +36,22 @@ export function SettingsHUDLayout({
       href: "/dashboard/settings?tab=ai-keys",
     },
     {
+      id: "integrations",
+      label: "Telemetry Ledger",
+      icon: GitBranch,
+      href: "/dashboard/settings?tab=integrations",
+    },
+    {
       id: "billing",
       label: "Billing & Trust",
       icon: CreditCard,
       href: "/dashboard/settings?tab=billing",
+    },
+    {
+      id: "security",
+      label: "Security Audit",
+      icon: Shield,
+      href: "/dashboard/settings?tab=security",
     },
     {
       id: "invites",
@@ -55,6 +67,7 @@ export function SettingsHUDLayout({
       href: "/dashboard/settings?tab=danger",
     },
   ];
+
 
   const activeTabStyle = (tabId: string) => {
     const isActive = currentTab === tabId;

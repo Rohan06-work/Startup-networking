@@ -75,31 +75,32 @@ export function JobDetailsPane({
   ).length * 0.16);
 
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white/60 shadow-lg backdrop-blur-2xl dark:border-zinc-800/80 dark:bg-zinc-900/60">
-      {/* ── Header ────────────────────────────────────────────── */}
-      <div className="shrink-0 border-b border-slate-200/50 p-5 dark:border-zinc-800/60">
+    <div className="flex h-full flex-col overflow-hidden rounded-[2rem] border border-white/20 bg-white/40 shadow-2xl backdrop-blur-3xl dark:border-zinc-800/50 dark:bg-zinc-900/40 relative">
+      <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/5 to-purple-500/5 pointer-events-none" />
+      {/* === Header ========================================================= */}
+      <div className="shrink-0 border-b border-white/20 p-6 dark:border-zinc-800/50 relative z-10">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
             {/* Badges */}
-            <div className="mb-2.5 flex flex-wrap items-center gap-1.5">
-              <span className="rounded-full border border-indigo-500/20 bg-indigo-500/5 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-widest text-indigo-600 dark:text-indigo-400">
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <span className="rounded-full border border-indigo-500/20 bg-indigo-500/10 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-indigo-600 dark:text-indigo-400 shadow-[0_0_10px_rgba(99,102,241,0.1)]">
                 {job.type}
               </span>
               {job.is_remote && (
-                <span className="rounded-full border border-emerald-500/20 bg-emerald-500/5 px-2.5 py-0.5 text-[9px] font-black uppercase tracking-widest text-emerald-600 dark:text-emerald-400">
+                <span className="rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-emerald-600 dark:text-emerald-400 shadow-[0_0_10px_rgba(16,185,129,0.1)]">
                   Remote OK
                 </span>
               )}
             </div>
 
             {/* Title */}
-            <h1 className="font-display text-xl font-black leading-tight tracking-tight text-slate-800 dark:text-zinc-50">
+            <h1 className="font-display text-2xl font-black leading-tight tracking-tight text-slate-900 dark:text-white">
               {job.title}
             </h1>
 
             {/* Company */}
-            <p className="mt-1.5 flex items-center gap-1.5 text-xs font-black text-indigo-600 dark:text-indigo-400">
-              <Building2 className="h-3.5 w-3.5" />
+            <p className="mt-2 flex items-center gap-1.5 text-sm font-black text-indigo-600 dark:text-indigo-400">
+              <Building2 className="h-4 w-4" />
               {job.startup?.name}
               {job.startup?.website && (
                 <a
@@ -108,7 +109,7 @@ export function JobDetailsPane({
                   rel="noreferrer"
                   className="text-slate-400 transition-colors hover:text-indigo-500"
                 >
-                  <ExternalLink className="h-3 w-3" />
+                  <ExternalLink className="h-3.5 w-3.5" />
                 </a>
               )}
             </p>
@@ -120,24 +121,24 @@ export function JobDetailsPane({
             disabled={loadingBookmark || !isAuthenticated}
             aria-label={isBookmarked ? "Remove bookmark" : "Bookmark job"}
             className={cn(
-              "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-all duration-200",
+              "flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border transition-all duration-300 hover:scale-105",
               !isAuthenticated
                 ? "cursor-not-allowed border-slate-200 bg-slate-50 text-slate-300 opacity-40"
                 : isBookmarked
-                ? "border-pink-500/20 bg-pink-500/10 text-pink-500"
-                : "border-slate-200 bg-white text-slate-400 hover:bg-slate-50 hover:text-slate-600 dark:border-zinc-800 dark:bg-zinc-950/20"
+                ? "border-pink-500/20 bg-pink-500/10 text-pink-500 shadow-[0_0_15px_rgba(236,72,153,0.2)]"
+                : "border-white/40 bg-white/50 text-slate-400 hover:border-slate-300 hover:bg-white/80 hover:text-slate-600 dark:border-zinc-800/50 dark:bg-zinc-900/50"
             )}
           >
-            <Heart className={cn("h-4 w-4", isBookmarked && "fill-pink-500")} />
+            <Heart className={cn("h-5 w-5 transition-transform duration-300", isBookmarked && "fill-pink-500 scale-110")} />
           </button>
         </div>
       </div>
 
-      {/* ── Scrollable content ────────────────────────────────── */}
+      {/* === Scrollable content ============================================= */}
       <div
         tabIndex={0}
         aria-label="Job details content"
-        className="flex-1 space-y-5 overflow-y-auto p-5 text-left scrollbar-thin scrollbar-thumb-slate-200/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+        className="flex-1 space-y-6 overflow-y-auto p-6 text-left scrollbar-thin scrollbar-thumb-slate-200/50 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 relative z-10"
       >
         {/* Telemetry mini-cards */}
         <div className="grid grid-cols-3 gap-2.5">
@@ -194,19 +195,19 @@ export function JobDetailsPane({
         </div>
       </div>
 
-      {/* ── Footer / Apply bar ────────────────────────────────── */}
-      <div className="shrink-0 border-t border-slate-200/50 p-5 dark:border-zinc-800/60">
+      {/* === Footer / Apply bar ============================================= */}
+      <div className="shrink-0 border-t border-white/20 p-6 dark:border-zinc-800/50 bg-white/30 dark:bg-zinc-900/40 relative z-10 backdrop-blur-3xl">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-0.5 text-left">
-            <p className="text-[9px] font-black uppercase tracking-wider text-slate-400">
+          <div className="space-y-1 text-left">
+            <p className="text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-zinc-400">
               Compensation
             </p>
-            <p className="flex items-center gap-1.5 text-sm font-black text-slate-800 dark:text-white">
-              <Banknote className="h-4 w-4 text-emerald-500" />
+            <p className="flex items-center gap-2 text-lg font-black text-slate-900 dark:text-white">
+              <Banknote className="h-5 w-5 text-emerald-500" />
               {formatSalary(job.salary_min, job.salary_max, job.location)}
             </p>
             {job.equity_min !== null && (
-              <p className="text-[10px] font-extrabold text-emerald-600 dark:text-emerald-400">
+              <p className="text-xs font-extrabold text-emerald-600 dark:text-emerald-400">
                 🚀 {job.equity_min}%{job.equity_max && job.equity_max !== job.equity_min ? ` – ${job.equity_max}%` : ""} Equity
               </p>
             )}
@@ -220,7 +221,8 @@ export function JobDetailsPane({
               jobTitle={job.title}
               companyName={job.startup?.name}
               applicationCount={job.application_count}
-              triggerClassName="group relative flex w-full items-center justify-center gap-1.5 overflow-hidden rounded-xl bg-gradient-to-r from-indigo-600 to-blue-600 px-6 py-3 text-xs font-black uppercase tracking-wider text-white shadow-lg shadow-indigo-600/15 transition-all duration-300 hover:-translate-y-0.5 hover:from-indigo-500 hover:to-blue-500 hover:shadow-indigo-600/25 sm:w-auto"
+              questionnaire={job.questionnaire}
+              triggerClassName="group relative flex w-full items-center justify-center gap-2 overflow-hidden rounded-2xl bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-600 bg-[length:200%_auto] px-8 py-4 text-sm font-black uppercase tracking-widest text-white shadow-[0_0_20px_rgba(99,102,241,0.3)] transition-all duration-300 hover:scale-105 hover:shadow-[0_0_30px_rgba(99,102,241,0.5)] hover:animate-gradient-x sm:w-auto"
             />
           </div>
         </div>
@@ -229,7 +231,7 @@ export function JobDetailsPane({
   );
 }
 
-/* ── Sub-components ──────────────────────────────────────────────── */
+/* === Sub-components ======================================================= */
 
 function EmptyPaneState() {
   return (

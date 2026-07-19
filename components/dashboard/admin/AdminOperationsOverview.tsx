@@ -14,16 +14,21 @@ import {
   Sliders,
   Terminal,
   Users,
+  BarChart3,
+  Cpu,
 } from "lucide-react";
 import {
   getTelemetryIssues,
   getTelemetryMetrics,
+  getRecentPlatformActivity,
   type TelemetryIssue,
 } from "@/lib/actions/adminMonitor.actions";
 import {
   countIncidentsBySeverity,
   type AdminTelemetryMetrics,
 } from "@/lib/admin/telemetry";
+import { Avatar } from "@/components/shared/Avatar";
+import { Clock } from "lucide-react";
 
 const initialMetrics: AdminTelemetryMetrics = {
   usersCount: 0,
@@ -62,6 +67,7 @@ function formatSyncTime(value: string) {
 export function AdminOperationsOverview() {
   const [metrics, setMetrics] = useState<AdminTelemetryMetrics>(initialMetrics);
   const [issues, setIssues] = useState<TelemetryIssue[]>([]);
+  const [activity, setActivity] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -72,15 +78,18 @@ export function AdminOperationsOverview() {
     setError(null);
 
     try {
-      const [metricResult, issueResult] = await Promise.all([
+      const [metricResult, issueResult, activityResult] = await Promise.all([
         getTelemetryMetrics(),
         getTelemetryIssues(),
+        getRecentPlatformActivity(),
       ]);
 
       if (metricResult.data) setMetrics(metricResult.data);
       if (issueResult.data) setIssues(issueResult.data);
-      if (metricResult.error || issueResult.error) {
-        setError(metricResult.error || issueResult.error || "Unable to load admin telemetry");
+      if (activityResult.data) setActivity(activityResult.data);
+      
+      if (metricResult.error || issueResult.error || activityResult.error) {
+        setError(metricResult.error || issueResult.error || activityResult.error || "Unable to load admin telemetry");
       }
     } catch {
       setError("Unable to load admin telemetry");
@@ -108,6 +117,8 @@ export function AdminOperationsOverview() {
   ];
 
   const workspaces = [
+    { label: "AI Agents Console", href: "/dashboard/admin?tab=agents", icon: Cpu, detail: "NL database queries, Poseidon, Aegis, Prometheus" },
+    { label: "Analytics HUD", href: "/dashboard/admin?tab=analytics", icon: BarChart3, detail: "Signups, events, billing split, active users" },
     { label: "Live monitor", href: "/dashboard/admin?tab=monitor", icon: Activity, detail: "Telemetry, incident triage, AI diagnostics" },
     { label: "Billing HUD", href: "/dashboard/admin?tab=billing", icon: CreditCard, detail: "Subscription state, customer IDs, gifted access" },
     { label: "Orchestrator", href: "/dashboard/admin?tab=orchestrator", icon: Terminal, detail: "Run audited platform maintenance tasks" },
@@ -235,6 +246,51 @@ export function AdminOperationsOverview() {
             })}
           </div>
         </div>
+      </section>
+ 
+      <section className="rounded-lg border border-border/80 bg-card/90 p-5 text-left">
+        <div className="mb-4">
+          <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
+            <Clock className="h-5 w-5 text-blue-500 animate-pulse" />
+            Live Platform Ticker
+          </h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Real-time user engagement activity telemetry streams.
+          </p>
+        </div>
+
+        {activity.length > 0 ? (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 max-h-[300px] overflow-y-auto pr-1 custom-scrollbar">
+            {activity.map((act) => (
+              <div 
+                key={act.id} 
+                className="flex items-start gap-3 rounded-lg border border-border/60 bg-background/45 p-3 hover:bg-muted/20 transition-all text-xs"
+              >
+                <Avatar src={act.profile?.avatar_url} name={act.profile?.username} size="sm" className="mt-0.5 shrink-0" />
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold text-foreground truncate">
+                    @{act.profile?.username || "anonymous"}
+                  </p>
+                  <p className="text-muted-foreground mt-0.5 capitalize leading-normal font-semibold">
+                    {act.event_name.replace(/_/g, " ")}
+                  </p>
+                  {act.metadata?.target_username && (
+                    <span className="text-[10px] text-blue-500 font-bold block mt-0.5">
+                      Target: @{act.metadata.target_username}
+                    </span>
+                  )}
+                  <span className="text-[9px] text-zinc-550 block mt-1">
+                    {new Date(act.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="rounded-lg border border-dashed border-border p-8 text-center text-xs text-muted-foreground font-bold">
+            No live ticker events recorded in this sync window.
+          </div>
+        )}
       </section>
     </div>
   );

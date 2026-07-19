@@ -60,10 +60,8 @@ export default async function FoundersDirectoryPage({
 
       <main className="flex-1 pt-28 pb-20 relative overflow-hidden">
         {/* Dynamic Ambient Background */}
-        <div className="absolute inset-0 pointer-events-none overflow-hidden flex justify-center -z-10">
-          <div className="absolute -top-[10%] w-[800px] h-[800px] bg-blue-500/10 dark:bg-blue-500/5 blur-[120px] rounded-full mix-blend-multiply dark:mix-blend-screen" />
-          <div className="absolute top-[30%] -right-[10%] w-[600px] h-[600px] bg-indigo-500/10 dark:bg-indigo-500/5 blur-[100px] rounded-full mix-blend-multiply dark:mix-blend-screen" />
-          <div className="absolute inset-0 bg-[url('/grid.svg')] bg-center [mask-image:linear-gradient(180deg,white,rgba(255,255,255,0))] opacity-5 dark:opacity-[0.02]" />
+        <div className="pointer-events-none absolute inset-0 overflow-hidden flex justify-center -z-10">
+          <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] opacity-20 dark:opacity-40" />
         </div>
 
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 relative z-10 animate-rise-in">
@@ -75,7 +73,7 @@ export default async function FoundersDirectoryPage({
               {profiles.length} founders & builders discovered
             </div>
             <h1 className="text-5xl md:text-7xl font-display font-black tracking-tight leading-[1.05] mb-5 text-slate-900 dark:text-white">
-              Connect with <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 bg-clip-text text-transparent">visionaries</span>
+              Connect with <span className="text-blue-600 dark:text-blue-500">visionaries</span>
             </h1>
             <p className="text-xl text-slate-600 dark:text-zinc-400 font-semibold leading-relaxed max-w-2xl mx-auto md:mx-0">
               Find co-founders, early hires, advisors, or investors. Build your inner circle with the world's top startup builders.
@@ -190,9 +188,7 @@ export default async function FoundersDirectoryPage({
               <div className="grid gap-4">
                 {profiles.map((founder: FounderWithDetails, idx: number) => (
                   <Link key={founder.id} href={`/founders/${founder.id}`} className="block group">
-                    <div className="relative rounded-3xl border border-white/40 bg-white/30 p-5 sm:p-6 backdrop-blur-2xl shadow-sm dark:border-zinc-800/50 dark:bg-zinc-900/30 transition-all duration-400 hover:-translate-y-1 hover:border-blue-500/40 hover:shadow-lg dark:hover:bg-zinc-900/50 flex flex-col md:flex-row gap-5 overflow-hidden">
-                      {/* Hover gradient */}
-                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-blue-500/5 via-transparent to-indigo-500/5 dark:from-blue-500/10 dark:via-transparent dark:to-indigo-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                    <div className="relative rounded-3xl border border-border/60 bg-white/30 p-5 sm:p-6 backdrop-blur-2xl shadow-sm dark:border-zinc-800/60 dark:bg-zinc-900/40 transition-all duration-300 hover:-translate-y-1 hover:border-blue-500/40 hover:shadow-xl hover:shadow-blue-900/5 flex flex-col md:flex-row gap-5 overflow-hidden">
 
                       {/* Avatar */}
                       <div className="relative z-10 shrink-0">

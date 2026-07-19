@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { Calendar, Globe, Linkedin, MapPin, Twitter, Orbit, Flame, BadgeCheck } from "lucide-react";
+import { Calendar, Globe, Linkedin, MapPin, Twitter, Orbit, Flame, BadgeCheck, Briefcase, Sparkles, Building, Rocket } from "lucide-react";
 import { Avatar } from "@/components/shared/Avatar";
 import { FounderProfileActions } from "@/app/(dashboard)/dashboard/founders/[username]/profile-actions";
+import { motion } from "framer-motion";
 
 interface DashboardFounderHeroProps {
   founder: any;
@@ -37,68 +38,140 @@ export function DashboardFounderHero({
   return (
     <div
       onMouseMove={handleMouseMove}
-      className="premium-glass-card rounded-[2.5rem] relative overflow-hidden shadow-sovereign glow-card-container text-left"
+      className="premium-glass-card rounded-[2.5rem] relative overflow-hidden shadow-sovereign glow-card-container text-left bg-gradient-to-br from-white/60 to-white/30 dark:from-zinc-900/60 dark:to-zinc-950/40 backdrop-blur-3xl border border-white/20 dark:border-white/5"
     >
-      <div className="glow-card-bg" />
-      <HeroBanner />
+      <div className="glow-card-bg opacity-50" />
+      
+      {/* Decorative ID Card Elements */}
+      <div className="absolute top-0 right-0 p-6 pointer-events-none opacity-20 dark:opacity-40 flex flex-col items-end gap-1">
+        <div className="h-1 w-12 bg-slate-800 dark:bg-white rounded-full" />
+        <div className="h-1 w-8 bg-slate-800 dark:bg-white rounded-full" />
+        <div className="text-[8px] font-mono tracking-widest uppercase mt-2 font-bold text-slate-800 dark:text-white">
+          ID: {founder.id.split('-')[0]}
+        </div>
+      </div>
+      
+      <div className="absolute -left-32 -top-32 w-64 h-64 bg-indigo-500/20 blur-[100px] rounded-full pointer-events-none" />
+      <div className="absolute -right-32 -bottom-32 w-64 h-64 bg-emerald-500/10 blur-[100px] rounded-full pointer-events-none" />
 
-      <div className="relative px-6 pb-6 pt-0 z-10">
-        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between -mt-16 sm:-mt-12 gap-4 mb-6">
-          <AvatarRow founder={founder} />
-          <ActionsRow
-            isOwnProfile={isOwnProfile}
-            currentUser={currentUser}
-            founder={founder}
-            connectionStatus={connectionStatus}
-            isFollowing={isFollowing}
-            ownedStartups={ownedStartups}
-          />
+      <div className="relative p-8 z-10 flex flex-col gap-6">
+        
+        {/* Top Header: Avatar & Primary Info */}
+        <div className="flex flex-col sm:flex-row gap-6 items-start sm:items-center">
+          <div className="relative">
+            <div className="absolute inset-0 bg-gradient-to-tr from-indigo-500 to-purple-500 rounded-[2rem] blur-xl opacity-40 animate-pulse" />
+            <div className="relative rounded-[2rem] p-1.5 bg-white/50 dark:bg-zinc-900/50 backdrop-blur-md shadow-xl border border-white/20 dark:border-white/5">
+              <Avatar
+                src={founder.avatar_url}
+                name={founder.full_name}
+                size="xl"
+                className="rounded-[1.6rem] w-24 h-24 sm:w-32 sm:h-32 object-cover border-2 border-white/50 dark:border-white/10"
+              />
+            </div>
+          </div>
+          
+          <div className="flex-1">
+            <div className="flex items-center gap-3 mb-1">
+              <h1 className="font-display font-black text-slate-950 dark:text-white text-3xl sm:text-4xl tracking-tight">
+                {founder.full_name ?? founder.username}
+              </h1>
+              {founder.verification_status === "trusted" && (
+                <BadgeCheck className="h-6 w-6 text-blue-500 fill-blue-500/10" />
+              )}
+            </div>
+            
+            <p className="text-sm font-bold text-indigo-600 dark:text-indigo-400 mb-3 tracking-wide">
+              @{founder.username} • <span className="uppercase">{founder.role ?? "Founder"}</span>
+            </p>
+            
+            <div className="flex flex-wrap gap-2 mt-3">
+              {founder.open_to_connect && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 text-[10px] font-black text-emerald-500 uppercase tracking-widest shadow-sm">
+                  <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  Active Catalyst
+                </span>
+              )}
+              {connectionLabel && (
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-500/10 border border-blue-500/20 px-3 py-1 text-[10px] font-black text-blue-500 uppercase tracking-widest shadow-sm">
+                  <Orbit className="h-3 w-3" />
+                  {connectionLabel}
+                </span>
+              )}
+            </div>
+          </div>
+          
+          <div className="shrink-0 flex flex-col gap-3">
+            <ActionsRow
+              isOwnProfile={isOwnProfile}
+              currentUser={currentUser}
+              founder={founder}
+              connectionStatus={connectionStatus}
+              isFollowing={isFollowing}
+              ownedStartups={ownedStartups}
+            />
+          </div>
         </div>
 
-        {connectionLabel && <ConnectionBadge label={connectionLabel} />}
-        
-        <MetaInfoRow founder={founder} joinedAt={joinedAt} scoreData={scoreData} />
-        
-        <SocialLinks founder={founder} />
-      </div>
-    </div>
-  );
-}
-
-function HeroBanner() {
-  return (
-    <div className="h-36 bg-gradient-to-r from-indigo-500/10 via-purple-500/5 to-pink-500/10 relative overflow-hidden">
-      <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/10 blur-[80px] rounded-full pointer-events-none" />
-    </div>
-  );
-}
-
-function AvatarRow({ founder }: { founder: any }) {
-  return (
-    <div className="flex flex-col sm:flex-row sm:items-end gap-4">
-      <div className="relative rounded-2xl p-1.5 bg-zinc-950 inline-block shadow-md border border-white/5">
-        <Avatar
-          src={founder.avatar_url}
-          name={founder.full_name}
-          size="xl"
-          className="rounded-xl border border-white/5"
-        />
-      </div>
-      <div className="pt-2 text-left">
-        <h1 className="font-display font-black text-slate-950 dark:text-white text-2xl leading-none flex items-center gap-2 flex-wrap">
-          {founder.full_name ?? founder.username}
-          {founder.verification_status === "trusted" && (
-            <span title="Trusted Founder" className="inline-flex shrink-0">
-              <BadgeCheck className="h-5.5 w-5.5 text-emerald-500 fill-emerald-500/10 shrink-0" />
+        {/* Middle Section: Quick Stats (ID Card Data) */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-4 border-y border-slate-200/50 dark:border-white/5 py-6">
+          <div className="flex flex-col gap-1">
+            <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-1">
+              <MapPin className="h-3 w-3" /> Location
             </span>
-          )}
-          {founder.open_to_connect && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 text-[9px] font-black text-emerald-400 uppercase tracking-widest animate-pulse">
-              🟢 Open to Connect
+            <span className="text-sm font-bold text-slate-900 dark:text-white">
+              {founder.city || founder.location || "Earth"}
+              {founder.country ? `, ${founder.country}` : ""}
             </span>
-          )}
-        </h1>
-        <p className="text-sm font-semibold text-muted-foreground mt-1.5">@{founder.username}</p>
+          </div>
+          
+          <div className="flex flex-col gap-1">
+            <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-1">
+              <Building className="h-3 w-3" /> Industry
+            </span>
+            <span className="text-sm font-bold text-slate-900 dark:text-white">
+              {founder.industry || "General"}
+            </span>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-1">
+              <Rocket className="h-3 w-3" /> Stage
+            </span>
+            <span className="text-sm font-bold text-slate-900 dark:text-white">
+              {founder.current_stage || "Stealth"}
+            </span>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 flex items-center gap-1">
+              <Briefcase className="h-3 w-3" /> Funding
+            </span>
+            <span className="text-sm font-bold text-slate-900 dark:text-white">
+              {founder.funding_raised || "Bootstrapped"}
+            </span>
+          </div>
+        </div>
+        
+        {/* Bottom Section: Socials & Extras */}
+        <div className="flex items-center justify-between pt-2">
+          <SocialLinks founder={founder} />
+          
+          <div className="flex items-center gap-4 text-[10px] font-black uppercase tracking-widest text-slate-400">
+            {joinedAt && (
+              <span className="flex items-center gap-1.5">
+                <Calendar className="h-3.5 w-3.5" />
+                Since {joinedAt.split(' ')[1] ?? joinedAt}
+              </span>
+            )}
+            {(scoreData?.build_streak_days ?? 0) > 0 && (
+              <span className="flex items-center gap-1.5 text-amber-500">
+                <Flame className="h-3.5 w-3.5" />
+                {scoreData.build_streak_days}d Streak
+              </span>
+            )}
+          </div>
+        </div>
+        
       </div>
     </div>
   );
@@ -123,9 +196,9 @@ function ActionsRow({
     return (
       <Link
         href="/dashboard/settings"
-        className="rounded-xl border border-border/80 bg-muted/60 px-5 py-2.5 text-xs font-black uppercase tracking-wider text-muted-foreground shadow-sm transition-all hover:bg-muted hover:text-foreground dark:border-white/5 dark:bg-zinc-900/40 dark:text-zinc-300 dark:hover:bg-zinc-900"
+        className="rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-6 py-3 text-xs font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400 shadow-sm transition-all hover:bg-indigo-500/20 hover:scale-105 active:scale-95"
       >
-        Edit profile
+        Edit Profile
       </Link>
     );
   }
@@ -145,46 +218,15 @@ function ActionsRow({
   return null;
 }
 
-function ConnectionBadge({ label }: { label: string }) {
-  return (
-    <div className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-indigo-500/20 bg-indigo-500/10 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-indigo-400">
-      <Orbit className="h-3.5 w-3.5 signal-pulse text-indigo-400" />
-      {label}
-    </div>
-  );
-}
-
-function MetaInfoRow({ founder, joinedAt, scoreData }: { founder: any; joinedAt: string | null; scoreData: any }) {
-  const streak = scoreData?.build_streak_days ?? 0;
-  return (
-    <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-muted-foreground border-y border-border/70 dark:border-white/5 py-4 mb-6">
-      {founder.location && (
-        <span className="flex items-center gap-1.5">
-          <MapPin className="h-4 w-4 text-indigo-500" />
-          {founder.location}
-        </span>
-      )}
-      {joinedAt && (
-        <span className="flex items-center gap-1.5">
-          <Calendar className="h-4 w-4 text-muted-foreground" />
-          Joined {joinedAt}
-        </span>
-      )}
-      {streak > 0 && (
-        <span className="flex items-center gap-1 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded text-amber-400">
-          <Flame className="h-4 w-4" /> {streak} Day Streak
-        </span>
-      )}
-    </div>
-  );
-}
-
 function SocialLinks({ founder }: { founder: any }) {
   const links = [
     { href: founder.linkedin_url, icon: Linkedin, label: "LinkedIn" },
     { href: founder.twitter_handle ? `https://x.com/${founder.twitter_handle}` : null, icon: Twitter, label: "X" },
     { href: founder.website, icon: Globe, label: "Website" },
+    { href: founder.portfolio_url, icon: Sparkles, label: "Portfolio" },
   ].filter((s) => s.href);
+
+  if (links.length === 0) return <div />;
 
   return (
     <div className="flex gap-2">
@@ -194,10 +236,10 @@ function SocialLinks({ founder }: { founder: any }) {
           href={href!}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label={`Open ${label}`}
-          className="flex h-10 w-10 items-center justify-center rounded-xl border border-border/80 bg-card/70 text-muted-foreground shadow-sm transition-all hover:border-indigo-500/30 hover:bg-indigo-500/10 hover:text-indigo-650 dark:border-white/5 dark:bg-zinc-950/40 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-indigo-400"
+          title={label}
+          className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200/50 bg-white/50 text-slate-500 shadow-sm transition-all hover:border-indigo-500/30 hover:bg-indigo-500/10 hover:text-indigo-600 hover:-translate-y-1 dark:border-white/5 dark:bg-zinc-950/40 dark:text-zinc-400 dark:hover:bg-zinc-900 dark:hover:text-indigo-400"
         >
-          <Icon className="h-[18px] w-[18px]" />
+          <Icon className="h-4 w-4" />
         </a>
       ))}
     </div>

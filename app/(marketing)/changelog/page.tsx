@@ -4,6 +4,23 @@ import { Button } from "@/components/ui/button";
 
 const updates = [
   {
+    version: "v2.5.0",
+    date: "July 9, 2026",
+    title: "Account Security Audit Ledger & Infinite Logo Marquee Carousel",
+    badge: "Minor Update",
+    icon: ShieldCheck,
+    description: "Added a real-time account security audit log ledger, enabling users to track administrative and credential events from their settings panel. Added smooth, hardware-accelerated logo marquee tracks to the landing page and resolved critical layout and TypeScript union type checks.",
+    highlights: [
+      "Security Audit Log Ledger: Tracks user actions such as login attempts, registration events, profile settings revisions, and AI API keys modifications.",
+      "Settings Security Card UI: Built a dedicated Security Audit tab inside the settings panel listing IP addresses, clients, action levels, and timestamps.",
+      "Logo Cloud Marquee track: Registered marquee-left and marquee-right Tailwind CSS animations for infinite marquee logo clouds.",
+      "Profile Router Repair: Fixed duplicate brackets at the end of the founder profile sub-route preventing rendering.",
+      "Strong Dashboard Tab Typing: Declared explicit types for dashboard TABS arrays to resolve union typing errors.",
+      "Verification: Type checks and automated test suites successfully passed."
+    ],
+    howTo: "Go to Dashboard -> Settings -> Security Audit to view your account activity logs. View the landing page logo cloud to see the scrolling animations in action."
+  },
+  {
     version: "v2.4.0",
     date: "June 18, 2026",
     title: "Supabase Database Synchronization & Inbox Management",

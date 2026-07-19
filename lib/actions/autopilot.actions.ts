@@ -5,6 +5,10 @@ import { createClient } from "@/lib/supabase/server";
 import { createClient as createSimpleClient } from "@supabase/supabase-js";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { generateOpenAIJson, hasOpenAIKey, stripJsonFence } from "@/lib/ai/openai";
+import { execSync } from "child_process";
+import { writeFileSync, unlinkSync } from "fs";
+import { join } from "path";
+import { tmpdir } from "os";
 
 export async function getAutopilotPreferences() {
   const supabase = await createClient();
@@ -388,5 +392,373 @@ export async function triggerAutopilotWorkerSimulation(): Promise<{ success: boo
     };
   } catch (error: any) {
     return { success: false, error: error.message };
+  }
+}
+
+async function findConnectionScoutMatches(supabase: any, profileId: string, prefs: any) {
+  const { data: candidates } = await (supabase as any)
+    .from("profiles")
+    .select(`
+      *,
+      tags:profile_tags!profile_id(
+        tag:tags(*)
+      )
+    `)
+    .neq("id", profileId)
+    .eq("open_to_connect", true)
+    .limit(30);
+
+  if (!candidates) return [];
+
+  const targetRoles = (prefs.job_titles || []).map((t: string) => t.toLowerCase());
+  if (targetRoles.length === 0) return candidates;
+
+  return candidates.filter((cand: any) => {
+    const roleLower = (cand.role || "").toLowerCase();
+    const bioLower = (cand.bio || "").toLowerCase();
+    const tagNames = (cand.tags || []).map((t: any) => (t.tag?.name || "").toLowerCase());
+    
+    return targetRoles.some((t: string) => 
+      roleLower.includes(t) || 
+      bioLower.includes(t) || 
+      tagNames.some((tagName: string) => tagName.includes(t))
+    );
+  });
+}
+
+async function runBackgroundConnectionScoutCycle(
+  accessToken: string,
+  profileId: string,
+  logId: string,
+  candidate: any,
+  prefs: any
+) {
+  const supabase = createSimpleClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      global: {
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+        },
+      },
+    }
+  );
+
+  const logSteps = [
+    "🔄 Initializing StartupSync serverless network scout cycle...",
+    "⚙️ Fetching networking criteria and profile preferences...",
+    "🔍 Scanning ecosystem network map for active builders...",
+    `🎯 Match found: @${candidate.username} (${candidate.role || "Founder"})!`,
+    `✨ Analyzing synergy alignment and custom tags compatibility...`
+  ];
+
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 800));
+
+    const keyActions = await import("@/lib/actions/key.actions");
+    const geminiApiKey = await keyActions.getEffectiveGeminiApiKey(profileId);
+    const apiKey = geminiApiKey || process.env.GEMINI_API_KEY;
+
+    let outreach = "";
+    if (!apiKey) {
+      outreach = `Hi ${candidate.full_name || `@${candidate.username}`},\n\nI noticed you are working in similar areas (specifically focusing on complementary growth). I am currently building StartupSync projects and would love to connect to explore synergy opportunities.`;
+    } else {
+      const prompt = `
+        You are an expert matchmaking assistant.
+        You are helping a founder connect with a potential co-founder or collaborator.
+        Your profile: ${prefs.job_titles?.join(", ")}
+        Their profile:
+        - Name: ${candidate.full_name || candidate.username}
+        - Role: ${candidate.role || "Builder"}
+        - Bio: ${candidate.bio || "No bio"}
+        - Location: ${candidate.location || "Anywhere"}
+        
+        Write a highly custom, compelling 3-sentence introduction message (Tone: ${prefs.outreach_tone || "casual"}) that highlights shared interests and proposes a synergy chat. Keep it concise.
+      `;
+      const genAI = new GoogleGenerativeAI(apiKey);
+      const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+      const result = await model.generateContent(prompt);
+      outreach = (await result.response).text().trim();
+    }
+
+    logSteps.push(`📝 Tailored outreach pitch: "${outreach.slice(0, 80)}..."`);
+    logSteps.push(`📬 Dispatched connection invitation with personalized icebreaker...`);
+
+    await supabase
+      .from("autopilot_logs")
+      .update({
+        logs: logSteps,
+        status: "tailoring"
+      } as any)
+      .eq("id", logId);
+
+    await new Promise((resolve) => setTimeout(resolve, 850));
+
+    logSteps.push(`🎉 Automated network connection request dispatched successfully!`);
+
+    await supabase
+      .from("autopilot_logs")
+      .update({
+        outreach_email: outreach,
+        outreach_sent_to: `@${candidate.username}`,
+        status: "outreach_sent",
+        logs: logSteps
+      } as any)
+      .eq("id", logId);
+
+  } catch (error: any) {
+    console.error("Background Connection Scout Error:", error);
+    logSteps.push(`❌ Error: ${error.message || error}`);
+    logSteps.push("⚠️ Connection scout cycle failed.");
+    await supabase
+      .from("autopilot_logs")
+      .update({
+        status: "failed",
+        logs: logSteps
+      } as any)
+      .eq("id", logId);
+  }
+}
+
+export async function triggerConnectionScoutSimulation(): Promise<{ success: boolean; logId?: string; message?: string; error?: string }> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { success: false, error: "Not authenticated" };
+
+  try {
+    const { data: prefs } = await (supabase as any)
+      .from("autopilot_preferences")
+      .select("*")
+      .eq("profile_id", user.id)
+      .maybeSingle();
+
+    if (!prefs || !prefs.is_enabled) {
+      return { success: false, error: "AI Autopilot is not enabled. Please enable it in settings." };
+    }
+
+    const matches = await findConnectionScoutMatches(supabase, user.id, prefs);
+    if (matches.length === 0) {
+      return { success: false, message: "No matching builders found in this run." };
+    }
+
+    const candidate = matches[Math.floor(Math.random() * matches.length)];
+
+    const { data: { session } } = await supabase.auth.getSession();
+    const accessToken = session?.access_token || "";
+
+    const initialLogs = [
+      "🔄 Initializing StartupSync serverless network scout cycle...",
+      "⚙️ Fetching networking criteria and profile preferences...",
+      "🔍 Scanning ecosystem network map for active builders...",
+      `🎯 Match found: @${candidate.username} (${candidate.role || "Founder"})!`,
+      `✨ Analyzing synergy alignment and custom tags compatibility...`
+    ];
+
+    const { data: newLog, error: logError } = await (supabase as any)
+      .from("autopilot_logs")
+      .insert({
+        profile_id: user.id,
+        status: "tailoring",
+        logs: initialLogs
+      } as any)
+      .select("id")
+      .single();
+
+    if (logError || !newLog) {
+      throw new Error(logError?.message || "Failed to create log entry");
+    }
+
+    runBackgroundConnectionScoutCycle(accessToken, user.id, newLog.id, candidate, prefs);
+
+    revalidatePath("/dashboard/jobs/autopilot");
+    return {
+      success: true,
+      logId: newLog.id,
+      message: `Connection scout cycle initiated for @${candidate.username}!`
+    };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+async function extractTextFromDocx(buffer: Buffer): Promise<string> {
+  const tempPath = join(tmpdir(), `resume-${Date.now()}.docx`);
+  writeFileSync(tempPath, buffer);
+  try {
+    const xmlContent = execSync(`unzip -p "${tempPath}" word/document.xml`, { encoding: "utf-8" });
+    const plainText = xmlContent.replace(/<[^>]+>/g, " ");
+    return plainText;
+  } finally {
+    try {
+      unlinkSync(tempPath);
+    } catch {}
+  }
+}
+
+export async function parseResumeAndMatch(jobId: string, formData: FormData) {
+  try {
+    const file = formData.get("resume") as File;
+    if (!file) return { error: "No resume provided" };
+
+    const arrayBuffer = await file.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+
+    // Fetch user-specific or system API keys
+    const { getEffectiveGeminiApiKey, getEffectiveOpenAiApiKey } = await import("@/lib/actions/key.actions");
+    const userGeminiKey = user ? await getEffectiveGeminiApiKey(user.id) : null;
+    const userOpenAiKey = user ? await getEffectiveOpenAiApiKey(user.id) : null;
+    const geminiApiKey = userGeminiKey || process.env.GEMINI_API_KEY;
+    const openAiApiKey = userOpenAiKey || process.env.OPENAI_API_KEY;
+
+    const { data: job, error: jobError } = await (supabase as any)
+      .from("jobs")
+      .select(`
+        title,
+        description,
+        startup:startups(name, industry)
+      `)
+      .eq("id", jobId)
+      .single();
+
+    if (jobError || !job) {
+      return { error: "Job not found" };
+    }
+
+    const isPdf = file.name.toLowerCase().endsWith(".pdf");
+    const useOpenAi = hasOpenAIKey(openAiApiKey);
+    
+    let resultJson;
+
+    // Direct multimodal PDF parse with Gemini (Best performance & structure extraction)
+    if (!useOpenAi && geminiApiKey && isPdf) {
+      const genAI = new GoogleGenerativeAI(geminiApiKey);
+      const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+
+      const prompt = `
+        You are an expert technical recruiter and resume writer.
+        
+        Analyze the attached resume PDF against the job details.
+        Job Title: ${job.title} at ${job.startup?.name}
+        Job Description:
+        """
+        ${job.description}
+        """
+
+        Perform the following tasks:
+        1. Calculate a matchScore from 0 to 100 based on how well the resume matches the job.
+        2. Extract an array of "skills" (max 5) the candidate has that are highly relevant to the job.
+        3. Rewrite up to 3 bullets from the candidate's resume so they are perfectly tailored to the job description (return an array of objects with "original" and "rewritten").
+        4. Draft a short, concise, personalized "outreach_message" (2-3 sentences) from the candidate to the founder/hiring manager at ${job.startup?.name}, mentioning their tailored experience.
+
+        Return the result strictly as a JSON object in this format:
+        {
+          "matchScore": 85,
+          "skills": ["React", "PostgreSQL"],
+          "bullets": [
+            { "original": "...", "rewritten": "..." }
+          ],
+          "outreach_message": "..."
+        }
+      `;
+
+      const result = await model.generateContent([
+        {
+          inlineData: {
+            data: buffer.toString("base64"),
+            mimeType: "application/pdf"
+          }
+        },
+        prompt
+      ]);
+
+      const cleanText = stripJsonFence((await result.response).text().trim());
+      resultJson = JSON.parse(cleanText);
+    } else {
+      // Text-based fallback extraction
+      let parsedText = "";
+      if (isPdf) {
+        try {
+          if (typeof global !== 'undefined' && typeof global.DOMMatrix === 'undefined') {
+            global.DOMMatrix = class DOMMatrix { constructor() {} } as any;
+          }
+          const pdfModule = require("pdf-parse");
+          const pdfParse = pdfModule.default || pdfModule;
+          const data = await pdfParse(buffer);
+          parsedText = data.text;
+        } catch (e: any) {
+          console.error("pdf-parse fallback error:", e);
+          return { error: "Failed to extract text from PDF. Please upload a clean PDF resume." };
+        }
+      } else if (file.name.toLowerCase().endsWith(".docx") || (buffer[0] === 0x50 && buffer[1] === 0x4B && buffer[2] === 0x03 && buffer[3] === 0x04)) {
+        try {
+          parsedText = await extractTextFromDocx(buffer);
+        } catch (e: any) {
+          console.error("docx extraction error:", e);
+          return { error: "Failed to extract text from DOCX. Please upload a PDF resume instead." };
+        }
+      } else {
+        parsedText = buffer.toString("utf-8");
+      }
+
+      if (!parsedText || parsedText.trim().length === 0) {
+        return { error: "Could not extract text from the uploaded document." };
+      }
+
+      const prompt = `
+        You are an expert technical recruiter and resume writer.
+        
+        Resume:
+        """
+        ${parsedText.substring(0, 8000)}
+        """
+
+        Job: ${job.title} at ${job.startup?.name}
+        Job Description:
+        """
+        ${job.description}
+        """
+
+        Analyze the resume against the job description.
+        1. Calculate a matchScore from 0 to 100 based on how well the resume matches the job.
+        2. Extract an array of "skills" (max 5) the candidate has that are highly relevant to the job.
+        3. Rewrite up to 3 bullets from the candidate's resume so they are perfectly tailored to the job description (return an array of objects with "original" and "rewritten").
+        4. Draft a short, concise, personalized "outreach_message" (2-3 sentences) from the candidate to the founder/hiring manager at ${job.startup?.name}, mentioning their tailored experience.
+
+        Return the result strictly as a JSON object in this format:
+        {
+          "matchScore": 85,
+          "skills": ["React", "PostgreSQL"],
+          "bullets": [
+            { "original": "...", "rewritten": "..." }
+          ],
+          "outreach_message": "..."
+        }
+      `;
+
+      if (useOpenAi) {
+        resultJson = await generateOpenAIJson(
+          prompt,
+          "You are an expert AI resume parser.",
+          { apiKey: openAiApiKey, tier: "low", maxOutputTokens: 1000 }
+        );
+      } else if (geminiApiKey) {
+        const genAI = new GoogleGenerativeAI(geminiApiKey);
+        const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+        const result = await model.generateContent(prompt);
+        const cleanText = stripJsonFence((await result.response).text().trim());
+        resultJson = JSON.parse(cleanText);
+      } else {
+        return { error: "No API keys configured for resume parsing." };
+      }
+    }
+
+    return { data: resultJson };
+  } catch (error: any) {
+    console.error("parseResumeAndMatch error:", error);
+    return { error: error.message || "Failed to parse resume" };
   }
 }

@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 };
 
 const categories = [
-  "Startup Growth", "Fundraising", "AI Tools", "Hiring", "Remote Work", "Founder Stories"
+  "Startup Growth", "Fundraising", "AI Tools", "Hiring", "Remote Work", "Founder Stories", "Security", "UI Design"
 ];
 
 interface PageProps {

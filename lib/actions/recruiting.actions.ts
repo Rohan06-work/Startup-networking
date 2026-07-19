@@ -520,3 +520,202 @@ export async function getCandidateAnalysisAction(
     return { data: null, error: error.message };
   }
 }
+
+export async function scoreApplications(applications: any[]): Promise<any[]> {
+  return (applications || []).map((app: any) => {
+    const applicant = app.applicant;
+    const job = app.job;
+
+    const tags = applicant?.profile_tags?.map((pt: any) => pt.tags?.name).filter(Boolean) || [];
+    const fs = Array.isArray(applicant?.founder_scores) 
+      ? (applicant.founder_scores[0] || {}) 
+      : (applicant?.founder_scores || {});
+
+    const powInput = {
+      role: "candidate" as const,
+      launchesCount: fs.launches_count || 0,
+      successfulHiresCount: fs.successful_hires_count || 0,
+      endorsementsCount: fs.endorsements_count || 0,
+      collaborationsCount: fs.collaborations_count || 0,
+      buildStreakDays: fs.build_streak_days || 0,
+      openSourcePoints: fs.open_source_points || 0,
+    };
+    const powScore = calculateProofOfWorkScore(powInput);
+
+    // Similarity between applicant's bio + tags and job details
+    const candidateText = `${applicant?.full_name || ""} ${applicant?.bio || ""} ${tags.join(" ")}`.toLowerCase();
+    const jobTagsList = job?.job_tags?.map((jt: any) => jt.tags?.name).filter(Boolean) || [];
+    const jobText = `${job?.title || ""} ${job?.description || ""} ${jobTagsList.join(" ")}`.toLowerCase();
+
+    let tagOverlap = 0;
+    if (tags.length > 0 && jobTagsList.length > 0) {
+      const queryTokens = new Set(tokenize(jobText));
+      const candTokens = new Set(tokenize(candidateText));
+      tagOverlap = jaccardSimilarity(queryTokens, candTokens);
+    }
+
+    const finalScore = 0.6 * tagOverlap + 0.4 * (powScore.score / 250);
+    const matchPercentage = Math.round(Math.min(99, Math.max(60, (finalScore * 80) + 55)));
+
+    return {
+      ...app,
+      matchScore: matchPercentage,
+      powScore,
+      buildStreak: fs.build_streak_days || 0,
+      launchesCount: fs.launches_count || 0,
+      openSourcePoints: fs.open_source_points || 0,
+      applicantTags: tags,
+    };
+  });
+}
+
+export async function getIncomingApplicationsAction(
+  startupId: string
+): Promise<ActionResult<{ applications: any[] }>> {
+  try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return { data: null, error: "Not authenticated" };
+
+    // Verify startup ownership or membership
+    const { data: startup } = await supabase
+      .from("startups")
+      .select("owner_id")
+      .eq("id", startupId)
+      .single();
+
+    if (!startup) return { data: null, error: "Startup not found" };
+
+    const { data: membership } = await supabase
+      .from("startup_members")
+      .select("role")
+      .eq("startup_id", startupId)
+      .eq("profile_id", user.id)
+      .maybeSingle();
+
+    if (startup.owner_id !== user.id && !membership) {
+      return { data: null, error: "Not authorized" };
+    }
+
+    // Fetch pending applications for this startup's jobs
+    const { data: jobs } = await supabase
+      .from("jobs")
+      .select("id")
+      .eq("startup_id", startupId);
+
+    const jobIds = (jobs ?? []).map((j: any) => j.id);
+    if (jobIds.length === 0) return { data: { applications: [] }, error: null };
+
+    const { data: applications, error: appsError } = await (supabase as any)
+      .from("applications")
+      .select(`
+        *,
+        applicant:profiles(
+          *,
+          profile_tags(tags(name)),
+          founder_scores(
+            score, rank_label, build_streak_days, launches_count, 
+            successful_hires_count, endorsements_count, collaborations_count, open_source_points
+          )
+        ),
+        job:jobs(
+          *,
+          job_tags(tags(name))
+        )
+      `)
+      .in("job_id", jobIds)
+      .eq("status", "pending")
+      .order("created_at", { ascending: false });
+
+    if (appsError) throw appsError;
+
+    return { data: { applications: await scoreApplications(applications || []) }, error: null };
+  } catch (error: any) {
+    console.error("getIncomingApplicationsAction error:", error);
+    return { data: null, error: error.message };
+  }
+}
+
+export async function processApplicationAction(
+  applicationId: string,
+  action: "shortlist" | "reject"
+): Promise<ActionResult<{ ok: true }>> {
+  try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return { data: null, error: "Not authenticated" };
+
+    // Get application details to check ownership
+    const { data: app, error: appError } = await (supabase as any)
+      .from("applications")
+      .select(`
+        *,
+        job:jobs(*)
+      `)
+      .eq("id", applicationId)
+      .single();
+
+    if (appError || !app) return { data: null, error: "Application not found" };
+
+    const startupId = app.job?.startup_id;
+    if (!startupId) return { data: null, error: "Associated startup not found" };
+
+    // Verify startup ownership or membership
+    const { data: startup } = await supabase
+      .from("startups")
+      .select("owner_id")
+      .eq("id", startupId)
+      .single();
+
+    if (!startup) return { data: null, error: "Startup not found" };
+
+    const { data: membership } = await supabase
+      .from("startup_members")
+      .select("role")
+      .eq("startup_id", startupId)
+      .eq("profile_id", user.id)
+      .maybeSingle();
+
+    if (startup.owner_id !== user.id && !membership) {
+      return { data: null, error: "Not authorized" };
+    }
+
+    if (action === "reject") {
+      const { error } = await (supabase as any)
+        .from("applications")
+        .update({ status: "rejected", updated_at: new Date().toISOString() })
+        .eq("id", applicationId);
+      if (error) throw error;
+    } else if (action === "shortlist") {
+      // 1. Update application status
+      const { error: appUpdateErr } = await (supabase as any)
+        .from("applications")
+        .update({ status: "shortlisted", updated_at: new Date().toISOString() })
+        .eq("id", applicationId);
+      if (appUpdateErr) throw appUpdateErr;
+
+      // 2. Insert into candidate_pipeline
+      const { error: pipelineErr } = await (supabase as any)
+        .from("candidate_pipeline")
+        .upsert(
+          {
+            startup_id: startupId,
+            job_id: app.job_id,
+            candidate_id: app.applicant_id,
+            stage: "shortlisted",
+            match_score: 0.85, // Default baseline match score
+            notes: `Applied directly with cover letter: ${app.cover_letter ? app.cover_letter.slice(0, 100) : ""}...`,
+          },
+          { onConflict: "startup_id,candidate_id,job_id" }
+        );
+      if (pipelineErr) throw pipelineErr;
+    }
+
+    revalidatePath("/dashboard/recruiting");
+    return { data: { ok: true }, error: null };
+  } catch (error: any) {
+    console.error("processApplicationAction error:", error);
+    return { data: null, error: error.message };
+  }
+}
+

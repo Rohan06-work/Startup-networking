@@ -114,8 +114,9 @@ export function MomentumGraph({ dates }: MomentumGraphProps) {
       if (index % 7 === 0) {
         const month = day.date.getMonth();
         if (month !== lastMonth) {
+          const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
           labels.push({
-            text: day.date.toLocaleString("default", { month: "short" }),
+            text: MONTHS[month],
             index: Math.floor(index / 7),
           });
           lastMonth = month;

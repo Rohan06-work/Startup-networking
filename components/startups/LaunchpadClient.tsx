@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState, useTransition } from "react";
-import { Rocket, Trophy, Calendar, Sparkles, TrendingUp, X, Upload } from "lucide-react";
+import React, { useState, useTransition, useMemo } from "react";
+import { Rocket, Trophy, Calendar, Sparkles, TrendingUp, X, Upload, Flame, Star, Clock } from "lucide-react";
 import { Button } from "../ui/button";
 import { LaunchCard } from "./LaunchCard";
 import { createLaunch } from "@/lib/actions/launch.actions";
@@ -14,6 +14,7 @@ interface LaunchpadClientProps {
 
 export function LaunchpadClient({ initialLaunches, ownedStartups, currentUserId }: LaunchpadClientProps) {
   const [launches, setLaunches] = useState(initialLaunches);
+  const [sortBy, setSortBy] = useState<"trending" | "top" | "newest">("trending");
   const [showModal, setShowModal] = useState(false);
   const [isPending, startTransition] = useTransition();
 
@@ -55,12 +56,55 @@ export function LaunchpadClient({ initialLaunches, ownedStartups, currentUserId 
     });
   };
 
+  const sortedLaunches = useMemo(() => {
+    const list = [...launches];
+    if (sortBy === "top") {
+      return list.sort((a, b) => (b.votes_count || 0) - (a.votes_count || 0));
+    }
+    if (sortBy === "newest") {
+      return list.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+    }
+    return list.sort((a, b) => b.trending_score - a.trending_score);
+  }, [launches, sortBy]);
+
   return (
     <div className="space-y-8">
       {/* Date Switcher & Actions */}
       <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/5 pb-4">
-        <div className="flex gap-6">
-          <button className="text-sm font-bold text-white border-b-2 border-brand-500 pb-4">Trending Hotness</button>
+        <div className="flex gap-2">
+          <button 
+            onClick={() => setSortBy("trending")}
+            className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-black uppercase tracking-wider transition-all duration-300 ${
+              sortBy === "trending" 
+                ? "bg-brand-500/10 border border-brand-500/20 text-brand-400"
+                : "text-zinc-500 hover:text-white"
+            }`}
+          >
+            <Flame className="h-4 w-4" />
+            Trending Hotness
+          </button>
+          <button 
+            onClick={() => setSortBy("top")}
+            className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-black uppercase tracking-wider transition-all duration-300 ${
+              sortBy === "top" 
+                ? "bg-brand-500/10 border border-brand-500/20 text-brand-400"
+                : "text-zinc-500 hover:text-white"
+            }`}
+          >
+            <Star className="h-4 w-4" />
+            Top Voted
+          </button>
+          <button 
+            onClick={() => setSortBy("newest")}
+            className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-black uppercase tracking-wider transition-all duration-300 ${
+              sortBy === "newest" 
+                ? "bg-brand-500/10 border border-brand-500/20 text-brand-400"
+                : "text-zinc-500 hover:text-white"
+            }`}
+          >
+            <Clock className="h-4 w-4" />
+            Newest
+          </button>
         </div>
         <div className="flex items-center gap-3">
           {ownedStartups.length > 0 && (
@@ -77,7 +121,7 @@ export function LaunchpadClient({ initialLaunches, ownedStartups, currentUserId 
 
       {/* Launches List */}
       <div className="space-y-4">
-        {launches.map((launch, i) => (
+        {sortedLaunches.map((launch, i) => (
           <LaunchCard key={launch.id} launch={launch} rank={i + 1} currentUserId={currentUserId} />
         ))}
       </div>

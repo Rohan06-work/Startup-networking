@@ -70,6 +70,7 @@ export default async function JobDetailPage({ params }: JobDetailPageProps) {
       jobTitle={job.title}
       companyName={job.startup?.name}
       applicationCount={job.application_count}
+      questionnaire={job.questionnaire}
       triggerClassName={triggerClassName}
     />
   );

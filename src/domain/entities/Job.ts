@@ -13,6 +13,7 @@ export interface Job {
   status: "open" | "closed" | "draft";
   created_at: string;
   updated_at: string;
+  questionnaire?: any;
 }
 
 export interface JobWithStartup extends Job {

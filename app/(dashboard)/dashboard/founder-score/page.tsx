@@ -35,6 +35,15 @@ export default async function FounderScorePage() {
   const endorsementsCount = score?.endorsements_count ?? 0;
   const collaborationsCount = score?.collaborations_count ?? 0;
 
+  const githubCommitsCount = score?.github_commits_count ?? 0;
+  const linearTicketsCompleted = score?.linear_tickets_completed ?? 0;
+  const stripeRevenueUsd = Number(score?.stripe_revenue_usd ?? 0);
+  const revenueGrowthRate = Number(score?.revenue_growth_rate ?? 0);
+
+  const velocity = Math.round((streakDays * 2.5 + githubCommitsCount * 0.2 + linearTicketsCompleted * 0.5) * 100) / 100;
+  const retention = Math.round((collaborationsCount * 12 + hiresCount * 30 + endorsementsCount * 15) * 100) / 100;
+  const capitalEfficiency = Math.round((revenueGrowthRate * 100 + stripeRevenueUsd * 0.005) * 100) / 100;
+
   const tier = getTier(currentScore);
   const progressToNext =
     tier.nextThreshold < 9999
@@ -148,6 +157,87 @@ export default async function FounderScorePage() {
           </div>
         </div>
       </div>
+
+      {/* ── Subscore Telemetry Gauges ──────────────────────────────── */}
+      <section className="grid gap-5 sm:grid-cols-3">
+        {/* Velocity */}
+        <div className="rounded-3xl border border-violet-500/15 bg-violet-500/[0.02] dark:bg-violet-950/10 p-6 flex flex-col justify-between text-left relative overflow-hidden">
+          <div className="absolute top-0 right-0 p-3 opacity-[0.05]">
+            <Flame className="h-16 w-16 text-violet-500" />
+          </div>
+          <div>
+            <p className="text-[10px] font-black text-violet-600 dark:text-violet-400 uppercase tracking-widest">Velocity Subscore</p>
+            <h3 className="text-3xl font-black text-slate-900 dark:text-white mt-1.5">{velocity}</h3>
+            <p className="text-xs text-muted-foreground font-semibold mt-1">Weight: 40% (Contribution: {Math.round(velocity * 0.4 * 10) / 10} pts)</p>
+          </div>
+          <div className="border-t border-violet-500/10 mt-4 pt-3.5 space-y-1.5 text-[11px] font-semibold text-slate-700 dark:text-zinc-350">
+            <div className="flex justify-between">
+              <span>Build Streak Days:</span>
+              <span className="font-extrabold text-slate-900 dark:text-white">{streakDays}d</span>
+            </div>
+            <div className="flex justify-between">
+              <span>GitHub Commits:</span>
+              <span className="font-extrabold text-slate-900 dark:text-white">{githubCommitsCount}</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Linear Tickets:</span>
+              <span className="font-extrabold text-slate-900 dark:text-white">{linearTicketsCompleted}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Retention */}
+        <div className="rounded-3xl border border-emerald-500/15 bg-emerald-500/[0.02] dark:bg-emerald-950/10 p-6 flex flex-col justify-between text-left relative overflow-hidden">
+          <div className="absolute top-0 right-0 p-3 opacity-[0.05]">
+            <Users className="h-16 w-16 text-emerald-500" />
+          </div>
+          <div>
+            <p className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-widest">Retention Subscore</p>
+            <h3 className="text-3xl font-black text-slate-900 dark:text-white mt-1.5">{retention}</h3>
+            <p className="text-xs text-muted-foreground font-semibold mt-1">Weight: 30% (Contribution: {Math.round(retention * 0.3 * 10) / 10} pts)</p>
+          </div>
+          <div className="border-t border-emerald-500/10 mt-4 pt-3.5 space-y-1.5 text-[11px] font-semibold text-slate-700 dark:text-zinc-350">
+            <div className="flex justify-between">
+              <span>Ecosystem Hires:</span>
+              <span className="font-extrabold text-slate-900 dark:text-white">{hiresCount}</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Collaborations:</span>
+              <span className="font-extrabold text-slate-900 dark:text-white">{collaborationsCount}</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Endorsements:</span>
+              <span className="font-extrabold text-slate-900 dark:text-white">{endorsementsCount}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Capital Efficiency */}
+        <div className="rounded-3xl border border-sky-500/15 bg-sky-500/[0.02] dark:bg-sky-950/10 p-6 flex flex-col justify-between text-left relative overflow-hidden">
+          <div className="absolute top-0 right-0 p-3 opacity-[0.05]">
+            <TrendingUp className="h-16 w-16 text-sky-500" />
+          </div>
+          <div>
+            <p className="text-[10px] font-black text-sky-600 dark:text-sky-400 uppercase tracking-widest">Capital Efficiency</p>
+            <h3 className="text-3xl font-black text-slate-900 dark:text-white mt-1.5">{capitalEfficiency}</h3>
+            <p className="text-xs text-muted-foreground font-semibold mt-1">Weight: 30% (Contribution: {Math.round(capitalEfficiency * 0.3 * 10) / 10} pts)</p>
+          </div>
+          <div className="border-t border-sky-500/10 mt-4 pt-3.5 space-y-1.5 text-[11px] font-semibold text-slate-700 dark:text-zinc-350">
+            <div className="flex justify-between">
+              <span>Stripe Revenue:</span>
+              <span className="font-extrabold text-slate-900 dark:text-white">${stripeRevenueUsd} USD</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Revenue Growth:</span>
+              <span className="font-extrabold text-slate-900 dark:text-white">{revenueGrowthRate}%</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Startup Launches:</span>
+              <span className="font-extrabold text-slate-900 dark:text-white">{launchesCount}</span>
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* ── Score Breakdown Grid ─────────────────────────────────────── */}
       <section>

@@ -4,8 +4,10 @@ import { createClient } from "@/lib/supabase/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { platformIntelligenceService } from "@/src/config/dependencies";
 import { getEffectiveGeminiApiKey, getEffectiveOpenAiApiKey } from "@/lib/actions/key.actions";
-import { generateOpenAIJson, generateOpenAIText, hasOpenAIKey } from "@/lib/ai/openai";
+import { generateOpenAIJson, generateOpenAIText, hasOpenAIKey, stripJsonFence } from "@/lib/ai/openai";
 import { calculatePercentile, getTierBadge } from "@/src/domain/services/HiringWedgeService";
+import { generateQueryEmbedding } from "@/lib/ai/embeddings";
+import type { SynergyReport } from "@/types/synergy.types";
 
 export interface MatchmakerResponse {
   success: boolean;
@@ -86,18 +88,67 @@ export async function queryAiMatchmaker(userQuery: string): Promise<MatchmakerRe
       tags: (currentUser.tags || []).map((t: any) => t.tag?.name).filter(Boolean),
     };
 
-    // 2. Fetch candidates from DB
-    const { data: candidates } = await supabase
-      .from("profiles")
-      .select(`
-        *,
-        tags:profile_tags!profile_id(
-          tag:tags(*)
-        ),
-        founder_scores(score)
-      `)
-      .neq("id", user.id)
-      .limit(80);
+    // 2. Fetch candidates from DB (Try pgvector semantic matching, with fallback)
+    let candidates: any[] = [];
+    let isSemantic = false;
+
+    try {
+      const queryEmbedding = await generateQueryEmbedding(user.id, userQuery);
+      const vectorString = `[${queryEmbedding.join(",")}]`;
+      const { data: vectorCandidates, error: vectorError } = await supabase.rpc("match_profiles", {
+        query_embedding: vectorString,
+        match_threshold: -1.0, // match all for local scoring and filtering
+        match_count: 50,
+      });
+
+      if (!vectorError && vectorCandidates && vectorCandidates.length > 0) {
+        const candidateIds = vectorCandidates.map((c: any) => c.id);
+        const { data: hydrated } = await supabase
+          .from("profiles")
+          .select(`
+            *,
+            tags:profile_tags!profile_id(
+              tag:tags(*)
+            ),
+            founder_scores(score)
+          `)
+          .in("id", candidateIds);
+
+        if (hydrated) {
+          candidates = vectorCandidates
+            .map((vc: any) => {
+              const h = hydrated.find((x: any) => x.id === vc.id);
+              if (!h) return null;
+              return {
+                ...h,
+                similarity: vc.similarity,
+              };
+            })
+            .filter(Boolean)
+            .filter((x: any) => x.id !== user.id);
+          isSemantic = true;
+        }
+      } else if (vectorError) {
+        console.error("Supabase match_profiles RPC failed:", vectorError.message);
+      }
+    } catch (e) {
+      console.warn("Skipping semantic search; falling back to heuristic query. Error:", e);
+    }
+
+    if (!isSemantic) {
+      const { data: rawCandidates } = await supabase
+        .from("profiles")
+        .select(`
+          *,
+          tags:profile_tags!profile_id(
+            tag:tags(*)
+          ),
+          founder_scores(score)
+        `)
+        .neq("id", user.id)
+        .limit(80);
+      candidates = rawCandidates || [];
+    }
 
     if (!candidates || candidates.length === 0) {
       return { success: true, matches: [] };
@@ -149,7 +200,13 @@ export async function queryAiMatchmaker(userQuery: string): Promise<MatchmakerRe
           textMatchScore += 15;
         }
       });
-      return { ...item, sortingScore: item.score + textMatchScore };
+
+      // Boost score by similarity if semantic search is used
+      const similarityBoost = item.profile.similarity !== undefined
+        ? Math.round(item.profile.similarity * 50)
+        : 0;
+
+      return { ...item, sortingScore: item.score + textMatchScore + similarityBoost };
     });
 
     const topMatches = textScored
@@ -469,3 +526,229 @@ export async function suggestProfileImprovements(): Promise<{ data: { suggestion
     return { data: null, error: error.message };
   }
 }
+
+export async function searchProfilesSemantically(userQuery: string): Promise<{ data: any[] | null; error: string | null }> {
+  try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return { data: null, error: "Not authenticated" };
+
+    if (!userQuery.trim() || userQuery.length < 3) return { data: [], error: null };
+
+    const queryEmbedding = await generateQueryEmbedding(user.id, userQuery);
+    const vectorString = `[${queryEmbedding.join(",")}]`;
+    const { data: matches, error } = await supabase.rpc("match_profiles", {
+      query_embedding: vectorString,
+      match_threshold: 0.25, // Decent matching threshold for command searches
+      match_count: 5,
+    });
+
+    if (error) throw error;
+    return { data: matches || [], error: null };
+  } catch (err: any) {
+    console.error("searchProfilesSemantically error:", err);
+    return { data: null, error: err.message || "Semantic search failed" };
+  }
+}
+
+export async function runSynergySimulation(
+  partnerId: string,
+  templateId: string
+): Promise<{ data: SynergyReport | null; error: string | null }> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { data: null, error: "Not authenticated" };
+
+  try {
+    const { data: me } = await supabase
+      .from("profiles")
+      .select("*, tags:profile_tags!profile_id(tag:tags(*))")
+      .eq("id", user.id)
+      .single();
+
+    const { data: partner } = await supabase
+      .from("profiles")
+      .select("*, tags:profile_tags!profile_id(tag:tags(*))")
+      .eq("id", partnerId)
+      .single();
+
+    if (!me || !partner) {
+      return { data: null, error: "Could not retrieve user or partner profiles." };
+    }
+
+    const myName = me.full_name || me.username || "Builder A";
+    const myRole = me.role || "Founder";
+    const myBio = me.bio || "";
+    const mySkills = (me.tags || []).map((t: any) => t.tag?.name).filter(Boolean);
+
+    const partnerName = partner.full_name || partner.username || "Builder B";
+    const partnerRole = partner.role || "Builder";
+    const partnerBio = partner.bio || "";
+    const partnerSkills = (partner.tags || []).map((t: any) => t.tag?.name).filter(Boolean);
+
+    let templateName = "7-Day Landing Page & Validation Sprint";
+    let templateContext = "Focuses on landing page setup, waitlists, customer copy, and basic social launching.";
+    if (templateId === "mvp_speedrun") {
+      templateName = "14-Day MVP Prototype speedrun";
+      templateContext = "Focuses on rapid operational code prototype, database schemas, and Stripe integration.";
+    } else if (templateId === "customer_discovery") {
+      templateName = "5-Day Customer Discovery Sprint";
+      templateContext = "Focuses on product discovery interviews, user persona outline, and feedback logs.";
+    }
+
+    const prompt = `
+      Perform a deep co-founder compatibility and synergy analysis between:
+      
+      Founder A:
+      - Name: ${myName}
+      - Role: ${myRole}
+      - Bio: ${myBio}
+      - Skills: ${mySkills.join(", ")}
+
+      Founder B:
+      - Name: ${partnerName}
+      - Role: ${partnerRole}
+      - Bio: ${partnerBio}
+      - Skills: ${partnerSkills.join(", ")}
+
+      Collaboration Context:
+      - Template Sprint Type: ${templateName}
+      - Focus Area: ${templateContext}
+
+      Perform the following tasks:
+      1. Calculate a compatibilityScore from 50 to 100 representing how well they complement each other.
+      2. Identify a list of "complementarySkills" (up to 4 items) mapping which skill is possessed by whom, and explaining the synergy benefit of combining these.
+      3. Identify up to 2 "potentialFrictions" based on differences in roles, skills, or style.
+      4. Write 3 personalized "icebreakerPrompts" to help them kick off their chat for this specific sprint template.
+      5. Generate a "sprintRoadmap" of 3 to 4 milestones with title, description, and daysFromNow (e.g. Day 1, Day 3, Day 5, etc.) aligned with the sprint type.
+
+      Return the result strictly as a valid JSON object in this format:
+      {
+        "compatibilityScore": 88,
+        "complementarySkills": [
+          { "skill": "React", "possessedBy": "${myName}", "synergyBenefit": "Enables rapid frontend UI iteration." }
+        ],
+        "potentialFrictions": [
+          "Friction reason here"
+        ],
+        "icebreakerPrompts": [
+          "Icebreaker prompt text here"
+        ],
+        "sprintRoadmap": [
+          { "title": "...", "description": "...", "daysFromNow": 1 }
+        ]
+      }
+    `;
+
+    const geminiApiKey = await getEffectiveGeminiApiKey(user.id);
+    const openAiApiKey = await getEffectiveOpenAiApiKey(user.id);
+
+    let report: SynergyReport;
+
+    if (hasOpenAIKey(openAiApiKey)) {
+      report = await generateOpenAIJson<SynergyReport>(
+        prompt,
+        "You analyze founder compatibility and generate detailed JSON synergy reports.",
+        { apiKey: openAiApiKey, tier: "low", maxOutputTokens: 1000 }
+      );
+    } else if (geminiApiKey || process.env.GEMINI_API_KEY) {
+      const apiKey = geminiApiKey || process.env.GEMINI_API_KEY;
+      const genAI = new GoogleGenerativeAI(apiKey!);
+      const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
+      const result = await model.generateContent(prompt);
+      const cleanText = stripJsonFence((await result.response).text().trim());
+      report = JSON.parse(cleanText);
+    } else {
+      report = getLocalFallbackReport(myName, partnerName, mySkills, partnerSkills, templateId);
+    }
+
+    return { data: report, error: null };
+  } catch (error: any) {
+    console.error("runSynergySimulation error:", error);
+    return { data: null, error: error.message };
+  }
+}
+
+function getLocalFallbackReport(
+  myName: string,
+  partnerName: string,
+  mySkills: string[],
+  partnerSkills: string[],
+  templateId: string
+): SynergyReport {
+  let score = 75;
+  const overlaps = mySkills.filter(s => partnerSkills.includes(s));
+  const diffMe = mySkills.filter(s => !partnerSkills.includes(s));
+  const diffPartner = partnerSkills.filter(s => !mySkills.includes(s));
+
+  if (diffMe.length > 0 && diffPartner.length > 0) score += 12;
+  if (overlaps.length > 0) score += 5;
+  score = Math.min(97, score);
+
+  const complementarySkills: any[] = [];
+  diffMe.slice(0, 2).forEach(skill => {
+    complementarySkills.push({
+      skill,
+      possessedBy: myName,
+      synergyBenefit: `Adds strong expertise in ${skill} to the joint project, accelerating development.`
+    });
+  });
+  diffPartner.slice(0, 2).forEach(skill => {
+    complementarySkills.push({
+      skill,
+      possessedBy: partnerName,
+      synergyBenefit: `Brings complementary capability in ${skill}, balancing the team's operational strengths.`
+    });
+  });
+
+  if (complementarySkills.length === 0) {
+    complementarySkills.push({
+      skill: "Product Direction",
+      possessedBy: myName,
+      synergyBenefit: "Aligns roadmap vision with high-level user constraints."
+    });
+  }
+
+  const potentialFrictions = [
+    `Clear task allocation needed for skill overlaps like ${overlaps.slice(0, 2).join(", ") || "execution speed"}.`,
+    "Agree on communication cadence to avoid asynchronous alignment drag."
+  ];
+
+  const icebreakerPrompts = [
+    `"Hey ${partnerName}, saw we have complementary skills in ${diffMe[0] || "execution"} and ${diffPartner[0] || "discovery"}. Shall we speedrun a sprint together?"`,
+    `"What's your primary motivation for building the ${templateId.replace("_", " ")} project? Let's align scopes!"`,
+    `"Hey, let's sync up on how we can tackle the Day 1 milestone together and make quick decisions."`
+  ];
+
+  let sprintRoadmap = [];
+  if (templateId === "mvp_speedrun") {
+    sprintRoadmap = [
+      { title: "Day 3: DB Models & User Onboarding Protection", description: "Design tables, relationships, and secure auth layers.", daysFromNow: 3 },
+      { title: "Day 7: Single Core Application Value Completed", description: "Implement the primary software workflow solving the core user pain point.", daysFromNow: 7 },
+      { title: "Day 11: Stripe Payment Gateway Hookup", description: "Configure client checkouts, webhooks, and active tier gates.", daysFromNow: 11 },
+      { title: "Day 14: Walkthrough & Public Launch Sweep", description: "Record demo and request feedback from community.", daysFromNow: 14 }
+    ];
+  } else if (templateId === "customer_discovery") {
+    sprintRoadmap = [
+      { title: "Day 1: PRD Summary & Scope Limits", description: "Draft core scope limits and target profile details.", daysFromNow: 1 },
+      { title: "Day 3: Target Personas & Customer Forms", description: "Write questions for developer and founder interviews.", daysFromNow: 3 },
+      { title: "Day 5: Run 3 Interviews & Log Feedback", description: "Transcribe results and extract features list.", daysFromNow: 5 }
+    ];
+  } else {
+    sprintRoadmap = [
+      { title: "Day 1: Setup Repository & Basic Layout", description: "Initialize Git repository, configure tailwind styles, and agree on tech stack.", daysFromNow: 1 },
+      { title: "Day 3: Write Conversion Copy & Hero Layout", description: "Draft primary headings, features lists, and visual mockups.", daysFromNow: 3 },
+      { title: "Day 5: Form Submissions & Database Hookup", description: "Wire forms to Supabase tables and verify success toasts.", daysFromNow: 5 },
+      { title: "Day 7: Public Launch & Traction Logging", description: "Post to networks feed and track first 50 signups.", daysFromNow: 7 }
+    ];
+  }
+
+  return {
+    compatibilityScore: score,
+    complementarySkills,
+    potentialFrictions,
+    icebreakerPrompts,
+    sprintRoadmap
+  };
+}
+

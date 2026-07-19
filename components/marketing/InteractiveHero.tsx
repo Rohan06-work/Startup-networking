@@ -2,16 +2,35 @@
 
 import { useState, useRef, useEffect } from "react";
 import Link from "next/link";
-import { motion, useMotionTemplate, useMotionValue, useTransform, AnimatePresence, useSpring } from "framer-motion";
+import { motion, useMotionTemplate, useMotionValue, useTransform, AnimatePresence, useSpring, useInView } from "framer-motion";
 import { ArrowRight, Orbit, Sparkles, CheckCircle2 } from "lucide-react";
 import { cn } from "@/lib/utils/helpers";
+import { Button } from "@/components/ui/button";
+import { ParticleField } from "@/components/marketing/ParticleField";
+import { createClient } from "@/lib/supabase/client";
 
 interface InteractiveHeroProps {
   jobsCount: number;
   statsChild: React.ReactNode;
 }
 
+const ROTATING_PHRASES = [
+  "Accelerate your scaling journey",
+  "Connect with high-signal founders",
+  "Access proven growth playbooks",
+  "AI-powered ecosystem intelligence",
+];
+
 export function InteractiveHero({ jobsCount, statsChild }: InteractiveHeroProps) {
+  const [user, setUser] = useState<any>(null);
+
+  useEffect(() => {
+    const supabase = createClient();
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      setUser(user);
+    });
+  }, []);
+
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
 
@@ -74,6 +93,9 @@ export function InteractiveHero({ jobsCount, statsChild }: InteractiveHeroProps)
 
   const [hoveredNode, setHoveredNode] = useState<number | null>(null);
   const [syncState, setSyncState] = useState<number>(0);
+  const [phraseIndex, setPhraseIndex] = useState(0);
+  const headlineRef = useRef<HTMLHeadingElement>(null);
+  const headlineInView = useInView(headlineRef, { once: true, margin: "-40px" });
 
   // Cycle the glowing active sync lines
   useEffect(() => {
@@ -83,14 +105,25 @@ export function InteractiveHero({ jobsCount, statsChild }: InteractiveHeroProps)
     return () => clearInterval(interval);
   }, []);
 
+  // Cycle rotating phrases
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setPhraseIndex(prev => (prev + 1) % ROTATING_PHRASES.length);
+    }, 3200);
+    return () => clearInterval(interval);
+  }, []);
+
   return (
     <section 
       onMouseMove={handleMouseMove}
       className="relative pb-16 pt-24 lg:pb-24 lg:pt-32 w-full overflow-hidden group/hero text-left bg-slate-50/20 dark:bg-zinc-950/10"
     >
+      {/* Interactive particle network background */}
+      <ParticleField className="absolute inset-0 z-0" />
+
       {/* Interactive mouse spotlight grid overlay */}
       <motion.div
-        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(800px_circle_at_var(--mouse-x)_var(--mouse-y),rgba(59,130,246,0.08),transparent_80%)]"
+        className="pointer-events-none absolute inset-0 z-[1] bg-[radial-gradient(800px_circle_at_var(--mouse-x)_var(--mouse-y),rgba(59,130,246,0.08),transparent_80%)]"
         style={{
           // @ts-expect-error Custom CSS variables on style object are not typed in default React.CSSProperties
           "--mouse-x": useMotionTemplate`${mouseX}px`,
@@ -108,34 +141,123 @@ export function InteractiveHero({ jobsCount, statsChild }: InteractiveHeroProps)
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
               </span>
-              <span>EQUITY-TRANSPARENT STARTUP HIRING NETWORK</span>
+              <span>STARTUP ACCELERATION & VALUE NETWORK</span>
             </div>
 
-            <h1 className="font-display text-slate-900 dark:text-white max-w-2xl text-4xl font-black leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
-              Find startup jobs <br className="hidden sm:inline" />
-              with <span className="bg-gradient-to-r from-blue-600 via-violet-500 to-emerald-500 bg-clip-text text-transparent">real equity.</span>
+            <h1 ref={headlineRef} className="font-display text-slate-900 dark:text-white max-w-2xl text-4xl font-black leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
+              {["Accelerate", "your", "startup's"].map((word, i) => (
+                <motion.span
+                  key={word}
+                  initial={{ opacity: 0, y: 24, filter: "blur(8px)", scale: 0.98 }}
+                  animate={headlineInView ? { opacity: 1, y: 0, filter: "blur(0px)", scale: 1 } : {}}
+                  transition={{ type: "spring", stiffness: 100, damping: 20, delay: 0.1 * i }}
+                  className="inline-block mr-[0.28em]"
+                >
+                  {word}
+                </motion.span>
+              ))}
+              <br className="hidden sm:inline" />
+              <motion.span
+                initial={{ opacity: 0, y: 24, filter: "blur(8px)", scale: 0.98 }}
+                animate={headlineInView ? { opacity: 1, y: 0, filter: "blur(0px)", scale: 1 } : {}}
+                transition={{ type: "spring", stiffness: 100, damping: 20, delay: 0.35 }}
+                className="inline-block mr-[0.28em]"
+              >
+                growth with
+              </motion.span>
+              <motion.span
+                initial={{ opacity: 0, y: 24, filter: "blur(8px)", scale: 0.98 }}
+                animate={headlineInView ? { opacity: 1, y: 0, filter: "blur(0px)", scale: 1 } : {}}
+                transition={{ type: "spring", stiffness: 100, damping: 20, delay: 0.45 }}
+                className="inline-block text-gradient-animated"
+              >
+                real value.
+              </motion.span>
             </h1>
 
             <p className="max-w-xl text-base leading-relaxed text-slate-500 dark:text-zinc-400 sm:text-lg font-semibold">
-              Every role shows salary and equity upfront. Browse {jobsCount ?? 0}+ open roles, inspect founder velocity logs, and connect with builders already shipping in public.
+              Get access to actionable playbooks, insights, and a network of top-tier founders. Join {jobsCount ?? 0}+ builders who are already accelerating their execution.
             </p>
+
+            {/* Rotating subtitle phrases */}
+            <div className="h-6 overflow-hidden">
+              <AnimatePresence mode="wait">
+                <motion.p
+                  key={phraseIndex}
+                  initial={{ opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -14 }}
+                  transition={{ duration: 0.35, ease: "easeInOut" }}
+                  className="text-sm font-bold text-blue-500/70 dark:text-blue-400/70 tracking-wide"
+                >
+                  {ROTATING_PHRASES[phraseIndex]}
+                </motion.p>
+              </AnimatePresence>
+            </div>
 
             {/* Premium CTA Buttons with Animated Shimmers */}
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
-              <Link href="/jobs">
-                <button className="relative overflow-hidden h-12 w-full sm:w-auto rounded-lg bg-blue-600 px-8 text-sm font-black uppercase tracking-wider text-white shadow-lg shadow-blue-500/20 hover:bg-blue-700 active:scale-95 transition-all flex items-center justify-center gap-2 group cursor-pointer">
-                  {/* Button light sweep shimmer */}
-                  <span className="absolute inset-0 w-1/3 h-full bg-white/20 transform -skew-x-12 -translate-x-full group-hover:animate-shimmer-sweep pointer-events-none" />
-                  Browse {jobsCount ?? 0}+ Open Jobs
-                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-                </button>
-              </Link>
-              <Link href="/startups">
-                <button className="h-12 w-full sm:w-auto rounded-lg border border-slate-200 dark:border-zinc-800 bg-white/40 dark:bg-zinc-950/20 px-8 text-sm font-black uppercase tracking-wider text-slate-700 dark:text-zinc-300 hover:bg-slate-100/50 dark:hover:bg-zinc-900/50 active:scale-95 transition-all cursor-pointer">
-                  Explore Startups
-                </button>
-              </Link>
+              {user ? (
+                <>
+                  <Link href="/dashboard" className="w-full sm:w-auto">
+                    <Button variant="gradient" size="lg" className="w-full relative group">
+                      <span className="absolute inset-0 w-1/3 h-full bg-white/20 transform -skew-x-12 -translate-x-full group-hover:animate-shimmer-sweep pointer-events-none" />
+                      Go to Dashboard
+                      <ArrowRight className="h-4 w-4 ml-2 transition-transform group-hover:translate-x-1" />
+                    </Button>
+                  </Link>
+                  <Link href="/resources" className="w-full sm:w-auto">
+                    <Button variant="outline" size="lg" className="w-full border-slate-200 dark:border-zinc-800 bg-white/40 dark:bg-zinc-950/20 text-slate-700 dark:text-zinc-300 hover:bg-slate-100/50 dark:hover:bg-zinc-900/50">
+                      Explore Value Hub
+                    </Button>
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link href="/resources" className="w-full sm:w-auto">
+                    <Button variant="gradient" size="lg" className="w-full relative group">
+                      <span className="absolute inset-0 w-1/3 h-full bg-white/20 transform -skew-x-12 -translate-x-full group-hover:animate-shimmer-sweep pointer-events-none" />
+                      Explore Value Hub
+                      <ArrowRight className="h-4 w-4 ml-2 transition-transform group-hover:translate-x-1" />
+                    </Button>
+                  </Link>
+                  <Link href="/startups" className="w-full sm:w-auto">
+                    <Button variant="outline" size="lg" className="w-full border-slate-200 dark:border-zinc-800 bg-white/40 dark:bg-zinc-950/20 text-slate-700 dark:text-zinc-300 hover:bg-slate-100/50 dark:hover:bg-zinc-900/50">
+                      Explore Startups
+                    </Button>
+                  </Link>
+                </>
+              )}
             </div>
+
+            {/* Social Proof Avatars */}
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.2 }} className='flex items-center gap-3 mt-8'>
+              <div className='flex items-center -space-x-3'>
+                {[
+                  { letter: "S", gradient: "from-blue-500 to-indigo-600" },
+                  { letter: "M", gradient: "from-emerald-500 to-teal-600" },
+                  { letter: "A", gradient: "from-violet-500 to-purple-600" },
+                  { letter: "J", gradient: "from-rose-500 to-pink-600" },
+                  { letter: "E", gradient: "from-amber-500 to-orange-600" },
+                ].map((avatar, i) => (
+                  <motion.div
+                    key={avatar.letter}
+                    initial={{ opacity: 0, scale: 0, y: 10 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    transition={{
+                      type: "spring",
+                      stiffness: 260,
+                      damping: 20,
+                      delay: 1.3 + i * 0.1,
+                    }}
+                    className={`h-10 w-10 rounded-full border-2 border-white dark:border-zinc-900 flex items-center justify-center text-xs font-bold text-white shadow-sm bg-gradient-to-br ${avatar.gradient}`}
+                  >
+                    {avatar.letter}
+                  </motion.div>
+                ))}
+              </div>
+              <span className='text-sm font-bold text-muted-foreground'>Join 2,400+ builders already here</span>
+            </motion.div>
 
             {/* Server-fetched Stats Child */}
             {statsChild}
@@ -151,6 +273,13 @@ export function InteractiveHero({ jobsCount, statsChild }: InteractiveHeroProps)
             
             {/* Background grids */}
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(99,102,241,0.05)_0%,transparent_70%)]" />
+
+            {/* Ambient pulsing ring behind the graph */}
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+              <div className="h-[280px] w-[280px] rounded-full border border-indigo-500/10 animate-sonar-pulse" style={{ animationDuration: '6s' }} />
+              <div className="absolute h-[280px] w-[280px] rounded-full border border-blue-500/8 animate-sonar-pulse" style={{ animationDuration: '6s', animationDelay: '2s' }} />
+              <div className="absolute h-[280px] w-[280px] rounded-full border border-violet-500/6 animate-sonar-pulse" style={{ animationDuration: '6s', animationDelay: '4s' }} />
+            </div>
             
             {/* 3D Perspective Tilt Container wrapper */}
             <motion.div 
@@ -169,40 +298,59 @@ export function InteractiveHero({ jobsCount, statsChild }: InteractiveHeroProps)
                     <stop offset="100%" stopColor="#6366f1" />
                   </linearGradient>
                   <linearGradient id="glow-line-violet" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#3b82f6" />
-                    <stop offset="100%" stopColor="#8b5cf6" />
+                    <stop offset="0%" stopColor="#8b5cf6" />
+                    <stop offset="100%" stopColor="#d946ef" />
                   </linearGradient>
                   <linearGradient id="glow-line-emerald" x1="0%" y1="0%" x2="100%" y2="100%">
-                    <stop offset="0%" stopColor="#3b82f6" />
-                    <stop offset="100%" stopColor="#10b981" />
+                    <stop offset="0%" stopColor="#10b981" />
+                    <stop offset="100%" stopColor="#14b8a6" />
                   </linearGradient>
+                  <filter id="neon-glow" x="-20%" y="-20%" width="140%" height="140%">
+                    <feGaussianBlur stdDeviation="3" result="blur" />
+                    <feComponentTransfer in="blur" result="glow">
+                      <feFuncA type="linear" slope="0.8" />
+                    </feComponentTransfer>
+                    <feMerge>
+                      <feMergeNode in="glow" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
                 </defs>
 
-                {/* Edge 1-2 (You to CTO) */}
+                {/* Edge 1-2 (You to CTO) — dashed animated stroke */}
                 <motion.line 
                   x1={absX1} y1={absY1} 
                   x2={absX2} y2={absY2} 
                   stroke={syncState === 0 ? "url(#glow-line-blue)" : "currentColor"} 
-                  strokeWidth={syncState === 0 ? "3" : "1.2"} 
+                  strokeWidth={syncState === 0 ? "4" : "1.2"} 
+                  strokeDasharray={syncState === 0 ? "8 4" : "none"}
+                  filter={syncState === 0 ? "url(#neon-glow)" : undefined}
                   className="text-slate-200/50 dark:text-zinc-800/60 transition-all duration-300"
+                  style={syncState === 0 ? { animation: "dash-flow 1.2s linear infinite" } : undefined}
                 />
 
-                {/* Edge 1-3 (You to GTM) */}
+                {/* Edge 1-3 (You to GTM) — dashed animated stroke */}
                 <motion.line 
                   x1={absX1} y1={absY1} 
                   x2={absX3} y2={absY3} 
                   stroke={syncState === 1 ? "url(#glow-line-violet)" : "currentColor"} 
-                  strokeWidth={syncState === 1 ? "3" : "1.2"} 
+                  strokeWidth={syncState === 1 ? "4" : "1.2"} 
+                  strokeDasharray={syncState === 1 ? "8 4" : "none"}
+                  filter={syncState === 1 ? "url(#neon-glow)" : undefined}
                   className="text-slate-200/50 dark:text-zinc-800/60 transition-all duration-300"
+                  style={syncState === 1 ? { animation: "dash-flow 1.2s linear infinite" } : undefined}
                 />
 
-                {/* Edge 1-4 (You to UX/UI) */}
+                {/* Edge 1-4 (You to UX/UI) — dashed animated stroke */}
                 <motion.line 
                   x1={absX1} y1={absY1} 
                   x2={absX4} y2={absY4} 
                   stroke={syncState === 2 ? "url(#glow-line-emerald)" : "currentColor"} 
-                  strokeWidth={syncState === 2 ? "3" : "1.2"} 
+                  strokeWidth={syncState === 2 ? "4" : "1.2"} 
+                  strokeDasharray={syncState === 2 ? "8 4" : "none"}
+                  filter={syncState === 2 ? "url(#neon-glow)" : undefined}
                   className="text-slate-200/50 dark:text-zinc-800/60 transition-all duration-300"
+                  style={syncState === 2 ? { animation: "dash-flow 1.2s linear infinite" } : undefined}
                 />
               </svg>
 
@@ -214,6 +362,10 @@ export function InteractiveHero({ jobsCount, statsChild }: InteractiveHeroProps)
                 style={{ x: node1X, y: node1Y, left: 175, top: 175, position: "absolute", transform: "translate(-50%, -50%)" }}
                 className="z-25 [transform-style:preserve-3d] select-none cursor-grab active:cursor-grabbing"
               >
+                {/* Breathing glow halo around center node */}
+                <div className="absolute inset-0 -m-3 rounded-full animate-ring-halo bg-blue-500/10 blur-xl pointer-events-none" />
+                <div className="absolute inset-0 -m-5 rounded-full animate-ring-halo bg-indigo-500/5 blur-2xl pointer-events-none" style={{ animationDelay: "0.8s" }} />
+
                 {/* Floating Parallax Container */}
                 <motion.div
                   animate={{ y: [0, -8, 0] }}
@@ -303,13 +455,13 @@ export function InteractiveHero({ jobsCount, statsChild }: InteractiveHeroProps)
                     
                     <div className="text-left">
                       <span className="text-[10px] font-black text-slate-900 dark:text-zinc-100 leading-none">Sarah Chen</span>
-                      <p className="text-[8px] font-semibold text-slate-400 dark:text-zinc-500 leading-none mt-0.5">Staff Software Engineer</p>
+                      <p className="text-[8px] font-semibold text-slate-400 dark:text-zinc-500 leading-none mt-0.5">Growth Strategist</p>
                     </div>
 
                     <div className="flex flex-wrap gap-1 mt-1">
-                      <span className="text-[7px] font-black bg-slate-100 dark:bg-zinc-800/60 text-slate-600 dark:text-zinc-400 px-1 rounded">Rust</span>
-                      <span className="text-[7px] font-black bg-slate-100 dark:bg-zinc-800/60 text-slate-600 dark:text-zinc-400 px-1 rounded">LLMs</span>
-                      <span className="text-[7px] font-black bg-slate-100 dark:bg-zinc-800/60 text-slate-600 dark:text-zinc-400 px-1 rounded">WASM</span>
+                      <span className="text-[7px] font-black bg-slate-100 dark:bg-zinc-800/60 text-slate-600 dark:text-zinc-400 px-1 rounded">Growth</span>
+                      <span className="text-[7px] font-black bg-slate-100 dark:bg-zinc-800/60 text-slate-600 dark:text-zinc-400 px-1 rounded">GTM</span>
+                      <span className="text-[7px] font-black bg-slate-100 dark:bg-zinc-800/60 text-slate-600 dark:text-zinc-400 px-1 rounded">Scale</span>
                     </div>
 
                     <div className="flex items-center justify-between border-t border-slate-100 dark:border-zinc-800/50 pt-1 mt-0.5">
@@ -329,7 +481,7 @@ export function InteractiveHero({ jobsCount, statsChild }: InteractiveHeroProps)
                       exit={{ opacity: 0, scale: 0.9, y: 5 }}
                       className="absolute bottom-full mb-2 bg-slate-950 border border-white/10 text-[8px] font-black uppercase tracking-wider text-indigo-400 px-2 py-1 rounded-lg whitespace-nowrap z-30 shadow-md"
                     >
-                      Skills: Rust • LLMs • PyTorch
+                      Skills: Strategy • PLG • Analytics
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -369,12 +521,12 @@ export function InteractiveHero({ jobsCount, statsChild }: InteractiveHeroProps)
                     
                     <div className="text-left">
                       <span className="text-[10px] font-black text-slate-900 dark:text-zinc-100 leading-none">Marcus Vance</span>
-                      <p className="text-[8px] font-semibold text-slate-400 dark:text-zinc-500 leading-none mt-0.5">Growth Partner</p>
+                      <p className="text-[8px] font-semibold text-slate-400 dark:text-zinc-500 leading-none mt-0.5">Capital Partner</p>
                     </div>
 
                     <div className="flex flex-wrap gap-1 mt-1">
-                      <span className="text-[7px] font-black bg-slate-100 dark:bg-zinc-800/60 text-slate-600 dark:text-zinc-400 px-1 rounded">SaaS GTM</span>
-                      <span className="text-[7px] font-black bg-slate-100 dark:bg-zinc-800/60 text-slate-600 dark:text-zinc-400 px-1 rounded">B2B Sales</span>
+                      <span className="text-[7px] font-black bg-slate-100 dark:bg-zinc-800/60 text-slate-600 dark:text-zinc-400 px-1 rounded">Seed Funding</span>
+                      <span className="text-[7px] font-black bg-slate-100 dark:bg-zinc-800/60 text-slate-600 dark:text-zinc-400 px-1 rounded">Advisory</span>
                     </div>
 
                     <div className="flex items-center justify-between border-t border-slate-100 dark:border-zinc-800/50 pt-1 mt-0.5">
@@ -394,7 +546,7 @@ export function InteractiveHero({ jobsCount, statsChild }: InteractiveHeroProps)
                       exit={{ opacity: 0, scale: 0.9, y: 5 }}
                       className="absolute bottom-full mb-2 bg-slate-950 border border-white/10 text-[8px] font-black uppercase tracking-wider text-indigo-400 px-2 py-1 rounded-lg whitespace-nowrap z-30 shadow-md"
                     >
-                      Skills: B2B Sales • Growth • SaaS GTM
+                      Focus: Seed • Fintech • Advisory
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -428,22 +580,22 @@ export function InteractiveHero({ jobsCount, statsChild }: InteractiveHeroProps)
                         <div className="w-5 h-5 rounded-md bg-amber-500/10 border border-amber-500/20 flex items-center justify-center">
                           <Sparkles className="h-3 w-3 text-amber-500" />
                         </div>
-                        <span className="text-[9px] font-black text-slate-900 dark:text-zinc-100 leading-none">AI Engineer</span>
+                        <span className="text-[9px] font-black text-slate-900 dark:text-zinc-100 leading-none">AI Insight Hub</span>
                       </div>
                       <div className="bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[7px] font-black px-1 py-0.5 rounded">
-                        Full-Time
+                        Resource
                       </div>
                     </div>
 
                     <div className="text-left mt-0.5">
-                      <p className="text-[9px] font-black text-slate-900 dark:text-zinc-100">$180k – $220k</p>
-                      <p className="text-[7px] font-black text-amber-600 dark:text-amber-400 uppercase tracking-wider mt-0.5">1.5% – 2.5% Equity</p>
+                      <p className="text-[9px] font-black text-slate-900 dark:text-zinc-100">Playbook Series</p>
+                      <p className="text-[7px] font-black text-amber-600 dark:text-amber-400 uppercase tracking-wider mt-0.5">Updated Today</p>
                     </div>
 
                     <div className="border-t border-slate-100 dark:border-zinc-800/50 pt-1.5 mt-1 flex items-center justify-between">
-                      <span className="text-[7px] font-bold text-slate-400 dark:text-zinc-500">VibePay Inc.</span>
+                      <span className="text-[7px] font-bold text-slate-400 dark:text-zinc-500">Value Hub</span>
                       <button className="bg-amber-500 hover:bg-amber-600 text-white text-[7px] font-black uppercase tracking-wider px-2 py-1 rounded-lg transition-all shadow-sm">
-                        Quick Apply
+                        View Now
                       </button>
                     </div>
                   </div>
@@ -457,7 +609,7 @@ export function InteractiveHero({ jobsCount, statsChild }: InteractiveHeroProps)
                       exit={{ opacity: 0, scale: 0.9, y: 5 }}
                       className="absolute bottom-full mb-2 bg-slate-950 border border-white/10 text-[8px] font-black uppercase tracking-wider text-indigo-400 px-2 py-1 rounded-lg whitespace-nowrap z-30 shadow-md"
                     >
-                      Skills: Figma • Interaction • Design System
+                      Insights: Market • Product • GTM
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -481,6 +633,10 @@ export function InteractiveHero({ jobsCount, statsChild }: InteractiveHeroProps)
         }
         .animate-shimmer-sweep {
           animation: shimmer-sweep 1.8s infinite ease-out;
+        }
+        @keyframes dash-flow {
+          0% { stroke-dashoffset: 24; }
+          100% { stroke-dashoffset: 0; }
         }
       `}</style>
     </section>

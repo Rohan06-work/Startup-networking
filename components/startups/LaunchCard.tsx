@@ -126,70 +126,97 @@ export function LaunchCard({ launch, rank, currentUserId }: LaunchCardProps) {
         transition={{ delay: rank * 0.05 }}
         className="glass-panel rounded-2xl p-5 border border-white/5 hover:border-brand-500/20 transition-all flex flex-col gap-4 group"
       >
-        <div className="flex items-center gap-6">
-          <div className="text-2xl font-bold text-muted-foreground/30 w-8 text-center group-hover:text-brand-500/50 transition-colors">
-            {rank}
-          </div>
-
-          <div className="h-16 w-16 rounded-xl bg-white/5 border border-white/10 flex-shrink-0 overflow-hidden">
-            {launch.thumbnail_url ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={launch.thumbnail_url} alt="" className="h-full w-full object-cover" />
-            ) : (
-              <div className="h-full w-full flex items-center justify-center bg-brand-500/10">
-                <Zap className="h-8 w-8 text-brand-400" />
-              </div>
-            )}
-          </div>
-
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 mb-1">
-              <h3 className="font-bold text-white text-lg truncate group-hover:text-brand-400 transition-colors">
-                {launch.title}
-              </h3>
-              <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest">• {launch.startup.name}</span>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+          <div className="flex items-center gap-4 flex-1 min-w-0">
+            {/* Rank display with dynamic colors */}
+            <div className={`text-sm font-black w-8 h-8 rounded-full flex items-center justify-center shrink-0 border select-none ${
+              rank === 1 ? "bg-amber-500/10 border-amber-500/30 text-amber-500 shadow-md shadow-amber-500/10" :
+              rank === 2 ? "bg-slate-350/15 border-slate-350/30 text-slate-300" :
+              rank === 3 ? "bg-amber-700/15 border-amber-700/30 text-amber-600" :
+              "bg-white/5 border-white/10 text-muted-foreground"
+            }`}>
+              {rank}
             </div>
-            <p className="text-sm text-muted-foreground line-clamp-1">
-              {launch.tagline}
-            </p>
-            
-            <div className="flex flex-wrap items-center gap-4 mt-2.5">
-              <button 
-                onClick={() => setShowAma(true)} 
-                className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-bold uppercase hover:text-white transition-colors"
-              >
-                <MessageCircle className="h-3.5 w-3.5" /> {launch.comments_count || 0} AMA Comments
-              </button>
-              {launch.product_url && (
-                <a 
-                  href={launch.product_url} 
-                  target="_blank" 
-                  rel="noreferrer" 
-                  onClick={handleVisit}
+
+            <div className="h-14 w-14 rounded-xl bg-white/5 border border-white/10 shrink-0 overflow-hidden relative">
+              {launch.thumbnail_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={launch.thumbnail_url} alt="" className="h-full w-full object-cover" />
+              ) : (
+                <div className="h-full w-full flex items-center justify-center bg-brand-500/10">
+                  <Zap className="h-7 w-7 text-brand-400" />
+                </div>
+              )}
+            </div>
+
+            <div className="flex-1 min-w-0 text-left">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-1">
+                <h3 className="font-bold text-white text-base truncate group-hover:text-brand-400 transition-colors">
+                  {launch.title}
+                </h3>
+                <span className="text-[10px] text-zinc-500 uppercase font-black tracking-wider">• {launch.startup.name}</span>
+                
+                {launch.trending_score && launch.trending_score > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded bg-orange-500/10 border border-orange-500/25 px-1.5 py-0.5 text-[9px] font-black uppercase text-orange-400">
+                    <Flame className="h-3 w-3 animate-pulse text-orange-500" /> Hotness {Math.round(launch.trending_score)}
+                  </span>
+                )}
+              </div>
+              
+              <p className="text-xs text-muted-foreground line-clamp-1 leading-relaxed">
+                {launch.tagline}
+              </p>
+              
+              <div className="flex flex-wrap items-center gap-4 mt-2.5">
+                {launch.founder && (
+                  <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wide">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img 
+                      src={launch.founder.avatar_url || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde"} 
+                      alt="" 
+                      className="h-3.5 w-3.5 rounded-full object-cover border border-zinc-800"
+                    />
+                    <span>by @{launch.founder.username}</span>
+                  </div>
+                )}
+                
+                <button 
+                  onClick={() => setShowAma(true)} 
                   className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-bold uppercase hover:text-white transition-colors"
                 >
-                  <ExternalLink className="h-3.5 w-3.5" /> visit site
-                </a>
-              )}
-              {isOwner && (
-                <span className="rounded-full bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 text-[9px] font-black uppercase text-blue-400 flex items-center gap-1">
-                  CTR: {ctr}% ({clicks} clicks)
-                </span>
-              )}
+                  <MessageCircle className="h-3.5 w-3.5 text-blue-500" /> {launch.comments_count || 0} AMA Comments
+                </button>
+                {launch.product_url && (
+                  <a 
+                    href={launch.product_url} 
+                    target="_blank" 
+                    rel="noreferrer" 
+                    onClick={handleVisit}
+                    className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-bold uppercase hover:text-white transition-colors"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5 text-brand-400" /> visit site
+                  </a>
+                )}
+                {isOwner && (
+                  <span className="rounded-full bg-blue-500/10 border border-blue-500/20 px-2.5 py-0.5 text-[9px] font-black uppercase text-blue-400 flex items-center gap-1">
+                    CTR: {ctr}% ({clicks} clicks)
+                  </span>
+                )}
+              </div>
             </div>
           </div>
 
           <button
             onClick={handleVote}
             disabled={isPending}
-            className={`flex flex-col items-center justify-center w-16 h-16 rounded-xl border transition-all ${
+            className={`flex flex-row sm:flex-col items-center justify-center w-full sm:w-16 h-12 sm:h-16 rounded-xl border gap-1.5 shrink-0 transition-all ${
               hasVoted 
                 ? "bg-brand-500/20 border-brand-500/50 text-brand-400 shadow-lg shadow-brand-500/10" 
                 : "bg-white/5 border-white/10 text-muted-foreground hover:border-brand-500/30 hover:text-white"
             }`}
           >
-            <ChevronUp className={`h-6 w-6 ${hasVoted ? "animate-bounce" : ""}`} />
-            <span className="text-sm font-bold">{votes}</span>
+            <ChevronUp className={`h-5 w-5 sm:h-6 sm:w-6 ${hasVoted ? "animate-bounce text-brand-400" : ""}`} />
+            <span className="text-sm font-black">{votes}</span>
           </button>
         </div>
 

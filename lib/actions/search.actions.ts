@@ -43,7 +43,7 @@ export async function globalSearch(rawInput: SearchInput): Promise<{
       if (type === "profile") {
         let query = (supabase as any)
           .from("profiles")
-          .select("id, username, full_name, avatar_url, role, bio, location, verification_status")
+          .select("id, username, full_name, avatar_url, role, bio, location, verification_status, founder_scores(score)")
           .or(`full_name.ilike.${pattern},username.ilike.${pattern},bio.ilike.${pattern}`)
           .limit(fetchLimit);
         if (filters.location) query = query.ilike("location", `%${filters.location}%`);
@@ -62,6 +62,7 @@ export async function globalSearch(rawInput: SearchInput): Promise<{
               role: row.role,
               location: row.location,
               trusted: row.verification_status === "trusted",
+              founderScore: row.founder_scores?.[0]?.score || 0,
             },
           }),
         );

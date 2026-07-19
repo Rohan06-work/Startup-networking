@@ -215,36 +215,37 @@ export default async function FoundersPage({ searchParams }: Props) {
       </div>
 
       {/* Modern Search Deck */}
-      <div className="p-5 rounded-2xl bg-white/40 dark:bg-zinc-900/40 border border-slate-200/50 dark:border-zinc-800/50 backdrop-blur-xl shadow-md mb-8">
+      <div className="p-6 rounded-3xl bg-white/40 dark:bg-zinc-900/40 border border-white/20 dark:border-zinc-800/50 backdrop-blur-3xl shadow-xl mb-8 relative">
+        <div className="absolute inset-0 bg-gradient-to-b from-indigo-500/5 to-transparent pointer-events-none rounded-3xl" />
         <form action="/dashboard/founders" className="grid gap-4">
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="relative group">
-              <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground group-focus-within:text-indigo-500 transition-colors" />
+            <div className="relative group relative z-10">
+              <Search className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-500 transition-colors" />
               <input 
                 name="search" 
                 defaultValue={searchVal} 
                 placeholder="Search name, bio..." 
-                className="w-full rounded-xl border border-slate-200/80 bg-white/50 pl-11 pr-4 py-3 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500/40 transition-all font-semibold dark:border-zinc-800/80 dark:bg-zinc-950/50 dark:text-white" 
+                className="w-full h-12 rounded-2xl border border-white/40 dark:border-zinc-700/50 bg-white/50 dark:bg-zinc-800/50 pl-11 pr-4 py-3 text-sm font-semibold placeholder:text-slate-500 dark:placeholder:text-zinc-400 focus:outline-none focus:border-indigo-500/50 focus:bg-white dark:focus:bg-zinc-900 focus:shadow-[0_0_20px_-10px_rgba(99,102,241,0.5)] transition-all duration-300 dark:text-white" 
               />
             </div>
             
-            <div className="relative">
-              <MapPin className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+            <div className="relative relative z-10">
+              <MapPin className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-500 transition-colors" />
               <input 
                 name="location" 
                 defaultValue={locationVal} 
                 placeholder="Location..." 
-                className="w-full rounded-xl border border-slate-200/80 bg-white/50 pl-11 pr-4 py-3 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500/40 transition-all font-semibold dark:border-zinc-800/80 dark:bg-zinc-950/50 dark:text-white" 
+                className="w-full h-12 rounded-2xl border border-white/40 dark:border-zinc-700/50 bg-white/50 dark:bg-zinc-800/50 pl-11 pr-4 py-3 text-sm font-semibold placeholder:text-slate-500 dark:placeholder:text-zinc-400 focus:outline-none focus:border-indigo-500/50 focus:bg-white dark:focus:bg-zinc-900 focus:shadow-[0_0_20px_-10px_rgba(99,102,241,0.5)] transition-all duration-300 dark:text-white" 
               />
             </div>
 
-            <div className="relative">
-              <Sparkles className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+            <div className="relative relative z-10">
+              <Sparkles className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-500 transition-colors" />
               <input 
                 name="tag" 
                 defaultValue={tagVal} 
                 placeholder="Skill or tag..." 
-                className="w-full rounded-xl border border-slate-200/80 bg-white/50 pl-11 pr-4 py-3 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500/40 transition-all font-semibold dark:border-zinc-800/80 dark:bg-zinc-950/50 dark:text-white" 
+                className="w-full h-12 rounded-2xl border border-white/40 dark:border-zinc-700/50 bg-white/50 dark:bg-zinc-800/50 pl-11 pr-4 py-3 text-sm font-semibold placeholder:text-slate-500 dark:placeholder:text-zinc-400 focus:outline-none focus:border-indigo-500/50 focus:bg-white dark:focus:bg-zinc-900 focus:shadow-[0_0_20px_-10px_rgba(99,102,241,0.5)] transition-all duration-300 dark:text-white" 
               />
             </div>
 
@@ -252,48 +253,48 @@ export default async function FoundersPage({ searchParams }: Props) {
               name="sort"
               defaultValue={sortVal}
               aria-label="Sort founders"
-              className="rounded-xl border border-slate-200/80 bg-white/50 px-3 py-3 text-sm font-semibold text-slate-705 dark:text-zinc-350 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 dark:border-zinc-800/80 dark:bg-zinc-950/50"
+              className="h-12 w-full rounded-2xl border border-white/40 dark:border-zinc-700/50 bg-white/50 dark:bg-zinc-800/50 px-3 text-sm font-semibold outline-none focus:border-indigo-500/50 focus:bg-white dark:focus:bg-zinc-900 focus:shadow-[0_0_20px_-10px_rgba(99,102,241,0.5)] transition-all dark:text-white relative z-10"
             >
               <option value="relevant">Most relevant</option>
               <option value="open">Open to connect first</option>
             </select>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4 border-t border-slate-200/30 dark:border-zinc-800/30 pt-3">
-            <label className="flex items-center gap-2 text-sm text-slate-650 dark:text-zinc-300 font-bold cursor-pointer">
+          <div className="flex flex-wrap items-center gap-4 border-t border-white/20 dark:border-zinc-800/50 pt-4 relative z-10">
+            <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-zinc-300 font-bold cursor-pointer group">
               <input
                 type="checkbox"
                 name="open"
                 value="true"
                 defaultChecked={openVal}
-                className="h-4 w-4 rounded border-slate-300 dark:border-zinc-700 text-indigo-650 focus:ring-indigo-500 dark:bg-zinc-900"
+                className="h-4 w-4 rounded border-slate-300 dark:border-zinc-700 text-indigo-500 focus:ring-indigo-500/50 dark:bg-zinc-900 transition-all cursor-pointer group-hover:border-indigo-400"
               />
               Open to connect
             </label>
 
-            <label className="flex items-center gap-2 text-sm text-slate-650 dark:text-zinc-300 font-bold cursor-pointer">
+            <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-zinc-300 font-bold cursor-pointer group">
               <input
                 type="checkbox"
                 name="startup"
                 value="true"
                 defaultChecked={startupVal}
-                className="h-4 w-4 rounded border-slate-300 dark:border-zinc-700 text-indigo-650 focus:ring-indigo-500 dark:bg-zinc-900"
+                className="h-4 w-4 rounded border-slate-300 dark:border-zinc-700 text-indigo-500 focus:ring-indigo-500/50 dark:bg-zinc-900 transition-all cursor-pointer group-hover:border-indigo-400"
               />
               Has startup
             </label>
 
-            <div className="ml-auto flex items-center gap-2">
+            <div className="ml-auto flex items-center gap-3">
               {(searchVal || locationVal || openVal || startupVal || tagVal) && (
                 <Link
                   href="/dashboard/founders"
-                  className="rounded-xl border border-slate-200 bg-slate-100 hover:bg-slate-200 px-4 py-2.5 text-xs font-bold text-slate-600 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:bg-zinc-850 dark:text-zinc-300 transition-colors"
+                  className="rounded-xl border border-slate-200/50 bg-white/50 hover:bg-white px-5 py-2.5 text-xs font-bold text-slate-600 dark:border-zinc-800 dark:bg-zinc-900/50 dark:hover:bg-zinc-800 dark:text-zinc-300 transition-all shadow-sm"
                 >
                   Reset
                 </Link>
               )}
               <button
                 type="submit"
-                className="rounded-xl bg-indigo-600 hover:bg-indigo-700 px-5 py-2.5 text-xs font-black uppercase tracking-wider text-white shadow-md shadow-indigo-500/20 transition-all"
+                className="rounded-xl bg-indigo-600 hover:bg-indigo-500 px-6 py-2.5 text-xs font-black uppercase tracking-wider text-white shadow-[0_0_15px_-3px_rgba(99,102,241,0.4)] transition-all hover:shadow-[0_0_20px_-3px_rgba(99,102,241,0.6)]"
               >
                 Apply Filters
               </button>
@@ -325,9 +326,13 @@ export default async function FoundersPage({ searchParams }: Props) {
         <div className="mt-12 flex justify-center">
           <Link 
             href={`/dashboard/founders?page=${pageVal + 1}${searchVal ? `&search=${searchVal}` : ""}${locationVal ? `&location=${locationVal}` : ""}${openVal ? `&open=true` : ""}${startupVal ? `&startup=true` : ""}${tagVal ? `&tag=${tagVal}` : ""}${sortVal ? `&sort=${sortVal}` : ""}`} 
-            className="rounded-xl border border-indigo-500/10 px-8 py-3.5 text-xs font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/5 hover:border-indigo-500/30 transition-all shadow-md bg-white/40 dark:bg-zinc-900/40"
+            className="group relative overflow-hidden rounded-2xl border border-white/40 bg-white/50 px-8 py-4 text-xs font-black uppercase tracking-widest text-indigo-600 shadow-xl backdrop-blur-3xl transition-all hover:-translate-y-1 hover:shadow-2xl dark:border-zinc-800/50 dark:bg-zinc-900/50 dark:text-indigo-400 hover:border-indigo-500/30 dark:hover:border-indigo-400/30"
           >
-            Load more builders
+            <div className="absolute inset-0 bg-gradient-to-r from-indigo-500/0 via-indigo-500/10 to-indigo-500/0 translate-x-[-100%] transition-transform duration-700 group-hover:translate-x-[100%]" />
+            <span className="relative z-10 flex items-center gap-2">
+              Load more builders
+              <Sparkles className="h-4 w-4 transition-transform group-hover:scale-125 group-hover:text-indigo-500" />
+            </span>
           </Link>
         </div>
       )}

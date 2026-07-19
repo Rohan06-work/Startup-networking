@@ -6,9 +6,9 @@ const Card = React.forwardRef<
   React.HTMLAttributes<HTMLDivElement> & { variant?: "default" | "glass" | "signal" }
 >(({ className, variant = "default", ...props }, ref) => {
   const variantClasses = {
-    default: "border border-border bg-card text-card-foreground shadow-[0_8px_30px_rgba(0,0,0,0.02)] hover:shadow-[0_12px_40px_rgba(0,0,0,0.05)] hover:-translate-y-0.5 dark:shadow-none dark:hover:border-slate-800",
-    glass: "glass-depth-1 hover:glass-depth-2 hover:-translate-y-0.5",
-    signal: "border border-border bg-card text-card-foreground shadow-sm relative overflow-hidden before:absolute before:left-0 before:top-0 before:bottom-0 before:w-1 before:bg-gradient-to-b before:from-blue-600 before:via-emerald-500 before:to-rose-500 hover:shadow-md transition-shadow"
+    default: "border border-border/60 bg-card/80 backdrop-blur-sm text-card-foreground shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] hover:shadow-[0_8px_30px_-4px_rgba(0,0,0,0.1)] hover:-translate-y-1 dark:shadow-[0_4px_20px_-4px_rgba(0,0,0,0.2)] dark:hover:border-slate-700",
+    glass: "glass-depth-1 border border-white/20 bg-white/40 dark:bg-black/40 backdrop-blur-md shadow-[0_8px_32px_0_rgba(31,38,135,0.07)] hover:glass-depth-2 hover:-translate-y-1",
+    signal: "border border-border/60 bg-card/80 backdrop-blur-sm text-card-foreground shadow-sm relative overflow-hidden before:absolute before:left-0 before:top-0 before:bottom-0 before:w-1 before:bg-gradient-to-b before:from-blue-600 before:via-emerald-500 before:to-rose-500 hover:shadow-[0_8px_30px_-4px_rgba(0,0,0,0.1)] transition-shadow hover:-translate-y-1"
   };
 
   return (

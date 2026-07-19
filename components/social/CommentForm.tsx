@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { addComment } from "@/lib/actions/social.actions";
 import { Button } from "../ui/button";
-import { Send, Smile } from "lucide-react";
+import { Send } from "lucide-react";
 
 interface CommentFormProps {
   postId: string;
@@ -54,13 +54,7 @@ export function CommentForm({ postId }: CommentFormProps) {
         />
       </div>
 
-      <div className="flex items-center justify-between border-t border-border/20 pt-3">
-        <button
-          type="button"
-          className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-white/5 transition-colors"
-        >
-          <Smile className="h-5 w-5" />
-        </button>
+      <div className="flex items-center justify-end border-t border-border/20 pt-3">
 
         <Button
           type="submit"

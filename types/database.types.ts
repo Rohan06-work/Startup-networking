@@ -77,6 +77,7 @@ export type Database = {
       }
       applications: {
         Row: {
+          answers: Json | null
           applicant_id: string
           cover_letter: string | null
           created_at: string | null
@@ -87,6 +88,7 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          answers?: Json | null
           applicant_id: string
           cover_letter?: string | null
           created_at?: string | null
@@ -97,6 +99,7 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          answers?: Json | null
           applicant_id?: string
           cover_letter?: string | null
           created_at?: string | null
@@ -747,6 +750,98 @@ export type Database = {
           },
         ]
       }
+      cofounder_trial_milestones: {
+        Row: {
+          created_at: string
+          description: string | null
+          due_date: string | null
+          id: string
+          status: string | null
+          title: string
+          trial_id: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          due_date?: string | null
+          id?: string
+          status?: string | null
+          title: string
+          trial_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          due_date?: string | null
+          id?: string
+          status?: string | null
+          title?: string
+          trial_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cofounder_trial_milestones_trial_id_fkey"
+            columns: ["trial_id"]
+            isOneToOne: false
+            referencedRelation: "cofounder_trials"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cofounder_trials: {
+        Row: {
+          created_at: string
+          creator_id: string
+          ended_at: string | null
+          feedback_creator: Json | null
+          feedback_partner: Json | null
+          id: string
+          partner_id: string
+          project_description: string | null
+          project_name: string
+          status: string | null
+        }
+        Insert: {
+          created_at?: string
+          creator_id: string
+          ended_at?: string | null
+          feedback_creator?: Json | null
+          feedback_partner?: Json | null
+          id?: string
+          partner_id: string
+          project_description?: string | null
+          project_name: string
+          status?: string | null
+        }
+        Update: {
+          created_at?: string
+          creator_id?: string
+          ended_at?: string | null
+          feedback_creator?: Json | null
+          feedback_partner?: Json | null
+          id?: string
+          partner_id?: string
+          project_description?: string | null
+          project_name?: string
+          status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cofounder_trials_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cofounder_trials_partner_id_fkey"
+            columns: ["partner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       comment_likes: {
         Row: {
           comment_id: string
@@ -1241,11 +1336,15 @@ export type Database = {
           build_streak_days: number
           collaborations_count: number
           endorsements_count: number
+          github_commits_count: number
           launches_count: number
+          linear_tickets_completed: number
           open_source_points: number
           profile_id: string
           rank_label: string | null
+          revenue_growth_rate: number
           score: number
+          stripe_revenue_usd: number
           successful_hires_count: number
           updated_at: string | null
         }
@@ -1253,11 +1352,15 @@ export type Database = {
           build_streak_days?: number
           collaborations_count?: number
           endorsements_count?: number
+          github_commits_count?: number
           launches_count?: number
+          linear_tickets_completed?: number
           open_source_points?: number
           profile_id: string
           rank_label?: string | null
+          revenue_growth_rate?: number
           score?: number
+          stripe_revenue_usd?: number
           successful_hires_count?: number
           updated_at?: string | null
         }
@@ -1265,11 +1368,15 @@ export type Database = {
           build_streak_days?: number
           collaborations_count?: number
           endorsements_count?: number
+          github_commits_count?: number
           launches_count?: number
+          linear_tickets_completed?: number
           open_source_points?: number
           profile_id?: string
           rank_label?: string | null
+          revenue_growth_rate?: number
           score?: number
+          stripe_revenue_usd?: number
           successful_hires_count?: number
           updated_at?: string | null
         }
@@ -1363,6 +1470,7 @@ export type Database = {
           id: string
           is_remote: boolean | null
           location: string | null
+          questionnaire: Json | null
           salary_max: number | null
           salary_min: number | null
           startup_id: string
@@ -1379,6 +1487,7 @@ export type Database = {
           id?: string
           is_remote?: boolean | null
           location?: string | null
+          questionnaire?: Json | null
           salary_max?: number | null
           salary_min?: number | null
           startup_id: string
@@ -1395,6 +1504,7 @@ export type Database = {
           id?: string
           is_remote?: boolean | null
           location?: string | null
+          questionnaire?: Json | null
           salary_max?: number | null
           salary_min?: number | null
           startup_id?: string
@@ -2264,20 +2374,33 @@ export type Database = {
           avatar_url: string | null
           billing_tier: string | null
           bio: string | null
+          calendar_url: string | null
+          city: string | null
+          country: string | null
           created_at: string | null
+          current_stage: string | null
+          education_history: Json | null
+          embedding: string | null
           full_name: string | null
+          funding_raised: string | null
           github_stats: Json | null
           github_url: string | null
           id: string
+          industry: string | null
+          languages: string[] | null
           leaderboard_opt_in: boolean
           linkedin_url: string | null
           location: string | null
+          looking_for: string[] | null
           onboarding_completed_at: string | null
           onboarding_goal: string | null
           onboarding_step: number
           open_to_connect: boolean | null
+          portfolio_url: string | null
+          previous_startups: string[] | null
           profile_visibility: string
           role: string
+          skills: string[] | null
           stripe_customer_id: string | null
           stripe_subscription_id: string | null
           subscription_current_period_end: string | null
@@ -2294,20 +2417,33 @@ export type Database = {
           avatar_url?: string | null
           billing_tier?: string | null
           bio?: string | null
+          calendar_url?: string | null
+          city?: string | null
+          country?: string | null
           created_at?: string | null
+          current_stage?: string | null
+          education_history?: Json | null
+          embedding?: string | null
           full_name?: string | null
+          funding_raised?: string | null
           github_stats?: Json | null
           github_url?: string | null
           id: string
+          industry?: string | null
+          languages?: string[] | null
           leaderboard_opt_in?: boolean
           linkedin_url?: string | null
           location?: string | null
+          looking_for?: string[] | null
           onboarding_completed_at?: string | null
           onboarding_goal?: string | null
           onboarding_step?: number
           open_to_connect?: boolean | null
+          portfolio_url?: string | null
+          previous_startups?: string[] | null
           profile_visibility?: string
           role?: string
+          skills?: string[] | null
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
           subscription_current_period_end?: string | null
@@ -2324,20 +2460,33 @@ export type Database = {
           avatar_url?: string | null
           billing_tier?: string | null
           bio?: string | null
+          calendar_url?: string | null
+          city?: string | null
+          country?: string | null
           created_at?: string | null
+          current_stage?: string | null
+          education_history?: Json | null
+          embedding?: string | null
           full_name?: string | null
+          funding_raised?: string | null
           github_stats?: Json | null
           github_url?: string | null
           id?: string
+          industry?: string | null
+          languages?: string[] | null
           leaderboard_opt_in?: boolean
           linkedin_url?: string | null
           location?: string | null
+          looking_for?: string[] | null
           onboarding_completed_at?: string | null
           onboarding_goal?: string | null
           onboarding_step?: number
           open_to_connect?: boolean | null
+          portfolio_url?: string | null
+          previous_startups?: string[] | null
           profile_visibility?: string
           role?: string
+          skills?: string[] | null
           stripe_customer_id?: string | null
           stripe_subscription_id?: string | null
           subscription_current_period_end?: string | null
@@ -2655,6 +2804,47 @@ export type Database = {
           },
         ]
       }
+      system_issues: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          reporter_id: string | null
+          severity: Database["public"]["Enums"]["system_issue_severity"]
+          status: Database["public"]["Enums"]["system_issue_status"]
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description: string
+          id?: string
+          reporter_id?: string | null
+          severity?: Database["public"]["Enums"]["system_issue_severity"]
+          status?: Database["public"]["Enums"]["system_issue_status"]
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          reporter_id?: string | null
+          severity?: Database["public"]["Enums"]["system_issue_severity"]
+          status?: Database["public"]["Enums"]["system_issue_status"]
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "system_issues_reporter_id_fkey"
+            columns: ["reporter_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tags: {
         Row: {
           created_at: string | null
@@ -2675,6 +2865,50 @@ export type Database = {
           slug?: string
         }
         Relationships: []
+      }
+      telemetry_integrations: {
+        Row: {
+          created_at: string
+          figma_file_id: string | null
+          github_repo: string | null
+          id: string
+          is_active: boolean
+          linear_project_id: string | null
+          posthog_project_id: string | null
+          profile_id: string
+          stripe_account_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          figma_file_id?: string | null
+          github_repo?: string | null
+          id?: string
+          is_active?: boolean
+          linear_project_id?: string | null
+          posthog_project_id?: string | null
+          profile_id: string
+          stripe_account_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          figma_file_id?: string | null
+          github_repo?: string | null
+          id?: string
+          is_active?: boolean
+          linear_project_id?: string | null
+          posthog_project_id?: string | null
+          profile_id?: string
+          stripe_account_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "telemetry_integrations_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       test_verification: {
         Row: {
@@ -2782,6 +3016,36 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      user_security_logs: {
+        Row: {
+          created_at: string | null
+          description: string
+          event_type: string
+          id: string
+          ip_address: string | null
+          user_agent: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          description: string
+          event_type: string
+          id?: string
+          ip_address?: string | null
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          description?: string
+          event_type?: string
+          id?: string
+          ip_address?: string | null
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: []
       }
       verification_reviews: {
         Row: {
@@ -3000,6 +3264,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      consume_rate_limit: {
+        Args: { p_key: string; p_limit: number; p_window_seconds: number }
+        Returns: {
+          allowed: boolean
+          request_count: number
+          retry_after: number
+        }[]
+      }
       find_or_create_message_thread: {
         Args: { p_other_profile_id: string }
         Returns: string
@@ -3012,11 +3284,34 @@ export type Database = {
         Args: { target_startup_id: string }
         Returns: boolean
       }
+      match_profiles: {
+        Args: {
+          filter_role?: string
+          match_count: number
+          match_threshold: number
+          query_embedding: string
+        }
+        Returns: {
+          avatar_url: string
+          bio: string
+          current_stage: string
+          full_name: string
+          id: string
+          industry: string
+          location: string
+          looking_for: string[]
+          role: string
+          similarity: number
+          skills: string[]
+          username: string
+        }[]
+      }
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
     }
     Enums: {
-      [_ in never]: never
+      system_issue_severity: "low" | "medium" | "high" | "critical"
+      system_issue_status: "open" | "investigating" | "resolved"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -3143,6 +3438,9 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      system_issue_severity: ["low", "medium", "high", "critical"],
+      system_issue_status: ["open", "investigating", "resolved"],
+    },
   },
 } as const

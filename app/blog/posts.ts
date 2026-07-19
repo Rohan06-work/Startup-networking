@@ -156,5 +156,41 @@ export const posts: BlogPost[] = [
       "Rule of 40 (Growth Rate + Profit Margin) is now being applied much earlier in a company's lifecycle. While early startups will inherently have negative margins, the trajectory must show a clear path to breaching the 40% threshold as the company scales.",
       "Finally, ignore absolute headcount. Revenue per Employee is the new flex. The most successful AI-native startups are crossing $10M ARR with teams of fewer than 15 people. Automation is decoupling revenue from headcount. Measure your leverage, not your empire."
     ],
+  },
+  {
+    id: "9",
+    title: "Building Secure SaaS Architectures with Next.js and Supabase RLS",
+    excerpt:
+      "Learn how to implement bulletproof row-level security and maintain real-time security audit trails for your users.",
+    category: "Security",
+    author: "Dr. Alex Rivera",
+    date: "July 9, 2026",
+    readTime: "9 min read",
+    imageUrl: "https://images.unsplash.com/photo-1550751827-4bd374c3f58b?auto=format&fit=crop&w=800&q=80",
+    content: [
+      "Sovereign security is no longer an afterthought—it must be woven directly into the architectural fabric of your SaaS application. When using Next.js App Router and Supabase, the combination of server-side data API validation and PostgreSQL Row Level Security (RLS) offers a multi-layered defense.",
+      "First, let's look at the database. RLS policies act as the absolute boundary. Regardless of whether a query comes from a Server Action or directly via the Supabase Client on the client side, the database itself enforces who can select, insert, or update. Always write policies using auth.uid() = user_id rather than trusting client variables.",
+      "Next is the logging layer. In any premium application, users expect to see exactly what actions have occurred on their accounts. We introduced a new user_security_logs table designed to log key events like logins, credential saves, and profile visibility alterations.",
+      "To do this robustly in Next.js Server Actions, we must wrap dynamic API checks like headers() inside try-catch scopes to prevent crashes when actions run in non-request contexts (like static site pre-renders or Vitest unit tests).",
+      "Ultimately, trust is built through transparent audits. By exposing an Account Security tab to your settings HUD showing IP addresses, user agents, and event times, you give builders full confidence that their workspace is locked down."
+    ]
+  },
+  {
+    id: "10",
+    title: "Micro-Animations and Premium Aesthetics: How Details Elevate Web SaaS",
+    excerpt:
+      "Why smooth carousels, Framer Motion springs, and curated gradients separate average products from premium software.",
+    category: "UI Design",
+    author: "Sarah Chen",
+    date: "July 9, 2026",
+    readTime: "7 min read",
+    imageUrl: "https://images.unsplash.com/photo-1507238691740-187a5b1d37b8?auto=format&fit=crop&w=800&q=80",
+    content: [
+      "Premium design is not about decoration; it is about communication. When a user lands on your application, they should immediately feel that every pixel was intentionally placed. Small details like CSS marquee carousels and spring-loaded animations convey a feeling of build quality.",
+      "Take the brand Logo Cloud as an example. Instead of displaying a static grid of logos, a smooth horizontal marquee animates the elements in opposite directions. In Tailwind, this can be achieved by referencing CSS keyframes directly, keeping CPU utilization low and ensuring 60fps scrolling.",
+      "Hover effects and organic micro-animations also encourage interaction. Using Framer Motion's perspective controls, you can build drag constraints and spring dynamics that react to user touch and drag, making widgets feel tactile and responsive.",
+      "Colors should be chosen from custom palettes that support both light and dark modes natively. Avoid flat primaries; use rich, translucent gradients (like HSL mesh washes) overlaying dot grids to create a 3D depth effect.",
+      "Remember: micro-interactions should always respect system options like prefers-reduced-motion. By checking and supporting these accessibility properties, you build premium software that is both gorgeous and inclusive."
+    ]
   }
 ];

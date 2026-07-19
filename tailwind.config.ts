@@ -120,6 +120,34 @@ const config: Config = {
           from: { opacity: '0', transform: 'translateY(8px)' },
           to: { opacity: '1', transform: 'translateY(0)' },
         },
+        'blur-in': {
+          from: { opacity: '0', filter: 'blur(12px)', transform: 'scale(0.95)' },
+          to: { opacity: '1', filter: 'blur(0)', transform: 'scale(1)' },
+        },
+        'gradient-rotate': {
+          '0%': { '--border-angle': '0deg' },
+          '100%': { '--border-angle': '360deg' },
+        },
+        'glow-breathe': {
+          '0%, 100%': { opacity: '0.4', transform: 'scale(1)' },
+          '50%': { opacity: '0.7', transform: 'scale(1.05)' },
+        },
+        'float-gentle': {
+          '0%, 100%': { transform: 'translateY(0px)' },
+          '50%': { transform: 'translateY(-10px)' },
+        },
+        'slide-in-left': {
+          from: { opacity: '0', transform: 'translateX(-30px)' },
+          to: { opacity: '1', transform: 'translateX(0)' },
+        },
+        'slide-in-right': {
+          from: { opacity: '0', transform: 'translateX(30px)' },
+          to: { opacity: '1', transform: 'translateX(0)' },
+        },
+        'scale-in': {
+          from: { opacity: '0', transform: 'scale(0.9)' },
+          to: { opacity: '1', transform: 'scale(1)' },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
@@ -131,6 +159,14 @@ const config: Config = {
         'card-in': 'card-in 500ms cubic-bezier(0.22, 1, 0.36, 1) forwards',
         'pulse-ring': 'pulse-ring 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
         'counter-up': 'counter-up 400ms ease-out forwards',
+        'blur-in': 'blur-in 800ms cubic-bezier(0.22, 1, 0.36, 1) forwards',
+        'glow-breathe': 'glow-breathe 4s ease-in-out infinite',
+        'float-gentle': 'float-gentle 6s ease-in-out infinite',
+        'slide-in-left': 'slide-in-left 600ms cubic-bezier(0.22, 1, 0.36, 1) forwards',
+        'slide-in-right': 'slide-in-right 600ms cubic-bezier(0.22, 1, 0.36, 1) forwards',
+        'scale-in': 'scale-in 500ms cubic-bezier(0.22, 1, 0.36, 1) forwards',
+        'marquee-left': 'marquee-left 40s linear infinite',
+        'marquee-right': 'marquee-right 40s linear infinite',
       },
     },
   },

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createJob } from "@/lib/actions/job.actions";
 import { cn } from "@/lib/utils/helpers";
-import { ShieldCheck, Info, CheckCircle2, AlertTriangle, XCircle, Sparkles, Building2, Zap, LayoutTemplate } from "lucide-react";
+import { ShieldCheck, Info, CheckCircle2, AlertTriangle, XCircle, Sparkles, Building2, Zap, LayoutTemplate, Plus, Trash2, HelpCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const JOB_TYPES = [
@@ -51,6 +51,17 @@ export function JobFormClient({ startups }: Props) {
   const [salaryMax, setSalaryMax] = useState<number | "">("");
   const [equityMin, setEquityMin] = useState<number | "">("");
   const [equityMax, setEquityMax] = useState<number | "">("");
+  
+  // Custom Questionnaire
+  const [questions, setQuestions] = useState<string[]>([]);
+  
+  const addQuestion = () => setQuestions([...questions, ""]);
+  const updateQuestion = (i: number, val: string) => {
+    const newQ = [...questions];
+    newQ[i] = val;
+    setQuestions(newQ);
+  };
+  const removeQuestion = (i: number) => setQuestions(questions.filter((_, idx) => idx !== i));
 
   const applyTemplate = (t: typeof TEMPLATES[0]) => {
     setTitle(t.title);
@@ -98,6 +109,12 @@ export function JobFormClient({ startups }: Props) {
     ].filter(Boolean);
 
     fd.set("description", sections.join("\n\n"));
+    
+    // Add questionnaire
+    const validQuestions = questions.filter(q => q.trim());
+    if (validQuestions.length > 0) {
+      fd.set("questionnaire", JSON.stringify(validQuestions.map((q, i) => ({ id: i.toString(), question: q }))));
+    }
     
     const result = await createJob(selectedStartup, fd);
     setLoading(false);
@@ -211,6 +228,41 @@ export function JobFormClient({ startups }: Props) {
                 <label className="text-[12px] font-bold uppercase tracking-wider text-slate-500">Max equity (%)</label>
                 <input name="equity_max" value={equityMax} onChange={e => setEquityMax(e.target.value ? Number(e.target.value) : "")} type="number" min={0} max={100} step={0.1} placeholder="e.g. 2.0" className={inputCls} />
               </div>
+            </div>
+          </div>
+
+          {/* Custom Questionnaire */}
+          <div className="space-y-6">
+            <h3 className="font-display font-black text-xl border-b border-white/10 pb-2 flex items-center gap-2">
+              <HelpCircle className="h-5 w-5 text-indigo-400" /> Custom Questionnaire
+            </h3>
+            <p className="text-sm text-slate-400">Ask specific questions to candidates during the application flow. Keep it brief to maximize conversions.</p>
+            
+            <div className="space-y-3">
+              {questions.map((q, i) => (
+                <div key={i} className="flex gap-2 items-start">
+                  <input
+                    value={q}
+                    onChange={(e) => updateQuestion(i, e.target.value)}
+                    placeholder={`e.g. Why are you interested in joining ${startups.find(s => s.id === selectedStartup)?.name || "us"}?`}
+                    className={inputCls}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => removeQuestion(i)}
+                    className="shrink-0 p-3.5 rounded-xl border border-white/10 text-slate-400 hover:text-red-400 hover:bg-red-400/10 transition-colors"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+              <button
+                type="button"
+                onClick={addQuestion}
+                className="flex items-center gap-2 text-sm font-bold text-indigo-400 hover:text-indigo-300 transition-colors"
+              >
+                <Plus className="h-4 w-4" /> Add Question
+              </button>
             </div>
           </div>
 

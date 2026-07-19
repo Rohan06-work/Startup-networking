@@ -16,7 +16,9 @@ import {
   X, 
   UserCheck, 
   ShieldCheck, 
-  LogOut 
+  LogOut,
+  Rocket,
+  MapPin
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
@@ -641,42 +643,60 @@ export function CirclesClient({ circles, joinedCircleIds, userId, userProfile }:
 
                 <div className="space-y-4">
                   {/* Category Fit */}
-                  <div className="flex items-start gap-3 p-3 rounded-xl bg-zinc-50 dark:bg-zinc-900/40 border border-zinc-100 dark:border-zinc-800/60">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 text-blue-500 font-bold text-xs">
-                      {matchDetails.breakdown.niche}/50
+                  <div className="flex flex-col gap-2 p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-900/40 border border-zinc-100 dark:border-zinc-800/60">
+                    <div className="flex items-center justify-between text-xs font-bold text-foreground">
+                      <span className="flex items-center gap-1.5"><Globe className="h-3.5 w-3.5 text-blue-500" /> Niche & Tag Similarity</span>
+                      <span className="text-blue-500">{matchDetails.breakdown.niche}/50</span>
                     </div>
-                    <div className="space-y-1">
-                      <p className="text-xs font-bold text-foreground">Niche & Tag Similarity</p>
-                      <p className="text-[11px] text-muted-foreground font-semibold">
-                        Matches your profile interests: <span className="text-violet-500">{matchDetails.matchingTags.join(", ")}</span>.
-                      </p>
+                    <div className="h-1.5 w-full bg-slate-100 dark:bg-zinc-800 rounded-full overflow-hidden">
+                      <motion.div 
+                        initial={{ width: 0 }}
+                        animate={{ width: `${(matchDetails.breakdown.niche / 50) * 100}%` }}
+                        transition={{ duration: 0.5, ease: "easeOut" }}
+                        className="h-full bg-blue-500 rounded-full" 
+                      />
                     </div>
+                    <p className="text-[10px] text-muted-foreground font-semibold leading-relaxed mt-1">
+                      Matches interests: <span className="text-violet-500 dark:text-violet-400 font-bold">{matchDetails.matchingTags.join(", ")}</span>.
+                    </p>
                   </div>
 
                   {/* Stage Fit */}
-                  <div className="flex items-start gap-3 p-3 rounded-xl bg-zinc-50 dark:bg-zinc-900/40 border border-zinc-100 dark:border-zinc-800/60">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-500 font-bold text-xs">
-                      {matchDetails.breakdown.stage}/30
+                  <div className="flex flex-col gap-2 p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-900/40 border border-zinc-100 dark:border-zinc-800/60">
+                    <div className="flex items-center justify-between text-xs font-bold text-foreground">
+                      <span className="flex items-center gap-1.5"><Rocket className="h-3.5 w-3.5 text-emerald-500" /> Stage Compatibility</span>
+                      <span className="text-emerald-500">{matchDetails.breakdown.stage}/30</span>
                     </div>
-                    <div className="space-y-1">
-                      <p className="text-xs font-bold text-foreground">Startup Stage Compatibility</p>
-                      <p className="text-[11px] text-muted-foreground font-semibold">
-                        {matchDetails.stageReason}
-                      </p>
+                    <div className="h-1.5 w-full bg-slate-100 dark:bg-zinc-800 rounded-full overflow-hidden">
+                      <motion.div 
+                        initial={{ width: 0 }}
+                        animate={{ width: `${(matchDetails.breakdown.stage / 30) * 100}%` }}
+                        transition={{ duration: 0.5, ease: "easeOut" }}
+                        className="h-full bg-emerald-500 rounded-full" 
+                      />
                     </div>
+                    <p className="text-[10px] text-muted-foreground font-semibold leading-relaxed mt-1">
+                      {matchDetails.stageReason}
+                    </p>
                   </div>
 
                   {/* Location Fit */}
-                  <div className="flex items-start gap-3 p-3 rounded-xl bg-zinc-50 dark:bg-zinc-900/40 border border-zinc-100 dark:border-zinc-800/60">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-orange-500/10 text-orange-500 font-bold text-xs">
-                      {matchDetails.breakdown.location}/20
+                  <div className="flex flex-col gap-2 p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-900/40 border border-zinc-100 dark:border-zinc-800/60">
+                    <div className="flex items-center justify-between text-xs font-bold text-foreground">
+                      <span className="flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-orange-500" /> Location Synergies</span>
+                      <span className="text-orange-500">{matchDetails.breakdown.location}/20</span>
                     </div>
-                    <div className="space-y-1">
-                      <p className="text-xs font-bold text-foreground">Location & Affinity Synergies</p>
-                      <p className="text-[11px] text-muted-foreground font-semibold">
-                        {matchDetails.locationReason}
-                      </p>
+                    <div className="h-1.5 w-full bg-slate-100 dark:bg-zinc-800 rounded-full overflow-hidden">
+                      <motion.div 
+                        initial={{ width: 0 }}
+                        animate={{ width: `${(matchDetails.breakdown.location / 20) * 100}%` }}
+                        transition={{ duration: 0.5, ease: "easeOut" }}
+                        className="h-full bg-orange-500 rounded-full" 
+                      />
                     </div>
+                    <p className="text-[10px] text-muted-foreground font-semibold leading-relaxed mt-1">
+                      {matchDetails.locationReason}
+                    </p>
                   </div>
                 </div>
 

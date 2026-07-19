@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import type { ActionResult } from "@/types/app.types";
+import { logSecurityEvent } from "./security.actions";
 
 export interface UserKeysState {
   hasGeminiKey: boolean;
@@ -79,6 +80,13 @@ export async function saveUserKeys(formData: FormData): Promise<ActionResult<Use
 
     if (queryError) throw queryError;
 
+    // Log the security event
+    await logSecurityEvent(
+      user.id,
+      "API Keys Updated",
+      "User successfully updated their AI credentials (Gemini/OpenAI API keys)"
+    );
+
     revalidatePath("/dashboard/settings");
     return {
       data: {
@@ -92,6 +100,7 @@ export async function saveUserKeys(formData: FormData): Promise<ActionResult<Use
     return { data: null, error: error.message };
   }
 }
+
 
 export async function getEffectiveGeminiApiKey(userId: string): Promise<string | null> {
   if (process.env.GEMINI_API_KEY) return process.env.GEMINI_API_KEY;

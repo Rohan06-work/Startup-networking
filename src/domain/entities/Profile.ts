@@ -22,6 +22,18 @@ export interface Profile {
   leaderboard_opt_in?: boolean;
   billing_tier?: "builder" | "founder" | "recruiter";
   availability_mode?: string[] | null;
+  skills?: string[] | null;
+  industry?: string | null;
+  current_stage?: string | null;
+  city?: string | null;
+  country?: string | null;
+  looking_for?: string[] | null;
+  languages?: string[] | null;
+  previous_startups?: string[] | null;
+  funding_raised?: string | null;
+  education_history?: Record<string, unknown> | any[] | null;
+  portfolio_url?: string | null;
+  calendar_url?: string | null;
   created_at: string;
   updated_at: string;
 }

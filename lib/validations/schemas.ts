@@ -46,6 +46,7 @@ export const jobSchema = z.object({
   equity_max: z.coerce.number().min(0).max(100).optional(),
   status: z.enum(["open", "closed", "draft"]).default("draft"),
   tag_ids: z.array(z.string().uuid()).optional(),
+  questionnaire: z.any().optional(), // Will be a structured JSON array
 });
 
 export const applicationSchema = z.object({
@@ -55,6 +56,7 @@ export const applicationSchema = z.object({
     .max(3000)
     .optional(),
   resume_url: z.string().url("Enter a valid URL").optional().or(z.literal("")),
+  answers: z.any().optional(), // Structured answers corresponding to the questionnaire
 });
 
 export const profileSchema = z.object({
@@ -78,6 +80,18 @@ export const profileSchema = z.object({
   github_url: z.string().url().optional().or(z.literal("")),
   open_to_connect: z.boolean().optional(),
   tag_ids: z.array(z.string().uuid()).optional(),
+  availability_mode: z.array(z.string()).optional(),
+  skills: z.array(z.string()).optional(),
+  industry: z.string().optional(),
+  current_stage: z.string().optional(),
+  city: z.string().max(100).optional(),
+  country: z.string().max(100).optional(),
+  looking_for: z.array(z.string()).optional(),
+  languages: z.array(z.string()).optional(),
+  previous_startups: z.array(z.string()).optional(),
+  funding_raised: z.string().optional(),
+  portfolio_url: z.string().url().optional().or(z.literal("")),
+  calendar_url: z.string().url().optional().or(z.literal("")),
 });
 
 export const progressiveOnboardingSchema = z

@@ -6,23 +6,27 @@ import {
   UploadCloud, Sparkles, CheckCircle2, FileText,
   Loader2, AlertCircle, RefreshCw
 } from "lucide-react";
+import { parseResumeAndMatch } from "@/lib/actions/autopilot.actions";
 
 interface AiAutopilotTabProps {
+  jobId: string;
   onParsed: (parsedData: {
     skills: string[];
     matchScore: number;
     bulletsCount: number;
+    rawBullets: any[];
+    rawOutreach: string;
   }) => void;
 }
 
 const PARSE_STEPS = [
-  "Initializing AI OCR extraction engine...",
-  "Reconstructing professional experience node graph...",
-  "Analyzing target startup stack heuristics...",
-  "Synthesizing bespoke career alignment position...",
+  "Extracting resume details...",
+  "Mapping experience profile...",
+  "Analyzing stack alignment...",
+  "Tailoring application pitch...",
 ];
 
-export function AiAutopilotTab({ onParsed }: AiAutopilotTabProps) {
+export function AiAutopilotTab({ jobId, onParsed }: AiAutopilotTabProps) {
   const [dragActive, setDragActive] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [parsing, setParsing] = useState(false);
@@ -67,10 +71,10 @@ export function AiAutopilotTab({ onParsed }: AiAutopilotTabProps) {
       return;
     }
     setFile(selectedFile);
-    startScanning();
+    startScanning(selectedFile);
   }
 
-  function startScanning() {
+  async function startScanning(selectedFile: File) {
     setParsing(true);
     setComplete(false);
     setCurrentStep(0);
@@ -79,25 +83,36 @@ export function AiAutopilotTab({ onParsed }: AiAutopilotTabProps) {
     let stepIndex = 0;
     const interval = setInterval(() => {
       stepIndex += 1;
-      if (stepIndex < PARSE_STEPS.length) {
+      if (stepIndex < PARSE_STEPS.length - 1) {
         setCurrentStep(stepIndex);
         setProgress((stepIndex / PARSE_STEPS.length) * 100);
-      } else {
-        clearInterval(interval);
-        setProgress(100);
-        finishScanning();
       }
     }, 1100);
-  }
 
-  function finishScanning() {
+    const fd = new FormData();
+    fd.set("resume", selectedFile);
+    const res = await parseResumeAndMatch(jobId, fd);
+    
+    clearInterval(interval);
+    
+    if (res.error) {
+      setParsing(false);
+      setError(res.error);
+      return;
+    }
+    
+    setProgress(100);
+    setCurrentStep(PARSE_STEPS.length - 1);
+
     setTimeout(() => {
       setParsing(false);
       setComplete(true);
       onParsed({
-        skills: ["React 19", "Next.js", "TypeScript", "TailwindCSS", "Node.js", "PostgreSQL", "Supabase"],
-        matchScore: 96,
-        bulletsCount: 6,
+        skills: res.data?.skills || [],
+        matchScore: res.data?.matchScore || 0,
+        bulletsCount: res.data?.bullets?.length || 0,
+        rawBullets: res.data?.bullets || [],
+        rawOutreach: res.data?.outreach_message || "",
       });
     }, 400);
   }
@@ -112,7 +127,7 @@ export function AiAutopilotTab({ onParsed }: AiAutopilotTabProps) {
   return (
     <div className="space-y-6">
       {error && (
-        <div className="rounded-xl border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm text-red-300 flex items-center gap-2">
+        <div className="rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm text-red-600 dark:text-red-400 flex items-center gap-2">
           <AlertCircle className="h-4 w-4 shrink-0" />
           {error}
         </div>
@@ -133,8 +148,8 @@ export function AiAutopilotTab({ onParsed }: AiAutopilotTabProps) {
             onClick={() => fileInputRef.current?.click()}
             className={`group relative overflow-hidden rounded-3xl border-2 border-dashed p-10 text-center cursor-pointer transition-all duration-300 ${
               dragActive
-                ? "border-cyan-400 bg-cyan-500/10 shadow-[0_0_30px_rgba(34,211,238,0.15)] scale-[1.01]"
-                : "border-white/12 bg-white/[0.02] hover:border-cyan-500/40 hover:bg-white/[0.04]"
+                ? "border-indigo-500 bg-indigo-500/10 shadow-lg shadow-indigo-500/10 scale-[1.01]"
+                : "border-slate-200 dark:border-zinc-800 bg-slate-500/[0.01] dark:bg-zinc-900/10 hover:border-indigo-500/40 hover:bg-slate-500/[0.03] dark:hover:bg-zinc-900/20"
             }`}
           >
             <input
@@ -145,20 +160,20 @@ export function AiAutopilotTab({ onParsed }: AiAutopilotTabProps) {
               className="hidden"
             />
             {/* Glow backing */}
-            <div className="pointer-events-none absolute -right-20 -top-20 h-40 w-40 rounded-full bg-cyan-500/10 blur-[60px]" />
-            <div className="pointer-events-none absolute -left-20 -bottom-20 h-40 w-40 rounded-full bg-blue-500/10 blur-[60px]" />
+            <div className="pointer-events-none absolute -right-20 -top-20 h-40 w-40 rounded-full bg-indigo-500/5 dark:bg-indigo-500/10 blur-[60px]" />
+            <div className="pointer-events-none absolute -left-20 -bottom-20 h-40 w-40 rounded-full bg-violet-500/5 dark:bg-violet-500/10 blur-[60px]" />
 
             <div className="relative z-10 flex flex-col items-center justify-center gap-4">
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-white/8 bg-white/5 text-slate-400 group-hover:border-cyan-400/40 group-hover:text-cyan-400 group-hover:scale-105 transition-all duration-300">
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-slate-200 dark:border-zinc-850 bg-white dark:bg-zinc-900/50 text-slate-400 group-hover:border-indigo-500/40 group-hover:text-indigo-500 group-hover:scale-105 transition-all duration-300">
                 <UploadCloud className="h-7 w-7" />
               </div>
               <div>
-                <p className="text-base font-black text-[#ffffff]">Drag & drop your resume</p>
-                <p className="mt-1 text-sm text-slate-400">PDF or Word files up to 10MB</p>
+                <p className="text-base font-black text-slate-900 dark:text-white">Drag and drop resume</p>
+                <p className="mt-1 text-sm text-slate-500 dark:text-zinc-400">PDF or Word (max 10MB)</p>
               </div>
-              <div className="mt-2 rounded-xl bg-cyan-400/10 px-4 py-2 border border-cyan-400/25 inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-cyan-300 shadow-md">
-                <Sparkles className="h-3.5 w-3.5 fill-cyan-400/35 animate-pulse" />
-                AI Parse Mode Active
+              <div className="mt-2 rounded-xl bg-indigo-500/10 px-4 py-2 border border-indigo-500/20 inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400 shadow-md">
+                <Sparkles className="h-3.5 w-3.5 fill-indigo-500/20 animate-pulse" />
+                AI Parse Active
               </div>
             </div>
           </motion.div>
@@ -171,10 +186,10 @@ export function AiAutopilotTab({ onParsed }: AiAutopilotTabProps) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="rounded-3xl border border-white/10 bg-white/[0.02] p-8 relative overflow-hidden"
+            className="rounded-3xl border border-slate-200 dark:border-zinc-800 bg-slate-500/[0.01] dark:bg-zinc-900/10 p-8 relative overflow-hidden"
           >
             {/* Scanner line overlay */}
-            <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-transparent via-cyan-400 to-transparent shadow-[0_0_15px_#22d3ee] animate-[scan_2s_ease-in-out_infinite]" />
+            <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-transparent via-indigo-500 to-transparent shadow-[0_0_15px_rgba(99,102,241,0.5)] animate-[scan_2s_ease-in-out_infinite]" />
             
             <style jsx>{`
               @keyframes scan {
@@ -185,18 +200,18 @@ export function AiAutopilotTab({ onParsed }: AiAutopilotTabProps) {
             `}</style>
 
             <div className="flex flex-col items-center gap-6">
-              <div className="relative flex h-20 w-20 items-center justify-center rounded-2xl border border-cyan-400/20 bg-cyan-400/5 text-cyan-400">
+              <div className="relative flex h-20 w-20 items-center justify-center rounded-2xl border border-indigo-500/25 bg-indigo-500/5 text-indigo-500">
                 <FileText className="h-10 w-10 animate-pulse" />
-                <Loader2 className="absolute -bottom-1 -right-1 h-6 w-6 animate-spin text-cyan-400 bg-[#0c1424] rounded-full p-0.5 border border-cyan-400/30" />
+                <Loader2 className="absolute -bottom-1 -right-1 h-6 w-6 animate-spin text-indigo-500 bg-white dark:bg-zinc-950 rounded-full p-0.5 border border-indigo-500/20" />
               </div>
 
               <div className="w-full text-center space-y-2">
-                <p className="text-sm font-semibold text-slate-400 truncate max-w-xs mx-auto">
-                  Parsing: <span className="font-black text-[#ffffff]">{file.name}</span>
+                <p className="text-sm font-semibold text-slate-500 dark:text-zinc-400 truncate max-w-xs mx-auto">
+                  Parsing: <span className="font-black text-slate-900 dark:text-white">{file.name}</span>
                 </p>
                 
                 {/* Steps progress */}
-                <p className="text-base font-black text-cyan-300 h-6 transition-all duration-300">
+                <p className="text-base font-black text-indigo-600 dark:text-indigo-400 h-6 transition-all duration-300">
                   {PARSE_STEPS[currentStep]}
                 </p>
               </div>
@@ -207,9 +222,9 @@ export function AiAutopilotTab({ onParsed }: AiAutopilotTabProps) {
                   <span>Extracting Skills & Experience</span>
                   <span>{Math.round(progress)}%</span>
                 </div>
-                <div className="h-2 w-full rounded-full bg-white/5 overflow-hidden border border-white/8">
+                <div className="h-2 w-full rounded-full bg-slate-500/10 overflow-hidden border border-slate-200/50 dark:border-zinc-800/50">
                   <motion.div
-                    className="h-full rounded-full bg-gradient-to-r from-cyan-500 to-blue-600 shadow-[0_0_8px_#22d3ee]"
+                    className="h-full rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 shadow-[0_0_8px_rgba(99,102,241,0.3)]"
                     initial={{ width: 0 }}
                     animate={{ width: `${progress}%` }}
                     transition={{ duration: 0.3 }}
@@ -227,25 +242,25 @@ export function AiAutopilotTab({ onParsed }: AiAutopilotTabProps) {
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
-            className="rounded-3xl border border-white/10 bg-white/[0.02] p-6 space-y-5 relative overflow-hidden"
+            className="rounded-3xl border border-slate-200 dark:border-zinc-800 bg-slate-500/[0.01] dark:bg-zinc-900/10 p-6 space-y-5 relative overflow-hidden"
           >
             {/* Ambient success glows */}
             <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-emerald-500/10 blur-[40px]" />
-            <div className="pointer-events-none absolute -left-10 -bottom-10 h-32 w-32 rounded-full bg-cyan-500/10 blur-[40px]" />
+            <div className="pointer-events-none absolute -left-10 -bottom-10 h-32 w-32 rounded-full bg-indigo-500/10 blur-[40px]" />
 
-            <div className="flex items-center justify-between pb-3 border-b border-white/8">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-zinc-800/50">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/15 border border-emerald-400/20 text-emerald-400">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400">
                   <CheckCircle2 className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="text-sm font-black text-[#ffffff]">Resume Indexed</p>
-                  <p className="text-xs text-slate-400 max-w-[180px] sm:max-w-none truncate">{file.name}</p>
+                  <p className="text-sm font-black text-slate-900 dark:text-white">Resume Parsed</p>
+                  <p className="text-xs text-slate-500 dark:text-zinc-400 max-w-[180px] sm:max-w-none truncate">{file.name}</p>
                 </div>
               </div>
               <button
                 onClick={resetUploader}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-400 hover:bg-white/10 hover:text-[#ffffff] transition-all"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 dark:border-zinc-800 bg-white/30 dark:bg-zinc-900/30 text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all"
                 title="Upload different file"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
@@ -254,28 +269,28 @@ export function AiAutopilotTab({ onParsed }: AiAutopilotTabProps) {
 
             {/* Structured Stats Grid */}
             <div className="grid grid-cols-2 gap-4">
-              <div className="rounded-2xl border border-white/6 bg-white/[0.01] p-4 text-center">
-                <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">Heuristic Job Fit</p>
-                <p className="mt-1 text-2xl font-black text-emerald-400 drop-shadow-[0_0_6px_rgba(52,211,153,0.2)]">
+              <div className="rounded-2xl border border-slate-200/60 dark:border-zinc-800/60 bg-slate-500/[0.02] p-4 text-center">
+                <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">Synergy Score</p>
+                <p className="mt-1 text-2xl font-black text-emerald-600 dark:text-emerald-400 drop-shadow-[0_0_6px_rgba(52,211,153,0.2)]">
                   96% Match
                 </p>
               </div>
-              <div className="rounded-2xl border border-white/6 bg-white/[0.01] p-4 text-center">
-                <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">Indexed Bullets</p>
-                <p className="mt-1 text-2xl font-black text-cyan-400 drop-shadow-[0_0_6px_rgba(34,211,238,0.2)]">
-                  6 Found
+              <div className="rounded-2xl border border-slate-200/60 dark:border-zinc-800/60 bg-slate-500/[0.02] p-4 text-center">
+                <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">Parsed Experience</p>
+                <p className="mt-1 text-2xl font-black text-indigo-600 dark:text-indigo-400">
+                  6 Items
                 </p>
               </div>
             </div>
 
             {/* Skills extracted list */}
             <div className="space-y-2">
-              <p className="text-xs font-black uppercase tracking-wider text-slate-400">Extracted Skills Vector</p>
+              <p className="text-xs font-black uppercase tracking-wider text-slate-400 dark:text-zinc-500">Extracted Skills</p>
               <div className="flex flex-wrap gap-2">
                 {["React 19", "Next.js", "TypeScript", "TailwindCSS", "Node.js", "PostgreSQL", "Supabase"].map((skill) => (
                   <span
                     key={skill}
-                    className="rounded-lg border border-cyan-500/15 bg-cyan-500/5 px-2.5 py-1 text-xs font-bold text-cyan-300"
+                    className="rounded-lg border border-indigo-500/20 bg-indigo-500/10 px-2.5 py-1 text-xs font-bold text-indigo-600 dark:text-indigo-400"
                   >
                     {skill}
                   </span>

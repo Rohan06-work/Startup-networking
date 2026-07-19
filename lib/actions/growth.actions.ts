@@ -145,22 +145,37 @@ function computeFounderScore(input: {
   recentActivityDays7?: number;   // activities in last 7 days
   recentActivityDays30?: number;  // activities in last 30 days
   totalActivityDays90?: number;   // activities in last 90 days
+  githubCommitsCount?: number;
+  linearTicketsCompleted?: number;
+  stripeRevenueUsd?: number;
+  revenueGrowthRate?: number;
 }) {
-  const baseWeighted =
-    input.launchesCount * 20 +
-    input.hires * 25 +
-    input.endorsements * 10 +
-    input.collaborations * 18 +
-    input.openSourcePoints * 2 +
-    input.buildStreakDays * 1.5;
+  const githubCommits = input.githubCommitsCount ?? 0;
+  const linearTickets = input.linearTicketsCompleted ?? 0;
+  const stripeRevenue = input.stripeRevenueUsd ?? 0;
+  const revenueGrowth = input.revenueGrowthRate ?? 0;
 
-  // Time-weighted recency bonus
-  const recencyBonus =
-    (input.recentActivityDays7 ?? 0) * 3.0 +   // 3x multiplier for last 7 days
-    (input.recentActivityDays30 ?? 0) * 1.5 +   // 1.5x for last 30 days
-    (input.totalActivityDays90 ?? 0) * 0.4;     // 0.4x for last 90 days
+  // Velocity subscore: 2.5 per streak day, 0.2 per commit, 0.5 per resolved ticket
+  const velocity =
+    input.buildStreakDays * 2.5 +
+    githubCommits * 0.2 +
+    linearTickets * 0.5;
 
-  return Math.round((baseWeighted + recencyBonus) * 100) / 100;
+  // Retention subscore: 12 per collaboration, 30 per successful hire, 15 per endorsement
+  const retention =
+    input.collaborations * 12 +
+    input.hires * 30 +
+    input.endorsements * 15;
+
+  // Capital Efficiency subscore: 100 per growth rate percent, 0.005 per Stripe USD
+  const capitalEfficiency =
+    revenueGrowth * 100 +
+    stripeRevenue * 0.005;
+
+  // Total Score: 40% Velocity, 30% Retention, 30% Capital Efficiency
+  const score = 0.4 * velocity + 0.3 * retention + 0.3 * capitalEfficiency;
+
+  return Math.round(score * 100) / 100;
 }
 
 export async function refreshFounderScore(): Promise<ActionResult<{ score: number }>> {
@@ -172,6 +187,18 @@ export async function refreshFounderScore(): Promise<ActionResult<{ score: numbe
   const date7 = new Date(); date7.setDate(now.getDate() - 7);
   const date30 = new Date(); date30.setDate(now.getDate() - 30);
   const date90 = new Date(); date90.setDate(now.getDate() - 90);
+
+  // Fetch telemetry columns first
+  const { data: telemetryRow } = await supabase
+    .from("founder_scores")
+    .select("github_commits_count, linear_tickets_completed, stripe_revenue_usd, revenue_growth_rate")
+    .eq("profile_id", user.id)
+    .maybeSingle();
+
+  const githubCommitsCount = (telemetryRow as any)?.github_commits_count ?? 0;
+  const linearTicketsCompleted = (telemetryRow as any)?.linear_tickets_completed ?? 0;
+  const stripeRevenueUsd = Number((telemetryRow as any)?.stripe_revenue_usd ?? 0);
+  const revenueGrowthRate = Number((telemetryRow as any)?.revenue_growth_rate ?? 0);
 
   const [launches, hires, endorsements, collaborations, streak, logs7, logs30, logs90] = await Promise.all([
     supabase.from("launches").select("id", { count: "exact", head: true }).eq("founder_id", user.id),
@@ -219,6 +246,10 @@ export async function refreshFounderScore(): Promise<ActionResult<{ score: numbe
     recentActivityDays7: logs7.count || 0,
     recentActivityDays30: logs30.count || 0,
     totalActivityDays90: logs90.count || 0,
+    githubCommitsCount,
+    linearTicketsCompleted,
+    stripeRevenueUsd,
+    revenueGrowthRate,
   });
 
   await (supabase as any).from("founder_scores").upsert({
@@ -230,6 +261,10 @@ export async function refreshFounderScore(): Promise<ActionResult<{ score: numbe
     collaborations_count: collaborations.count || 0,
     open_source_points: 0,
     build_streak_days: buildStreakDays,
+    github_commits_count: githubCommitsCount,
+    linear_tickets_completed: linearTicketsCompleted,
+    stripe_revenue_usd: stripeRevenueUsd,
+    revenue_growth_rate: revenueGrowthRate,
   });
 
   await (supabase as any).from("founder_score_events").insert({
@@ -1460,3 +1495,164 @@ export async function getLiveOpportunities(): Promise<ActionResult<{
     return { data: null, error: error.message };
   }
 }
+
+export async function syncTelemetry(
+  integrationType: "github" | "stripe" | "linear" | "figma" | "posthog",
+  metrics: {
+    githubCommitsCount?: number;
+    linearTicketsCompleted?: number;
+    stripeRevenueUsd?: number;
+    revenueGrowthRate?: number;
+    figmaScreenshotsCount?: number;
+  }
+): Promise<ActionResult<{ score: number }>> {
+  const user = await getCurrentUser();
+  if (!user) return { data: null, error: "Not authenticated" };
+
+  const supabase = await createClient();
+
+  // 1. Fetch current scores
+  const { data: scoreRow } = await supabase
+    .from("founder_scores")
+    .select("*")
+    .eq("profile_id", user.id)
+    .maybeSingle();
+
+  const currentCommits = (scoreRow as any)?.github_commits_count ?? 0;
+  const currentTickets = (scoreRow as any)?.linear_tickets_completed ?? 0;
+  const currentRevenue = Number((scoreRow as any)?.stripe_revenue_usd ?? 0);
+  const currentGrowth = Number((scoreRow as any)?.revenue_growth_rate ?? 0);
+
+  const nextCommits = currentCommits + (metrics.githubCommitsCount ?? 0);
+  const nextTickets = currentTickets + (metrics.linearTicketsCompleted ?? 0);
+  const nextRevenue = currentRevenue + (metrics.stripeRevenueUsd ?? 0);
+  const nextGrowth = metrics.revenueGrowthRate !== undefined ? metrics.revenueGrowthRate : currentGrowth;
+
+  // Update in founder_scores table first so refreshFounderScore selects the new values
+  await (supabase as any).from("founder_scores").upsert({
+    profile_id: user.id,
+    github_commits_count: nextCommits,
+    linear_tickets_completed: nextTickets,
+    stripe_revenue_usd: nextRevenue,
+    revenue_growth_rate: nextGrowth,
+    score: (scoreRow as any)?.score ?? 0,
+    launches_count: (scoreRow as any)?.launches_count ?? 0,
+    successful_hires_count: (scoreRow as any)?.successful_hires_count ?? 0,
+    endorsements_count: (scoreRow as any)?.endorsements_count ?? 0,
+    collaborations_count: (scoreRow as any)?.collaborations_count ?? 0,
+    open_source_points: (scoreRow as any)?.open_source_points ?? 0,
+    build_streak_days: (scoreRow as any)?.build_streak_days ?? 0,
+  });
+
+  // 2. Refresh score
+  const refreshRes = await refreshFounderScore();
+  if (refreshRes.error || !refreshRes.data) {
+    return { data: null, error: refreshRes.error || "Failed to refresh score" };
+  }
+
+  // 3. Insert an automated telemetry build log on the feed
+  let logTitle = "";
+  let logBody = "";
+  let logStage = "mvp";
+
+  if (integrationType === "github" && metrics.githubCommitsCount) {
+    logTitle = `Pushed ${metrics.githubCommitsCount} commits to GitHub`;
+    logBody = `Automated telemetry sync: Codebase velocity update. Successfully synced ${metrics.githubCommitsCount} commits to the main repository branches. Total commits now: ${nextCommits}.`;
+    logStage = "users";
+  } else if (integrationType === "stripe" && metrics.stripeRevenueUsd) {
+    logTitle = `Crossed Stripe milestone: +$${metrics.stripeRevenueUsd}`;
+    logBody = `Automated telemetry sync: Revenue milestone update. Account registered a transaction of $${metrics.stripeRevenueUsd} USD. Total Stripe revenue: $${nextRevenue} USD. Growth rate updated to ${nextGrowth}%.`;
+    logStage = "revenue";
+  } else if (integrationType === "linear" && metrics.linearTicketsCompleted) {
+    logTitle = `Resolved ${metrics.linearTicketsCompleted} tickets on Linear`;
+    logBody = `Automated telemetry sync: Project management update. Completed ${metrics.linearTicketsCompleted} development sprints and backlog items. Total completed tickets: ${nextTickets}.`;
+    logStage = "users";
+  } else if (integrationType === "figma" && metrics.figmaScreenshotsCount) {
+    logTitle = `Published ${metrics.figmaScreenshotsCount} design frames on Figma`;
+    logBody = `Automated telemetry sync: Design layout update. Synced new asset frames and interface screens to the project layout workspace.`;
+    logStage = "idea";
+  } else {
+    logTitle = `Telemetry Sync: Active Integration`;
+    logBody = `Synced metrics for ${integrationType} integration in background operational workflow.`;
+  }
+
+  // 3. Create the telemetry signature for PostCard to parse
+  let poeTag = `[PoE:${integrationType}`;
+  if (integrationType === "github") {
+    poeTag += `:${metrics.githubCommitsCount}:${nextCommits}`;
+  } else if (integrationType === "stripe") {
+    poeTag += `:${metrics.stripeRevenueUsd}:${nextGrowth}:${nextRevenue}`;
+  } else if (integrationType === "linear") {
+    poeTag += `:${metrics.linearTicketsCompleted}:${nextTickets}`;
+  } else if (integrationType === "figma") {
+    poeTag += `:${metrics.figmaScreenshotsCount}`;
+  }
+  poeTag += "] ";
+
+  await (supabase as any).from("build_logs").insert({
+    profile_id: user.id,
+    title: logTitle,
+    body: logBody,
+    stage: logStage,
+    metric_name: integrationType,
+    metric_value: metrics.githubCommitsCount || metrics.stripeRevenueUsd || metrics.linearTicketsCompleted || null,
+    visibility: "public",
+  });
+
+  // Insert into social feed posts table
+  await supabase.from("posts").insert({
+    author_id: user.id,
+    content: `${poeTag}${logTitle}\n\n${logBody}`,
+    type: "update",
+    is_public: true,
+  });
+
+  revalidatePath("/dashboard/feed");
+  revalidatePath("/dashboard/founder-score");
+
+  return { data: { score: refreshRes.data.score }, error: null };
+}
+
+export async function getTelemetryIntegrations() {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  const supabase = await createClient();
+  const { data } = await (supabase as any)
+    .from("telemetry_integrations")
+    .select("*")
+    .eq("profile_id", user.id)
+    .maybeSingle();
+  return data || null;
+}
+
+export async function saveTelemetryIntegrations(formData: FormData): Promise<ActionResult<{ ok: true }>> {
+  const user = await getCurrentUser();
+  if (!user) return { data: null, error: "Not authenticated" };
+
+  const github_repo = String(formData.get("github_repo") || "").trim();
+  const linear_project_id = String(formData.get("linear_project_id") || "").trim();
+  const stripe_account_id = String(formData.get("stripe_account_id") || "").trim();
+  const figma_file_id = String(formData.get("figma_file_id") || "").trim();
+  const posthog_project_id = String(formData.get("posthog_project_id") || "").trim();
+  const is_active = formData.get("is_active") === "true" || formData.get("is_active") === "on";
+
+  const supabase = await createClient();
+  const { error } = await (supabase as any)
+    .from("telemetry_integrations")
+    .upsert({
+      profile_id: user.id,
+      github_repo: github_repo || null,
+      linear_project_id: linear_project_id || null,
+      stripe_account_id: stripe_account_id || null,
+      figma_file_id: figma_file_id || null,
+      posthog_project_id: posthog_project_id || null,
+      is_active,
+    }, { onConflict: "profile_id" });
+
+  if (error) return { data: null, error: error.message };
+
+  revalidatePath("/dashboard/settings");
+  return { data: { ok: true }, error: null };
+}
+
+

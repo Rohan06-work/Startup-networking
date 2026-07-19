@@ -79,9 +79,10 @@ export function JobsFilterPanel({
   };
 
   return (
-    <div className="w-full space-y-5 rounded-2xl border border-slate-200/60 bg-white/60 p-5 shadow-sm backdrop-blur-xl dark:border-zinc-800/80 dark:bg-zinc-900/60">
-      {/* ── Header ─────────────────────────────────────────── */}
-      <div className="flex items-center justify-between border-b border-slate-200/50 pb-3 dark:border-zinc-800/60">
+    <div className="w-full space-y-6 rounded-3xl border border-white/20 bg-white/40 p-6 shadow-xl backdrop-blur-3xl dark:border-zinc-800/50 dark:bg-zinc-900/40 relative">
+      <div className="absolute inset-0 bg-gradient-to-b from-indigo-500/5 to-transparent pointer-events-none rounded-3xl" />
+      {/* === Header ========================================================= */}
+      <div className="flex items-center justify-between border-b border-white/20 pb-4 dark:border-zinc-800/50 relative z-10">
         <div className="flex items-center gap-2">
           <Filter className="h-4 w-4 text-indigo-500" />
           <h2 className="font-display text-xs font-black uppercase tracking-wider text-slate-700 dark:text-zinc-100">
@@ -96,9 +97,9 @@ export function JobsFilterPanel({
         </button>
       </div>
 
-      {/* ── Work Mode ──────────────────────────────────────── */}
+      {/* === Work Mode ======================================================= */}
       <FilterSection label="Work Mode">
-        <div className="flex gap-1 rounded-xl border border-slate-200/40 bg-slate-100/80 p-1 dark:border-zinc-800/40 dark:bg-zinc-950/40">
+        <div className="flex gap-1 rounded-2xl border border-white/20 bg-white/30 p-1.5 dark:border-zinc-700/30 dark:bg-zinc-900/40 shadow-inner relative z-10">
           {[
             { label: "All", value: undefined as boolean | undefined },
             { label: "Remote", value: true as boolean | undefined },
@@ -109,10 +110,10 @@ export function JobsFilterPanel({
               onClick={() =>
                 setFilters((prev) => ({ ...prev, is_remote: mode.value }))
               }
-              className={`flex-1 rounded-lg py-2 text-xs font-bold transition-all ${
+              className={`flex-1 rounded-xl py-2 text-xs font-bold transition-all duration-300 ${
                 filters.is_remote === mode.value
-                  ? "border border-slate-200/40 bg-white text-indigo-600 shadow-sm dark:border-zinc-700/50 dark:bg-zinc-800 dark:text-indigo-400"
-                  : "text-slate-500 hover:text-slate-700 dark:hover:text-zinc-200"
+                  ? "bg-white text-indigo-600 shadow-md dark:bg-zinc-800 dark:text-indigo-400 scale-100"
+                  : "text-slate-500 hover:text-slate-700 dark:hover:text-zinc-300 hover:bg-white/20 dark:hover:bg-zinc-800/30"
               }`}
             >
               {mode.label}
@@ -121,7 +122,7 @@ export function JobsFilterPanel({
         </div>
       </FilterSection>
 
-      {/* ── Location ───────────────────────────────────────── */}
+      {/* === Location ======================================================== */}
       <FilterSection label="Location" icon={<MapPin className="h-3.5 w-3.5" />}>
         <Input
           value={filters.location}
@@ -129,11 +130,11 @@ export function JobsFilterPanel({
             setFilters((prev) => ({ ...prev, location: e.target.value }))
           }
           placeholder="e.g. San Francisco, Bangalore"
-          className="h-9 rounded-xl border-slate-200 bg-white/70 text-xs focus-visible:ring-indigo-500/30 dark:border-zinc-800 dark:bg-zinc-950/30 dark:text-white"
+          className="h-10 rounded-xl border border-white/40 dark:border-zinc-700/50 bg-white/50 dark:bg-zinc-800/50 text-xs focus-visible:ring-indigo-500/50 focus:bg-white dark:focus:bg-zinc-900 focus:shadow-[0_0_15px_-5px_rgba(99,102,241,0.3)] transition-all dark:text-white"
         />
       </FilterSection>
 
-      {/* ── Job Type ───────────────────────────────────────── */}
+      {/* === Job Type ======================================================== */}
       <FilterSection label="Job Type">
         <div className="grid grid-cols-2 gap-1.5">
           {TYPE_OPTIONS.map((opt) => (
@@ -157,7 +158,7 @@ export function JobsFilterPanel({
         </div>
       </FilterSection>
 
-      {/* ── Skills & Stack ─────────────────────────────────── */}
+      {/* === Skills & Stack ================================================== */}
       <FilterSection
         label="Skills & Stack"
         icon={<Sparkles className="h-3.5 w-3.5 animate-pulse text-cyan-500" />}
@@ -171,7 +172,7 @@ export function JobsFilterPanel({
             }}
             onFocus={() => setShowSuggestions(true)}
             placeholder="Type skill e.g. React, Python"
-            className="h-9 rounded-xl border-slate-200 bg-white/70 text-xs focus-visible:ring-indigo-500/30 dark:border-zinc-800 dark:bg-zinc-950/30 dark:text-white"
+            className="h-10 rounded-xl border border-white/40 dark:border-zinc-700/50 bg-white/50 dark:bg-zinc-800/50 text-xs focus-visible:ring-indigo-500/50 focus:bg-white dark:focus:bg-zinc-900 focus:shadow-[0_0_15px_-5px_rgba(99,102,241,0.3)] transition-all dark:text-white"
           />
           {showSuggestions && suggestions.length > 0 && (
             <div className="absolute left-0 right-0 top-full z-50 mt-1 max-h-48 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl backdrop-blur-md dark:border-zinc-800 dark:bg-zinc-950/90">
@@ -210,7 +211,7 @@ export function JobsFilterPanel({
         )}
       </FilterSection>
 
-      {/* ── Compensation ───────────────────────────────────── */}
+      {/* === Compensation ==================================================== */}
       <div className="space-y-4 border-t border-slate-200/50 pt-4 dark:border-zinc-800/60">
         <FilterSection label="Min Annual Salary" icon={<DollarSign className="h-3.5 w-3.5 text-emerald-500" />}>
           <div className="flex items-center justify-between text-[11px]">
@@ -228,7 +229,7 @@ export function JobsFilterPanel({
               setFilters((prev) => ({ ...prev, salary_min: Number(e.target.value) }))
             }
             placeholder="e.g. 80000"
-            className="h-9 rounded-xl border-slate-200 bg-white/70 text-xs focus-visible:ring-indigo-500/30 dark:border-zinc-800 dark:bg-zinc-950/30 dark:text-white"
+            className="h-10 rounded-xl border border-white/40 dark:border-zinc-700/50 bg-white/50 dark:bg-zinc-800/50 text-xs focus-visible:ring-indigo-500/50 focus:bg-white dark:focus:bg-zinc-900 focus:shadow-[0_0_15px_-5px_rgba(99,102,241,0.3)] transition-all dark:text-white"
           />
         </FilterSection>
 
@@ -245,7 +246,7 @@ export function JobsFilterPanel({
               setFilters((prev) => ({ ...prev, equity_min: Number(e.target.value) }))
             }
             aria-label="Min Equity"
-            className="h-9 w-full rounded-xl border border-slate-200 bg-white/70 px-3 text-xs outline-none focus:ring-2 focus:ring-indigo-500/30 dark:border-zinc-800 dark:bg-zinc-950/30 dark:text-white"
+            className="h-10 w-full rounded-xl border border-white/40 dark:border-zinc-700/50 bg-white/50 dark:bg-zinc-800/50 px-3 text-xs outline-none focus:ring-indigo-500/50 focus:bg-white dark:focus:bg-zinc-900 focus:shadow-[0_0_15px_-5px_rgba(99,102,241,0.3)] transition-all dark:text-white"
           >
             <option value="0">Any Equity</option>
             <option value="0.1">0.1%+</option>
@@ -257,7 +258,7 @@ export function JobsFilterPanel({
         </FilterSection>
       </div>
 
-      {/* ── Startup Stage ──────────────────────────────────── */}
+      {/* === Startup Stage =================================================== */}
       <div className="border-t border-slate-200/50 pt-4 dark:border-zinc-800/60">
         <FilterSection label="Startup Stage">
           <div className="grid grid-cols-2 gap-1.5">
@@ -286,7 +287,7 @@ export function JobsFilterPanel({
   );
 }
 
-/* ── Helper component ──────────────────────────────────────────── */
+/* === Helper component ==================================================== */
 function FilterSection({
   label,
   icon,

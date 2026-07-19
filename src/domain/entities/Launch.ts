@@ -14,6 +14,7 @@ export interface Launch {
   votes_count: number;
   launch_date: string;
   created_at: string;
+  trending_score?: number;
 }
 
 export interface LaunchWithDetails extends Launch {

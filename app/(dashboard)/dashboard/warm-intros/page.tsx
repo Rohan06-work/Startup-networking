@@ -23,10 +23,41 @@ export default async function WarmIntrosPage() {
     .order("created_at", { ascending: false })
     .limit(50);
 
-  const { data: bounties } = await (supabase as any)
+  const { data: rawBounties } = await (supabase as any)
     .from("warm_intro_bounties")
-    .select("*, requester:profiles(full_name, username, avatar_url, role)")
+    .select(`
+      *,
+      startup:startups(
+        id,
+        name,
+        logo_url,
+        stage,
+        owner:profiles(id, username, full_name, avatar_url)
+      ),
+      job:jobs(id, title)
+    `)
     .order("created_at", { ascending: false });
+
+  const formattedBounties = (rawBounties || []).map((b: any) => ({
+    id: b.id,
+    description: b.description,
+    bounty_amount: b.reward_amount,
+    target_role: b.job?.title || "Strategic Connection",
+    target_company: b.startup?.name || "Our Venture",
+    requester: b.startup?.owner ? {
+      id: b.startup.owner.id,
+      avatar_url: b.startup.owner.avatar_url,
+      full_name: b.startup.owner.full_name,
+      username: b.startup.owner.username,
+    } : null,
+    startup_id: b.startup_id,
+    job_id: b.job_id,
+  }));
+
+  const { data: myStartups } = await supabase
+    .from("startups")
+    .select("id, name, stage, jobs(id, title)")
+    .eq("owner_id", user.id);
 
   return (
     <div className="w-full px-4 py-6 sm:px-6 lg:px-8 2xl:mx-auto 2xl:max-w-[1520px] animate-rise-in text-left">
@@ -52,8 +83,9 @@ export default async function WarmIntrosPage() {
       <BountyBoard 
         founders={(founders || []) as any[]} 
         intros={intros || []} 
-        bounties={bounties || []}
+        bounties={formattedBounties}
         currentUserId={user.id}
+        myStartups={(myStartups || []) as any[]}
       />
     </div>
   );

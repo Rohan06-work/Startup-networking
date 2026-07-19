@@ -40,10 +40,20 @@ export async function createJob(
   }
 
   const raw = Object.fromEntries(formData.entries());
+  let questionnaireParsed = undefined;
+  if (raw.questionnaire) {
+    try {
+      questionnaireParsed = JSON.parse(raw.questionnaire as string);
+    } catch (e) {
+      return { data: null, error: "Invalid questionnaire format" };
+    }
+  }
+
   const parsed = jobSchema.safeParse({
     ...raw,
     is_remote: raw.is_remote === "true",
     tag_ids: formData.getAll("tag_ids"),
+    questionnaire: questionnaireParsed,
   });
 
   if (!parsed.success) {
@@ -64,6 +74,7 @@ export async function createJob(
       equity_min: parsed.data.equity_min,
       equity_max: parsed.data.equity_max,
       status: parsed.data.status,
+      questionnaire: parsed.data.questionnaire,
     })
     .select("id")
     .single();
@@ -95,7 +106,19 @@ export async function applyToJob(
   if (existing) return { data: null, error: "You have already applied" };
 
   const raw = Object.fromEntries(formData.entries());
-  const parsed = applicationSchema.safeParse(raw);
+  let answersParsed = undefined;
+  if (raw.answers) {
+    try {
+      answersParsed = JSON.parse(raw.answers as string);
+    } catch (e) {
+      return { data: null, error: "Invalid answers format" };
+    }
+  }
+
+  const parsed = applicationSchema.safeParse({
+    ...raw,
+    answers: answersParsed,
+  });
   if (!parsed.success) {
     return { data: null, error: parsed.error.errors[0].message };
   }
@@ -105,6 +128,7 @@ export async function applyToJob(
     applicant_id: user.id,
     cover_letter: parsed.data.cover_letter,
     resume_url: parsed.data.resume_url || null,
+    answers: parsed.data.answers,
     status: "pending",
   });
 

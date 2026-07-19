@@ -94,12 +94,12 @@ export function SynergyCalculator() {
   const playbook = getPlaybook();
 
   return (
-    <div className="mx-auto w-full max-w-4xl rounded-[2.5rem] border border-slate-200/80 bg-white/70 p-6 md:p-10 shadow-[0_20px_50px_-30px_rgba(15,23,42,0.15)] backdrop-blur-2xl dark:border-zinc-800/80 dark:bg-zinc-900/60 relative overflow-hidden text-left mt-24">
-      {/* Ambient background glow */}
-      <div className="absolute top-0 right-0 w-48 h-48 bg-gradient-to-br from-blue-500/10 to-indigo-500/5 blur-3xl pointer-events-none rounded-full" />
+    <div className="noise-overlay mx-auto w-full max-w-4xl rounded-[2.5rem] border border-white/10 bg-white/60 dark:bg-card/45 p-6 md:p-10 shadow-[0_40px_80px_-40px_rgba(0,0,0,0.5)] backdrop-blur-2xl relative overflow-hidden text-left mt-24">
+      {/* Ambient shifting background glow */}
+      <div className="absolute -top-24 -right-24 w-80 h-80 bg-gradient-to-br from-blue-500/20 via-indigo-500/10 to-transparent blur-[80px] pointer-events-none rounded-full animate-pulse [animation-duration:8s]" />
+      <div className="absolute -bottom-24 -left-24 w-80 h-80 bg-gradient-to-tr from-emerald-500/10 via-teal-500/5 to-transparent blur-[80px] pointer-events-none rounded-full animate-pulse [animation-duration:10s]" />
       
       <div className="relative z-10 flex flex-col lg:flex-row gap-8 lg:items-center">
-        
         {/* Left side: Role selectors */}
         <div className="flex-1 space-y-6">
           <div>
@@ -137,6 +137,18 @@ export function SynergyCalculator() {
                   </button>
                 ))}
               </div>
+              {/* Animated skill tags for selected role */}
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                {ROLES.find((r) => r.id === yourRole)?.skills.map((skill, i) => (
+                  <span
+                    key={skill}
+                    className="animate-tag-pop inline-flex items-center rounded-full bg-blue-500/10 border border-blue-500/15 px-2.5 py-0.5 text-[10px] font-bold text-blue-600 dark:text-blue-400"
+                    style={{ animationDelay: `${i * 80}ms` }}
+                  >
+                    {skill}
+                  </span>
+                ))}
+              </div>
             </div>
 
             <div className="space-y-2">
@@ -161,6 +173,18 @@ export function SynergyCalculator() {
                   </button>
                 ))}
               </div>
+              {/* Animated skill tags for selected partner role */}
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                {ROLES.find((r) => r.id === partnerRole)?.skills.map((skill, i) => (
+                  <span
+                    key={skill}
+                    className="animate-tag-pop inline-flex items-center rounded-full bg-blue-500/10 border border-blue-500/15 px-2.5 py-0.5 text-[10px] font-bold text-blue-600 dark:text-blue-400"
+                    style={{ animationDelay: `${i * 80}ms` }}
+                  >
+                    {skill}
+                  </span>
+                ))}
+              </div>
             </div>
           </div>
 
@@ -168,7 +192,7 @@ export function SynergyCalculator() {
             type="button"
             disabled={calcStep === "loading"}
             onClick={calculateSynergy}
-            className="w-full flex h-12 items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black shadow-md shadow-blue-500/15 transition-all hover:scale-[1.01] active:scale-95 disabled:opacity-45"
+            className="glow-ring-cta w-full flex h-12 items-center justify-center gap-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-black shadow-md shadow-blue-500/15 transition-all hover:scale-[1.01] active:scale-95 disabled:opacity-45"
           >
             {calcStep === "loading" ? (
               <>
@@ -209,14 +233,32 @@ export function SynergyCalculator() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
-                className="text-center space-y-3"
+                className="w-full space-y-4 px-2"
               >
                 <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-500 border border-indigo-500/20 animate-pulse">
                   <Sparkles className="h-5.5 w-5.5 animate-spin" />
                 </div>
-                <div>
-                  <h4 className="text-xs font-black uppercase text-slate-800 dark:text-zinc-300">Calculating...</h4>
-                  <p className="text-[10px] text-muted-foreground mt-1 font-semibold animate-pulse">{CALC_STEPS[loadingStep]}</p>
+                <h4 className="text-xs font-black uppercase text-slate-800 dark:text-zinc-300 text-center">Calculating...</h4>
+                {/* Stepped progress bar */}
+                <div className="space-y-2">
+                  {CALC_STEPS.map((step, idx) => (
+                    <div key={idx} className="space-y-1">
+                      <p className={cn(
+                        "text-[10px] font-semibold transition-colors duration-300",
+                        idx <= loadingStep ? "text-blue-600 dark:text-blue-400" : "text-muted-foreground/50"
+                      )}>
+                        {step}
+                      </p>
+                      <div className="h-1 w-full rounded-full bg-slate-200/60 dark:bg-zinc-800/60 overflow-hidden">
+                        <motion.div
+                          className="h-full rounded-full bg-gradient-to-r from-blue-500 to-indigo-500"
+                          initial={{ width: '0%' }}
+                          animate={{ width: idx <= loadingStep ? '100%' : '0%' }}
+                          transition={{ duration: 0.6, ease: 'easeOut' }}
+                        />
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </motion.div>
             )}
@@ -233,34 +275,48 @@ export function SynergyCalculator() {
                 <div className="flex items-center gap-4">
                   <div className="relative h-20 w-20 flex items-center justify-center shrink-0">
                     <svg className="absolute inset-0 h-full w-full transform -rotate-90">
+                      <defs>
+                        <linearGradient id="score-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+                          <stop offset="0%" stopColor="#3b82f6" />
+                          <stop offset="50%" stopColor="#8b5cf6" />
+                          <stop offset="100%" stopColor="#10b981" />
+                        </linearGradient>
+                        <filter id="glow-shadow">
+                          <feDropShadow dx="0" dy="0" stdDeviation="3" floodColor="#6366f1" floodOpacity="0.4" />
+                        </filter>
+                      </defs>
                       <circle
                         cx="40"
                         cy="40"
                         r="34"
-                        className="stroke-slate-200 dark:stroke-zinc-800"
-                        strokeWidth="6"
+                        className="stroke-slate-100 dark:stroke-zinc-800/80"
+                        strokeWidth="5"
                         fill="transparent"
                       />
                       <motion.circle
                         cx="40"
                         cy="40"
                         r="34"
-                        className={cn(
-                          "stroke-blue-600 dark:stroke-blue-400",
-                          score < 70 && "stroke-amber-500 dark:stroke-amber-400"
-                        )}
+                        stroke="url(#score-grad)"
                         strokeWidth="6"
+                        strokeLinecap="round"
                         fill="transparent"
                         strokeDasharray={213}
                         strokeDashoffset={213 - (213 * score) / 100}
                         initial={{ strokeDashoffset: 213 }}
                         animate={{ strokeDashoffset: 213 - (213 * score) / 100 }}
-                        transition={{ duration: 0.8, ease: "easeOut" }}
+                        transition={{ duration: 1.1, ease: "easeOut" }}
+                        style={{ filter: "url(#glow-shadow)" }}
                       />
                     </svg>
-                    <span className="font-display text-lg font-black text-slate-900 dark:text-white">
+                    <motion.span
+                      className="font-display text-base font-black text-slate-900 dark:text-white relative z-10"
+                      initial={{ scale: 0.5, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      transition={{ type: 'spring', stiffness: 300, damping: 15, delay: 0.3 }}
+                    >
                       {score}%
-                    </span>
+                    </motion.span>
                   </div>
                   <div>
                     <span className="text-[9px] font-black uppercase tracking-wider text-muted-foreground">Synergy Score</span>

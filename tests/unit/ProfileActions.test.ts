@@ -36,6 +36,7 @@ vi.mock("@/lib/actions/auth.actions", () => ({
 vi.mock("@/src/config/dependencies", () => ({
   profileRepository: {
     updateProfile: updateProfileMock,
+    getProfileById: vi.fn().mockResolvedValue({ id: "user-1", full_name: "Ada Founder" }),
   },
 }));
 

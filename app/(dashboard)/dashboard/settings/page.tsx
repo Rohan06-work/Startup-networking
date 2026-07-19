@@ -10,6 +10,10 @@ import { VerificationCard } from "../../../../components/settings/VerificationCa
 import { BillingPortalCard } from "../../../../components/settings/BillingPortalCard";
 import { AccountDataControls } from "../../../../components/settings/AccountDataControls";
 import { AICredentialsForm } from "../../../../components/settings/AICredentialsForm";
+import { TelemetryIntegrationsCard } from "../../../../components/settings/TelemetryIntegrationsCard";
+import { SecurityLogsCard } from "../../../../components/settings/SecurityLogsCard";
+import { getUserSecurityLogs } from "@/lib/actions/security.actions";
+
 
 export const metadata: Metadata = { title: "Settings | StartupSync" };
 
@@ -41,11 +45,16 @@ export default async function SettingsPage({ searchParams }: PageProps) {
   // Conditional Data Fetching based on currentTab
   let allTags: Array<{ id: string; name: string }> = [];
   let launchPreferences: any = null;
+  let securityLogs: any[] | null = null;
 
   if (currentTab === "profile") {
     const { data: tagsRes } = await supabase.from("tags").select("id, name");
     allTags = (tagsRes || []) as { id: string; name: string }[];
+  } else if (currentTab === "security") {
+    const { data } = await getUserSecurityLogs();
+    securityLogs = data;
   } else if (currentTab === "preferences") {
+
     const [
       { data: userPreferences },
       { data: privacySettings },
@@ -91,11 +100,15 @@ export default async function SettingsPage({ searchParams }: PageProps) {
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:py-8 text-left">
-      <header className="mb-8">
-        <h1 className="text-3xl font-black text-slate-900 dark:text-white font-display">Account Settings</h1>
-        <p className="mt-1.5 text-sm font-semibold text-muted-foreground">
-          Configure your builder identity, security credentials, and networking parameters.
-        </p>
+      <header className="mb-10 premium-glass-card p-8 relative overflow-hidden group">
+        <div className="card-reflection" />
+        <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-r from-blue-500/5 via-indigo-500/5 to-purple-500/5 opacity-50 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
+        <div className="relative z-10">
+          <h1 className="text-3xl font-black text-slate-900 dark:text-white font-display">Account Settings</h1>
+          <p className="mt-2 text-sm font-semibold text-slate-500 dark:text-zinc-400 max-w-xl leading-relaxed">
+            Configure your builder identity, security credentials, and networking parameters.
+          </p>
+        </div>
       </header>
 
       <SettingsHUDLayout currentTab={currentTab} pendingInvitesCount={pendingInvitesCount ?? 0}>
@@ -109,6 +122,10 @@ export default async function SettingsPage({ searchParams }: PageProps) {
 
         {currentTab === "ai-keys" && (
           <AICredentialsForm profile={profile} userEmail={user.email ?? null} />
+        )}
+
+        {currentTab === "integrations" && (
+          <TelemetryIntegrationsCard />
         )}
 
         {currentTab === "billing" && (
@@ -125,7 +142,12 @@ export default async function SettingsPage({ searchParams }: PageProps) {
           </div>
         )}
 
+        {currentTab === "security" && (
+          <SecurityLogsCard logs={securityLogs} />
+        )}
+
         {currentTab === "invites" && (
+
           <ConnectionRequests profileId={profile.id} />
         )}
 

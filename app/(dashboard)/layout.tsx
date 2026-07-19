@@ -13,6 +13,7 @@ import { getProfileCompletion } from "@/lib/launch/policies";
 import { PreferenceSync } from "@/components/layout/PreferenceSync";
 import { AchievementStrip } from "@/components/onboarding/AchievementStrip";
 import type { AchievementType } from "@/lib/launch/types";
+import { QuickActionDock } from "@/components/dashboard/QuickActionDock";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   await requireUser("/dashboard");
@@ -87,7 +88,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   return (
     <QueryProvider>
       <div className="enterprise-shell relative flex h-screen overflow-hidden bg-background signature-surface">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(820px_340px_at_18%_-10%,rgba(37,99,235,0.10),transparent_62%),radial-gradient(760px_300px_at_92%_0%,rgba(244,114,86,0.10),transparent_68%),radial-gradient(700px_360px_at_52%_100%,rgba(16,185,129,0.08),transparent_70%)]" />
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(820px_340px_at_18%_-10%,rgba(59,130,246,0.15),transparent_60%),radial-gradient(760px_300px_at_92%_0%,rgba(139,92,246,0.12),transparent_68%)]" />
 
         <NotificationSync
           userId={profile?.id}
@@ -119,6 +120,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         </div>
         <CommandPalette />
         <MobileBottomNav />
+        <QuickActionDock />
       </div>
     </QueryProvider>
   );

@@ -56,7 +56,12 @@ function relevanceScore(query: string, item: SearchResultItem): number {
   score += overlapRatio(queryTokens, normalizedSubtitle) * 18;
   score += overlapRatio(queryTokens, normalizedMetadata) * 12;
 
-  if (item.metadata.trusted === true) score += 2;
+  if (item.metadata.trusted === true) score += 30; // Substantial high-signal verification boost
+  
+  if (typeof item.metadata.founderScore === "number") {
+    score += Math.min(item.metadata.founderScore / 10, 20); // Boost up to 20 points based on founder score
+  }
+
   return score;
 }
 

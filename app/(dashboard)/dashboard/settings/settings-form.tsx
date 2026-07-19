@@ -34,6 +34,12 @@ export function SettingsForm({
   // Bio state
   const [bioText, setBioText] = useState(profile.bio ?? "");
 
+  // Array states
+  const [skills, setSkills] = useState<string[]>(profile.skills || []);
+  const [lookingFor, setLookingFor] = useState<string[]>(profile.looking_for || []);
+  const [languages, setLanguages] = useState<string[]>(profile.languages || []);
+  const [previousStartups, setPreviousStartups] = useState<string[]>(profile.previous_startups || []);
+
   // Close dropdown on outside click
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -57,6 +63,18 @@ export function SettingsForm({
     selectedTags.forEach((t) => {
       fd.append("tag_ids", t.id);
     });
+
+    fd.delete("skills");
+    skills.forEach(s => fd.append("skills", s));
+
+    fd.delete("looking_for");
+    lookingFor.forEach(s => fd.append("looking_for", s));
+
+    fd.delete("languages");
+    languages.forEach(s => fd.append("languages", s));
+
+    fd.delete("previous_startups");
+    previousStartups.forEach(s => fd.append("previous_startups", s));
 
     const profileRes = await updateProfile(fd);
 
@@ -148,6 +166,14 @@ export function SettingsForm({
             <label className="text-xs font-black uppercase tracking-wider text-muted-foreground">Username</label>
             <input name="username" defaultValue={profile.username} className={inputCls} />
           </div>
+          <div className="space-y-1.5">
+            <label className="text-xs font-black uppercase tracking-wider text-muted-foreground">City</label>
+            <input name="city" defaultValue={profile.city ?? ""} placeholder="San Francisco" className={inputCls} />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-xs font-black uppercase tracking-wider text-muted-foreground">Country</label>
+            <input name="country" defaultValue={profile.country ?? ""} placeholder="United States" className={inputCls} />
+          </div>
         </div>
 
         {/* Hidden field to pass avatarUrl in Form submission */}
@@ -174,34 +200,85 @@ export function SettingsForm({
         </div>
       </section>
 
-      {/* Expertise Pill Tags Selector */}
+      {/* Startup & Industry */}
+      <section className="rounded-2xl border border-slate-200/80 bg-white/80 p-6 backdrop-blur-md dark:border-zinc-800/80 dark:bg-zinc-900/60 relative overflow-hidden">
+        <h2 className="text-base font-black text-slate-800 dark:text-zinc-100 font-display">Startup & Industry</h2>
+        <p className="mt-1 text-xs text-muted-foreground">Current stage, industry, and previous experience.</p>
+
+        <div className="mt-6 grid gap-5 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <label className="text-xs font-black uppercase tracking-wider text-muted-foreground">Industry</label>
+            <input name="industry" defaultValue={profile.industry ?? ""} placeholder="e.g. AI, FinTech, DevTools" className={inputCls} />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-xs font-black uppercase tracking-wider text-muted-foreground">Current Stage</label>
+            <select name="current_stage" defaultValue={profile.current_stage ?? ""} className={inputCls}>
+              <option value="">Select Stage</option>
+              <option value="Idea">Idea</option>
+              <option value="Pre-Seed">Pre-Seed</option>
+              <option value="Seed">Seed</option>
+              <option value="Series A">Series A</option>
+              <option value="Series B+">Series B+</option>
+            </select>
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-xs font-black uppercase tracking-wider text-muted-foreground">Funding Raised</label>
+            <input name="funding_raised" defaultValue={profile.funding_raised ?? ""} placeholder="e.g. $1.2M, Undisclosed, Bootstrapped" className={inputCls} />
+          </div>
+        </div>
+
+        <div className="mt-5 space-y-1.5">
+          <label className="text-xs font-black uppercase tracking-wider text-muted-foreground">Previous Startups (Press Enter to add)</label>
+          <ArrayInput values={previousStartups} setValues={setPreviousStartups} placeholder="e.g. Stripe, Acme Corp" />
+        </div>
+      </section>
+
+      {/* Expertise Pill Tags Selector & Skills */}
       <section className="rounded-2xl border border-slate-200/80 bg-white/80 p-6 backdrop-blur-md dark:border-zinc-800/80 dark:bg-zinc-900/60 relative overflow-hidden">
         <h2 className="text-base font-black text-slate-800 dark:text-zinc-100 font-display">Competency & Skill Stack</h2>
         <p className="mt-1 text-xs text-muted-foreground">Select relevant tools, techniques, and tags to drive synergy calculations across the ecosystem.</p>
 
+        <div className="mt-5 space-y-1.5">
+          <label className="text-xs font-black uppercase tracking-wider text-muted-foreground">Custom Skills (Press Enter to add)</label>
+          <ArrayInput values={skills} setValues={setSkills} placeholder="e.g. Product Management, Python, UX Design" />
+        </div>
+        
+        <div className="mt-5 space-y-1.5">
+          <label className="text-xs font-black uppercase tracking-wider text-muted-foreground">Languages (Press Enter to add)</label>
+          <ArrayInput values={languages} setValues={setLanguages} placeholder="e.g. English, Spanish, Mandarin" />
+        </div>
+
+        <div className="mt-5 space-y-1.5">
+          <label className="text-xs font-black uppercase tracking-wider text-muted-foreground">What I am looking for (Press Enter to add)</label>
+          <ArrayInput values={lookingFor} setValues={setLookingFor} placeholder="e.g. Co-founder, Seed Investment, Mentorship" />
+        </div>
+
         {/* Selected Tags Pills */}
-        <div className="mt-5 flex flex-wrap gap-2 min-h-11 p-2 bg-slate-50 dark:bg-zinc-950/40 rounded-xl border border-slate-150 dark:border-zinc-800/80">
-          {selectedTags.length > 0 ? (
-            selectedTags.map((tag) => (
-              <span
-                key={tag.id}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-violet-50 dark:bg-violet-950/40 border border-violet-200/50 dark:border-violet-800/30 text-xs font-extrabold text-violet-750 dark:text-violet-300 rounded-lg group"
-              >
-                {tag.name}
-                <button
-                  type="button"
-                  onClick={() => removeTag(tag.id)}
-                  className="rounded-full p-0.5 hover:bg-violet-200/50 dark:hover:bg-violet-900/40 transition-colors text-violet-500 hover:text-violet-750 shrink-0"
+        <div className="mt-6">
+          <label className="text-xs font-black uppercase tracking-wider text-muted-foreground mb-1.5 block">Global Ecosystem Tags</label>
+          <div className="flex flex-wrap gap-2 min-h-11 p-2 bg-slate-50 dark:bg-zinc-950/40 rounded-xl border border-slate-150 dark:border-zinc-800/80">
+            {selectedTags.length > 0 ? (
+              selectedTags.map((tag) => (
+                <span
+                  key={tag.id}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-violet-50 dark:bg-violet-950/40 border border-violet-200/50 dark:border-violet-800/30 text-xs font-extrabold text-violet-750 dark:text-violet-300 rounded-lg group"
                 >
-                  <X className="h-3 w-3" />
-                </button>
+                  {tag.name}
+                  <button
+                    type="button"
+                    onClick={() => removeTag(tag.id)}
+                    className="rounded-full p-0.5 hover:bg-violet-200/50 dark:hover:bg-violet-900/40 transition-colors text-violet-500 hover:text-violet-750 shrink-0"
+                  >
+                    <X className="h-3 w-3" />
+                  </button>
+                </span>
+              ))
+            ) : (
+              <span className="text-xs text-muted-foreground italic p-2 flex items-center gap-1.5">
+                <Info className="h-3.5 w-3.5" /> No tags selected yet. Type below to search.
               </span>
-            ))
-          ) : (
-            <span className="text-xs text-muted-foreground italic p-2 flex items-center gap-1.5">
-              <Info className="h-3.5 w-3.5" /> No tags selected yet. Type below to search.
-            </span>
-          )}
+            )}
+          </div>
         </div>
 
         {/* Search & Selector Dropdown */}
@@ -254,10 +331,6 @@ export function SettingsForm({
 
         <div className="mt-6 grid gap-5 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <label className="text-xs font-black uppercase tracking-wider text-muted-foreground">Location</label>
-            <input name="location" defaultValue={profile.location ?? ""} placeholder="San Francisco, CA" className={inputCls} />
-          </div>
-          <div className="space-y-1.5">
             <label className="text-xs font-black uppercase tracking-wider text-muted-foreground">Website</label>
             <input name="website" type="text" inputMode="url" defaultValue={profile.website ?? ""} placeholder="https://yourdomain.com" className={inputCls} />
           </div>
@@ -269,28 +342,27 @@ export function SettingsForm({
             <label className="text-xs font-black uppercase tracking-wider text-muted-foreground">Twitter/X Handle</label>
             <input name="twitter_handle" defaultValue={profile.twitter_handle ?? ""} placeholder="yourhandle" className={inputCls} />
           </div>
+          <div className="space-y-1.5">
+            <label className="text-xs font-black uppercase tracking-wider text-muted-foreground">Calendar / Booking URL</label>
+            <input name="calendar_url" type="text" inputMode="url" defaultValue={profile.calendar_url ?? ""} placeholder="https://cal.com/your-handle" className={inputCls} />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-xs font-black uppercase tracking-wider text-muted-foreground">Portfolio URL</label>
+            <input name="portfolio_url" type="text" inputMode="url" defaultValue={profile.portfolio_url ?? ""} placeholder="https://dribbble.com/your-handle" className={inputCls} />
+          </div>
+          <div className="space-y-1.5">
+            <label className="text-xs font-black uppercase tracking-wider text-muted-foreground">GitHub Profile URL</label>
+            <input name="github_url" type="text" inputMode="url" defaultValue={profile.github_url ?? ""} placeholder="https://github.com/your-handle" className={inputCls} />
+          </div>
         </div>
       </section>
 
       {/* Proof of Work & Availability */}
       <section className="rounded-2xl border border-slate-200/80 bg-white/80 p-6 backdrop-blur-md dark:border-zinc-800/80 dark:bg-zinc-900/60 relative overflow-hidden">
-        <h2 className="text-base font-black text-slate-800 dark:text-zinc-100 font-display">Proof of Work & Availability</h2>
-        <p className="mt-1 text-xs text-muted-foreground">Boost your trust score by linking your code and stating your current employment readiness.</p>
-
-        <div className="mt-6 space-y-1.5">
-          <label className="text-xs font-black uppercase tracking-wider text-muted-foreground">GitHub Profile URL</label>
-          <input 
-            name="github_url" 
-            type="text" 
-            inputMode="url" 
-            defaultValue={(profile as any).github_url ?? ""} 
-            placeholder="https://github.com/your-handle" 
-            className={inputCls} 
-          />
-        </div>
+        <h2 className="text-base font-black text-slate-800 dark:text-zinc-100 font-display">Availability Modes</h2>
+        <p className="mt-1 text-xs text-muted-foreground">State your current employment and collaboration readiness.</p>
 
         <div className="mt-6 space-y-3">
-          <label className="text-xs font-black uppercase tracking-wider text-muted-foreground">Availability Modes</label>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {[
               { id: 'cofounder', label: 'Cofounder' },
@@ -305,7 +377,7 @@ export function SettingsForm({
                   type="checkbox"
                   name="availability_mode"
                   value={mode.id}
-                  defaultChecked={((profile as any).availability_mode || []).includes(mode.id)}
+                  defaultChecked={(profile.availability_mode || []).includes(mode.id)}
                   className="h-4.5 w-4.5 rounded border-slate-300 dark:border-zinc-800 accent-violet-650"
                 />
                 <span className="text-xs font-bold text-slate-700 dark:text-zinc-300">
@@ -314,6 +386,27 @@ export function SettingsForm({
               </label>
             ))}
           </div>
+        </div>
+      </section>
+
+      {/* UI Preferences (Local) */}
+      <section className="rounded-2xl border border-slate-200/80 bg-white/80 p-6 backdrop-blur-md dark:border-zinc-800/80 dark:bg-zinc-900/60 relative overflow-hidden">
+        <h2 className="text-base font-black text-slate-800 dark:text-zinc-100 font-display">UI & Layout</h2>
+        <p className="mt-1 text-xs text-muted-foreground">Customize your local dashboard experience.</p>
+        <div className="mt-5 flex items-center gap-3">
+          <input
+            type="checkbox"
+            id="quick_action_dock_toggle"
+            defaultChecked={typeof window !== "undefined" && localStorage.getItem("startupsync-quick-dock-enabled") !== "false"}
+            onChange={(e) => {
+              localStorage.setItem("startupsync-quick-dock-enabled", e.target.checked.toString());
+              window.dispatchEvent(new Event("startupsync-dock-toggled"));
+            }}
+            className="h-4.5 w-4.5 rounded border-slate-300 dark:border-zinc-800 accent-violet-650"
+          />
+          <label htmlFor="quick_action_dock_toggle" className="text-sm font-bold text-slate-700 dark:text-zinc-300 cursor-pointer">
+            Show Floating Quick Action Dock
+          </label>
         </div>
       </section>
 
@@ -361,3 +454,37 @@ const inputCls = cn(
   "w-full rounded-xl border border-slate-200 bg-background/85 px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground",
   "focus:outline-none focus:ring-2 focus:ring-violet-500/50 focus:border-violet-500/50 transition-all font-medium"
 );
+
+function ArrayInput({ values, setValues, placeholder }: { values: string[], setValues: (v: string[]) => void, placeholder: string }) {
+  const [inputValue, setInputValue] = useState("");
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter" || e.key === ",") {
+      e.preventDefault();
+      const val = inputValue.trim();
+      if (val && !values.includes(val)) {
+        setValues([...values, val]);
+      }
+      setInputValue("");
+    }
+  };
+  return (
+    <div className="flex flex-wrap gap-2 min-h-10 p-2 bg-slate-50 dark:bg-zinc-950/40 rounded-xl border border-slate-150 dark:border-zinc-800/80 focus-within:border-violet-500/50 focus-within:ring-1 focus-within:ring-violet-500/50 transition-all">
+      {values.map((v, i) => (
+        <span key={i} className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 dark:bg-blue-950/40 border border-blue-200/50 dark:border-blue-800/30 text-[11px] font-bold text-blue-700 dark:text-blue-300 rounded-lg">
+          {v}
+          <button type="button" onClick={() => setValues(values.filter(x => x !== v))} className="hover:text-blue-900 dark:hover:text-blue-100">
+            <X className="h-3 w-3" />
+          </button>
+        </span>
+      ))}
+      <input 
+        type="text" 
+        value={inputValue} 
+        onChange={(e) => setInputValue(e.target.value)} 
+        onKeyDown={handleKeyDown}
+        placeholder={values.length === 0 ? placeholder : "Add another..."}
+        className="flex-1 bg-transparent min-w-[120px] text-xs focus:outline-none placeholder:text-muted-foreground"
+      />
+    </div>
+  );
+}

@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { signUpSchema, signInSchema } from "@/lib/validations/schemas";
 import type { ActionResult } from "@/types/app.types";
 import { profileRepository } from "@/src/config/dependencies";
+import { logSecurityEvent } from "./security.actions";
 
 export async function signUp(formData: FormData): Promise<ActionResult<null>> {
   const raw = {
@@ -34,7 +35,7 @@ export async function signUp(formData: FormData): Promise<ActionResult<null>> {
     return { data: null, error: "Username is already taken" };
   }
 
-  const { error } = await supabase.auth.signUp({
+  const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
@@ -47,6 +48,10 @@ export async function signUp(formData: FormData): Promise<ActionResult<null>> {
   });
 
   if (error) return { data: null, error: error.message };
+
+  if (data?.user) {
+    await logSecurityEvent(data.user.id, "Account Created", "User successfully registered a new account");
+  }
 
   return { data: null, error: null };
 }
@@ -63,12 +68,16 @@ export async function signIn(formData: FormData): Promise<ActionResult<null> | n
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({
+  const { data, error } = await supabase.auth.signInWithPassword({
     email: parsed.data.email,
     password: parsed.data.password,
   });
 
   if (error) return { data: null, error: error.message };
+
+  if (data?.user) {
+    await logSecurityEvent(data.user.id, "Sign In Successful", "User logged in with email and password");
+  }
 
   const next = formData.get("next");
   const redirectPath =

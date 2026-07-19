@@ -3,10 +3,14 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Bell, Briefcase, Command, Cpu, Home, MessageSquare, Network, Search, Settings, Sparkles, Users } from "lucide-react";
+import { 
+  Bell, Briefcase, Command, Cpu, Home, MessageSquare, Network, Search, 
+  Settings, Sparkles, Users, Loader2 
+} from "lucide-react";
 import { useUIStore } from "@/stores/useUIStore";
 import { useCallback } from "react";
 import { useDialogFocus } from "@/hooks/useDialogFocus";
+import { searchProfilesSemantically } from "@/lib/actions/ai.actions";
 
 const commandItems = [
   { label: "Feed", href: "/dashboard/feed", keywords: "feed home updates", group: "Navigate", shortcut: "G F", icon: Home },
@@ -27,6 +31,9 @@ export function CommandPalette() {
   const router = useRouter();
   const { commandPaletteOpen, setCommandPaletteOpen } = useUIStore();
   const [query, setQuery] = useState("");
+  const [semanticResults, setSemanticResults] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
+
   const closePalette = useCallback(
     () => setCommandPaletteOpen(false),
     [setCommandPaletteOpen],
@@ -36,10 +43,11 @@ export function CommandPalette() {
     closePalette,
   );
 
+  // Keyboard shortcut listener: Cmd/Ctrl + K (standard)
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       const isK = event.key.toLowerCase() === "k";
-      if ((event.metaKey || event.ctrlKey) && event.shiftKey && isK) {
+      if ((event.metaKey || event.ctrlKey) && isK) {
         event.preventDefault();
         setCommandPaletteOpen(!commandPaletteOpen);
       } else if (event.key === "Escape") {
@@ -52,8 +60,36 @@ export function CommandPalette() {
   }, [commandPaletteOpen, setCommandPaletteOpen]);
 
   useEffect(() => {
-    if (!commandPaletteOpen) setQuery("");
+    if (!commandPaletteOpen) {
+      setQuery("");
+      setSemanticResults([]);
+    }
   }, [commandPaletteOpen]);
+
+  // Debounced search logic for pgvector semantic lookup
+  useEffect(() => {
+    if (!query.trim() || query.length < 3) {
+      setSemanticResults([]);
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    const delayDebounceFn = setTimeout(async () => {
+      try {
+        const res = await searchProfilesSemantically(query);
+        if (res.data) {
+          setSemanticResults(res.data);
+        }
+      } catch (err) {
+        console.error("Command palette semantic search failed:", err);
+      } finally {
+        setLoading(false);
+      }
+    }, 450); // 450ms debounce
+
+    return () => clearTimeout(delayDebounceFn);
+  }, [query]);
 
   const results = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -82,7 +118,7 @@ export function CommandPalette() {
       className="fixed inset-0 z-[80] bg-background/75 backdrop-blur-sm"
       onClick={() => setCommandPaletteOpen(false)}
     >
-      <div className="mx-auto mt-[10vh] w-full max-w-2xl px-4">
+      <div className="mx-auto mt-[10vh] w-full max-w-2xl px-4 animate-scale-in">
         <div
           ref={dialogRef}
           role="dialog"
@@ -98,15 +134,62 @@ export function CommandPalette() {
               autoFocus
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Jump to pages, actions, and tools..."
+              placeholder="Search features, or find founders semantically (e.g. 'Fintech pre-seed developer')..."
               className="w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
             />
             <span className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-0.5 text-[9px] text-muted-foreground uppercase font-mono font-bold">
               <Command className="h-2.5 w-2.5" />
-              <span>⇧ K</span>
+              <span>K</span>
             </span>
           </div>
-          <div className="max-h-[56vh] overflow-y-auto p-2">
+          
+          <div className="max-h-[56vh] overflow-y-auto p-2 space-y-3">
+            {/* Semantic Loader */}
+            {loading && (
+              <div className="flex items-center justify-center py-4 gap-2 text-xs font-black text-brand-400 uppercase tracking-widest">
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Searching Ecosystem...
+              </div>
+            )}
+
+            {/* Semantic Matches Group */}
+            {semanticResults.length > 0 && (
+              <div className="border-b border-border/50 pb-2.5">
+                <p className="px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-brand-400 flex items-center gap-1">
+                  <Sparkles className="h-3.5 w-3.5" /> Ecosystem Matches (AI)
+                </p>
+                <div className="space-y-1">
+                  {semanticResults.map((profile) => (
+                    <button
+                      key={profile.id}
+                      onClick={() => {
+                        setCommandPaletteOpen(false);
+                        router.push(`/dashboard/founders/${profile.username}`);
+                      }}
+                      className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm hover:bg-muted border border-transparent transition-all"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border/70 bg-background/60 overflow-hidden shrink-0">
+                          {profile.avatar_url ? (
+                            <img src={profile.avatar_url} className="w-full h-full object-cover" alt="" />
+                          ) : (
+                            <Users className="h-4 w-4 text-muted-foreground" />
+                          )}
+                        </span>
+                        <div className="min-w-0 text-left">
+                          <p className="font-semibold truncate">{profile.full_name}</p>
+                          <p className="text-[11px] text-muted-foreground truncate max-w-sm">{profile.bio}</p>
+                        </div>
+                      </div>
+                      <span className="rounded-md border border-brand-500/20 bg-brand-500/10 px-2 py-0.5 text-[9px] text-brand-400 font-black flex items-center gap-0.5 shrink-0">
+                        <Sparkles className="h-3 w-3" /> {Math.round(profile.similarity * 100)}% Match
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {results.length > 0 ? (
               Object.entries(groupedResults).map(([group, items]) => (
                 <div key={group} className="mb-3">
@@ -124,7 +207,7 @@ export function CommandPalette() {
                             setCommandPaletteOpen(false);
                             router.push(item.href);
                           }}
-                          className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm transition-all ${
+                          className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm transition-all ${
                             active
                               ? "bg-brand-500/15 text-brand-300 border border-brand-500/25"
                               : "text-foreground hover:bg-muted border border-transparent"
@@ -149,14 +232,16 @@ export function CommandPalette() {
                 </div>
               ))
             ) : (
-              <div className="px-3 py-8 text-center">
-                <p className="text-sm text-foreground">No matches found</p>
-                <p className="mt-1 text-xs text-muted-foreground">Try searching for pages, features, or actions.</p>
-              </div>
+              semanticResults.length === 0 && (
+                <div className="px-3 py-8 text-center animate-fade-in">
+                  <p className="text-sm text-foreground">No matches found</p>
+                  <p className="mt-1 text-xs text-muted-foreground">Try searching for pages, features, or founders.</p>
+                </div>
+              )
             )}
           </div>
           <div className="flex items-center justify-between border-t border-border/80 px-4 py-2 text-[11px] text-muted-foreground">
-            <p>Tip: Use Cmd/Ctrl + Shift + K anytime</p>
+            <p>Tip: Press Cmd/Ctrl + K anytime</p>
             <Link href="/dashboard/feed" onClick={() => setCommandPaletteOpen(false)} className="hover:text-foreground">
               Go to Feed
             </Link>
