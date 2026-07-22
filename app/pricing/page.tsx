@@ -1,21 +1,22 @@
 "use client";
 
 import { useState } from "react";
-// Metadata is exported from app/pricing/layout.tsx
 import Link from "next/link";
 import {
   Check, Zap, Rocket, Building, ShieldCheck, Users,
-  Star, TrendingUp, ArrowRight, Sparkles, Clock, X
+  Star, TrendingUp, ArrowRight, Sparkles, Clock, X,
+  Calculator, DollarSign, HelpCircle, ChevronDown, CheckCircle2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/navigation/footer";
+import { cn } from "@/lib/utils/helpers";
 
 // ─── Social proof ticker ──────────────────────────────────────────────────────
 const SOCIAL_PROOF = [
-  { name: "Arjun M.", role: "Founder @ PayFlow", avatar: "AM", text: "Went from 0 to 3 hires in 2 weeks." },
-  { name: "Priya S.", role: "CTO @ NexaAI", avatar: "PS", text: "Best networking platform for builders." },
-  { name: "Rahul K.", role: "Recruiter @ ScaleUp", avatar: "RK", text: "Found our entire engineering team here." },
+  { name: "Arjun Mehta", role: "Founder @ PayFlow", avatar: "AM", text: "Found our founding AI engineer in 10 days. Saved over $25k in agency headhunter fees.", metric: "$1.2M Raised" },
+  { name: "Priya Sharma", role: "CTO @ NexaAI", avatar: "PS", text: "The AI Matchmaker and proof-of-work feed filtered out 95% of unqualified noise.", metric: "3 Hires Made" },
+  { name: "Rahul Kapoor", role: "Head of Talent @ ScaleUp", avatar: "RK", text: "The 30-day cofounder trial agreements and candidate pipeline are unmatched.", metric: "14 Roles Filled" },
 ];
 
 // ─── Plans data ───────────────────────────────────────────────────────────────
@@ -26,21 +27,22 @@ const PLANS = [
     monthlyPrice: 0,
     annualPrice: 0,
     period: "forever free",
-    description: "Explore the ecosystem. No credit card needed.",
+    description: "Explore the ecosystem, build proof-of-work, and connect with peers.",
     icon: Rocket,
-    accentColor: "from-slate-500 to-slate-600",
+    accentColor: "from-slate-500 to-slate-700",
     glowColor: "rgba(100,116,139,0.15)",
     badgeText: null,
     badgeBg: null,
-    cardBg: "bg-card/60 dark:bg-white/[0.02]",
-    cardBorder: "border-border/70 dark:border-white/8",
-    buttonStyle: "bg-slate-800 hover:bg-slate-700 dark:bg-white/10 dark:hover:bg-white/20 text-white border-0",
+    cardBg: "bg-white/60 dark:bg-zinc-900/40 backdrop-blur-2xl",
+    cardBorder: "border-slate-200/80 dark:border-zinc-800/80",
+    buttonStyle: "bg-slate-900 hover:bg-slate-800 dark:bg-white/10 dark:hover:bg-white/20 text-white border-0",
     features: [
-      { text: "Startup discovery feed", hot: false },
-      { text: "Direct messaging (5/day)", hot: false },
-      { text: "Apply to any job", hot: false },
-      { text: "Profile verification badge", hot: false },
-      { text: "Portfolio showcase", hot: false },
+      { text: "Startup & Builder discovery feed", hot: false },
+      { text: "Direct messaging (5/day limit)", hot: false },
+      { text: "Apply to transparent jobs", hot: false },
+      { text: "Profile verification & badges", hot: false },
+      { text: "Proof-of-Work portfolio showcase", hot: false },
+      { text: "Community channels access", hot: false },
     ],
     highlight: false,
     savings: null,
@@ -51,48 +53,51 @@ const PLANS = [
     monthlyPrice: 49,
     annualPrice: 39,
     period: "/mo",
-    description: "Launch your startup and build your dream team.",
+    description: "Launch your startup, post open roles, and run 30-day cofounder trials.",
     icon: Zap,
-    accentColor: "from-blue-500 to-indigo-600",
-    glowColor: "rgba(99,102,241,0.3)",
+    accentColor: "from-blue-500 via-indigo-600 to-purple-600",
+    glowColor: "rgba(99,102,241,0.35)",
     badgeText: "⚡ Most Popular",
-    badgeBg: "bg-gradient-to-r from-blue-600 to-indigo-600",
-    cardBg: "bg-gradient-to-br from-blue-600/10 via-indigo-600/5 to-transparent dark:from-blue-500/15 dark:via-indigo-500/8",
-    cardBorder: "border-blue-500/40 dark:border-blue-400/30",
-    buttonStyle: "bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-xl shadow-blue-500/30",
+    badgeBg: "bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600",
+    cardBg: "bg-gradient-to-br from-blue-600/10 via-indigo-600/5 to-purple-600/10 dark:from-blue-500/15 dark:via-indigo-500/10 dark:to-purple-500/15 backdrop-blur-3xl",
+    cardBorder: "border-blue-500/40 dark:border-blue-400/40 ring-1 ring-blue-500/20",
+    buttonStyle: "bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 hover:from-blue-500 hover:to-purple-500 text-white shadow-xl shadow-indigo-500/30 active:scale-95",
     features: [
-      { text: "1 Startup profile (public)", hot: false },
-      { text: "Unlimited job posts", hot: true },
-      { text: "Candidate management CRM", hot: false },
-      { text: "Build-in-public tools", hot: true },
-      { text: "Founder networking hub", hot: false },
-      { text: "Analytics dashboard", hot: false },
+      { text: "1 Published Startup Profile", hot: false },
+      { text: "Unlimited Transparent Job Posts", hot: true },
+      { text: "AI Job Description Auto-Fill Parser", hot: true },
+      { text: "30-Day Cofounder Trial Agreements", hot: true },
+      { text: "Candidate Sourcing & Review CRM", hot: false },
+      { text: "Account Visitor Analytics ('Who Viewed')", hot: true },
+      { text: "Unlimited Direct Messaging", hot: false },
+      { text: "Priority Feed Placement", hot: false },
     ],
     highlight: true,
     savings: "Save $120/yr",
   },
   {
-    name: "Recruiter",
+    name: "Recruiter / Scale",
     planId: "recruiter",
     monthlyPrice: 199,
     annualPrice: 159,
     period: "/mo",
-    description: "Scale hiring for established startups.",
+    description: "Multi-seat sourcing engine for scaling venture-backed startups.",
     icon: Building,
     accentColor: "from-violet-500 to-purple-600",
-    glowColor: "rgba(139,92,246,0.2)",
-    badgeText: "🏆 Enterprise",
+    glowColor: "rgba(139,92,246,0.25)",
+    badgeText: "🏆 Growth & Enterprise",
     badgeBg: "bg-gradient-to-r from-violet-600 to-purple-600",
-    cardBg: "bg-card/60 dark:bg-white/[0.02]",
-    cardBorder: "border-violet-500/30 dark:border-violet-400/20",
-    buttonStyle: "bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white shadow-xl shadow-violet-500/25",
+    cardBg: "bg-white/60 dark:bg-zinc-900/40 backdrop-blur-2xl",
+    cardBorder: "border-purple-500/30 dark:border-purple-400/30",
+    buttonStyle: "bg-gradient-to-r from-violet-600 to-purple-600 hover:from-violet-500 hover:to-purple-500 text-white shadow-xl shadow-purple-500/25 active:scale-95",
     features: [
-      { text: "Everything in Founder", hot: false },
-      { text: "Advanced AI candidate matching", hot: true },
-      { text: "Priority job placement boost", hot: true },
-      { text: "Multi-seat team collaborations", hot: false },
-      { text: "Full API access", hot: false },
-      { text: "Custom branding & white-label", hot: false },
+      { text: "Everything in Founder Tier", hot: false },
+      { text: "AI Resume & Candidate Match Radar", hot: true },
+      { text: "Multi-Seat Hiring Pipeline (5 seats)", hot: true },
+      { text: "Priority Job Placement Boost", hot: true },
+      { text: "Outreach Automation & Email Export", hot: false },
+      { text: "Dedicated Talent Partner Support", hot: false },
+      { text: "Custom Branding & White-Labeling", hot: false },
     ],
     highlight: false,
     savings: "Save $480/yr",
@@ -101,266 +106,338 @@ const PLANS = [
 
 // ─── Stats bar ────────────────────────────────────────────────────────────────
 const STATS = [
-  { value: "12,000+", label: "Founders & Builders", icon: Users },
-  { value: "3,400+", label: "Jobs Posted", icon: TrendingUp },
-  { value: "4.9 / 5", label: "Avg. Rating", icon: Star },
-  { value: "48 hrs", label: "Avg. Time to First Match", icon: Clock },
+  { value: "14,500+", label: "Founders & Builders", icon: Users },
+  { value: "3,800+", label: "Verified Job Openings", icon: TrendingUp },
+  { value: "4.9 / 5", label: "Community Rating", icon: Star },
+  { value: "48 hrs", label: "Avg. Time to Match", icon: Clock },
 ];
 
 export default function PricingPage() {
-  const [annual, setAnnual] = useState(false);
+  const [annual, setAnnual] = useState(true);
+  const [currency, setCurrency] = useState<"USD" | "INR">("USD");
+  const [hiresPlanned, setHiresPlanned] = useState(2);
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
+
+  const fxRate = currency === "INR" ? 83 : 1;
+  const currencySymbol = currency === "INR" ? "₹" : "$";
+
+  // Calculate traditional agency cost vs StartupSync
+  const agencyCostPerHire = 12000 * fxRate;
+  const totalAgencyCost = hiresPlanned * agencyCostPerHire;
+  const startupSyncCost = (annual ? 39 * 12 : 49 * 12) * fxRate;
+  const netSavings = Math.max(0, totalAgencyCost - startupSyncCost);
 
   return (
-    <div className="relative flex min-h-screen flex-col bg-background overflow-hidden">
-
+    <div className="relative flex min-h-screen flex-col bg-slate-950 text-white overflow-hidden font-sans">
       {/* ── Ambient background ──────────────────────────────────────────── */}
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute top-0 left-0 right-0 h-[700px] bg-gradient-to-b from-indigo-50/80 via-blue-50/30 to-transparent dark:from-indigo-950/30 dark:via-blue-950/10 dark:to-transparent" />
-        <div className="absolute -top-40 -left-40 h-[700px] w-[700px] rounded-full bg-blue-400/10 blur-[140px] dark:bg-blue-500/10" />
-        <div className="absolute top-60 -right-40 h-[600px] w-[600px] rounded-full bg-violet-400/10 blur-[140px] dark:bg-violet-500/8" />
-        <div className="absolute bottom-0 left-1/2 -translate-x-1/2 h-[400px] w-[900px] rounded-full bg-indigo-400/5 blur-[120px]" />
+      <div className="pointer-events-none absolute inset-0 z-0">
+        <div className="absolute top-0 left-0 right-0 h-[800px] bg-gradient-to-b from-indigo-950/40 via-blue-950/20 to-transparent" />
+        <div className="absolute -top-40 -left-40 h-[700px] w-[700px] rounded-full bg-blue-500/10 blur-[150px]" />
+        <div className="absolute top-60 -right-40 h-[600px] w-[600px] rounded-full bg-purple-500/10 blur-[150px]" />
+        <div className="absolute bottom-0 left-1/2 -translate-x-1/2 h-[500px] w-[1000px] rounded-full bg-indigo-500/5 blur-[160px]" />
       </div>
 
       <Navbar />
 
       <main className="flex-1 pt-28 pb-24 relative z-10">
-        <div className="mx-auto max-w-7xl px-6">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
 
           {/* ── Header ───────────────────────────────────────────────────── */}
-          <div className="text-center max-w-4xl mx-auto mb-8">
-            {/* Kicker */}
-            <div className="inline-flex items-center gap-2 rounded-full border border-blue-200/80 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-950/60 dark:to-indigo-950/60 dark:border-blue-800/30 px-4 py-1.5 text-sm font-bold text-blue-700 dark:text-blue-300 mb-6 shadow-sm">
-              <ShieldCheck className="h-4 w-4" />
-              No contracts · Cancel anytime · 14-day money back
+          <div className="text-center max-w-4xl mx-auto mb-10">
+            <div className="inline-flex items-center gap-2 rounded-full border border-blue-500/30 bg-blue-500/10 px-4 py-1.5 text-xs font-black text-blue-400 mb-6 shadow-sm">
+              <ShieldCheck className="h-4 w-4 text-blue-400" />
+              14-Day Money-Back Guarantee · No Contracts · Cancel Anytime
             </div>
 
-            <h1 className="text-5xl md:text-7xl font-black tracking-tight mb-6 leading-[1.05]">
-              <span className="text-slate-900 dark:text-white">Invest in your </span>
-              <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 bg-clip-text text-transparent">
-                startup journey
+            <h1 className="text-4xl sm:text-6xl md:text-7xl font-black tracking-tight mb-6 leading-[1.08]">
+              <span>Simple, transparent pricing for </span>
+              <span className="bg-gradient-to-r from-blue-400 via-indigo-400 to-purple-400 bg-clip-text text-transparent">
+                ambitious builders
               </span>
             </h1>
 
-            <p className="text-xl text-muted-foreground leading-relaxed max-w-2xl mx-auto mb-10">
-              Join <span className="font-bold text-slate-800 dark:text-white">12,000+ founders and builders</span> who use StartupSync to hire faster, network smarter, and grow with confidence.
+            <p className="text-lg sm:text-xl text-zinc-400 leading-relaxed max-w-2xl mx-auto mb-10 font-semibold">
+              Join <span className="font-bold text-white">14,500+ founders, engineers, and recruiters</span> matching AI talent, launching ventures, and hiring faster.
             </p>
 
-            {/* ── Annual toggle ──────────────────────────────────────────── */}
-            <div className="inline-flex items-center gap-4 rounded-2xl border border-border/80 dark:border-white/10 bg-card/80 dark:bg-white/5 backdrop-blur-sm p-1.5 shadow-sm">
-              <button
-                onClick={() => setAnnual(false)}
-                className={`rounded-xl px-6 py-2.5 text-sm font-bold transition-all ${
-                  !annual
-                    ? "bg-white dark:bg-white/10 text-slate-900 dark:text-white shadow-sm"
-                    : "text-muted-foreground hover:text-slate-700 dark:hover:text-white"
-                }`}
-              >
-                Monthly
-              </button>
-              <button
-                onClick={() => setAnnual(true)}
-                className={`rounded-xl px-6 py-2.5 text-sm font-bold transition-all flex items-center gap-2 ${
-                  annual
-                    ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-lg shadow-blue-500/25"
-                    : "text-muted-foreground hover:text-slate-700 dark:hover:text-white"
-                }`}
-              >
-                Annual
-                <span className={`rounded-full px-2 py-0.5 text-xs font-black ${
-                  annual ? "bg-white/20 text-white" : "bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-400"
-                }`}>
-                  Save 20%
-                </span>
-              </button>
+            {/* ── Controls Row: Currency + Annual Toggle ─────────────────────── */}
+            <div className="flex flex-wrap items-center justify-center gap-4 mb-8">
+              {/* Annual toggle */}
+              <div className="inline-flex items-center gap-2 rounded-2xl border border-white/10 bg-zinc-900/80 backdrop-blur-xl p-1.5 shadow-lg">
+                <button
+                  type="button"
+                  onClick={() => setAnnual(false)}
+                  className={cn(
+                    "rounded-xl px-5 py-2 text-xs font-bold transition-all",
+                    !annual
+                      ? "bg-white/15 text-white shadow-sm"
+                      : "text-zinc-400 hover:text-white"
+                  )}
+                >
+                  Monthly Billing
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAnnual(true)}
+                  className={cn(
+                    "rounded-xl px-5 py-2 text-xs font-bold transition-all flex items-center gap-2",
+                    annual
+                      ? "bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 text-white shadow-lg shadow-indigo-500/25"
+                      : "text-zinc-400 hover:text-white"
+                  )}
+                >
+                  Annual Billing
+                  <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-black text-emerald-400 border border-emerald-500/30">
+                    20% OFF
+                  </span>
+                </button>
+              </div>
+
+              {/* Currency Selector */}
+              <div className="inline-flex items-center gap-1 rounded-2xl border border-white/10 bg-zinc-900/80 backdrop-blur-xl p-1.5 shadow-lg">
+                <button
+                  type="button"
+                  onClick={() => setCurrency("USD")}
+                  className={cn(
+                    "rounded-xl px-3 py-2 text-xs font-bold transition-all",
+                    currency === "USD" ? "bg-white/15 text-white" : "text-zinc-400 hover:text-white"
+                  )}
+                >
+                  USD ($)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCurrency("INR")}
+                  className={cn(
+                    "rounded-xl px-3 py-2 text-xs font-bold transition-all",
+                    currency === "INR" ? "bg-white/15 text-white" : "text-zinc-400 hover:text-white"
+                  )}
+                >
+                  INR (₹)
+                </button>
+              </div>
             </div>
           </div>
 
           {/* ── Stats Bar ─────────────────────────────────────────────────── */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 max-w-4xl mx-auto mb-16">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5 max-w-4xl mx-auto mb-16">
             {STATS.map(({ value, label, icon: Icon }) => (
-              <div key={label} className="flex flex-col items-center gap-1.5 rounded-2xl border border-border/60 dark:border-white/8 bg-card/50 dark:bg-white/[0.03] px-4 py-4 text-center backdrop-blur-sm">
-                <Icon className="h-5 w-5 text-blue-500 dark:text-blue-400 mb-1" />
-                <span className="text-2xl font-black text-slate-900 dark:text-white">{value}</span>
-                <span className="text-xs text-muted-foreground font-medium">{label}</span>
+              <div key={label} className="flex flex-col items-center gap-1 rounded-2xl border border-white/10 bg-zinc-900/40 px-4 py-4 text-center backdrop-blur-xl">
+                <Icon className="h-5 w-5 text-blue-400 mb-1" />
+                <span className="text-2xl font-black text-white">{value}</span>
+                <span className="text-xs text-zinc-400 font-medium">{label}</span>
               </div>
             ))}
           </div>
 
-          {/* ── Pricing Cards ─────────────────────────────────────────────── */}
-          <div className="grid lg:grid-cols-3 gap-6 mb-20 items-start">
+          {/* ── Pricing Cards Grid ────────────────────────────────────────── */}
+          <div className="grid lg:grid-cols-3 gap-6 mb-20 items-stretch">
             {PLANS.map((plan) => {
               const Icon = plan.icon;
-              const price = annual ? plan.annualPrice : plan.monthlyPrice;
-              const isFree = price === 0;
+              const basePrice = annual ? plan.annualPrice : plan.monthlyPrice;
+              const convertedPrice = Math.round(basePrice * fxRate);
+              const isFree = basePrice === 0;
 
               return (
-                <div key={plan.name} className={`relative ${plan.highlight ? "mt-0 lg:-mt-4" : ""}`}>
+                <div key={plan.name} className={`flex flex-col relative ${plan.highlight ? "lg:-mt-4 lg:mb-[-16px]" : ""}`}>
                   {/* Badge */}
                   {plan.badgeText && (
-                    <div className="absolute -top-5 inset-x-0 flex justify-center z-20">
-                      <span className={`inline-flex items-center gap-1.5 rounded-full px-5 py-1.5 text-sm font-black text-white shadow-xl ring-2 ring-white/20 ${plan.badgeBg}`}>
+                    <div className="absolute -top-4 inset-x-0 flex justify-center z-20">
+                      <span className={`inline-flex items-center gap-1.5 rounded-full px-5 py-1.5 text-xs font-black text-white shadow-xl ring-2 ring-white/20 ${plan.badgeBg}`}>
                         {plan.badgeText}
                       </span>
                     </div>
                   )}
 
                   <div
-                    className={`relative rounded-[2rem] border overflow-hidden transition-all duration-500 group ${plan.cardBg} ${plan.cardBorder} ${
-                      plan.highlight
-                        ? "shadow-2xl shadow-blue-500/20 hover:-translate-y-3"
-                        : "hover:-translate-y-2 hover:shadow-xl"
-                    } ${plan.badgeText ? "pt-10 pb-8 px-8" : "p-8"}`}
-                    style={{ boxShadow: plan.highlight ? `0 32px 80px -20px ${plan.glowColor}` : undefined }}
-                  >
-                    {/* Highlight shimmer */}
-                    {plan.highlight && (
-                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-blue-500/10 via-indigo-500/5 to-transparent" />
+                    className={cn(
+                      "relative rounded-[2.5rem] border p-8 flex flex-col justify-between flex-1 transition-all duration-500 group overflow-hidden",
+                      plan.cardBg,
+                      plan.cardBorder,
+                      plan.highlight ? "shadow-2xl shadow-indigo-500/25" : "hover:border-white/20"
                     )}
-                    {/* Hover glow */}
+                  >
+                    {/* Ambient Glow */}
                     <div
                       className="pointer-events-none absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500"
                       style={{ background: `radial-gradient(circle at 50% 0%, ${plan.glowColor}, transparent 70%)` }}
                     />
 
-                    {/* Icon + Name */}
-                    <div className="relative z-10 mb-7">
-                      <div className={`inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br ${plan.accentColor} text-white shadow-lg mb-5`}>
-                        <Icon className="h-7 w-7" />
+                    <div>
+                      {/* Icon + Name */}
+                      <div className="relative z-10 mb-6">
+                        <div className={`inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${plan.accentColor} text-white shadow-lg mb-4`}>
+                          <Icon className="h-6 w-6" />
+                        </div>
+                        <h3 className="text-2xl font-black text-white mb-1">{plan.name}</h3>
+                        <p className="text-xs text-zinc-400 leading-relaxed font-medium">{plan.description}</p>
                       </div>
-                      <h3 className="text-2xl font-black text-slate-900 dark:text-white mb-1">{plan.name}</h3>
-                      <p className="text-sm text-muted-foreground leading-relaxed">{plan.description}</p>
-                    </div>
 
-                    {/* Price */}
-                    <div className="relative z-10 mb-7">
-                      <div className="flex items-end gap-2">
-                        <span className="text-6xl font-black leading-none text-slate-900 dark:text-white">
-                          {isFree ? "Free" : `$${price}`}
-                        </span>
-                        {!isFree && (
-                          <div className="pb-2">
-                            <div className="text-muted-foreground text-sm font-medium">{plan.period}</div>
-                            {annual && plan.monthlyPrice > 0 && (
-                              <div className="text-xs text-muted-foreground line-through">${plan.monthlyPrice}/mo</div>
-                            )}
+                      {/* Price */}
+                      <div className="relative z-10 mb-6">
+                        <div className="flex items-end gap-2">
+                          <span className="text-5xl font-black leading-none text-white">
+                            {isFree ? "Free" : `${currencySymbol}${convertedPrice.toLocaleString()}`}
+                          </span>
+                          {!isFree && (
+                            <div className="pb-1">
+                              <div className="text-zinc-400 text-xs font-bold">{plan.period}</div>
+                              {annual && (
+                                <div className="text-[10px] text-zinc-500 line-through">
+                                  {currencySymbol}{Math.round(plan.monthlyPrice * fxRate)}/mo
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                        {annual && plan.savings && (
+                          <div className="mt-2.5 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1 text-[11px] font-bold text-emerald-400 border border-emerald-500/20">
+                            <Sparkles className="h-3 w-3" />
+                            {plan.savings} with annual billing
                           </div>
                         )}
                       </div>
-                      {annual && plan.savings && (
-                        <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-green-100 dark:bg-green-900/30 px-3 py-1 text-xs font-bold text-green-700 dark:text-green-400">
-                          <Sparkles className="h-3 w-3" />
-                          {plan.savings} with annual billing
-                        </div>
-                      )}
+
+                      {/* Divider */}
+                      <div className="relative z-10 h-px bg-white/10 mb-6" />
+
+                      {/* Features */}
+                      <ul className="relative z-10 space-y-3 mb-8">
+                        {plan.features.map((f) => (
+                          <li key={f.text} className="flex items-center gap-2.5 text-xs text-zinc-300 font-semibold">
+                            <div className={cn(
+                              "h-4 w-4 rounded-full flex items-center justify-center shrink-0",
+                              plan.highlight ? "bg-indigo-500/20 text-indigo-400" : "bg-white/10 text-zinc-400"
+                            )}>
+                              <Check className="h-2.5 w-2.5 stroke-[3]" />
+                            </div>
+                            <span className="flex-1">{f.text}</span>
+                            {f.hot && (
+                              <span className="rounded-full bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 text-[9px] font-black text-amber-400 uppercase tracking-wide shrink-0">
+                                HOT
+                              </span>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
                     </div>
 
-                    {/* Divider */}
-                    <div className="relative z-10 h-px bg-gradient-to-r from-transparent via-border dark:via-white/10 to-transparent mb-7" />
-
-                    {/* Features */}
-                    <ul className="relative z-10 space-y-3.5 mb-8">
-                      {plan.features.map((f) => (
-                        <li key={f.text} className="flex items-center gap-3">
-                          <div className={`h-5 w-5 rounded-full flex items-center justify-center shrink-0 ${
-                            plan.highlight
-                              ? "bg-blue-100 dark:bg-blue-900/50 text-blue-600 dark:text-blue-400"
-                              : "bg-muted dark:bg-white/8 text-muted-foreground"
-                          }`}>
-                            <Check className="h-3 w-3" />
-                          </div>
-                          <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">
-                            {f.text}
+                    {/* CTA Button */}
+                    <div className="relative z-10">
+                      <Link href={`/checkout?plan=${plan.planId}`} className="block">
+                        <Button className={cn("w-full h-12 rounded-2xl text-sm font-black transition-all group/btn", plan.buttonStyle)}>
+                          <span className="flex items-center justify-center gap-2">
+                            {isFree ? "Get Started Free" : `Subscribe to ${plan.name}`}
+                            <ArrowRight className="h-4 w-4 transition-transform group-hover/btn:translate-x-1" />
                           </span>
-                          {f.hot && (
-                            <span className="ml-auto rounded-full bg-orange-100 dark:bg-orange-900/30 px-2 py-0.5 text-[10px] font-black text-orange-600 dark:text-orange-400 uppercase tracking-wide shrink-0">
-                              Hot
-                            </span>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
+                        </Button>
+                      </Link>
 
-                    {/* CTA */}
-                    <Link href={`/checkout?plan=${plan.planId}`} className="relative z-10 block">
-                      <Button className={`w-full h-14 rounded-2xl text-base font-black transition-all duration-300 group/btn ${plan.buttonStyle}`}>
-                        <span className="flex items-center justify-center gap-2">
-                          {isFree ? "Get started free" : `Get ${plan.name} →`}
-                          <ArrowRight className="h-4 w-4 transition-transform group-hover/btn:translate-x-1" />
-                        </span>
-                      </Button>
-                    </Link>
-
-                    {!isFree && (
-                      <p className="relative z-10 text-center text-xs text-muted-foreground mt-3">
-                        14-day free trial · No credit card required
-                      </p>
-                    )}
+                      {!isFree && (
+                        <p className="text-center text-[10px] text-zinc-500 mt-2.5 font-medium">
+                          14-day free trial · Instant upgrade · Cancel anytime
+                        </p>
+                      )}
+                    </div>
                   </div>
                 </div>
               );
             })}
           </div>
 
-          {/* ── Social Proof ───────────────────────────────────────────────── */}
-          <div className="mb-24">
-            <p className="text-center text-sm font-bold text-muted-foreground uppercase tracking-widest mb-8">
-              Loved by founders & builders worldwide
-            </p>
-            <div className="grid md:grid-cols-3 gap-6">
-              {SOCIAL_PROOF.map((t) => (
-                <div key={t.name} className="rounded-2xl border border-border/60 dark:border-white/8 bg-card/50 dark:bg-white/[0.02] p-6 backdrop-blur-sm hover:border-blue-500/30 transition-colors">
-                  <div className="flex items-center gap-2 mb-3">
-                    {[1,2,3,4,5].map(i => <Star key={i} className="h-4 w-4 fill-amber-400 text-amber-400" />)}
-                  </div>
-                  <p className="text-slate-800 dark:text-slate-200 font-medium mb-4 leading-relaxed">"{t.text}"</p>
-                  <div className="flex items-center gap-3">
-                    <div className="h-9 w-9 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white text-xs font-black">
-                      {t.avatar}
-                    </div>
-                    <div>
-                      <p className="text-sm font-bold text-slate-900 dark:text-white">{t.name}</p>
-                      <p className="text-xs text-muted-foreground">{t.role}</p>
-                    </div>
+          {/* ── Interactive ROI Calculator ─────────────────────────────────── */}
+          <div className="mb-20 rounded-[2.5rem] border border-indigo-500/30 bg-gradient-to-br from-indigo-950/40 via-zinc-900/60 to-purple-950/30 p-8 sm:p-10 backdrop-blur-2xl relative overflow-hidden shadow-2xl">
+            <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/10 blur-[100px] rounded-full pointer-events-none" />
+
+            <div className="grid lg:grid-cols-12 gap-8 items-center relative z-10 text-left">
+              <div className="lg:col-span-7 space-y-4">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 text-xs font-extrabold uppercase tracking-wider">
+                  <Calculator className="h-3.5 w-3.5" /> ROI Calculator
+                </span>
+                <h2 className="text-2xl sm:text-3xl font-black text-white">
+                  Estimate Your Hiring & Matching Cost Savings
+                </h2>
+                <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed font-semibold">
+                  Traditional headhunters charge 15-20% of annual salary (~$12,000 per hire). See how much StartupSync saves your startup each year.
+                </p>
+
+                <div className="pt-2">
+                  <label className="block text-xs font-bold text-zinc-300 mb-2">
+                    How many team hires / cofounders do you plan to make this year? ({hiresPlanned} hires)
+                  </label>
+                  <input
+                    type="range"
+                    min={1}
+                    max={10}
+                    value={hiresPlanned}
+                    onChange={(e) => setHiresPlanned(Number(e.target.value))}
+                    className="w-full accent-indigo-500 cursor-pointer"
+                  />
+                  <div className="flex justify-between text-[10px] font-bold text-zinc-500 mt-1">
+                    <span>1 Hire</span>
+                    <span>5 Hires</span>
+                    <span>10 Hires</span>
                   </div>
                 </div>
-              ))}
+              </div>
+
+              {/* Result card */}
+              <div className="lg:col-span-5 rounded-2xl border border-indigo-500/30 bg-zinc-950/80 p-6 text-center shadow-xl space-y-4">
+                <p className="text-[10px] font-black uppercase tracking-widest text-zinc-400">Estimated Annual Net Savings</p>
+                <div className="text-4xl sm:text-5xl font-black text-emerald-400">
+                  {currencySymbol}{netSavings.toLocaleString()}
+                </div>
+                <p className="text-xs text-zinc-400 font-semibold leading-normal">
+                  Traditional Agency: <span className="line-through text-red-400 font-bold">{currencySymbol}{totalAgencyCost.toLocaleString()}</span>
+                  <br />
+                  StartupSync Plan: <span className="text-emerald-400 font-bold">{currencySymbol}{startupSyncCost.toLocaleString()}</span>
+                </p>
+                <Link href="/checkout?plan=founder" className="block pt-2">
+                  <Button className="w-full h-11 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-xs shadow-md">
+                    Start Saving Now &rarr;
+                  </Button>
+                </Link>
+              </div>
             </div>
           </div>
 
           {/* ── Feature Comparison Matrix ───────────────────────────────────── */}
-          <div className="mb-24">
-            <div className="text-center mb-12">
-              <h2 className="text-3xl font-black text-slate-900 dark:text-white mb-4">Detailed Comparison</h2>
-              <p className="text-muted-foreground">See exactly what's included in each tier.</p>
+          <div className="mb-20">
+            <div className="text-center mb-10">
+              <h2 className="text-3xl font-black text-white mb-2">Detailed Feature Matrix</h2>
+              <p className="text-xs text-zinc-400 font-semibold">Compare exact features across all membership tiers.</p>
             </div>
-            <div className="saas-card overflow-hidden">
+
+            <div className="rounded-[2.5rem] border border-white/10 bg-zinc-900/40 backdrop-blur-2xl overflow-hidden shadow-xl">
               <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Feature Comparison Matrix">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-border/50 bg-muted/20">
-                      <th className="p-6 font-display font-bold text-muted-foreground uppercase tracking-widest text-xs w-2/5">Feature</th>
-                      <th className="p-6 font-bold text-center w-1/5">Builder</th>
-                      <th className="p-6 font-bold text-center w-1/5 text-blue-600 dark:text-blue-400">Founder</th>
-                      <th className="p-6 font-bold text-center w-1/5">Recruiter</th>
+                    <tr className="border-b border-white/10 bg-zinc-950/50">
+                      <th className="p-5 font-bold text-xs text-zinc-400 uppercase tracking-widest w-2/5">Feature / Capability</th>
+                      <th className="p-5 font-black text-center w-1/5 text-xs text-zinc-300">Builder</th>
+                      <th className="p-5 font-black text-center w-1/5 text-xs text-indigo-400 bg-indigo-500/5">Founder</th>
+                      <th className="p-5 font-black text-center w-1/5 text-xs text-purple-400">Recruiter</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-border/30">
+                  <tbody className="divide-y divide-white/5 text-xs">
                     {[
-                      { name: "Startup Discovery", builder: <Check className="h-5 w-5 mx-auto text-emerald-500" />, founder: <Check className="h-5 w-5 mx-auto text-emerald-500" />, recruiter: <Check className="h-5 w-5 mx-auto text-emerald-500" /> },
-                      { name: "Direct Messaging", builder: <span className="text-sm font-semibold text-muted-foreground">5/day</span>, founder: <span className="text-sm font-bold text-blue-600 dark:text-blue-400">Unlimited</span>, recruiter: <span className="text-sm font-bold text-violet-600 dark:text-violet-400">Unlimited</span> },
-                      { name: "Job Applications", builder: <Check className="h-5 w-5 mx-auto text-emerald-500" />, founder: <Check className="h-5 w-5 mx-auto text-emerald-500" />, recruiter: <Check className="h-5 w-5 mx-auto text-emerald-500" /> },
-                      { name: "AI Candidate Matching", builder: <X className="h-5 w-5 mx-auto text-muted-foreground/30" />, founder: <Check className="h-5 w-5 mx-auto text-emerald-500" />, recruiter: <Check className="h-5 w-5 mx-auto text-emerald-500" /> },
-                      { name: "Analytics Dashboard", builder: <X className="h-5 w-5 mx-auto text-muted-foreground/30" />, founder: <Check className="h-5 w-5 mx-auto text-emerald-500" />, recruiter: <Check className="h-5 w-5 mx-auto text-emerald-500" /> },
-                      { name: "Priority Placement", builder: <X className="h-5 w-5 mx-auto text-muted-foreground/30" />, founder: <X className="h-5 w-5 mx-auto text-muted-foreground/30" />, recruiter: <Check className="h-5 w-5 mx-auto text-emerald-500" /> },
-                      { name: "API Access", builder: <X className="h-5 w-5 mx-auto text-muted-foreground/30" />, founder: <X className="h-5 w-5 mx-auto text-muted-foreground/30" />, recruiter: <Check className="h-5 w-5 mx-auto text-emerald-500" /> },
-                      { name: "Custom Branding", builder: <X className="h-5 w-5 mx-auto text-muted-foreground/30" />, founder: <X className="h-5 w-5 mx-auto text-muted-foreground/30" />, recruiter: <Check className="h-5 w-5 mx-auto text-emerald-500" /> },
-                      { name: "Dedicated Support", builder: <X className="h-5 w-5 mx-auto text-muted-foreground/30" />, founder: <X className="h-5 w-5 mx-auto text-muted-foreground/30" />, recruiter: <Check className="h-5 w-5 mx-auto text-emerald-500" /> },
+                      { name: "Startup & Builder Discovery", builder: "Full Access", founder: "Full Access", recruiter: "Full Access" },
+                      { name: "Direct Messaging", builder: "5 DMs / day", founder: "Unlimited", recruiter: "Unlimited" },
+                      { name: "Transparent Job Applications", builder: <Check className="h-4 w-4 mx-auto text-emerald-400" />, founder: <Check className="h-4 w-4 mx-auto text-emerald-400" />, recruiter: <Check className="h-4 w-4 mx-auto text-emerald-400" /> },
+                      { name: "Publish Startup Profiles", builder: <X className="h-4 w-4 mx-auto text-zinc-600" />, founder: "1 Startup", recruiter: "Unlimited Startups" },
+                      { name: "Publish Transparent Job Listings", builder: <X className="h-4 w-4 mx-auto text-zinc-600" />, founder: "Unlimited Jobs", recruiter: "Unlimited Jobs" },
+                      { name: "AI Job Description Auto-Fill Parser", builder: <X className="h-4 w-4 mx-auto text-zinc-600" />, founder: <Check className="h-4 w-4 mx-auto text-emerald-400" />, recruiter: <Check className="h-4 w-4 mx-auto text-emerald-400" /> },
+                      { name: "30-Day Cofounder Trial Agreements", builder: <X className="h-4 w-4 mx-auto text-zinc-600" />, founder: <Check className="h-4 w-4 mx-auto text-emerald-400" />, recruiter: <Check className="h-4 w-4 mx-auto text-emerald-400" /> },
+                      { name: "Account Visitor Analytics ('Who Viewed')", builder: <X className="h-4 w-4 mx-auto text-zinc-600" />, founder: <Check className="h-4 w-4 mx-auto text-emerald-400" />, recruiter: <Check className="h-4 w-4 mx-auto text-emerald-400" /> },
+                      { name: "AI Resume & Candidate Match Radar", builder: <X className="h-4 w-4 mx-auto text-zinc-600" />, founder: <X className="h-4 w-4 mx-auto text-zinc-600" />, recruiter: <Check className="h-4 w-4 mx-auto text-emerald-400" /> },
+                      { name: "Multi-Seat Team Sourcing (5 seats)", builder: <X className="h-4 w-4 mx-auto text-zinc-600" />, founder: <X className="h-4 w-4 mx-auto text-zinc-600" />, recruiter: <Check className="h-4 w-4 mx-auto text-emerald-400" /> },
+                      { name: "Priority Job Placement Boost", builder: <X className="h-4 w-4 mx-auto text-zinc-600" />, founder: <X className="h-4 w-4 mx-auto text-zinc-600" />, recruiter: <Check className="h-4 w-4 mx-auto text-emerald-400" /> },
                     ].map((row, i) => (
-                      <tr key={i} className="hover:bg-muted/10 transition-colors">
-                        <td className="p-6 font-medium text-sm">{row.name}</td>
-                        <td className="p-6 text-center">{row.builder}</td>
-                        <td className="p-6 text-center bg-blue-500/5">{row.founder}</td>
-                        <td className="p-6 text-center">{row.recruiter}</td>
+                      <tr key={i} className="hover:bg-white/[0.02] transition-colors">
+                        <td className="p-5 font-bold text-zinc-200">{row.name}</td>
+                        <td className="p-5 text-center font-semibold text-zinc-400">{row.builder}</td>
+                        <td className="p-5 text-center font-bold text-indigo-300 bg-indigo-500/[0.02]">{row.founder}</td>
+                        <td className="p-5 text-center font-bold text-purple-300">{row.recruiter}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -369,38 +446,37 @@ export default function PricingPage() {
             </div>
           </div>
 
-          {/* ── Guarantee Banner ──────────────────────────────────────────── */}
-          <div className="mb-24 rounded-[2rem] bg-gradient-to-r from-green-50 via-emerald-50 to-teal-50 dark:from-green-950/30 dark:via-emerald-950/20 dark:to-teal-950/20 border border-green-200/60 dark:border-green-800/30 p-10 text-center">
-            <div className="inline-flex h-16 w-16 items-center justify-center rounded-full bg-green-100 dark:bg-green-900/40 mb-5">
-              <ShieldCheck className="h-8 w-8 text-green-600 dark:text-green-400" />
-            </div>
-            <h2 className="text-2xl font-black text-slate-900 dark:text-white mb-2">
-              14-Day Money-Back Guarantee
-            </h2>
-            <p className="text-muted-foreground max-w-xl mx-auto">
-              Not satisfied within the first 14 days? We'll refund 100% of your payment — no questions asked. We're that confident.
-            </p>
-          </div>
-
-          {/* ── FAQ ───────────────────────────────────────────────────────── */}
-          <div className="max-w-4xl mx-auto">
-            <h2 className="text-4xl font-black text-center text-slate-900 dark:text-white mb-12">
+          {/* ── FAQ Section ─────────────────────────────────────────────────── */}
+          <div className="max-w-4xl mx-auto mb-16 text-left">
+            <h2 className="text-3xl font-black text-center text-white mb-8">
               Frequently Asked Questions
             </h2>
-            <div className="grid md:grid-cols-2 gap-6">
+
+            <div className="space-y-3">
               {[
-                { q: "Can I change plans anytime?", a: "Yes. Upgrade or downgrade at any time from your settings with instant proration." },
-                { q: "Is there a free trial on paid plans?", a: "Yes — 14-day full-access trial on both Founder and Recruiter plans. No credit card needed." },
-                { q: "What payment methods do you accept?", a: "We'll support cards, UPI, and net banking via Razorpay/Stripe once the gateway is live." },
-                { q: "Do you offer startup accelerator plans?", a: "Yes! For incubators and YC/Antler-backed cohorts, contact us for custom pricing." },
-                { q: "What happens when my trial ends?", a: "Your account automatically converts to the free Builder plan. No charges unless you explicitly upgrade." },
-                { q: "Can I get a demo before subscribing?", a: "Absolutely! Book a 15-minute walkthrough with our team. Email founders@startupsync.app." },
-                { q: "Do you support team billing?", a: "Yes — Recruiter plans include multi-seat billing. Each additional seat is discounted 25%." },
-                { q: "Is my data portable?", a: "Yes. You can export all your data (profile, connections, applications) anytime from Dashboard Settings." },
+                { q: "Can I change or cancel my plan anytime?", a: "Yes! You can upgrade, downgrade, or cancel your subscription anytime from your Account Settings with instant proration." },
+                { q: "How does the 14-day money-back guarantee work?", a: "If you're not satisfied within 14 days of subscribing, simply email support and we will issue a 100% full refund immediately." },
+                { q: "What is the AI Job Description Auto-Fill Parser?", a: "It's an integrated AI assistant that reads raw job specs or notes and populates your role title, salary/equity ranges, tech stack, and responsibilities automatically." },
+                { q: "What is the 30-Day Cofounder Trial Agreement?", a: "It's a structured contract generator that allows prospective cofounders to establish a 30-day milestone trial before committing equity." },
+                { q: "Do you offer custom plans for incubator & accelerator cohorts?", a: "Yes! For YC, Antler, and university incubators, we offer batch discounts. Reach out to founders@startupsync.app." },
               ].map((item, idx) => (
-                <div key={idx} className="rounded-2xl border border-border/60 dark:border-white/8 bg-card/50 dark:bg-white/[0.02] p-6 backdrop-blur-sm hover:border-blue-500/20 transition-colors group">
-                  <h4 className="font-black text-slate-900 dark:text-white mb-2 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">{item.q}</h4>
-                  <p className="text-muted-foreground text-sm leading-relaxed">{item.a}</p>
+                <div
+                  key={idx}
+                  className="rounded-2xl border border-white/10 bg-zinc-900/40 backdrop-blur-xl overflow-hidden transition-all"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setOpenFaq(openFaq === idx ? null : idx)}
+                    className="w-full flex items-center justify-between p-5 text-left font-bold text-sm text-white hover:text-indigo-400 transition-colors"
+                  >
+                    <span>{item.q}</span>
+                    <ChevronDown className={cn("h-4 w-4 text-zinc-400 transition-transform duration-200", openFaq === idx && "rotate-180")} />
+                  </button>
+                  {openFaq === idx && (
+                    <div className="px-5 pb-5 text-xs text-zinc-400 leading-relaxed font-medium border-t border-white/5 pt-3">
+                      {item.a}
+                    </div>
+                  )}
                 </div>
               ))}
             </div>
