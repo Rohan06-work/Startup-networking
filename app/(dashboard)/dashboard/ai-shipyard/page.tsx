@@ -31,9 +31,9 @@ export default async function AIShipyardPage({
   const completedMilestones = roadmapItems.filter((item: any) => item.status === "done");
 
   const tagMap = new Map<string, number>();
-  posts.forEach((post) => {
-    (post.ai_stack_tags || []).forEach((tag) => {
-      const key = tag.trim().toLowerCase();
+  posts.forEach((post: any) => {
+    (post.ai_stack_tags || []).forEach((tag: any) => {
+      const key = String(tag).trim().toLowerCase();
       if (!key) return;
       tagMap.set(key, (tagMap.get(key) || 0) + 1);
     });
@@ -43,10 +43,10 @@ export default async function AIShipyardPage({
     .sort((a, b) => b[1] - a[1])
     .slice(0, 10);
 
-  const withDemo = posts.filter((post) => Boolean(post.ai_demo_url)).length;
-  const withRepo = posts.filter((post) => Boolean(post.ai_repo_url)).length;
-  const ideaPosts = posts.filter((post) => post.type !== "ai_build");
-  const filteredPosts = posts.filter((post) => {
+  const withDemo = posts.filter((post: any) => Boolean(post.ai_demo_url)).length;
+  const withRepo = posts.filter((post: any) => Boolean(post.ai_repo_url)).length;
+  const ideaPosts = posts.filter((post: any) => post.type !== "ai_build");
+  const filteredPosts = posts.filter((post: any) => {
     if (lane === "all") return true;
     if (lane === "ideas") return post.type !== "ai_build";
     if (lane === "repos") return Boolean(post.ai_repo_url);

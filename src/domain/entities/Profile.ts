@@ -34,6 +34,9 @@ export interface Profile {
   education_history?: Record<string, unknown> | any[] | null;
   portfolio_url?: string | null;
   calendar_url?: string | null;
+  cover_image_url?: string | null;
+  custom_status_text?: string | null;
+  custom_status_emoji?: string | null;
   created_at: string;
   updated_at: string;
 }

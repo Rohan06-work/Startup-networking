@@ -59,7 +59,7 @@ export function AICredentialsForm({
 
   // Load API keys state
   useEffect(() => {
-    getUserKeysState().then((res) => {
+    getUserKeysState().then((res: any) => {
       if (res.data) setHasKeys(res.data);
     });
   }, []);

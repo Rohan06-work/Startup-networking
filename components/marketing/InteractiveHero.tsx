@@ -26,8 +26,8 @@ export function InteractiveHero({ jobsCount, statsChild }: InteractiveHeroProps)
 
   useEffect(() => {
     const supabase = createClient();
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      setUser(user);
+    supabase.auth.getUser().then(({ data }: any) => {
+      setUser(data?.user || null);
     });
   }, []);
 

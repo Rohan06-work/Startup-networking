@@ -80,11 +80,15 @@ export async function sendMessage(formData: FormData): Promise<ActionResult<null
     return { data: null, error: "Not a thread participant" };
   }
 
+  const replyToId = formData.get("reply_to_id") as string | null;
+  const parsedReplyToId = replyToId && /^[0-9a-fA-F-]{36}$/.test(replyToId) ? replyToId : null;
+
   const { error } = await (supabase as any).from("messages").insert({
     thread_id: parsed.data.thread_id,
     sender_id: user.id,
     body: parsed.data.body || "",
     attachments: attachments,
+    reply_to_id: parsedReplyToId,
   });
 
   if (error) return { data: null, error: error.message };

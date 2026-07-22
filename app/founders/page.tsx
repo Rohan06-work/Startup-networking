@@ -235,7 +235,7 @@ export default async function FoundersDirectoryPage({
                         </p>
 
                         <div className="flex flex-wrap gap-2 mb-4">
-                          {(founder.tags?.slice(0, 4) || []).map((skill) => (
+                          {(founder.tags?.slice(0, 4) || []).map((skill: any) => (
                             <span key={skill.id} className="px-2.5 py-1 rounded-lg bg-white/50 dark:bg-zinc-900/50 border border-slate-200/50 dark:border-zinc-800/50 text-xs font-bold text-slate-700 dark:text-zinc-300 shadow-sm">
                               {skill.name}
                             </span>

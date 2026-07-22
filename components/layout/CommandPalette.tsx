@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { 
@@ -33,6 +33,8 @@ export function CommandPalette() {
   const [query, setQuery] = useState("");
   const [semanticResults, setSemanticResults] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [recents, setRecents] = useState<string[]>([]);
 
   const closePalette = useCallback(
     () => setCommandPaletteOpen(false),
@@ -42,6 +44,14 @@ export function CommandPalette() {
     commandPaletteOpen,
     closePalette,
   );
+
+  // Load recents from localStorage
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const stored = localStorage.getItem("sync:recent_searches");
+      if (stored) setRecents(JSON.parse(stored));
+    }
+  }, []);
 
   // Keyboard shortcut listener: Cmd/Ctrl + K (standard)
   useEffect(() => {
@@ -63,6 +73,7 @@ export function CommandPalette() {
     if (!commandPaletteOpen) {
       setQuery("");
       setSemanticResults([]);
+      setActiveIndex(0);
     }
   }, [commandPaletteOpen]);
 
@@ -80,6 +91,7 @@ export function CommandPalette() {
         const res = await searchProfilesSemantically(query);
         if (res.data) {
           setSemanticResults(res.data);
+          setActiveIndex(0);
         }
       } catch (err) {
         console.error("Command palette semantic search failed:", err);
@@ -102,6 +114,26 @@ export function CommandPalette() {
     );
   }, [query]);
 
+  const allItems = useMemo(() => {
+    const formattedSemantics = semanticResults.map((p) => ({
+      label: p.full_name,
+      href: `/dashboard/founders/${p.username}`,
+      type: "semantic",
+      subtitle: p.bio,
+      match: Math.round(p.similarity * 100),
+      avatar: p.avatar_url,
+    }));
+    const formattedItems = results.map((item) => ({
+      label: item.label,
+      href: item.href,
+      type: "nav",
+      icon: item.icon,
+      shortcut: item.shortcut,
+      group: item.group,
+    }));
+    return [...formattedSemantics, ...formattedItems];
+  }, [semanticResults, results]);
+
   const groupedResults = useMemo(() => {
     return results.reduce<Record<string, typeof results>>((acc, item) => {
       const key = item.group || "Other";
@@ -111,6 +143,37 @@ export function CommandPalette() {
     }, {});
   }, [results]);
 
+  // Keyboard navigation listener
+  useEffect(() => {
+    if (!commandPaletteOpen || allItems.length === 0) return;
+
+    function handleNav(e: KeyboardEvent) {
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        setActiveIndex((prev) => (prev + 1) % allItems.length);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        setActiveIndex((prev) => (prev - 1 + allItems.length) % allItems.length);
+      } else if (e.key === "Enter") {
+        e.preventDefault();
+        const selected = allItems[activeIndex];
+        if (selected) {
+          // Save search query if it was typed
+          if (query.trim()) {
+            const updated = [query.trim(), ...recents.filter((r) => r !== query.trim())].slice(0, 5);
+            setRecents(updated);
+            localStorage.setItem("sync:recent_searches", JSON.stringify(updated));
+          }
+          setCommandPaletteOpen(false);
+          router.push(selected.href);
+        }
+      }
+    }
+
+    window.addEventListener("keydown", handleNav);
+    return () => window.removeEventListener("keydown", handleNav);
+  }, [commandPaletteOpen, allItems, activeIndex, router, setCommandPaletteOpen, query, recents]);
+
   if (!commandPaletteOpen) return null;
 
   return (
@@ -118,7 +181,7 @@ export function CommandPalette() {
       className="fixed inset-0 z-[80] bg-background/75 backdrop-blur-sm"
       onClick={() => setCommandPaletteOpen(false)}
     >
-      <div className="mx-auto mt-[10vh] w-full max-w-2xl px-4 animate-scale-in">
+      <div className="mx-auto mt-[10vh] w-full max-w-2xl px-4 animate-scale-in text-left">
         <div
           ref={dialogRef}
           role="dialog"
@@ -128,12 +191,16 @@ export function CommandPalette() {
           className="overflow-hidden rounded-3xl border border-white/10 bg-card/95 shadow-[0_40px_80px_-35px_rgba(0,0,0,0.95)]"
           onClick={(event) => event.stopPropagation()}
         >
+          {/* Header Search Input */}
           <div className="flex items-center gap-2 border-b border-border/80 px-4 py-3">
             <Search className="h-4 w-4 text-brand-400" />
             <input
               autoFocus
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setActiveIndex(0);
+              }}
               placeholder="Search features, or find founders semantically (e.g. 'Fintech pre-seed developer')..."
               className="w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
             />
@@ -144,6 +211,24 @@ export function CommandPalette() {
           </div>
           
           <div className="max-h-[56vh] overflow-y-auto p-2 space-y-3">
+            {/* Recents list if query is empty */}
+            {!query && recents.length > 0 && (
+              <div className="px-3 py-1">
+                <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground/60 block mb-2">Recent Searches</span>
+                <div className="flex flex-wrap gap-2">
+                  {recents.map((item, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => setQuery(item)}
+                      className="text-[10px] font-bold border border-border/80 bg-background/55 hover:bg-secondary/40 rounded-full px-3 py-1 text-muted-foreground transition-all"
+                    >
+                      {item}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Semantic Loader */}
             {loading && (
               <div className="flex items-center justify-center py-4 gap-2 text-xs font-black text-brand-400 uppercase tracking-widest">
@@ -159,37 +244,46 @@ export function CommandPalette() {
                   <Sparkles className="h-3.5 w-3.5" /> Ecosystem Matches (AI)
                 </p>
                 <div className="space-y-1">
-                  {semanticResults.map((profile) => (
-                    <button
-                      key={profile.id}
-                      onClick={() => {
-                        setCommandPaletteOpen(false);
-                        router.push(`/dashboard/founders/${profile.username}`);
-                      }}
-                      className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm hover:bg-muted border border-transparent transition-all"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border/70 bg-background/60 overflow-hidden shrink-0">
-                          {profile.avatar_url ? (
-                            <img src={profile.avatar_url} className="w-full h-full object-cover" alt="" />
-                          ) : (
-                            <Users className="h-4 w-4 text-muted-foreground" />
-                          )}
-                        </span>
-                        <div className="min-w-0 text-left">
-                          <p className="font-semibold truncate">{profile.full_name}</p>
-                          <p className="text-[11px] text-muted-foreground truncate max-w-sm">{profile.bio}</p>
+                  {semanticResults.map((profile, sIdx) => {
+                    const globalIdx = sIdx;
+                    const isSelected = activeIndex === globalIdx;
+                    return (
+                      <button
+                        key={profile.id}
+                        onClick={() => {
+                          setCommandPaletteOpen(false);
+                          router.push(`/dashboard/founders/${profile.username}`);
+                        }}
+                        className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm transition-all border ${
+                          isSelected
+                            ? "bg-brand-500/15 border-brand-500/25 text-brand-300"
+                            : "hover:bg-muted border-transparent"
+                        }`}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-border/70 bg-background/60 overflow-hidden shrink-0">
+                            {profile.avatar_url ? (
+                              <img src={profile.avatar_url} className="w-full h-full object-cover" alt="" />
+                            ) : (
+                              <Users className="h-4 w-4 text-muted-foreground" />
+                            )}
+                          </span>
+                          <div className="min-w-0 text-left">
+                            <p className="font-semibold truncate">{profile.full_name}</p>
+                            <p className="text-[11px] text-muted-foreground truncate max-w-sm">{profile.bio}</p>
+                          </div>
                         </div>
-                      </div>
-                      <span className="rounded-md border border-brand-500/20 bg-brand-500/10 px-2 py-0.5 text-[9px] text-brand-400 font-black flex items-center gap-0.5 shrink-0">
-                        <Sparkles className="h-3 w-3" /> {Math.round(profile.similarity * 100)}% Match
-                      </span>
-                    </button>
-                  ))}
+                        <span className="rounded-md border border-brand-500/20 bg-brand-500/10 px-2 py-0.5 text-[9px] text-brand-400 font-black flex items-center gap-0.5 shrink-0">
+                          <Sparkles className="h-3 w-3" /> {Math.round(profile.similarity * 100)}% Match
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}
 
+            {/* Standard Nav Commands */}
             {results.length > 0 ? (
               Object.entries(groupedResults).map(([group, items]) => (
                 <div key={group} className="mb-3">
@@ -197,7 +291,9 @@ export function CommandPalette() {
                     {group}
                   </p>
                   <div className="space-y-1">
-                    {items.map((item) => {
+                    {items.map((item, itemIdx) => {
+                      const globalIdx = semanticResults.length + results.indexOf(item);
+                      const isSelected = activeIndex === globalIdx;
                       const active = pathname.startsWith(item.href);
                       const Icon = item.icon;
                       return (
@@ -207,10 +303,12 @@ export function CommandPalette() {
                             setCommandPaletteOpen(false);
                             router.push(item.href);
                           }}
-                          className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm transition-all ${
-                            active
-                              ? "bg-brand-500/15 text-brand-300 border border-brand-500/25"
-                              : "text-foreground hover:bg-muted border border-transparent"
+                          className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm transition-all border ${
+                            isSelected
+                              ? "bg-brand-500/15 border-brand-500/25 text-brand-300"
+                              : active
+                              ? "bg-brand-500/10 text-brand-400/90 border-transparent"
+                              : "text-foreground hover:bg-muted border-transparent"
                           }`}
                         >
                           <div className="flex items-center gap-3 min-w-0">
@@ -240,8 +338,9 @@ export function CommandPalette() {
               )
             )}
           </div>
+          {/* Footer controls instruction */}
           <div className="flex items-center justify-between border-t border-border/80 px-4 py-2 text-[11px] text-muted-foreground">
-            <p>Tip: Press Cmd/Ctrl + K anytime</p>
+            <p>Use ↑↓ arrows to navigate, Enter to select</p>
             <Link href="/dashboard/feed" onClick={() => setCommandPaletteOpen(false)} className="hover:text-foreground">
               Go to Feed
             </Link>

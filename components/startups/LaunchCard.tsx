@@ -63,7 +63,7 @@ export function LaunchCard({ launch, rank, currentUserId }: LaunchCardProps) {
   };
 
   const handleVisit = () => {
-    setClicks((c) => c + 1);
+    setClicks((c: number) => c + 1);
     void registerLaunchClick(launch.id);
   };
 

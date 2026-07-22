@@ -362,11 +362,11 @@ export async function scoutCandidatesAction(
     });
 
     // Sort by match score descending, then by pow score
-    scored.sort((a, b) => b.matchScore - a.matchScore || b.powScore.score - a.powScore.score);
+    scored.sort((a: any, b: any) => b.matchScore - a.matchScore || b.powScore.score - a.powScore.score);
 
     // If a search query is provided and candidates have zero overlap, we can filter out extremely low matches
     const filtered = searchQuery 
-      ? scored.filter(c => c.matchScore > 62)
+      ? scored.filter((c: any) => c.matchScore > 62)
       : scored;
 
     return { data: { candidates: filtered.slice(0, 10) }, error: null };

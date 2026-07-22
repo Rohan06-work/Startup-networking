@@ -45,7 +45,7 @@ export default async function FoundersPage({ searchParams }: Props) {
   const currentUser = await getCurrentUser();
   const currentUserProfile = currentUser ? await profileRepository.getFounderDetails(currentUser.id) : null;
 
-  let rankedFounders = foundersData.map((founder) => {
+  let rankedFounders = foundersData.map((founder: any) => {
     if (currentUserProfile && founder.id !== currentUserProfile.id) {
       const userSignal = {
         id: currentUserProfile.id,
@@ -79,16 +79,16 @@ export default async function FoundersPage({ searchParams }: Props) {
 
   // Sort by match score if user is logged in
   if (currentUserProfile) {
-    rankedFounders = rankedFounders.sort((a, b) => (b.matchScore || 0) - (a.matchScore || 0));
+    rankedFounders = rankedFounders.sort((a: any, b: any) => (b.matchScore || 0) - (a.matchScore || 0));
   }
 
   const scoredFounders = rankedFounders.filter(
-    (founder) => founder.id !== currentUserProfile?.id,
+    (founder: any) => founder.id !== currentUserProfile?.id,
   );
   const averageRelevance = scoredFounders.length
     ? Math.round(
         (scoredFounders.reduce(
-          (sum, founder) => sum + (founder.matchScore ?? 0),
+          (sum: number, founder: any) => sum + (founder.matchScore ?? 0),
           0,
         ) /
           scoredFounders.length) *
@@ -96,7 +96,7 @@ export default async function FoundersPage({ searchParams }: Props) {
       )
     : 0;
   const openToConnectCount = foundersData.filter(
-    (founder) => founder.open_to_connect,
+    (founder: any) => founder.open_to_connect,
   ).length;
   const tagCounts = new Map<string, number>();
   for (const founder of foundersData) {
@@ -306,7 +306,7 @@ export default async function FoundersPage({ searchParams }: Props) {
       {/* Grid Layout */}
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
         {rankedFounders.length > 0 ? (
-          rankedFounders.map((f) => (
+          rankedFounders.map((f: any) => (
             <FounderCard 
               key={f.id} 
               founder={f} 

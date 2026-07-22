@@ -148,6 +148,23 @@ const config: Config = {
           from: { opacity: '0', transform: 'scale(0.9)' },
           to: { opacity: '1', transform: 'scale(1)' },
         },
+        'slide-up-fade': {
+          from: { opacity: '0', transform: 'translateY(16px)' },
+          to: { opacity: '1', transform: 'translateY(0)' },
+        },
+        'scale-bounce': {
+          '0%': { transform: 'scale(0.95)' },
+          '50%': { transform: 'scale(1.02)' },
+          '100%': { transform: 'scale(1)' },
+        },
+        'glow-pulse': {
+          '0%, 100%': { boxShadow: '0 0 12px rgba(139, 92, 246, 0.2)' },
+          '50%': { boxShadow: '0 0 24px rgba(139, 92, 246, 0.6)' },
+        },
+        'ripple-click': {
+          '0%': { transform: 'scale(1)', opacity: '1' },
+          '100%': { transform: 'scale(1.05)', opacity: '0' },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
@@ -167,6 +184,15 @@ const config: Config = {
         'scale-in': 'scale-in 500ms cubic-bezier(0.22, 1, 0.36, 1) forwards',
         'marquee-left': 'marquee-left 40s linear infinite',
         'marquee-right': 'marquee-right 40s linear infinite',
+        'slide-up-fade': 'slide-up-fade 400ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards',
+        'scale-bounce': 'scale-bounce 350ms cubic-bezier(0.34, 1.56, 0.64, 1) forwards',
+        'glow-pulse': 'glow-pulse 2s ease-in-out infinite',
+        'ripple-click': 'ripple-click 300ms ease-out',
+      },
+      transitionTimingFunction: {
+        'spring': 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+        'smooth': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'bounce': 'cubic-bezier(0.175, 0.885, 0.32, 1.275)',
       },
     },
   },

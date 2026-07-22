@@ -171,61 +171,111 @@ export function JobsDashboardClient({
   return (
     <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-4">
       {/* === Search Toolbar ================================================= */}
-      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between rounded-3xl border border-white/20 bg-white/50 p-4 px-5 shadow-xl backdrop-blur-3xl dark:bg-zinc-900/40 transition-all hover:shadow-2xl">
-        {/* Search input */}
-        <div className="relative w-full max-w-md group">
-          <div className="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none">
-            <Search className="h-4 w-4 text-slate-400 transition-colors group-focus-within:text-indigo-500" />
+      <div className="mb-6 flex flex-col gap-4 rounded-3xl border border-white/20 bg-white/50 p-5 shadow-xl backdrop-blur-3xl dark:bg-zinc-900/40 transition-all hover:shadow-2xl text-left">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          {/* Search input */}
+          <div className="relative w-full max-w-md group">
+            <div className="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none">
+              <Search className="h-4 w-4 text-slate-400 transition-colors group-focus-within:text-indigo-500" />
+            </div>
+            <input
+              value={filters.search}
+              onChange={(e) => setFilters((prev) => ({ ...prev, search: e.target.value }))}
+              placeholder="Search roles, startups, keywords…"
+              className="h-11 w-full rounded-2xl border border-white/40 dark:border-zinc-700/50 bg-white/60 dark:bg-zinc-800/50 pl-11 pr-4 text-sm font-semibold placeholder:text-slate-500 dark:placeholder:text-zinc-400 focus:outline-none focus:border-indigo-500/50 focus:bg-white dark:focus:bg-zinc-900 focus:shadow-[0_0_20px_-10px_rgba(99,102,241,0.5)] transition-all duration-300 dark:text-white"
+            />
           </div>
-          <input
-            value={filters.search}
-            onChange={(e) => setFilters((prev) => ({ ...prev, search: e.target.value }))}
-            placeholder="Search roles, startups, keywords…"
-            className="h-11 w-full rounded-2xl border border-white/40 dark:border-zinc-700/50 bg-white/60 dark:bg-zinc-800/50 pl-11 pr-4 text-sm font-semibold placeholder:text-slate-500 dark:placeholder:text-zinc-400 focus:outline-none focus:border-indigo-500/50 focus:bg-white dark:focus:bg-zinc-900 focus:shadow-[0_0_20px_-10px_rgba(99,102,241,0.5)] transition-all duration-300 dark:text-white"
-          />
+
+          {/* Controls row */}
+          <div className="flex items-center gap-3">
+            {/* Filter toggle on mobile/tablet */}
+            <button
+              onClick={() => setShowFilters(!showFilters)}
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition-colors lg:hidden",
+                showFilters
+                  ? "border-indigo-500/30 bg-indigo-500/5 text-indigo-600"
+                  : "border-slate-200/80 text-slate-500 hover:text-slate-700 dark:border-zinc-800 dark:text-zinc-400"
+              )}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              Filters
+              {activeFilterCount > 0 && (
+                <span className="ml-0.5 inline-flex h-4 w-4 items-center justify-center rounded-full bg-indigo-600 text-[9px] font-black text-white">
+                  {activeFilterCount}
+                </span>
+              )}
+            </button>
+
+            {/* Count */}
+            <span className="whitespace-nowrap text-[11px] font-black uppercase tracking-wider text-slate-400">
+              {filteredJobs.length} roles
+            </span>
+
+            {/* Sort dropdown */}
+            <div className="flex items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white/60 px-3 py-2 dark:border-zinc-800 dark:bg-zinc-950/50">
+              <ArrowUpDown className="h-3.5 w-3.5 text-slate-400" />
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                aria-label="Sort jobs"
+                className="bg-transparent text-xs font-black text-slate-700 dark:text-zinc-300 focus:outline-none cursor-pointer"
+              >
+                <option value="best_match">Best AI Match</option>
+                <option value="recent">Most Recent</option>
+                <option value="salary_desc">Highest Salary</option>
+                <option value="equity_desc">Highest Equity</option>
+              </select>
+            </div>
+          </div>
         </div>
 
-        {/* Controls row */}
-        <div className="flex items-center gap-3">
-          {/* Filter toggle on mobile/tablet */}
+        {/* Quick Smart Filter Chips */}
+        <div className="flex items-center gap-2 overflow-x-auto pt-2 border-t border-slate-100 dark:border-zinc-800/60 no-scrollbar">
           <button
-            onClick={() => setShowFilters(!showFilters)}
+            onClick={() => setFilters((prev) => ({ ...prev, is_remote: prev.is_remote === true ? undefined : true }))}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition-colors lg:hidden",
-              showFilters
-                ? "border-indigo-500/30 bg-indigo-500/5 text-indigo-600"
-                : "border-slate-200/80 text-slate-500 hover:text-slate-700 dark:border-zinc-800 dark:text-zinc-400"
+              "px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 border",
+              filters.is_remote === true
+                ? "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/30 shadow-xs"
+                : "bg-slate-100/60 dark:bg-zinc-800/40 text-slate-600 dark:text-zinc-400 border-slate-200/60 dark:border-zinc-700/60 hover:bg-slate-200 dark:hover:bg-zinc-800"
             )}
           >
-            <SlidersHorizontal className="h-3.5 w-3.5" />
-            Filters
-            {activeFilterCount > 0 && (
-              <span className="ml-0.5 inline-flex h-4 w-4 items-center justify-center rounded-full bg-indigo-600 text-[9px] font-black text-white">
-                {activeFilterCount}
-              </span>
-            )}
+            🌐 100% Remote
           </button>
-
-          {/* Count */}
-          <span className="whitespace-nowrap text-[11px] font-black uppercase tracking-wider text-slate-400">
-            {filteredJobs.length} roles
-          </span>
-
-          {/* Sort dropdown */}
-          <div className="flex items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white/60 px-3 py-2 dark:border-zinc-800 dark:bg-zinc-950/50">
-            <ArrowUpDown className="h-3.5 w-3.5 text-slate-400" />
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value)}
-              aria-label="Sort jobs"
-              className="cursor-pointer bg-transparent text-xs font-bold text-slate-700 outline-none dark:text-zinc-300"
-            >
-              <option value="best_match" className="dark:bg-zinc-900">Best Match</option>
-              <option value="newest" className="dark:bg-zinc-900">Newest</option>
-              <option value="salary_desc" className="dark:bg-zinc-900">High Salary</option>
-              <option value="equity_desc" className="dark:bg-zinc-900">High Equity</option>
-            </select>
-          </div>
+          <button
+            onClick={() => setFilters((prev) => ({ ...prev, salary_min: prev.salary_min === 150000 ? 0 : 150000 }))}
+            className={cn(
+              "px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 border",
+              filters.salary_min === 150000
+                ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 shadow-xs"
+                : "bg-slate-100/60 dark:bg-zinc-800/40 text-slate-600 dark:text-zinc-400 border-slate-200/60 dark:border-zinc-700/60 hover:bg-slate-200 dark:hover:bg-zinc-800"
+            )}
+          >
+            💰 $150k+ Salary
+          </button>
+          <button
+            onClick={() => setFilters((prev) => ({ ...prev, equity_min: prev.equity_min === 1.0 ? 0 : 1.0 }))}
+            className={cn(
+              "px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 border",
+              filters.equity_min === 1.0
+                ? "bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/30 shadow-xs"
+                : "bg-slate-100/60 dark:bg-zinc-800/40 text-slate-600 dark:text-zinc-400 border-slate-200/60 dark:border-zinc-700/60 hover:bg-slate-200 dark:hover:bg-zinc-800"
+            )}
+          >
+            ⚡ Equity &gt; 1%
+          </button>
+          <button
+            onClick={() => setFilters((prev) => ({ ...prev, search: prev.search === "AI" ? "" : "AI" }))}
+            className={cn(
+              "px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 border",
+              filters.search === "AI"
+                ? "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border-indigo-500/30 shadow-xs"
+                : "bg-slate-100/60 dark:bg-zinc-800/40 text-slate-600 dark:text-zinc-400 border-slate-200/60 dark:border-zinc-700/60 hover:bg-slate-200 dark:hover:bg-zinc-800"
+            )}
+          >
+            🤖 AI & Machine Learning
+          </button>
         </div>
       </div>
 

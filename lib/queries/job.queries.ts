@@ -92,12 +92,12 @@ export async function getJobs(
       .in("name", skills);
     
     if (tagData && tagData.length > 0) {
-      const tagIds = tagData.map((t) => t.id);
+      const tagIds = tagData.map((t: any) => t.id);
       const { data: jobTagData } = await supabase
         .from("job_tags")
         .select("job_id")
         .in("tag_id", tagIds);
-      const jobIds = (jobTagData || []).map((jt) => jt.job_id);
+      const jobIds = (jobTagData || []).map((jt: any) => jt.job_id);
       if (jobIds.length > 0) {
         query = query.in("id", jobIds);
       } else {
@@ -130,7 +130,7 @@ export async function getUserBookmarks(userId: string): Promise<string[]> {
     .eq("profile_id", userId)
     .eq("item_type", "job");
   if (error) return [];
-  return (data ?? []).map((b) => b.item_id);
+  return (data ?? []).map((b: any) => b.item_id);
 }
 
 export async function getJobById(id: string): Promise<JobWithStartup | null> {

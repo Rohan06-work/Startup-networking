@@ -27,8 +27,8 @@ export function Navbar() {
   const supabase = createClient();
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      setUser(user);
+    supabase.auth.getUser().then(({ data }: any) => {
+      setUser(data?.user || null);
     });
   }, []);
 

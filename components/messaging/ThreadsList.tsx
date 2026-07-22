@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useTransition, useMemo } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { Inbox, Loader2, MessageCircle, Plus, Search, Trash2, UserPlus, Users } from "lucide-react";
@@ -11,6 +11,8 @@ import { createClient } from "@/lib/supabase/client";
 import { deleteThread, fetchThreadsAction, updateThreadCategory } from "@/lib/actions/message.actions";
 import type { ThreadInboxCategory } from "@/lib/validations/schemas";
 import { PlatformIntelligenceService } from "@/src/domain/services/PlatformIntelligenceService";
+import { useRealtimePresence } from "@/hooks/useRealtimePresence";
+import { useUserStore } from "@/stores/useUserStore";
 
 interface ThreadsListProps {
   initialThreads: any[];
@@ -36,6 +38,13 @@ export function ThreadsList({ initialThreads, currentUserId }: ThreadsListProps)
   const supabase = createClient();
   const params = useParams();
   const router = useRouter();
+  const { profile } = useUserStore();
+
+  // Track online presence across all threads
+  const { onlineUsers } = useRealtimePresence(
+    `global:messages`,
+    profile ? { id: profile.id, full_name: profile.full_name, username: profile.username } as any : { id: currentUserId, full_name: "", username: "" } as any
+  );
 
   const activeThreadId = params?.threadId as string | undefined;
 
@@ -59,7 +68,7 @@ export function ThreadsList({ initialThreads, currentUserId }: ThreadsListProps)
 
       // Clean up any existing channel with the same name to prevent callbacks after subscribe error
       const existingChannels = supabase.getChannels();
-      const duplicateChannel = existingChannels.find(c => c.topic === "realtime-threads");
+      const duplicateChannel = existingChannels.find((c: any) => c.topic === "realtime-threads");
       if (duplicateChannel) {
         await supabase.removeChannel(duplicateChannel);
       }
@@ -71,7 +80,7 @@ export function ThreadsList({ initialThreads, currentUserId }: ThreadsListProps)
         .on(
           "postgres_changes",
           { event: "*", schema: "public", table: "messages" },
-          (payload) => {
+          (payload: any) => {
             console.log("Realtime message database change detected in ThreadsList:", payload.eventType);
             if (!active) return;
 
@@ -109,7 +118,7 @@ export function ThreadsList({ initialThreads, currentUserId }: ThreadsListProps)
             });
           }
         )
-        .subscribe((status) => {
+        .subscribe((status: any) => {
           console.log(`ThreadsList realtime subscription status: ${status}`);
         });
     };
@@ -121,7 +130,7 @@ export function ThreadsList({ initialThreads, currentUserId }: ThreadsListProps)
       if (channel) {
         supabase.removeChannel(channel);
       } else {
-        const existing = supabase.getChannels().find(c => c.topic === "realtime-threads");
+        const existing = supabase.getChannels().find((c: any) => c.topic === "realtime-threads");
         if (existing) {
           supabase.removeChannel(existing);
         }
@@ -236,7 +245,7 @@ export function ThreadsList({ initialThreads, currentUserId }: ThreadsListProps)
 
   // Responsive class: collapse to narrow bar on mobile if a thread is active
   const containerClass = cn(
-    "h-full shrink-0 border-r border-slate-200/60 dark:border-zinc-800/60 flex flex-col gap-6 overflow-hidden select-none transition-all duration-300",
+    "h-full shrink-0 border-r border-slate-200/40 dark:border-zinc-800/40 flex flex-col gap-5 overflow-hidden select-none transition-all duration-300 bg-white/40 dark:bg-zinc-950/30 backdrop-blur-xl",
     activeThreadId 
       ? "w-20 pr-2 sm:pr-6 sm:w-[280px] md:w-[350px]" 
       : "w-full pr-6 md:w-[350px]"
@@ -263,7 +272,7 @@ export function ThreadsList({ initialThreads, currentUserId }: ThreadsListProps)
         <Input
           placeholder="Search messages..."
           value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
+          onChange={(e: any) => setSearchQuery(e.target.value)}
           className="pl-9 h-10 bg-slate-100/80 dark:bg-zinc-900/60 border-slate-200/60 dark:border-zinc-800/80 w-full rounded-xl focus-visible:ring-indigo-500/50 text-slate-900 dark:text-white placeholder:text-slate-400 font-semibold text-xs"
         />
       </div>
@@ -295,8 +304,41 @@ export function ThreadsList({ initialThreads, currentUserId }: ThreadsListProps)
         })}
       </div>
 
+      {/* Community Channels Shortcut (Slack / Discord Style) */}
+      <div className={cn("space-y-1 pb-2 border-b border-slate-200/50 dark:border-zinc-800/50", activeThreadId ? "hidden sm:block" : "block")}>
+        <p className="px-2 text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-500 mb-1 flex items-center justify-between">
+          <span># Community Channels</span>
+        </p>
+        <Link
+          href="/dashboard/community?channel=general-chat"
+          className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-700 dark:text-zinc-300 hover:bg-indigo-500/10 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+        >
+          <span className="text-slate-400 dark:text-zinc-500 font-extrabold text-sm">#</span>
+          <span className="truncate">general-chat</span>
+        </Link>
+        <Link
+          href="/dashboard/community?channel=cofounder-matching"
+          className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-700 dark:text-zinc-300 hover:bg-indigo-500/10 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+        >
+          <span className="text-slate-400 dark:text-zinc-500 font-extrabold text-sm">#</span>
+          <span className="truncate">cofounder-matching</span>
+        </Link>
+        <Link
+          href="/dashboard/community?channel=ai-shipyard"
+          className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-bold text-slate-700 dark:text-zinc-300 hover:bg-indigo-500/10 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+        >
+          <span className="text-slate-400 dark:text-zinc-500 font-extrabold text-sm">#</span>
+          <span className="truncate">ai-shipyard</span>
+        </Link>
+      </div>
+
+      {/* Conversations List Header */}
+      <p className={cn("px-2 text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-500 -mb-1", activeThreadId ? "hidden sm:block" : "block")}>
+        Direct Messages
+      </p>
+
       {/* Conversations List */}
-      <div className={cn("flex-1 overflow-y-auto pr-1 space-y-3 pb-4 scrollbar-thin", activeThreadId ? "px-1 sm:px-0" : "")}>
+      <div className={cn("flex-1 overflow-y-auto pr-1 space-y-2 pb-4 scrollbar-thin", activeThreadId ? "px-1 sm:px-0" : "")}>
         {filteredThreads.length > 0 ? (
           filteredThreads.map((thread) => {
             const others = thread.participants?.filter((p: any) => p.profile.id !== currentUserId) ?? [];
@@ -315,15 +357,15 @@ export function ThreadsList({ initialThreads, currentUserId }: ThreadsListProps)
               <div
                 key={thread.id}
                 className={cn(
-                  "flex items-center gap-2 rounded-2xl border transition-all duration-200 group relative overflow-hidden",
+                  "flex items-center gap-2 rounded-2xl border transition-all duration-200 group relative overflow-hidden text-left",
                   isActive
-                    ? "bg-indigo-600/10 dark:bg-indigo-500/15 border-indigo-500/30 dark:border-indigo-500/40 shadow-xs"
-                    : "bg-white/60 dark:bg-zinc-900/40 border-slate-200/50 dark:border-zinc-800/60 hover:bg-white dark:hover:bg-zinc-900/70 hover:border-indigo-500/30 dark:hover:border-indigo-500/25",
-                  activeThreadId ? "justify-center sm:justify-start p-2 sm:p-3" : "p-3"
+                    ? "bg-gradient-to-r from-blue-500/10 via-indigo-500/10 to-transparent border-blue-500/30 dark:border-blue-500/40 shadow-xs"
+                    : "bg-slate-50/40 dark:bg-zinc-900/30 border-slate-200/50 dark:border-zinc-800/60 hover:bg-white dark:hover:bg-zinc-900/80 hover:border-blue-500/30 dark:hover:border-blue-500/25",
+                  activeThreadId ? "justify-center sm:justify-start p-2 sm:p-2.5" : "p-2.5"
                 )}
               >
                 {isUnread && (
-                  <div className="absolute top-0 left-0 bottom-0 w-1.5 bg-indigo-600 shadow-[0_0_15px_rgba(79,70,229,0.8)] animate-pulse" />
+                  <div className="absolute top-0 left-0 bottom-0 w-1.5 bg-gradient-to-b from-blue-500 to-indigo-600 shadow-[0_0_12px_rgba(59,130,246,0.8)] animate-pulse" />
                 )}
 
                 <Link
@@ -335,11 +377,19 @@ export function ThreadsList({ initialThreads, currentUserId }: ThreadsListProps)
                       src={otherUser?.avatar_url}
                       name={otherUser?.full_name}
                       size="md"
-                      className="border border-slate-200/50 dark:border-zinc-800"
+                      className={cn(
+                        "border transition-all duration-200",
+                        isActive
+                          ? "border-indigo-400/50 dark:border-indigo-500/50 ring-2 ring-indigo-500/20"
+                          : "border-slate-200/50 dark:border-zinc-800"
+                      )}
                     />
-                    {isUnread && (
-                      <div className="absolute -bottom-0.5 -right-0.5 h-3 w-3 bg-indigo-600 rounded-full border-2 border-background animate-pulse" />
-                    )}
+                    {/* Online indicator dot */}
+                    {otherUser?.id && onlineUsers[otherUser.id] ? (
+                      <div className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full bg-emerald-500 border-2 border-white dark:border-zinc-900 shadow-[0_0_6px_rgba(16,185,129,0.6)]" />
+                    ) : isUnread ? (
+                      <div className="absolute -bottom-0.5 -right-0.5 h-3 w-3 bg-indigo-600 rounded-full border-2 border-white dark:border-zinc-900 animate-pulse" />
+                    ) : null}
                   </div>
 
                   <div className={cn("flex-1 min-w-0 text-left", activeThreadId ? "hidden sm:block" : "block")}>
@@ -365,18 +415,6 @@ export function ThreadsList({ initialThreads, currentUserId }: ThreadsListProps)
                     </div>
                     
                     <div className="flex items-center gap-1.5 mt-0.5">
-                      {synergyScore !== null && (
-                        <span className={cn(
-                          "text-[9px] font-black px-1.5 py-0.5 rounded-md leading-none border uppercase tracking-wider shrink-0 transition-all",
-                          synergyScore >= 80 
-                            ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20 dark:text-emerald-450 dark:bg-emerald-500/5"
-                            : synergyScore >= 60 
-                              ? "bg-indigo-500/10 text-indigo-600 border-indigo-500/20 dark:text-indigo-400 dark:bg-indigo-500/5"
-                              : "bg-slate-500/10 text-slate-600 border-slate-500/20 dark:text-zinc-400 dark:bg-zinc-850/20"
-                        )}>
-                          {synergyScore}% Fit
-                        </span>
-                      )}
                       {lastMsg && (
                         <p className={cn(
                           "text-xs truncate leading-snug flex-1",

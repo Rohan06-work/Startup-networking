@@ -161,7 +161,11 @@ export function ChannelList({ channels, currentChannel }: ChannelListProps) {
                       ) : (
                         <Hash className={`h-4 w-4 ${currentChannel?.id === channel.id ? "text-blue-600 dark:text-blue-400" : "text-muted-foreground group-hover:text-foreground"}`} />
                       )}
-                      {channel.name}
+                      <span className="truncate flex-1 text-left">{channel.name}</span>
+                      
+                      {channel.slug === "general" && currentChannel?.id !== channel.id && (
+                        <span className="flex h-2 w-2 rounded-full bg-blue-500 shrink-0 shadow-[0_0_8px_rgba(59,130,246,0.8)]" />
+                      )}
                     </Link>
                   ))}
                 </div>

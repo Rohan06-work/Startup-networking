@@ -90,7 +90,7 @@ export default async function NetworkMapPage() {
     .slice(0, 18)
     .map((id) => founderById.get(id))
     .filter(Boolean)
-    .map((founder) => ({
+    .map((founder: any) => ({
       id: `founder:${founder!.id}`,
       label: founder!.name,
       subtitle: `@${founder!.username}`,

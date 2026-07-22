@@ -109,8 +109,8 @@ export function TelemetryIntegrationsCard() {
   return (
     <div className="space-y-6">
       {/* Configuration Card */}
-      <div className="rounded-[2.5rem] border border-border bg-card p-6 sm:p-8 shadow-xl text-left">
-        <div className="flex items-center gap-3 border-b pb-4 mb-6">
+      <div className="rounded-[2.5rem] premium-glass-card p-6 sm:p-8 shadow-xl text-left border border-white/20 dark:border-white/10">
+        <div className="flex items-center gap-3 border-b border-slate-200/60 dark:border-zinc-800/60 pb-4 mb-6">
           <GitBranch className="h-6 w-6 text-blue-500" />
           <div>
             <h2 className="text-xl font-black text-slate-900 dark:text-white uppercase tracking-wider font-display">
@@ -231,8 +231,8 @@ export function TelemetryIntegrationsCard() {
       </div>
 
       {/* Developer Sandbox Panel */}
-      <div className="rounded-[2.5rem] border border-border bg-card p-6 sm:p-8 shadow-xl text-left relative overflow-hidden">
-        <div className="absolute top-0 right-0 p-3.5 bg-violet-500/10 text-violet-500 border-l border-b border-violet-500/10 rounded-bl-3xl text-[9px] font-black uppercase tracking-widest">
+      <div className="rounded-[2.5rem] premium-glass-card p-6 sm:p-8 shadow-xl text-left relative overflow-hidden border border-white/20 dark:border-white/10">
+        <div className="absolute top-0 right-0 p-3.5 bg-violet-500/15 text-violet-600 dark:text-violet-400 border-l border-b border-violet-500/20 rounded-bl-3xl text-[9px] font-black uppercase tracking-widest backdrop-blur-md">
           Developer Sandbox
         </div>
 

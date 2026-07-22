@@ -52,7 +52,7 @@ export function SearchResultCard({ item }: { item: SearchResultItem }) {
     },
   };
 
-  const theme = typeThemes[item.type] || typeThemes.profile;
+  const theme = (typeThemes as Record<string, any>)[item.type] || typeThemes.profile;
   const TypeIcon = theme.icon;
 
   return (

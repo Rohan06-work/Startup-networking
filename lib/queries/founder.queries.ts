@@ -152,12 +152,12 @@ export async function getFounders(
       .ilike("name", `%${tag}%`);
     
     if (tagData && tagData.length > 0) {
-      const tagIds = tagData.map(t => t.id);
+      const tagIds = tagData.map((t: any) => t.id);
       const { data: profileTagData } = await supabase
         .from("profile_tags")
         .select("profile_id")
         .in("tag_id", tagIds);
-      const profileIds = (profileTagData || []).map(pt => pt.profile_id);
+      const profileIds = (profileTagData || []).map((pt: any) => pt.profile_id);
       if (profileIds.length > 0) {
         query = query.in("id", profileIds);
       } else {
@@ -172,7 +172,7 @@ export async function getFounders(
     const { data: memberData } = await supabase
       .from("startup_members")
       .select("profile_id");
-    const profileIds = Array.from(new Set((memberData || []).map(m => m.profile_id)));
+    const profileIds = Array.from(new Set((memberData || []).map((m: any) => m.profile_id)));
     if (profileIds.length > 0) {
       query = query.in("id", profileIds);
     } else {

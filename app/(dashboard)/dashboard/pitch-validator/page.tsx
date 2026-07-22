@@ -163,15 +163,15 @@ export default function PitchValidatorPage() {
             </h2>
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-700 dark:text-zinc-300 uppercase tracking-wider">Startup / Idea Name</label>
-              <Input required placeholder="e.g. TracePilot" value={ideaName} onChange={(e) => setIdeaName(e.target.value)} className="h-12 rounded-xl" />
+              <Input required placeholder="e.g. TracePilot" value={ideaName} onChange={(e: any) => setIdeaName(e.target.value)} className="h-12 rounded-xl" />
             </div>
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-700 dark:text-zinc-300 uppercase tracking-wider">Tagline</label>
-              <Input placeholder="e.g. AI-driven developer analytics" value={tagline} onChange={(e) => setTagline(e.target.value)} className="h-12 rounded-xl" />
+              <Input placeholder="e.g. AI-driven developer analytics" value={tagline} onChange={(e: any) => setTagline(e.target.value)} className="h-12 rounded-xl" />
             </div>
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-700 dark:text-zinc-300 uppercase tracking-wider">Industry</label>
-              <select value={industry} onChange={(e) => setIndustry(e.target.value)} className="flex h-12 w-full rounded-xl border border-input bg-white/50 dark:bg-white/5 px-3 py-2 text-sm">
+              <select value={industry} onChange={(e: any) => setIndustry(e.target.value)} className="flex h-12 w-full rounded-xl border border-input bg-white/50 dark:bg-white/5 px-3 py-2 text-sm">
                 <option value="AI & SaaS">AI &amp; SaaS</option>
                 <option value="Fintech">Fintech</option>
                 <option value="Healthtech">Healthtech</option>
@@ -186,7 +186,7 @@ export default function PitchValidatorPage() {
                 <label className="text-xs font-bold text-slate-700 dark:text-zinc-300 uppercase tracking-wider">Detailed Description</label>
                 <span className="text-[10px] font-bold text-muted-foreground">{description.length}/1000</span>
               </div>
-              <textarea required maxLength={1000} rows={5} placeholder="Describe problem, solution, audience..." value={description} onChange={(e) => setDescription(e.target.value)} className="flex w-full rounded-xl border border-input bg-white/50 dark:bg-white/5 px-3 py-2 text-sm resize-none" />
+              <textarea required maxLength={1000} rows={5} placeholder="Describe problem, solution, audience..." value={description} onChange={(e: any) => setDescription(e.target.value)} className="flex w-full rounded-xl border border-input bg-white/50 dark:bg-white/5 px-3 py-2 text-sm resize-none" />
             </div>
             {error && (
               <div className="rounded-xl border border-red-200 bg-red-50 dark:bg-red-950/30 p-3 flex items-start gap-2">
@@ -206,7 +206,7 @@ export default function PitchValidatorPage() {
               Pitch History
             </h3>
             <div className="space-y-2">
-              <Input placeholder="Search pitches..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="h-9 text-xs rounded-lg" />
+              <Input placeholder="Search pitches..." value={searchQuery} onChange={(e: any) => setSearchQuery(e.target.value)} className="h-9 text-xs rounded-lg" />
               <select value={filterIndustry} onChange={(e) => setFilterIndustry(e.target.value)} className="flex h-9 w-full rounded-lg border border-input bg-white/50 dark:bg-white/5 px-2 py-1 text-xs">
                 <option value="All">All Industries</option>
                 <option value="AI & SaaS">AI &amp; SaaS</option>

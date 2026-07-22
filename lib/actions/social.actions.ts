@@ -87,6 +87,25 @@ export async function likePost(postId: string) {
 
   try {
     await postRepository.likePost(postId, user.id);
+
+    // Fetch post author to send notification
+    const { data: post } = await supabase
+      .from("posts")
+      .select("author_id")
+      .eq("id", postId)
+      .maybeSingle();
+
+    if (post && post.author_id && post.author_id !== user.id) {
+      const { createNotifications } = await import("./notification.actions");
+      await createNotifications([
+        {
+          recipient_id: post.author_id,
+          type: "post_like" as any,
+          payload: { post_id: postId, liker_id: user.id },
+        },
+      ]).catch(() => {});
+    }
+
     revalidatePath("/dashboard/feed");
     return { success: true };
   } catch (error: any) {
@@ -122,6 +141,25 @@ export async function addComment(postId: string, content: string, parentId?: str
       parent_id: parentId || null,
       content,
     });
+
+    // Fetch post author to send notification
+    const { data: post } = await supabase
+      .from("posts")
+      .select("author_id")
+      .eq("id", postId)
+      .maybeSingle();
+
+    if (post && post.author_id && post.author_id !== user.id) {
+      const { createNotifications } = await import("./notification.actions");
+      await createNotifications([
+        {
+          recipient_id: post.author_id,
+          type: "post_comment" as any,
+          payload: { post_id: postId, commenter_id: user.id, comment_snippet: content.substring(0, 60) },
+        },
+      ]).catch(() => {});
+    }
+
     revalidatePath("/dashboard/feed");
     return { success: true };
   } catch (error: any) {

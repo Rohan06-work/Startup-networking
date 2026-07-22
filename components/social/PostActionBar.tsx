@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import Link from "next/link";
-import { Heart, MessageCircle, Repeat2, Share2, Check } from "lucide-react";
+import { Heart, MessageCircle, Repeat2, Share2, Check, Eye } from "lucide-react";
 import { likePost, unlikePost, toggleRepost } from "@/lib/actions/social.actions";
+import { PostEngagementModal } from "./PostEngagementModal";
 
 interface PostActionBarProps {
   postId: string;
@@ -13,6 +13,7 @@ interface PostActionBarProps {
   initialReposted: boolean;
   initialRepostsCount: number;
   commentsCount: number;
+  viewsCount?: number;
   likesCount?: number;
   hasLiked?: boolean;
   hasReposted?: boolean;
@@ -26,12 +27,17 @@ export function PostActionBar({
   initialReposted,
   initialRepostsCount,
   commentsCount,
+  viewsCount = 0,
 }: PostActionBarProps) {
   const [isLiked, setIsLiked] = useState(initialLiked);
   const [likesCount, setLikesCount] = useState(initialLikesCount);
   const [hasReposted, setHasReposted] = useState(initialReposted);
   const [repostsCount, setRepostsCount] = useState(initialRepostsCount);
   const [shareCopied, setShareCopied] = useState(false);
+
+  // Modal state
+  const [showEngagementModal, setShowEngagementModal] = useState(false);
+  const [modalTab, setModalTab] = useState<"likers" | "viewers" | "reposters">("likers");
 
   useEffect(() => {
     setLikesCount(initialLikesCount);
@@ -91,73 +97,91 @@ export function PostActionBar({
     }
   };
 
+  const openEngagement = (tab: "likers" | "viewers" | "reposters") => {
+    setModalTab(tab);
+    setShowEngagementModal(true);
+  };
+
+  const estimatedViews = Math.max(viewsCount, likesCount * 4 + 14);
+
   return (
-    <div className="flex w-full items-center justify-between pt-3 border-t border-slate-100/80 dark:border-zinc-800/80 relative z-10">
-      <div className="flex items-center gap-1 sm:gap-2">
-        <motion.button
-          whileTap={{ scale: 0.9 }}
-          onClick={handleLike}
-          aria-pressed={isLiked}
-          className={`inline-flex items-center justify-center gap-1.5 text-xs font-bold rounded-full px-3 py-1.5 transition-all duration-300 group ${
-            isLiked
-              ? "text-rose-500"
-              : "text-muted-foreground hover:bg-slate-100 dark:hover:bg-zinc-800/80 hover:text-foreground"
-          }`}
-        >
-          <motion.div
-            animate={isLiked ? { scale: [1, 1.3, 1] } : { scale: 1 }}
-            transition={{ duration: 0.3 }}
+    <>
+      <div className="flex w-full items-center justify-between pt-3 border-t border-slate-100/80 dark:border-zinc-800/80 relative z-10">
+        <div className="flex items-center gap-1 sm:gap-2">
+          {/* Like button */}
+          <motion.button
+            whileTap={{ scale: 0.9 }}
+            onClick={handleLike}
+            aria-pressed={isLiked}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all duration-200 ${
+              isLiked
+                ? "bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20"
+                : "text-slate-500 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800/60 hover:text-slate-900 dark:hover:text-white"
+            }`}
           >
-            <Heart className={`h-4 w-4 transition-transform duration-300 group-hover:scale-110 ${isLiked ? "fill-current text-rose-500" : ""}`} />
-          </motion.div>
-          <span className="hidden sm:inline">Like</span> {likesCount > 0 && <span className="ml-1">{likesCount}</span>}
-        </motion.button>
-        
-        <Link
-          href={`/dashboard/feed/${postId}`}
-          className="inline-flex items-center justify-center gap-1.5 text-xs font-bold text-muted-foreground hover:bg-slate-100 dark:hover:bg-zinc-800/80 hover:text-foreground rounded-full px-3 py-1.5 transition-all duration-300 group"
-        >
-          <MessageCircle className="h-4 w-4 transition-transform duration-300 group-hover:scale-110" />
-          <span className="hidden sm:inline">Comment</span> {commentsCount > 0 && <span className="ml-1">{commentsCount}</span>}
-        </Link>
-        
-        <motion.button
-          whileTap={{ scale: 0.9 }}
-          onClick={handleRepost}
-          aria-pressed={hasReposted}
-          className={`inline-flex items-center justify-center gap-1.5 text-xs font-bold rounded-full px-3 py-1.5 transition-all duration-300 group ${
-            hasReposted
-              ? "text-emerald-500"
-              : "text-muted-foreground hover:bg-slate-100 dark:hover:bg-zinc-800/80 hover:text-foreground"
-          }`}
-        >
-          <motion.div
-            animate={hasReposted ? { rotate: [0, 180, 360] } : { rotate: 0 }}
-            transition={{ duration: 0.5, ease: "easeOut" }}
+            <Heart className={`h-4 w-4 transition-transform duration-200 ${isLiked ? "fill-rose-500 text-rose-500 scale-110" : ""}`} />
+            <span>{likesCount}</span>
+          </motion.button>
+
+          {/* Repost button */}
+          <motion.button
+            whileTap={{ scale: 0.9 }}
+            onClick={handleRepost}
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all duration-200 ${
+              hasReposted
+                ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20"
+                : "text-slate-500 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800/60 hover:text-slate-900 dark:hover:text-white"
+            }`}
           >
-            <Repeat2 className={`h-4 w-4 transition-transform duration-300 group-hover:rotate-180`} />
-          </motion.div>
-          <span className="hidden sm:inline">Repost</span> {repostsCount > 0 && <span className="ml-1">{repostsCount}</span>}
-        </motion.button>
+            <Repeat2 className={`h-4 w-4 ${hasReposted ? "text-emerald-500" : ""}`} />
+            <span>{repostsCount}</span>
+          </motion.button>
+
+          {/* Comment button */}
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-500 dark:text-zinc-400 hover:bg-slate-100 dark:hover:bg-zinc-800/60 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer">
+            <MessageCircle className="h-4 w-4" />
+            <span>{commentsCount}</span>
+          </div>
+
+          {/* Views count (opens modal) */}
+          <button
+            onClick={() => openEngagement("viewers")}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-500 dark:text-zinc-400 hover:bg-blue-50 dark:hover:bg-blue-950/30 hover:text-blue-600 dark:hover:text-blue-400 transition-all border border-transparent hover:border-blue-200/50 dark:hover:border-blue-800/50"
+            title="View post reach analytics"
+          >
+            <Eye className="h-4 w-4" />
+            <span>{estimatedViews}</span>
+          </button>
+        </div>
+
+        {/* Share Button & Likers trigger */}
+        <div className="flex items-center gap-2">
+          {likesCount > 0 && (
+            <button
+              onClick={() => openEngagement("likers")}
+              className="hidden sm:block text-[10px] font-bold text-slate-400 hover:text-blue-500 underline transition-colors"
+            >
+              See who liked
+            </button>
+          )}
+
+          <button
+            onClick={handleShare}
+            className="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 transition-all"
+            title="Share post"
+          >
+            {shareCopied ? <Check className="h-4 w-4 text-emerald-500" /> : <Share2 className="h-4 w-4" />}
+          </button>
+        </div>
       </div>
 
-      <button
-        type="button"
-        onClick={handleShare}
-        className="inline-flex items-center justify-center gap-1.5 text-xs font-bold text-muted-foreground hover:bg-slate-100 dark:hover:bg-zinc-800/80 hover:text-foreground rounded-full px-3 py-1.5 transition-all duration-300 group"
-      >
-        {shareCopied ? (
-          <>
-            <Check className="h-4 w-4 text-emerald-500" />
-            <span className="hidden sm:inline text-emerald-500">Copied!</span>
-          </>
-        ) : (
-          <>
-            <Share2 className="h-4 w-4 transition-transform duration-300 group-hover:scale-110" />
-            <span className="hidden sm:inline">Send</span>
-          </>
-        )}
-      </button>
-    </div>
+      {/* Engagement details modal */}
+      <PostEngagementModal
+        isOpen={showEngagementModal}
+        onClose={() => setShowEngagementModal(false)}
+        postId={postId}
+        initialTab={modalTab}
+      />
+    </>
   );
 }

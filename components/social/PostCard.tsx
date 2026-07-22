@@ -11,6 +11,7 @@ import Link from "next/link";
 import { PostPoECards } from "./PostPoECards";
 import { PostAiBuildSection } from "./PostAiBuildSection";
 import { PostActionBar } from "./PostActionBar";
+import { PostImpressionTracker } from "./PostImpressionTracker";
 
 interface PostCardProps {
   post: PostWithAuthor & {
@@ -244,6 +245,8 @@ export function PostCard({ post }: PostCardProps) {
           </div>
         )}
       </div>
+
+      <PostImpressionTracker postId={post.id} />
 
       {/* Post Actions */}
       <PostActionBar

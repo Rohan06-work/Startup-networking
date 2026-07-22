@@ -34,6 +34,7 @@ import { generateMatchSuggestionNotification } from "@/lib/actions/notification.
 import { CheckoutSuccessHandler } from "@/components/dashboard/CheckoutSuccessHandler";
 import { DashboardInteractiveShell } from "@/components/dashboard/DashboardInteractiveShell";
 import { scoreApplications } from "@/lib/actions/recruiting.actions";
+import { AccountAnalyticsCard } from "@/components/dashboard/AccountAnalyticsCard";
 
 function getProfileCompletionScore(profile: {
   full_name: string | null;
@@ -129,7 +130,7 @@ export default async function DashboardPage() {
     .from("startups")
     .select("id, name")
     .eq("owner_id", profile.id);
-  const myStartupIds = (myStartups ?? []).map((s) => s.id);
+  const myStartupIds = (myStartups ?? []).map((s: any) => s.id);
 
   let recentApplications: any[] = [];
   let openJobsForMyStartupsCount = 0;
@@ -143,7 +144,7 @@ export default async function DashboardPage() {
       .eq("status", "open");
 
     openJobsForMyStartupsCount = myJobs?.length || 0;
-    const myJobIds = (myJobs ?? []).map((j) => j.id);
+    const myJobIds = (myJobs ?? []).map((j: any) => j.id);
 
     // Get total sourced candidates in pipeline
     const { count: pipelineCount } = await supabase
@@ -278,14 +279,26 @@ export default async function DashboardPage() {
           <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-blue-500/10 blur-[100px] rounded-full pointer-events-none group-hover:scale-110 transition-transform duration-1000" />
           
           <div className="relative z-10 space-y-4">
-            <div className="flex flex-wrap gap-3 items-center">
+            <div className="flex flex-wrap gap-2.5 items-center">
               <span className="inline-flex items-center gap-2 rounded-full border border-blue-500/30 bg-blue-500/15 px-4 py-1.5 text-xs font-black uppercase tracking-widest text-blue-700 dark:text-blue-300 shadow-sm backdrop-blur-md">
                 <span className="relative flex h-2 w-2">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
                 </span>
-                Console Active • {profile.role?.toUpperCase() || "BUILDER"}
+                {profile.role === "investor" ? "INVESTOR DEALROOM" : profile.role === "jobseeker" || profile.role === "engineer" ? "TALENT SIGNAL" : "FOUNDER CONSOLE"}
               </span>
+
+              {/* Subscription Tier Pill */}
+              <span className={cn(
+                "inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-black uppercase tracking-wider shadow-sm backdrop-blur-md",
+                billingTier === "founder" || billingTier === "pro" || billingTier === "enterprise"
+                  ? "bg-gradient-to-r from-indigo-500/20 to-purple-500/20 text-indigo-700 dark:text-indigo-300 border-indigo-500/30"
+                  : "bg-slate-100 dark:bg-zinc-800/80 text-slate-600 dark:text-zinc-400 border-slate-200 dark:border-zinc-700"
+              )}>
+                <Sparkles className="h-3.5 w-3.5 text-amber-500" />
+                {billingTier === "founder" || billingTier === "pro" ? "PRO SCALE PLAN" : billingTier === "enterprise" ? "VENTURE VC PLAN" : "FREE BUILDER PLAN"}
+              </span>
+
               {profile.verification_status === "trusted" && (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-4 py-1.5 text-xs font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300 shadow-sm backdrop-blur-md">
                   <CheckCircle className="h-4 w-4" /> Verified Partner
@@ -293,26 +306,60 @@ export default async function DashboardPage() {
               )}
             </div>
             
-            <h1 className="font-display text-5xl font-black tracking-tight text-slate-900 dark:text-white drop-shadow-sm">
-              Welcome back, <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-violet-600 dark:from-blue-400 dark:to-violet-400">{profile.full_name?.split(" ")[0] || "Builder"}</span>
+            <h1 className="font-display text-4xl sm:text-5xl font-black tracking-tight text-slate-900 dark:text-white drop-shadow-sm">
+              Welcome back, <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 dark:from-blue-400 dark:to-violet-400">{profile.full_name?.split(" ")[0] || "Builder"}</span>
             </h1>
             <p className="text-slate-600 dark:text-slate-300 text-base font-medium max-w-2xl leading-relaxed">
-              Ecosystem command dashboard is indexed and running. Verify warm outreach matches and metrics in real time.
+              {profile.role === "investor" 
+                ? "Your dealflow queue and high-signal stealth launch metrics are indexed and updated in real time."
+                : profile.role === "jobseeker" || profile.role === "engineer"
+                ? "Your verified proof-of-work and high-trust job matches are synchronized across 2,400+ startups."
+                : "Ecosystem command dashboard is indexed and running. Verify warm outreach matches and metrics in real time."}
             </p>
           </div>
 
           <div className="relative z-10 flex flex-wrap gap-3">
-            <Link href="/dashboard/jobs/new">
-              <Button variant="outline" className="h-12 rounded-xl border-white/20 bg-white/40 dark:bg-black/20 px-6 font-bold hover:bg-white/60 dark:hover:bg-white/10 backdrop-blur-md transition-all duration-300 shadow-sm hover:shadow-md">
-                Post a Job
-              </Button>
-            </Link>
-            <Link href="/dashboard/startups/new">
-              <Button className="h-12 rounded-xl px-6 font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-500/30 group relative overflow-hidden transition-all duration-300 hover:shadow-blue-500/40 hover:-translate-y-0.5">
-                <span className="absolute inset-0 w-full h-full bg-gradient-to-r from-transparent via-white/20 to-transparent transform -skew-x-12 -translate-x-full group-hover:animate-shimmer-sweep pointer-events-none" />
-                Launch Startup
-              </Button>
-            </Link>
+            {profile.role === "investor" ? (
+              <>
+                <Link href="/dashboard/startups">
+                  <Button variant="outline" className="h-12 rounded-xl border-white/20 bg-white/40 dark:bg-black/20 px-6 font-bold hover:bg-white/60 dark:hover:bg-white/10 backdrop-blur-md transition-all shadow-sm">
+                    Discover Dealflow
+                  </Button>
+                </Link>
+                <Link href="/dashboard/warm-intros">
+                  <Button className="h-12 rounded-xl px-6 font-bold bg-indigo-600 hover:bg-indigo-700 text-white shadow-lg shadow-indigo-500/30 transition-all">
+                    Warm Intros Queue
+                  </Button>
+                </Link>
+              </>
+            ) : profile.role === "jobseeker" || profile.role === "engineer" ? (
+              <>
+                <Link href="/dashboard/jobs">
+                  <Button className="h-12 rounded-xl px-6 font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-500/30 transition-all">
+                    Browse Transparent Jobs
+                  </Button>
+                </Link>
+                <Link href="/dashboard/settings">
+                  <Button variant="outline" className="h-12 rounded-xl border-white/20 bg-white/40 dark:bg-black/20 px-6 font-bold backdrop-blur-md transition-all shadow-sm">
+                    Verified Proof-of-Work
+                  </Button>
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link href="/dashboard/jobs/new">
+                  <Button variant="outline" className="h-12 rounded-xl border-white/20 bg-white/40 dark:bg-black/20 px-6 font-bold hover:bg-white/60 dark:hover:bg-white/10 backdrop-blur-md transition-all duration-300 shadow-sm hover:shadow-md">
+                    Post a Job
+                  </Button>
+                </Link>
+                <Link href="/dashboard/startups/new">
+                  <Button className="h-12 rounded-xl px-6 font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-500/30 group relative overflow-hidden transition-all duration-300 hover:shadow-blue-500/40 hover:-translate-y-0.5">
+                    <span className="absolute inset-0 w-full h-full bg-gradient-to-r from-transparent via-white/20 to-transparent transform -skew-x-12 -translate-x-full group-hover:animate-shimmer-sweep pointer-events-none" />
+                    Launch Startup
+                  </Button>
+                </Link>
+              </>
+            )}
             {isAdmin && (
               <Link href="/dashboard/admin">
                 <Button className="h-12 rounded-xl border border-white/20 bg-white/40 dark:bg-black/20 font-bold hover:bg-white/60 dark:hover:bg-white/10 backdrop-blur-md transition-all duration-300 shadow-sm">
@@ -322,6 +369,11 @@ export default async function DashboardPage() {
             )}
           </div>
         </header>
+
+        {/* ── Account Reach & Profile Visitors Widget ── */}
+        <section className="mb-8">
+          <AccountAnalyticsCard userId={profile.id} />
+        </section>
 
         {/* ── Upper Info Grid ────────────────────────────── */}
         <section className="mb-10 grid gap-8 lg:grid-cols-[1.35fr_0.65fr]">
@@ -589,7 +641,7 @@ export default async function DashboardPage() {
               </Link>
             </div>
             <div className="space-y-4">
-              {recentStartups.map((startup) => (
+              {recentStartups.map((startup: any) => (
                 <Link
                   key={startup.id}
                   href={`/dashboard/startups/${startup.id}`}

@@ -56,7 +56,7 @@ export function EmojiPicker({ onSelectEmoji, onClose }: EmojiPickerProps) {
   return (
     <div
       ref={pickerRef}
-      className="absolute bottom-24 right-6 w-80 h-96 rounded-3xl border border-slate-200/80 dark:border-zinc-800 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-2xl shadow-[0_20px_50px_rgba(0,0,0,0.15)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.4)] flex flex-col overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-200"
+      className="absolute bottom-full left-0 mb-3 w-80 h-80 rounded-3xl border border-slate-200/80 dark:border-zinc-800 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-2xl shadow-[0_20px_50px_rgba(0,0,0,0.18)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.5)] flex flex-col overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-200"
     >
       {/* Header & Search */}
       <div className="p-3 border-b border-slate-100 dark:border-zinc-900 flex flex-col gap-2">

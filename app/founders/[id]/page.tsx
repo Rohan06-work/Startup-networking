@@ -127,7 +127,7 @@ export default async function FounderProfilePage({ params }: FounderProfilePageP
                 <SectionHeader eyebrow="Portfolio" title="Active Ventures" />
                 <div className="mt-6 space-y-4">
                   {startups.length > 0 ? (
-                    startups.map((s) => (
+                    startups.map((s: any) => (
                       <Link
                         key={s.id}
                         href={`/startups/${s.id}`}

@@ -55,11 +55,11 @@ export async function updateProfile(formData: FormData): Promise<ActionResult<an
       });
 
       // Generate vector embedding asynchronously
-      profileRepository.getProfileById(user.id).then((fullProfile) => {
+      profileRepository.getProfileById(user.id).then((fullProfile: any) => {
         if (fullProfile) {
           updateProfileEmbedding(user.id, fullProfile);
         }
-      }).catch((err) => {
+      }).catch((err: any) => {
         console.error("Failed to generate embedding for profile update:", err);
       });
     } catch (error: any) {

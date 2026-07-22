@@ -27,6 +27,7 @@ import { TestimonialCarousel } from "@/components/marketing/TestimonialCarousel"
 import { WorkflowTimeline } from "@/components/marketing/WorkflowTimeline";
 import { InteractiveBentoCard } from "@/components/marketing/InteractiveBentoCard";
 import { BackgroundEffects } from "@/components/marketing/BackgroundEffects";
+import { LiveMatchSimulator } from "@/components/marketing/LiveMatchSimulator";
 import {
   TransparentCompWidget,
   VelocityFeedWidget,
@@ -309,6 +310,13 @@ export default async function LandingPage() {
       </ScrollReveal>
 
       {/* ═══════════════════════════════════════════════════════════════ */}
+      {/* SECTION 3.5 — Live Match Engine Simulator                       */}
+      {/* ═══════════════════════════════════════════════════════════════ */}
+      <ScrollReveal variant="scale-in">
+        <LiveMatchSimulator />
+      </ScrollReveal>
+
+      {/* ═══════════════════════════════════════════════════════════════ */}
       {/* SECTION 4 — Interactive Demo & Synergy Calculator             */}
       {/* ═══════════════════════════════════════════════════════════════ */}
       <ScrollReveal variant="fade-in">
@@ -331,7 +339,7 @@ export default async function LandingPage() {
         <section className="relative pb-16" aria-label="Ecosystem Proof Points">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="grid gap-4 rounded-[2rem] border border-border/60 bg-card/75 p-4 shadow-inner backdrop-blur-xl sm:grid-cols-2 lg:grid-cols-4">
-              {proofPoints.map((point) => (
+              {proofPoints.map((point: any) => (
                 <div 
                   key={point} 
                   className="flex items-center gap-3.5 rounded-2xl border border-border/80 bg-background/65 px-5 py-4 shadow-sm group hover:-translate-y-0.5 hover:border-emerald-500/30 dark:hover:border-emerald-500/40 hover:shadow-depth-2 transition-all duration-300 select-none cursor-default"
@@ -373,7 +381,7 @@ export default async function LandingPage() {
             </div>
 
             <div className="grid gap-6 md:grid-cols-3">
-              {audiences.map((item, idx) => {
+              {audiences.map((item: any, idx: number) => {
                 const accentColor = idx === 0 ? "amber" : idx === 1 ? "blue" : "violet";
                 return (
                   <div 
@@ -489,7 +497,7 @@ export default async function LandingPage() {
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 text-center relative z-10">
             <h2 id="categories-heading" className="font-display text-gradient text-3xl font-black tracking-tight mb-12">Browse by Domain Category</h2>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-              {categories.map((cat) => (
+              {categories.map((cat: any) => (
                 <Link 
                   key={cat} 
                   href={`/startups?category=${encodeURIComponent(cat)}`} 
@@ -538,7 +546,7 @@ export default async function LandingPage() {
 
             {/* ── Bento Grid Layout ─────────────────────────── */}
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {features.map((feature, idx) => {
+              {features.map((feature: any, idx: number) => {
                 const accent = featureAccents[idx % featureAccents.length];
                 const isLarge = idx === 0;
                 return (

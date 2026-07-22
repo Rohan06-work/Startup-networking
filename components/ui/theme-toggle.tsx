@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Moon, Sun } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils/helpers";
 
 type Theme = "dark" | "light";
 
@@ -36,7 +36,7 @@ function applyTheme(theme: Theme) {
   } catch {}
 }
 
-export function ThemeToggle() {
+export function ThemeToggle({ className }: { className?: string }) {
   const [theme, setTheme] = useState<Theme>("dark");
 
   useEffect(() => {
@@ -48,19 +48,24 @@ export function ThemeToggle() {
   const nextTheme = useMemo<Theme>(() => (theme === "light" ? "dark" : "light"), [theme]);
 
   return (
-    <Button
+    <button
       type="button"
-      variant="ghost"
-      size="icon"
       onClick={() => {
         setTheme(nextTheme);
         applyTheme(nextTheme);
       }}
-      className="rounded-lg text-muted-foreground hover:text-foreground hover:bg-white/10"
+      className={cn(
+        "group relative rounded-xl border border-border/80 bg-card/80 p-2.5 text-muted-foreground shadow-xs transition-all hover:border-blue-500/30 hover:text-foreground",
+        className
+      )}
       aria-label={`Switch to ${nextTheme} theme`}
       title={`Switch to ${nextTheme} theme`}
     >
-      {theme === "light" ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
-    </Button>
+      {theme === "light" ? (
+        <Moon className="h-4.5 w-4.5 transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-12" />
+      ) : (
+        <Sun className="h-4.5 w-4.5 text-amber-400 transition-transform duration-300 group-hover:scale-110 group-hover:rotate-45" />
+      )}
+    </button>
   );
 }

@@ -31,6 +31,9 @@ const TEMPLATES = [
   }
 ];
 
+import { JobAiParseModal } from "@/components/jobs/JobAiParseModal";
+import { ParsedJobDescription } from "@/lib/actions/job-parser.actions";
+
 interface Props {
   startups: { id: string; name: string; slug: string }[];
 }
@@ -40,6 +43,7 @@ export function JobFormClient({ startups }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [selectedStartup, setSelectedStartup] = useState(startups[0]?.id ?? "");
+  const [isAiModalOpen, setIsAiModalOpen] = useState(false);
 
   // Form State
   const [title, setTitle] = useState("");
@@ -122,11 +126,53 @@ export function JobFormClient({ startups }: Props) {
     router.push(`/jobs/${result.data?.id}`);
   }
 
+  const handleApplyParsedData = (data: ParsedJobDescription) => {
+    if (data.title) setTitle(data.title);
+    if (data.description) setDescription(data.description);
+    if (data.responsibilities && data.responsibilities.length > 0) {
+      setResponsibilities(data.responsibilities.map((r) => `- ${r}`).join("\n"));
+    }
+    if (data.requirements && data.requirements.length > 0) {
+      setRequirements(data.requirements.map((r) => `- ${r}`).join("\n"));
+    }
+    if (data.salary_min) setSalaryMin(data.salary_min);
+    if (data.salary_max) setSalaryMax(data.salary_max);
+    if (data.equity_min) setEquityMin(data.equity_min);
+    if (data.equity_max) setEquityMax(data.equity_max);
+  };
+
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-      
+      {/* AI Parse Modal */}
+      <JobAiParseModal
+        isOpen={isAiModalOpen}
+        onClose={() => setIsAiModalOpen(false)}
+        onApplyParsedData={handleApplyParsedData}
+      />
+
       <div className="lg:col-span-8">
         <form onSubmit={handleSubmit} className="premium-glass-card rounded-[2rem] p-6 md:p-8 space-y-8 relative overflow-hidden backdrop-blur-3xl animate-in fade-in slide-in-from-bottom-4 duration-500">
+          {/* AI Auto-fill Banner Button */}
+          <div className="flex items-center justify-between p-4 rounded-2xl bg-gradient-to-r from-indigo-500/10 via-purple-500/10 to-blue-500/10 border border-indigo-500/20 shadow-sm">
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-indigo-600 to-purple-600 text-white flex items-center justify-center shadow-md">
+                <Sparkles className="h-5 w-5 animate-pulse" />
+              </div>
+              <div className="text-left">
+                <h4 className="text-xs font-bold text-slate-900 dark:text-white">Have an existing Job Description?</h4>
+                <p className="text-[11px] text-slate-500 dark:text-zinc-400">Paste raw JD text to auto-populate all form fields in 2 seconds.</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsAiModalOpen(true)}
+              className="px-4 py-2 rounded-xl text-xs font-bold bg-gradient-to-r from-indigo-600 to-purple-600 text-white hover:from-indigo-500 hover:to-purple-500 shadow-md transition-all active:scale-95 flex items-center gap-1.5 shrink-0"
+            >
+              <Zap className="h-3.5 w-3.5 fill-current" />
+              <span>Auto-Fill with AI</span>
+            </button>
+          </div>
+
           {error && <div className="rounded-xl bg-red-500/10 border border-red-500/20 px-4 py-3 text-sm font-bold text-red-500 animate-shake">{error}</div>}
 
           {/* Core Info */}

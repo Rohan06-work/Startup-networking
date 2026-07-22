@@ -35,7 +35,7 @@ export default async function StartupsPage({
     limit: 24,
   });
 
-  const rankedStartups = startups.map((startup) => {
+  const rankedStartups = startups.map((startup: any) => {
     if (profile) {
       const userSignal = {
         id: profile.id,
@@ -77,7 +77,7 @@ export default async function StartupsPage({
 
   // Sort startups by match score if logged in
   if (profile) {
-    rankedStartups.sort((a, b) => (b.matchScore || 0) - (a.matchScore || 0));
+    rankedStartups.sort((a: any, b: any) => (b.matchScore || 0) - (a.matchScore || 0));
   }
 
 

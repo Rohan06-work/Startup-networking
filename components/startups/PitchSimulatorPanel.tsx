@@ -410,7 +410,7 @@ export function PitchSimulatorPanel({ validationId }: PitchSimulatorPanelProps) 
               required
               placeholder={isRecording ? "Listening... speak clearly" : "Type your answer or speak..."}
               value={inputVal}
-              onChange={(e) => setInputVal(e.target.value)}
+              onChange={(e: any) => setInputVal(e.target.value)}
               className="h-11 rounded-xl flex-1 bg-white/70 dark:bg-zinc-950/70 border-border/80 pl-4 pr-16 font-semibold text-xs text-slate-800 dark:text-zinc-200 focus-visible:ring-blue-500/5 focus-visible:border-blue-500/50 transition-all"
               disabled={isPending}
             />

@@ -12,6 +12,12 @@ import { MomentumGraph } from "@/components/dashboard/MomentumGraph";
 import { Badge } from "@/components/shared/Badge";
 import { formatDate } from "@/lib/utils/helpers";
 import Link from "next/link";
+import { ProfileBadges } from "./ProfileBadges";
+import { EndorsementSection } from "./EndorsementSection";
+import { PortfolioGallery } from "./PortfolioGallery";
+import { ActivityTimeline } from "./ActivityTimeline";
+import { ProfileAnalytics } from "./ProfileAnalytics";
+import { EducationSection } from "./EducationSection";
 
 interface FounderDashboardTabsProps {
   founder: any;
@@ -165,6 +171,18 @@ export function FounderDashboardTabs({
                       </div>
                     </div>
                   )}
+
+                  {/* Product Portfolio */}
+                  <PortfolioGallery userId={founder.id} currentUserId={currentUserProfile?.id || ""} />
+
+                  {/* Skill Endorsements */}
+                  <EndorsementSection userId={founder.id} currentUserId={currentUserProfile?.id || ""} skills={founder.skills || []} />
+
+                  {/* Educational Qualifications */}
+                  <EducationSection
+                    initialEducation={Array.isArray(founder.education_history) ? founder.education_history : []}
+                    isOwnProfile={isOwnProfile}
+                  />
                 </div>
 
                 {/* Right Side: Quick Snapshot */}
@@ -280,6 +298,9 @@ export function FounderDashboardTabs({
 
                 <div className="space-y-6">
                   <CredibilityGauge scoreData={scoreData} />
+                  <ProfileBadges userId={founder.id} />
+                  <ActivityTimeline userId={founder.id} />
+                  {isOwnProfile && <ProfileAnalytics userId={founder.id} />}
                 </div>
               </div>
             )}

@@ -39,7 +39,7 @@ export async function globalSearch(rawInput: SearchInput): Promise<{
   const filters = parsed.data.filters;
 
   try {
-    const searches = parsed.data.types.map(async (type) => {
+    const searches = parsed.data.types.map(async (type: string) => {
       if (type === "profile") {
         let query = (supabase as any)
           .from("profiles")

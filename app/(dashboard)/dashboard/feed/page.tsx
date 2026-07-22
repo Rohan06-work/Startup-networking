@@ -5,6 +5,7 @@ import { LiveBuilders } from "@/components/social/LiveBuilders";
 import Image from "next/image";
 import Link from "next/link";
 import { FeedClient } from "@/components/social/FeedClient";
+import { UserSuggestionBar } from "@/components/social/UserSuggestionBar";
 import { summarizeFeedOperations } from "@/lib/feed/operations";
 
 interface FeedPageProps {
@@ -203,6 +204,18 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
 
         {/* Main Feed Container */}
         <div className="lg:col-span-6 min-w-0">
+          <UserSuggestionBar
+            initialSuggestions={(suggestions || []).map((s: any) => ({
+              id: s.id,
+              username: s.username,
+              full_name: s.full_name,
+              avatar_url: s.avatar_url,
+              role: s.role || "Founder",
+              matchScore: Math.floor(88 + Math.random() * 11),
+              matchReason: `High-signal ${s.role || "builder"} in active network`,
+            }))}
+          />
+
           <FeedClient
             initialPosts={rankedPosts}
             currentUser={{

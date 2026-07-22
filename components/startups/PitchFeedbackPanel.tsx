@@ -32,7 +32,7 @@ export function PitchFeedbackPanel({ validation }: PitchFeedbackPanelProps) {
       if (res.data?.competitors) {
         setCompetitors(res.data.competitors);
         // Default select the user's startup
-        const userStartup = res.data.competitors.find(c => c.name.toLowerCase() === validation.idea_name.toLowerCase()) || res.data.competitors[0];
+        const userStartup = res.data.competitors.find((c: any) => c.name.toLowerCase() === validation.idea_name.toLowerCase()) || res.data.competitors[0];
         setActiveComp(userStartup || null);
       }
     });
