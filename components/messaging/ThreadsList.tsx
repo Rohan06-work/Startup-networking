@@ -49,7 +49,7 @@ export function ThreadsList({ initialThreads, currentUserId }: ThreadsListProps)
   const activeThreadId = params?.threadId as string | undefined;
 
   const getCurrentParticipant = (thread: any) =>
-    thread.participants?.find((p: any) => p.profile?.id === currentUserId);
+    thread.participants?.find((p: any) => p.profile_id === currentUserId || p.profile?.id === currentUserId);
 
   const getThreadCategory = (thread: any): ThreadInboxCategory => {
     const category = getCurrentParticipant(thread)?.inbox_category;

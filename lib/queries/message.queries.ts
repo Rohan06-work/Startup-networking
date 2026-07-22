@@ -23,6 +23,7 @@ export async function getThreadsForUser(
       `
       *,
       participants:thread_participants(
+        profile_id,
         inbox_category,
         deleted_at,
         profile:profiles(

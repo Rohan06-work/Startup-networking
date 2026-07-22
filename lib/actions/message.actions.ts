@@ -187,7 +187,10 @@ export async function updateThreadCategory(
     return { data: null, error: parsedCategory.error.errors[0].message };
   }
 
-  const { error } = await (supabase as any)
+  const { createAdminClient } = await import("@/lib/supabase/server");
+  const adminClient = await createAdminClient();
+
+  const { error } = await (adminClient as any)
     .from("thread_participants")
     .update({ inbox_category: parsedCategory.data })
     .eq("thread_id", parsedThreadId.data)
@@ -210,7 +213,10 @@ export async function deleteThread(threadId: string): Promise<ActionResult<null>
     return { data: null, error: "Invalid thread" };
   }
 
-  const { error } = await (supabase as any)
+  const { createAdminClient } = await import("@/lib/supabase/server");
+  const adminClient = await createAdminClient();
+
+  const { error } = await (adminClient as any)
     .from("thread_participants")
     .update({ deleted_at: new Date().toISOString() })
     .eq("thread_id", parsedThreadId.data)
