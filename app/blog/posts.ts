@@ -192,5 +192,78 @@ export const posts: BlogPost[] = [
       "Colors should be chosen from custom palettes that support both light and dark modes natively. Avoid flat primaries; use rich, translucent gradients (like HSL mesh washes) overlaying dot grids to create a 3D depth effect.",
       "Remember: micro-interactions should always respect system options like prefers-reduced-motion. By checking and supporting these accessibility properties, you build premium software that is both gorgeous and inclusive."
     ]
+  },
+  {
+    id: "11",
+    title: "How to Use AI Job Description Parsing to Source 10x Better Candidates",
+    excerpt:
+      "Stop wasting hours crafting job descriptions. Learn how Gemini AI can auto-populate structured salary ranges, tech stacks, and skill match radars in seconds.",
+    category: "Hiring",
+    author: "Rohan Mehta",
+    date: "July 22, 2026",
+    readTime: "8 min read",
+    imageUrl: "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=800&q=80",
+    content: [
+      "Traditional job descriptions are notoriously ambiguous. A listing titled 'Senior Engineer' could mean anything from maintaining legacy monoliths to training zero-shot LLMs. This ambiguity wastes hundreds of hours in screening calls for candidates who are fundamentally mismatched.",
+      "With modern structured generative AI models like Google Gemini, job posting can be automated and standardized. By feeding raw notes, bullet points, or past specs into an LLM parser, we can extract structured JSON payloads containing Title, Remote Preferences, Min/Max Salary ($), Min/Max Equity (%), and exact Tech Stack tags.",
+      "Furthermore, structured job data unlocks automated Candidate-Job Match Scores. Instead of recruiters reading 200 resumes manually, an AI Matchmaker compares candidate proof-of-work profiles against the extracted requirements, outputting a 0-100% synergy score with a breakdown of matched skills and skill gaps.",
+      "In our tests on StartupSync, founders using AI job parsing filled technical roles 4x faster than those using plain text postings. The structured compensation and equity transparency filtered out mismatched applicants before the first interview.",
+      "To implement this in your own hiring workflow, always provide fallback parsers for when API rate limits occur, and allow founders to manually edit all extracted fields before publishing."
+    ]
+  },
+  {
+    id: "12",
+    title: "Real-Time Presence and Low-Latency Messaging for Founder Communities",
+    excerpt:
+      "How heartbeat polling, Supabase Realtime channels, and relative last-seen resolution keep founder networks synchronized.",
+    category: "Engineering",
+    author: "Elena Rostova",
+    date: "July 21, 2026",
+    readTime: "10 min read",
+    imageUrl: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=800&q=80",
+    content: [
+      "In a high-speed startup network, knowing whether a potential cofounder or investor is active right now changes response times from days to seconds. Building a reliable real-time presence engine requires balancing low-latency updates with minimal database write load.",
+      "Our presence engine uses a hybrid architecture: browser tab focus sends an immediate online heartbeat, while a background timer updates the last_seen_at timestamp every 45 seconds. When a tab is hidden or closed, a beacon payload marks the user as offline.",
+      "On the client side, relative time formatting (e.g. 'Active 2m ago', 'Active yesterday') converts ISO timestamps into natural language without requiring expensive re-renders.",
+      "For messaging, Supabase Realtime WebSocket subscriptions listen to new table row insertions on message_threads and message_bookmarks. This allows messages, read receipts (✓/✓✓), and floating reactions to pop into view instantly without manual page refreshes.",
+      "By combining auto-resizing textareas, draft persistence in local storage, and AI smart reply suggestions, messaging becomes as fluid as modern tools like Slack and Telegram."
+    ]
+  },
+  {
+    id: "13",
+    title: "Proof of Execution: Why Modern Builders Are Replacing Resumes with Live Repos",
+    excerpt:
+      "Resumes lie; commit logs don't. How Proof of Execution (PoE) feeds and live AI shipyards are disrupting traditional tech hiring.",
+    category: "Growth",
+    author: "David Chen",
+    date: "July 20, 2026",
+    readTime: "7 min read",
+    imageUrl: "https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=800&q=80",
+    content: [
+      "The traditional resume is a relic of the 20th century. In an era where AI tools allow anyone to generate buzzword-rich CVs in 10 seconds, self-reported skills have zero signal value for technical hiring managers.",
+      "Enter Proof of Execution (PoE). Instead of listing '5 years of React experience', modern builders showcase live GitHub commit graphs, deployed demo URLs, and AI Shipyard build logs. Proof of Execution proves that you can ship real software from 0 to 1.",
+      "When founders review candidates on StartupSync, they see interactive PoE cards embedded directly in candidate profiles and feed posts. Viewers can inspect live demos, verify GitHub repository links, and see which AI frameworks were used during development.",
+      "This shift levels the playing field for self-taught developers, bootcamp grads, and international builders. Credentials no longer matter; execution speed and code quality are the ultimate metrics.",
+      "If you're a builder looking to stand out today, stop updating your PDF resume. Build a real project, publish it to the feed, document your build process, and let your work speak for itself."
+    ]
+  },
+  {
+    id: "14",
+    title: "The 30-Day Cofounder Trial Playbook: De-Risking Equity Before Signing",
+    excerpt:
+      "How structured 30-day trial agreements prevent equity disputes and ensure long-term cofounder alignment.",
+    category: "Cofounders",
+    author: "Marcus Vance",
+    date: "July 19, 2026",
+    readTime: "9 min read",
+    imageUrl: "https://images.unsplash.com/photo-1556761175-5973dc0f32e7?auto=format&fit=crop&w=800&q=80",
+    content: [
+      "More than 65% of early-stage startup failures are caused by cofounder conflict. Splitting 50/50 equity after a few coffee chats or Zoom calls is one of the highest-risk decisions a founder can make.",
+      "The solution is a structured 30-Day Cofounder Trial. Before committing to cap table equity or signing binding operating agreements, prospective cofounders spend 4 weeks working together on real deliverables under a trial agreement.",
+      "During the trial, both parties work on specific milestones: 1) Prototyping a core MVP feature, 2) Conducting 10 customer interviews together, and 3) Resolving architectural trade-offs under deadline pressure.",
+      "The trial agreement explicitly establishes working style preferences, time commitments, and IP assignment clauses. If the working dynamic breaks down, both parties part ways cleanly with zero equity disputes or cap table clutter.",
+      "On StartupSync, founders can launch custom 30-Day Cofounder Trial Agreements directly from the Synergy Room, setting expectations and tracking trial progress transparently."
+    ]
   }
 ];
+

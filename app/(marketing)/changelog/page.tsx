@@ -4,6 +4,23 @@ import { Button } from "@/components/ui/button";
 
 const updates = [
   {
+    version: "v3.0.0",
+    date: "July 22, 2026",
+    title: "Messaging System Overhaul, AI Job Parser, Real-Time Presence & Account Analytics",
+    badge: "Major Release",
+    icon: Sparkles,
+    description: "A flagship platform upgrade introducing real-time glassmorphic messaging, AI-powered job description parsing, user presence tracking (Online/Offline & Last Seen), feed post impression counters, LinkedIn-style educational qualifications, and account reach visitor analytics.",
+    highlights: [
+      "Messaging Overhaul: Glassmorphic composer, auto-resizing textareas up to 160px, read receipts (✓/✓✓), floating reaction toolbar, Gemini AI smart replies, thread pin management, and draft saving.",
+      "Real-Time User Presence Engine: Heartbeat detection resolving Online/Offline status and relative last-seen timestamps across messaging, member cards, and post author cards.",
+      "AI Job Description & Requirements Parser: Integrated Gemini AI parser and 1-click Auto-Fill modal drawer on /dashboard/jobs/new.",
+      "Feed Post Impression Tracker & Engagement Popover: View counter on social feed posts, automated viewport intersection observer, and engagement modal displaying viewer list.",
+      "LinkedIn-Style Educational Qualifications: Interactive timeline view on user profiles with modal editor for degrees, universities, and study dates.",
+      "Account Reach Analytics Dashboard: 'Who Viewed Your Profile' visitor tracking card and total engagement metrics on the main dashboard."
+    ],
+    howTo: "Go to Dashboard -> Messages to try out the redesigned messaging experience and AI smart replies. Head to Dashboard -> Jobs -> New Job to test the 1-click AI Auto-Fill parser!"
+  },
+  {
     version: "v2.5.0",
     date: "July 9, 2026",
     title: "Account Security Audit Ledger & Infinite Logo Marquee Carousel",
