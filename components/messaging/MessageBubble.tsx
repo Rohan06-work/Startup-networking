@@ -81,138 +81,142 @@ export function MessageBubble({
   }, {});
 
   return (
-    <div
-      id={message.id}
-      className={cn(
-        "flex gap-3 max-w-[80%] group relative rounded-2xl p-2 transition-all duration-200",
-        isOwn ? "flex-row-reverse self-end" : "self-start",
-        "message-bubble-in"
-      )}
-    >
-      {/* Avatar */}
-      <Avatar
-        src={message.sender?.avatar_url}
-        name={message.sender?.full_name ?? message.sender?.username}
-        size="sm"
+    <div className={cn("w-full flex my-1.5 px-1", isOwn ? "justify-end" : "justify-start")}>
+      <div
+        id={message.id}
         className={cn(
-          "shrink-0 shadow-sm transition-all duration-200",
-          isOwn
-            ? "ring-2 ring-blue-500/20"
-            : "ring-2 ring-slate-200/60 dark:ring-zinc-700/60"
+          "flex gap-3 max-w-[85%] sm:max-w-[75%] group relative rounded-2xl p-1 transition-all duration-200",
+          isOwn ? "flex-row-reverse" : "flex-row",
+          "message-bubble-in"
         )}
-      />
-
-      {/* Message Info + Bubble */}
-      <div className={cn("flex flex-col gap-1", isOwn ? "items-end" : "items-start")}>
-        {/* Header (Sender Name, Time, Status) */}
-        <div className="flex items-center gap-2 text-[10px] text-slate-400 dark:text-zinc-500 font-medium px-1">
-          <span className="font-bold text-slate-700 dark:text-zinc-300">
-            {message.sender?.full_name ?? message.sender?.username}
-          </span>
-          {message.sender?.custom_status_emoji && (
-            <span title={message.sender?.custom_status_text} className="cursor-default">{message.sender.custom_status_emoji}</span>
+      >
+        {/* Avatar */}
+        <Avatar
+          src={message.sender?.avatar_url}
+          name={message.sender?.full_name ?? message.sender?.username}
+          size="sm"
+          className={cn(
+            "shrink-0 shadow-sm transition-all duration-200 mt-1",
+            isOwn
+              ? "ring-2 ring-blue-500/20"
+              : "ring-2 ring-slate-200/60 dark:ring-zinc-700/60"
           )}
-          <span className="text-slate-300 dark:text-zinc-700">·</span>
-          <span>{message.created_at ? format(new Date(message.created_at), "h:mm a") : ""}</span>
-          {message.is_edited && <span className="text-[9px] italic text-slate-400/80 dark:text-zinc-600">(edited)</span>}
-        </div>
+        />
 
-        {/* Reply Preview */}
-        {replyToMessage && (
-          <div className="text-[10px] bg-blue-50/60 dark:bg-blue-950/20 border-l-[3px] border-blue-400/50 px-2.5 py-1.5 rounded-r-lg max-w-sm truncate leading-snug text-slate-500 dark:text-zinc-400 mb-0.5">
-            <span className="font-bold text-blue-600/80 dark:text-blue-400/80 mr-1">{replyToMessage.sender?.full_name ?? replyToMessage.sender?.username}:</span>
-            {replyToMessage.body}
+        {/* Message Info + Bubble */}
+        <div className={cn("flex flex-col gap-1 min-w-0", isOwn ? "items-end text-right" : "items-start text-left")}>
+          {/* Header (Sender Name, Time, Status) */}
+          <div className="flex items-center gap-2 text-[10px] text-slate-400 dark:text-zinc-500 font-medium px-1">
+            <span className="font-bold text-slate-700 dark:text-zinc-300">
+              {message.sender?.full_name ?? message.sender?.username}
+            </span>
+            {message.sender?.custom_status_emoji && (
+              <span title={message.sender?.custom_status_text} className="cursor-default">{message.sender.custom_status_emoji}</span>
+            )}
+            {message.is_edited && <span className="text-[9px] italic text-slate-400/80 dark:text-zinc-600">(edited)</span>}
           </div>
-        )}
 
-        {/* Content Bubble */}
-        <div className={cn(
-          "rounded-2xl px-4 py-2.5 text-sm border transition-all duration-200 relative",
-          message.is_deleted
-            ? "bg-slate-50/50 dark:bg-zinc-900/30 border-slate-200/40 dark:border-zinc-800/40"
-            : isOwn
-              ? "bg-gradient-to-br from-blue-600 to-blue-700 dark:from-blue-600 dark:to-indigo-700 border-blue-500/30 text-white rounded-tr-md shadow-[0_2px_12px_-3px_rgba(59,130,246,0.3)]"
-              : "bg-white dark:bg-zinc-800/80 border-slate-200/80 dark:border-zinc-700/60 text-slate-900 dark:text-zinc-100 rounded-tl-md shadow-sm"
-        )}>
-          {message.is_deleted ? (
-            <div className="flex items-center gap-2 text-slate-400 dark:text-zinc-600 italic">
-              <Ghost className="h-3.5 w-3.5" />
-              <span className="text-xs">This message was deleted</span>
+          {/* Reply Preview */}
+          {replyToMessage && (
+            <div className="text-[10px] bg-blue-50/60 dark:bg-blue-950/20 border-l-[3px] border-blue-400/50 px-2.5 py-1.5 rounded-r-lg max-w-sm truncate leading-snug text-slate-500 dark:text-zinc-400 mb-0.5">
+              <span className="font-bold text-blue-600/80 dark:text-blue-400/80 mr-1">{replyToMessage.sender?.full_name ?? replyToMessage.sender?.username}:</span>
+              {replyToMessage.body}
             </div>
-          ) : isEditing ? (
-            <div className="flex flex-col gap-2 min-w-[220px]">
-              <textarea
-                value={editText}
-                onChange={(e) => setEditText(e.target.value)}
-                className="w-full text-xs p-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-slate-900 dark:text-zinc-100 outline-none resize-none focus:ring-2 focus:ring-blue-500/30 transition-all"
-                rows={2}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    handleEditSubmit();
-                  }
-                  if (e.key === "Escape") setIsEditing(false);
-                }}
-                autoFocus
-              />
-              <div className="flex justify-end gap-1.5">
-                <button
-                  onClick={() => setIsEditing(false)}
-                  className="px-3 py-1 rounded-lg text-[10px] font-bold border border-slate-200 dark:border-zinc-700 text-slate-600 dark:text-zinc-400 hover:bg-slate-50 dark:hover:bg-zinc-800 transition-all"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleEditSubmit}
-                  className="px-3 py-1 rounded-lg text-[10px] font-bold bg-blue-600 text-white hover:bg-blue-700 transition-all active:scale-95"
-                >
-                  Save
-                </button>
+          )}
+
+          {/* Content Bubble */}
+          <div className={cn(
+            "rounded-2xl px-4 py-2.5 text-sm border transition-all duration-200 relative overflow-hidden",
+            message.is_deleted
+              ? "bg-slate-50/50 dark:bg-zinc-900/30 border-slate-200/40 dark:border-zinc-800/40"
+              : isOwn
+                ? "bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-600 border-blue-500/30 text-white rounded-tr-xs shadow-[0_4px_16px_-2px_rgba(79,70,229,0.3)]"
+                : "bg-white dark:bg-zinc-800/90 border-slate-200/80 dark:border-zinc-700/60 text-slate-900 dark:text-zinc-100 rounded-tl-xs shadow-sm"
+          )}>
+            {message.is_deleted ? (
+              <div className="flex items-center gap-2 text-slate-400 dark:text-zinc-600 italic">
+                <Ghost className="h-3.5 w-3.5" />
+                <span className="text-xs">This message was deleted</span>
               </div>
-            </div>
-          ) : (
-            <div>
-              {parseMarkdownLite(message.body)}
-              
-              {/* Attachments */}
-              {message.attachments && message.attachments.length > 0 && (
-                <div className="mt-2 space-y-1.5">
-                  {message.attachments.map((file: any, index: number) => (
-                    <a
-                      key={index}
-                      href={file.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={cn(
-                        "flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all",
-                        isOwn
-                          ? "bg-white/15 hover:bg-white/25 text-white/90"
-                          : "bg-slate-100 dark:bg-zinc-700/50 hover:bg-slate-200 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-300"
-                      )}
-                    >
-                      <Paperclip className="h-3 w-3 shrink-0" />
-                      <span className="truncate flex-1">{file.name}</span>
-                    </a>
-                  ))}
+            ) : isEditing ? (
+              <div className="flex flex-col gap-2 min-w-[220px]">
+                <textarea
+                  value={editText}
+                  onChange={(e) => setEditText(e.target.value)}
+                  className="w-full text-xs p-2.5 rounded-xl border border-slate-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-slate-900 dark:text-zinc-100 outline-none resize-none focus:ring-2 focus:ring-blue-500/30 transition-all"
+                  rows={2}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      handleEditSubmit();
+                    }
+                    if (e.key === "Escape") setIsEditing(false);
+                  }}
+                  autoFocus
+                />
+                <div className="flex justify-end gap-1.5">
+                  <button
+                    onClick={() => setIsEditing(false)}
+                    className="px-3 py-1 rounded-lg text-[10px] font-bold border border-slate-200 dark:border-zinc-700 text-slate-600 dark:text-zinc-400 hover:bg-slate-50 dark:hover:bg-zinc-800 transition-all"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleEditSubmit}
+                    className="px-3 py-1 rounded-lg text-[10px] font-bold bg-blue-600 text-white hover:bg-blue-700 transition-all active:scale-95"
+                  >
+                    Save
+                  </button>
                 </div>
-              )}
-            </div>
-          )}
+              </div>
+            ) : (
+              <div>
+                {parseMarkdownLite(message.body)}
+                
+                {/* Attachments */}
+                {message.attachments && message.attachments.length > 0 && (
+                  <div className="mt-2 space-y-1.5">
+                    {message.attachments.map((file: any, index: number) => (
+                      <a
+                        key={index}
+                        href={file.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={cn(
+                          "flex items-center gap-2 rounded-xl px-3 py-1.5 text-xs font-semibold transition-all",
+                          isOwn
+                            ? "bg-white/15 hover:bg-white/25 text-white/90"
+                            : "bg-slate-100 dark:bg-zinc-700/50 hover:bg-slate-200 dark:hover:bg-zinc-700 text-slate-700 dark:text-zinc-300"
+                        )}
+                      >
+                        <Paperclip className="h-3 w-3 shrink-0" />
+                        <span className="truncate flex-1">{file.name}</span>
+                      </a>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
-          {/* Read receipt */}
-          {isOwn && !message.is_deleted && (
-            <div className={cn(
-              "absolute -bottom-0.5 -right-0.5 flex items-center",
-              message.read_at ? "text-blue-400" : "text-white/40"
-            )}>
-              {message.read_at ? (
-                <CheckCheck className="h-3.5 w-3.5" />
-              ) : (
-                <Check className="h-3 w-3" />
-              )}
-            </div>
-          )}
-        </div>
+            {/* Timestamp & Read Receipt Footer */}
+            {!message.is_deleted && (
+              <div className={cn(
+                "flex items-center gap-1.5 mt-1.5 text-[10px] font-semibold select-none",
+                isOwn ? "justify-end text-blue-100/90" : "justify-end text-slate-400 dark:text-zinc-400"
+              )}>
+                <span>{message.created_at ? format(new Date(message.created_at), "h:mm a") : ""}</span>
+                {isOwn && (
+                  <span className="inline-flex items-center ml-0.5">
+                    {message.read_at ? (
+                      <CheckCheck className="h-3.5 w-3.5 text-cyan-300 stroke-[2.5] drop-shadow-[0_0_6px_rgba(103,232,249,0.9)]" title={`Read at ${format(new Date(message.read_at), "h:mm a")}`} />
+                    ) : (
+                      <Check className="h-3 w-3 text-white/80 stroke-[2.5]" title="Sent (Unread)" />
+                    )}
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
 
         {/* Links Preview */}
         {!isEditing && !message.is_deleted && urls.map((url: string, idx: number) => (
@@ -340,6 +344,7 @@ export function MessageBubble({
           )}
         </div>
       )}
+    </div>
     </div>
   );
 }
