@@ -6,6 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { FeedClient } from "@/components/social/FeedClient";
 import { UserSuggestionBar } from "@/components/social/UserSuggestionBar";
+import { ValueHubSpotlight } from "@/components/dashboard/ValueHubSpotlight";
 import { summarizeFeedOperations } from "@/lib/feed/operations";
 
 interface FeedPageProps {
@@ -151,59 +152,12 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
               </div>
             </div>
           </div>
-
-          {/* Control Deck */}
-          <div className="rounded-3xl border border-white/20 bg-white/50 dark:bg-zinc-900/40 p-5 backdrop-blur-3xl shadow-lg space-y-2 text-left transition-all duration-300">
-            <p className="px-4 pb-2 text-[10px] uppercase tracking-[0.2em] text-slate-500 dark:text-zinc-500 font-black font-display">
-              Your Control Deck
-            </p>
-            <Link
-              href="/dashboard/feed"
-              className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-700 dark:text-indigo-300 font-bold shadow-[0_0_20px_-10px_rgba(99,102,241,0.4)]"
-            >
-              <TrendingUp className="h-5 w-5" /> Global Feed
-            </Link>
-            <Link
-              href="/dashboard/community"
-              className="flex items-center gap-3 px-4 py-3 rounded-2xl text-slate-600 dark:text-slate-400 font-semibold hover:bg-white/60 dark:hover:bg-zinc-800/50 hover:text-slate-900 dark:hover:text-white transition-all group"
-            >
-              <Users className="h-5 w-5 group-hover:text-blue-500 group-hover:scale-110 transition-transform" /> My Network
-            </Link>
-            <Link
-              href="/dashboard/startups"
-              className="flex items-center gap-3 px-4 py-3 rounded-2xl text-slate-600 dark:text-slate-400 font-semibold hover:bg-white/60 dark:hover:bg-zinc-800/50 hover:text-slate-900 dark:hover:text-white transition-all group"
-            >
-              <Rocket className="h-5 w-5 group-hover:text-indigo-500 group-hover:scale-110 transition-transform" /> Discovery
-            </Link>
-            <Link
-              href="/dashboard/jobs"
-              className="flex items-center gap-3 px-4 py-3 rounded-2xl text-slate-600 dark:text-slate-400 font-semibold hover:bg-white/60 dark:hover:bg-zinc-800/50 hover:text-slate-900 dark:hover:text-white transition-all group"
-            >
-              <Zap className="h-5 w-5 group-hover:text-emerald-500 group-hover:scale-110 transition-transform" /> Opportunities
-            </Link>
-            <Link
-              href="/dashboard/ai-shipyard"
-              className="flex items-center gap-3 px-4 py-3 rounded-2xl text-slate-600 dark:text-slate-400 font-semibold hover:bg-white/60 dark:hover:bg-zinc-800/50 hover:text-slate-900 dark:hover:text-white transition-all group"
-            >
-              <Activity className="h-5 w-5 group-hover:text-pink-500 group-hover:scale-110 transition-transform" /> AI Shipyard
-            </Link>
-          </div>
-
-          {/* Signature Widget */}
-          <div className="rounded-3xl border border-white/20 bg-white/50 dark:bg-zinc-900/40 p-6 backdrop-blur-3xl shadow-lg relative overflow-hidden group">
-            <div className="absolute -right-10 -top-10 w-32 h-32 bg-blue-500/10 blur-2xl rounded-full pointer-events-none group-hover:bg-blue-500/20 transition-all duration-700" />
-            <div className="mb-3 flex items-center gap-2 text-sm font-black text-slate-900 dark:text-white font-display relative z-10">
-              <ShieldCheck className="h-5 w-5 text-blue-500" />
-              Signature Ranking
-            </div>
-            <p className="text-xs text-slate-500 dark:text-zinc-400 font-semibold leading-relaxed relative z-10">
-              Feed prioritization highlights active build updates, hiring velocity, and launches over vanity engagements. Sorted in real-time by interest synergy parameters.
-            </p>
-          </div>
         </div>
 
         {/* Main Feed Container */}
         <div className="lg:col-span-6 min-w-0">
+          <ValueHubSpotlight />
+
           <UserSuggestionBar
             initialSuggestions={(suggestions || []).map((s: any) => ({
               id: s.id,
@@ -232,7 +186,7 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
           />
         </div>
 
-        {/* Right Sidebar - Trending & Suggestions */}
+        {/* Right Sidebar - Live Builders & Trending Topics */}
         <div className="sticky top-24 hidden space-y-6 lg:col-span-3 lg:block">
           <LiveBuilders />
 
@@ -266,48 +220,6 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
                 <p className="text-xs text-slate-500 dark:text-zinc-500 font-semibold py-3 text-center bg-white/30 dark:bg-black/20 rounded-xl border border-dashed border-slate-300 dark:border-zinc-700">No trending topics active.</p>
               )}
             </div>
-          </div>
-
-          {/* Who to Follow */}
-          <div className="rounded-3xl border border-white/20 bg-white/50 dark:bg-zinc-900/40 p-6 backdrop-blur-3xl shadow-xl text-left transition-all hover:shadow-2xl">
-            <h3 className="font-display font-black text-slate-900 dark:text-white mb-5 text-lg tracking-tight flex items-center gap-2">
-              <div className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-500 border border-indigo-500/20"><Users className="h-4 w-4" /></div>
-              Who to Follow
-            </h3>
-            <div className="space-y-4">
-              {suggestions.slice(0, 4).map((person) => (
-                <div key={person.id} className="flex items-center justify-between gap-4 p-2 rounded-2xl hover:bg-white/60 dark:hover:bg-zinc-800/50 transition-colors">
-                  <Link href={`/dashboard/founders/${person.username}`} className="flex items-center gap-3 group min-w-0">
-                    <div className="h-11 w-11 shrink-0 rounded-2xl bg-gradient-to-br from-indigo-500/10 to-violet-500/10 flex items-center justify-center text-sm font-black text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 group-hover:border-indigo-500/50 group-hover:shadow-md transition-all duration-300 group-hover:scale-105">
-                      {(person.full_name?.[0] || person.username?.[0] || "B").toUpperCase()}
-                    </div>
-                    <div className="min-w-0 text-left">
-                      <p className="text-sm font-bold text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors truncate">{person.full_name || `@${person.username}`}</p>
-                      <p className="text-[10px] text-slate-500 dark:text-zinc-400 capitalize font-semibold mt-1">{person.role}</p>
-                    </div>
-                  </Link>
-                  <Link
-                    href={`/dashboard/founders/${person.username}`}
-                    className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:text-white hover:bg-indigo-600 px-3 py-1.5 rounded-lg border border-indigo-500/30 shrink-0 transition-all hover:shadow-lg hover:shadow-indigo-500/20"
-                  >
-                    Connect
-                  </Link>
-                </div>
-              ))}
-              {suggestions.length === 0 && (
-                <p className="text-xs text-slate-500 dark:text-zinc-500 font-semibold py-3 text-center bg-white/30 dark:bg-black/20 rounded-xl border border-dashed border-slate-300 dark:border-zinc-700">No active connect recommendations.</p>
-              )}
-            </div>
-          </div>
-
-          {/* Bottom Card */}
-          <div className="rounded-3xl border border-white/20 bg-gradient-to-br from-indigo-500/5 to-purple-500/5 dark:from-indigo-900/20 dark:to-purple-900/20 p-5 backdrop-blur-3xl shadow-sm relative overflow-hidden group">
-            <h3 className="font-bold text-slate-900 dark:text-white mb-2 text-sm font-display flex items-center gap-1.5">
-              <Sparkles className="h-4 w-4 text-indigo-500" /> StartupSync India
-            </h3>
-            <p className="text-[11px] text-slate-600 dark:text-slate-400 font-medium leading-relaxed">
-              Prioritizing active build-in-public velocity, equity sharing transparency, and high-context local networking.
-            </p>
           </div>
         </div>
       </div>

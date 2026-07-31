@@ -205,6 +205,16 @@ export function FeedClient({
     [filteredPosts],
   );
 
+  const filterCounts = useMemo(() => {
+    return {
+      all: posts.length,
+      hiring: posts.filter((p) => p.type === "hiring").length,
+      updates: posts.filter((p) => p.type === "update").length,
+      launches: posts.filter((p) => p.type === "launch").length,
+      ai_builds: posts.filter((p) => p.type === "ai_build").length,
+    };
+  }, [posts]);
+
   return (
     <div className="space-y-4">
       {/* Mobile profile strip (sidebars are hidden on small screens) */}
@@ -259,52 +269,74 @@ export function FeedClient({
         placeholder="Share what changed: shipped feature, hiring need, blocker, launch, metric, or repo..."
       />
 
-      <div className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between sticky top-[5rem] z-20 bg-white/70 dark:bg-zinc-950/70 backdrop-blur-xl py-4 border-b border-slate-200/50 dark:border-zinc-800/50 mt-2 mb-6 -mx-4 px-4 sm:-mx-6 sm:px-6 shadow-sm transition-all">
-        <div className="group relative w-full xl:max-w-md">
-          <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+      {/* Sticky Header with Integrated Search & Filter Tabs */}
+      <div className="sticky top-[4.5rem] z-20 bg-white/80 dark:bg-zinc-950/80 backdrop-blur-2xl py-3 border-b border-slate-200/60 dark:border-zinc-800/60 my-4 -mx-4 px-4 sm:-mx-6 sm:px-6 shadow-sm transition-all flex flex-col gap-3 md:flex-row md:items-center md:justify-between rounded-2xl">
+        <div className="group relative w-full md:max-w-xs">
+          <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
             <Search className="h-4 w-4 text-slate-400 group-focus-within:text-blue-500 transition-colors" />
           </div>
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search founders, topics, startups..."
-            className="h-11 w-full rounded-2xl border border-slate-200/80 dark:border-zinc-800/80 bg-white/50 dark:bg-zinc-900/50 pl-10 pr-4 text-sm font-medium shadow-sm outline-none focus:border-blue-500/50 focus:bg-white dark:focus:bg-zinc-900 focus:ring-4 focus:ring-blue-500/10 transition-all placeholder:text-slate-400 dark:placeholder:text-zinc-500"
+            placeholder="Search feed, founders, tags..."
+            className="h-10 w-full rounded-xl border border-slate-200/80 dark:border-zinc-800/80 bg-white/70 dark:bg-zinc-900/60 pl-9 pr-8 text-xs font-medium shadow-xs outline-none focus:border-blue-500/50 focus:bg-white dark:focus:bg-zinc-900 focus:ring-2 focus:ring-blue-500/20 transition-all placeholder:text-slate-400 dark:placeholder:text-zinc-500"
           />
+          {query.trim().length > 0 && (
+            <button
+              onClick={() => setQuery("")}
+              className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200"
+            >
+              <span className="sr-only">Clear search</span>
+              ×
+            </button>
+          )}
         </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto hide-scrollbar pb-1 xl:pb-0">
-          <div className="flex bg-slate-100/50 dark:bg-zinc-800/30 p-1 rounded-2xl border border-slate-200/50 dark:border-zinc-700/50">
-            {feedFilters.map((filter) => (
-              <button
-                key={filter.key}
-                type="button"
-                onClick={() => setActiveFilter(filter.key as typeof activeFilter)}
-                aria-pressed={activeFilter === filter.key}
-                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold transition-all whitespace-nowrap ${
-                  activeFilter === filter.key
-                    ? "bg-white dark:bg-zinc-700 text-blue-600 dark:text-blue-400 shadow-sm border border-slate-200/50 dark:border-zinc-600/50"
-                    : "text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200 hover:bg-slate-200/50 dark:hover:bg-zinc-700/30"
-                }`}
-              >
-                <filter.icon className={`h-3.5 w-3.5 ${activeFilter === filter.key ? "text-blue-500" : ""}`} />
-                {filter.label}
-              </button>
-            ))}
+        <div className="flex items-center gap-2 overflow-x-auto hide-scrollbar">
+          <div className="flex bg-slate-100/70 dark:bg-zinc-900/70 p-1 rounded-xl border border-slate-200/60 dark:border-zinc-800/60">
+            {feedFilters.map((filter) => {
+              const count = filterCounts[filter.key as keyof typeof filterCounts] || 0;
+              return (
+                <button
+                  key={filter.key}
+                  type="button"
+                  onClick={() => setActiveFilter(filter.key as typeof activeFilter)}
+                  aria-pressed={activeFilter === filter.key}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap ${
+                    activeFilter === filter.key
+                      ? "bg-white dark:bg-zinc-800 text-blue-600 dark:text-blue-400 shadow-xs border border-slate-200/50 dark:border-zinc-700/50"
+                      : "text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200 hover:bg-slate-200/50 dark:hover:bg-zinc-800/40"
+                  }`}
+                >
+                  <filter.icon className={`h-3.5 w-3.5 ${activeFilter === filter.key ? "text-blue-500" : ""}`} />
+                  {filter.label}
+                  {count > 0 && (
+                    <span className={`text-[9px] px-1.5 py-0.2 rounded-full font-mono ${
+                      activeFilter === filter.key
+                        ? "bg-blue-500/10 text-blue-600 dark:text-blue-400"
+                        : "bg-slate-200/80 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400"
+                    }`}>
+                      {count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
 
-          <div className="h-8 w-px bg-slate-200 dark:bg-zinc-800 mx-1 shrink-0" />
-          
-          <div className="flex items-center gap-1">
+          <div className="h-6 w-px bg-slate-200 dark:bg-zinc-800 mx-1 shrink-0" />
+
+          <div className="flex items-center gap-1 bg-slate-100/70 dark:bg-zinc-900/70 p-1 rounded-xl border border-slate-200/60 dark:border-zinc-800/60">
             {sortOptions.map((sortOption) => (
               <button
                 key={sortOption.key}
                 type="button"
                 onClick={() => setSortBy(sortOption.key as typeof sortBy)}
                 aria-pressed={sortBy === sortOption.key}
-                className={`rounded-xl px-3 py-2 text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap ${
+                className={`rounded-lg px-2.5 py-1.5 text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap ${
                   sortBy === sortOption.key
-                    ? "bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 border border-indigo-500/20"
-                    : "text-slate-400 hover:text-slate-700 dark:hover:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-800"
+                    ? "bg-indigo-600 text-white shadow-xs"
+                    : "text-slate-400 hover:text-slate-700 dark:hover:text-zinc-300"
                 }`}
               >
                 {sortOption.label}
@@ -314,31 +346,27 @@ export function FeedClient({
         </div>
       </div>
 
-      <FeedPulse summary={visibleSummary} />
-
-      <div className="space-y-3">
+      <div className="space-y-4">
         {filteredPosts.length > 0 ? (
           filteredPosts.map((post) => <PostCard key={post.id} post={post} />)
         ) : (
-          <div className="rounded-3xl border border-white/20 bg-white/50 dark:bg-zinc-900/40 p-10 backdrop-blur-3xl shadow-xl text-center flex flex-col items-center justify-center min-h-[250px] transition-all hover:shadow-2xl">
-            <div className="h-20 w-20 bg-blue-500/10 rounded-2xl flex items-center justify-center mb-5 rotate-3 hover:rotate-0 transition-transform duration-300">
-              <Sparkles className="h-10 w-10 text-blue-500" />
+          <div className="rounded-3xl border border-slate-200/60 dark:border-zinc-800/60 bg-white/50 dark:bg-zinc-900/40 p-10 backdrop-blur-3xl shadow-xl text-center flex flex-col items-center justify-center min-h-[240px] transition-all">
+            <div className="h-16 w-16 bg-blue-500/10 rounded-2xl flex items-center justify-center mb-4 text-blue-500">
+              <Sparkles className="h-8 w-8" />
             </div>
-            <p className="text-xl font-black text-slate-900 dark:text-white mb-2 font-display tracking-tight">No posts match your filters</p>
-            <p className="text-sm text-slate-500 dark:text-zinc-400 mb-6 max-w-sm font-semibold">
-              Try adjusting your search or filters, or be the first to start the momentum.
+            <p className="text-lg font-black text-slate-900 dark:text-white mb-1 font-display tracking-tight">No posts match your filters</p>
+            <p className="text-xs text-slate-500 dark:text-zinc-400 mb-5 max-w-xs font-semibold leading-relaxed">
+              Try clearing your search or switching filter categories to see more network updates.
             </p>
             <Button
               onClick={() => {
                 setQuery("");
                 setActiveFilter("all");
                 window.scrollTo({ top: 0, behavior: "smooth" });
-                // Focus the create post textarea by finding it (hacky but works for UX)
-                document.querySelector("textarea")?.focus();
               }}
-              className="rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-[0_8px_16px_-6px_rgba(37,99,235,0.4)] transition-all hover:scale-105 active:scale-95 px-6 py-5 text-sm"
+              className="rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold px-5 py-2.5 text-xs shadow-md transition-all hover:scale-105 active:scale-95"
             >
-              Clear Filters & Post
+              Clear Filters
             </Button>
           </div>
         )}

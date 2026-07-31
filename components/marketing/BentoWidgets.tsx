@@ -21,7 +21,7 @@ export function TransparentCompWidget() {
   );
 
   return (
-    <div className="mt-4 rounded-2xl border border-border/60 bg-background/50 p-4 shadow-inner relative overflow-hidden text-left">
+    <div className="mt-4 rounded-2xl border border-border/80 bg-card/60 p-4 shadow-lg backdrop-blur-xl hover:border-blue-500/30 transition-all duration-300 relative overflow-hidden text-left">
       <div className="space-y-3">
         {/* Sliders */}
         <div className="grid grid-cols-2 gap-3">

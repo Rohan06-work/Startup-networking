@@ -35,15 +35,30 @@ export async function getPostEngagementAction(postId: string) {
   const supabase = (await createClient()) as any;
 
   // Fetch likes with profiles
-  const { data: likes } = await supabase
-    .from("post_likes")
-    .select(`
-      user_id,
-      created_at,
-      profiles:user_id (id, username, full_name, avatar_url, role, verification_status)
-    `)
-    .eq("post_id", postId)
-    .order("created_at", { ascending: false });
+  let likes: any[] = [];
+  try {
+    const { data: lData } = await supabase
+      .from("post_likes")
+      .select(`
+        profile_id,
+        created_at,
+        profiles:profile_id (id, username, full_name, avatar_url, role, verification_status)
+      `)
+      .eq("post_id", postId)
+      .order("created_at", { ascending: false });
+    likes = lData || [];
+  } catch (e) {
+    const { data: uData } = await supabase
+      .from("post_likes")
+      .select(`
+        user_id,
+        created_at,
+        profiles:user_id (id, username, full_name, avatar_url, role, verification_status)
+      `)
+      .eq("post_id", postId)
+      .order("created_at", { ascending: false });
+    likes = uData || [];
+  }
 
   // Fetch reposts with profiles (fallback between post_reposts and reposts)
   let reposts: any[] = [];

@@ -285,7 +285,7 @@ export default async function DashboardPage() {
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
                 </span>
-                {profile.role === "investor" ? "INVESTOR DEALROOM" : profile.role === "jobseeker" || profile.role === "engineer" ? "TALENT SIGNAL" : "FOUNDER CONSOLE"}
+                {profile.role === "investor" ? "INVESTOR DEALROOM" : profile.role === "candidate" ? "TALENT SIGNAL" : "FOUNDER CONSOLE"}
               </span>
 
               {/* Subscription Tier Pill */}
@@ -312,7 +312,7 @@ export default async function DashboardPage() {
             <p className="text-slate-600 dark:text-slate-300 text-base font-medium max-w-2xl leading-relaxed">
               {profile.role === "investor" 
                 ? "Your dealflow queue and high-signal stealth launch metrics are indexed and updated in real time."
-                : profile.role === "jobseeker" || profile.role === "engineer"
+                : profile.role === "candidate"
                 ? "Your verified proof-of-work and high-trust job matches are synchronized across 2,400+ startups."
                 : "Ecosystem command dashboard is indexed and running. Verify warm outreach matches and metrics in real time."}
             </p>
@@ -332,7 +332,7 @@ export default async function DashboardPage() {
                   </Button>
                 </Link>
               </>
-            ) : profile.role === "jobseeker" || profile.role === "engineer" ? (
+            ) : profile.role === "candidate" ? (
               <>
                 <Link href="/dashboard/jobs">
                   <Button className="h-12 rounded-xl px-6 font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-500/30 transition-all">

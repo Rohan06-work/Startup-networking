@@ -322,8 +322,8 @@ export function CirclesClient({ circles, joinedCircleIds, userId, userProfile }:
                 <div>
                   <div className="flex items-start justify-between">
                     <div className="flex flex-wrap gap-1.5">
-                      <span className="rounded-full bg-blue-500/10 border border-blue-500/20 px-3 py-1 text-[10px] font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider">
-                        {circle.niche || "General"}
+                      <span className="rounded-full bg-orange-500/10 border border-orange-500/25 px-3 py-1 text-[10px] font-black text-orange-600 dark:text-orange-400 tracking-wider">
+                        r/{circle.slug || circle.niche || "general"}
                       </span>
                       <button
                         onClick={() => setActiveMatchCircle(circle)}

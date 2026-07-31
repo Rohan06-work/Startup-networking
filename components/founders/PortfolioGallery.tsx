@@ -19,7 +19,7 @@ export function PortfolioGallery({ userId, currentUserId }: PortfolioGalleryProp
 
   useEffect(() => {
     const fetchPortfolio = async () => {
-      const { data } = await supabase
+      const { data } = await (supabase as any)
         .from("portfolio_items")
         .select("*")
         .eq("user_id", userId)
@@ -33,7 +33,7 @@ export function PortfolioGallery({ userId, currentUserId }: PortfolioGalleryProp
     e.preventDefault();
     if (!title.trim()) return;
 
-    const { data, error } = await supabase
+    const { data, error } = await (supabase as any)
       .from("portfolio_items")
       .insert({
         user_id: currentUserId,

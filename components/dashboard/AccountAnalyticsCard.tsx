@@ -25,7 +25,7 @@ export function AccountAnalyticsCard({ userId }: AccountAnalyticsCardProps) {
   useEffect(() => {
     const fetchMetrics = async () => {
       // 1. Profile views count
-      const { count: viewsCount } = await supabase
+      const { count: viewsCount } = await (supabase as any)
         .from("profile_views")
         .select("id", { count: "exact", head: true })
         .eq("profile_id", userId);
@@ -62,7 +62,7 @@ export function AccountAnalyticsCard({ userId }: AccountAnalyticsCardProps) {
       });
 
       // Fetch recent profile visitors
-      const { data: viewsData } = await supabase
+      const { data: viewsData } = await (supabase as any)
         .from("profile_views")
         .select(`
           viewer_id,

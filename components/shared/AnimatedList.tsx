@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, type Variants } from "framer-motion";
 import { ReactNode } from "react";
 
 interface AnimatedListProps {
@@ -10,7 +10,7 @@ interface AnimatedListProps {
 }
 
 export function AnimatedList({ children, className = "", stagger = 0.05 }: AnimatedListProps) {
-  const containerVariants = {
+  const containerVariants: Variants = {
     hidden: { opacity: 0 },
     show: {
       opacity: 1,
@@ -20,7 +20,7 @@ export function AnimatedList({ children, className = "", stagger = 0.05 }: Anima
     },
   };
 
-  const itemVariants = {
+  const itemVariants: Variants = {
     hidden: { opacity: 0, y: 10 },
     show: { 
       opacity: 1, 
@@ -41,17 +41,20 @@ export function AnimatedList({ children, className = "", stagger = 0.05 }: Anima
       className={className}
     >
       <AnimatePresence mode="popLayout">
-        {children.map((child, idx) => (
-          <motion.div
-            key={idx}
-            variants={itemVariants}
-            layout
-            exit={{ opacity: 0, scale: 0.95 }}
-            transition={{ type: "spring", stiffness: 300, damping: 24 }}
-          >
-            {child}
-          </motion.div>
-        ))}
+        {children.map((child, idx) => {
+          const itemKey = (child as any)?.key ?? idx;
+          return (
+            <motion.div
+              key={itemKey}
+              variants={itemVariants}
+              layout
+              exit={{ opacity: 0, scale: 0.95 }}
+              transition={{ type: "spring", stiffness: 300, damping: 24 }}
+            >
+              {child}
+            </motion.div>
+          );
+        })}
       </AnimatePresence>
     </motion.div>
   );

@@ -137,6 +137,18 @@ export function JobCard({ job, className, matchScore }: JobCardProps) {
         </span>
       </div>
 
+      {/* Cutshort-style Fast-Track & Freelance Bounty Chips */}
+      <div className="mt-2.5 flex flex-wrap gap-1.5">
+        <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 border border-amber-500/25 px-2 py-0.5 text-[9px] font-black text-amber-600 dark:text-amber-400 uppercase tracking-wider">
+          ⚡ Direct Founder Fast-Track
+        </span>
+        {(job.type === "contract" || (job as any).is_freelance) && (
+          <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 text-[9px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
+            🛠️ Freelance Bounty
+          </span>
+        )}
+      </div>
+
       {/* === Row 4: Skill tags ======================================== */}
       {job.tags && job.tags.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-1.5">

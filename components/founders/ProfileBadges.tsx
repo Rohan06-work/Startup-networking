@@ -14,7 +14,7 @@ export function ProfileBadges({ userId }: ProfileBadgesProps) {
 
   useEffect(() => {
     const fetchBadges = async () => {
-      const { data } = await supabase
+      const { data } = await (supabase as any)
         .from("profile_badges")
         .select("*")
         .eq("user_id", userId);

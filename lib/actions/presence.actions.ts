@@ -26,7 +26,7 @@ export async function updateLastSeenAction() {
 
 export async function getUserPresenceAction(userId: string) {
   const supabase = await createClient();
-  const { data: profile } = await supabase
+  const { data: profile } = await (supabase as any)
     .from("profiles")
     .select("id, last_seen_at, updated_at")
     .eq("id", userId)
@@ -34,7 +34,8 @@ export async function getUserPresenceAction(userId: string) {
 
   if (!profile) return { isOnline: false, lastSeenAt: null };
 
-  const lastSeen = (profile as any).last_seen_at || profile.updated_at;
+  const p = profile as { id?: string; last_seen_at?: string | null; updated_at?: string | null };
+  const lastSeen = p.last_seen_at || p.updated_at;
   if (!lastSeen) return { isOnline: false, lastSeenAt: null };
 
   const diffSeconds = (Date.now() - new Date(lastSeen).getTime()) / 1000;

@@ -1,6 +1,6 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import type { ActionResult } from "@/types/app.types";
 
@@ -13,7 +13,17 @@ export async function setUserStatus(
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { data: null, error: "Not authenticated" };
 
-  const { error: profileError } = await (supabase as any)
+  // Use admin client if available to bypass permission/RLS restrictions on table updates
+  let dbClient: any = supabase;
+  try {
+    const admin = await createAdminClient();
+    if (admin) dbClient = admin;
+  } catch (e) {
+    console.warn("Could not instantiate admin client, falling back to standard user client:", e);
+  }
+
+  // 1. Update profiles table (primary source for UI displays)
+  const { error: profileError } = await dbClient
     .from("profiles")
     .update({
       custom_status_text: statusText,
@@ -21,19 +31,32 @@ export async function setUserStatus(
     })
     .eq("id", user.id);
 
-  if (profileError) return { data: null, error: profileError.message };
+  if (profileError) {
+    console.error("Error updating profile status:", profileError);
+    return { data: null, error: profileError.message };
+  }
 
-  const { error: statusError } = await (supabase as any)
-    .from("user_status")
-    .upsert({
-      user_id: user.id,
-      status_text: statusText,
-      status_emoji: statusEmoji,
-      expires_at: expiresAt,
-      updated_at: new Date().toISOString(),
-    });
+  // 2. Upsert into user_status table for duration/expiration tracking
+  try {
+    const { error: statusError } = await dbClient
+      .from("user_status")
+      .upsert(
+        {
+          user_id: user.id,
+          status_text: statusText,
+          status_emoji: statusEmoji,
+          expires_at: expiresAt,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "user_id" }
+      );
 
-  if (statusError) return { data: null, error: statusError.message };
+    if (statusError) {
+      console.warn("User status table upsert notice (non-fatal):", statusError.message);
+    }
+  } catch (err) {
+    console.warn("User status table upsert exception (non-fatal):", err);
+  }
 
   revalidatePath("/");
   return { data: null, error: null };

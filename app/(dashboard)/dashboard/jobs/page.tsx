@@ -183,72 +183,42 @@ export default async function JobsPage({ searchParams }: Props) {
         </div>
       </div>
 
-      {/* Premium Ecosystem Career Telemetry Panel */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
-        {/* Stat 1: Remote Dominance Index */}
-        <div className="relative overflow-hidden rounded-3xl border border-white/40 bg-white/30 p-6 backdrop-blur-2xl transition-all duration-500 hover:-translate-y-1 hover:bg-white/40 hover:shadow-xl hover:shadow-indigo-500/10 dark:border-zinc-800/50 dark:bg-zinc-900/30 dark:hover:bg-zinc-900/50 group">
-          <div className="absolute -top-10 -right-10 w-40 h-40 bg-indigo-500/10 blur-[40px] rounded-full pointer-events-none transition-all duration-700 group-hover:bg-indigo-500/20 group-hover:scale-125" />
-          <div className="relative z-10 flex items-center gap-4 mb-4">
-            <div className="rounded-xl bg-indigo-500/10 p-3 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
-              <Laptop className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-zinc-400">Remote Dominance</p>
-              <h4 className="font-display font-black text-slate-900 dark:text-white text-xl leading-tight mt-0.5">{remoteShare}% Distributed</h4>
-            </div>
-          </div>
-          <div className="relative z-10 w-full bg-slate-200/50 dark:bg-zinc-800/50 h-2 rounded-full overflow-hidden mb-3 backdrop-blur-sm">
-            <div className="bg-indigo-500 h-full rounded-full transition-all duration-1000" style={{ width: `${remoteShare}%` }} />
-          </div>
-          <p className="relative z-10 text-xs font-semibold text-slate-500 dark:text-zinc-400">Percentage of open roles with flexible/fully remote options</p>
+      {/* Ecosystem Telemetry Tickers */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
+        <div className="rounded-2xl border border-white/40 dark:border-zinc-800/50 bg-white/40 dark:bg-zinc-900/40 p-4 backdrop-blur-2xl">
+          <p className="text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-zinc-400 mb-1">
+            Active Roles
+          </p>
+          <p className="text-xl font-black text-slate-900 dark:text-white leading-none">
+            {roleCount} Openings
+          </p>
         </div>
 
-        {/* Stat 2: Active Budget Synergy */}
-        <div className="relative overflow-hidden rounded-3xl border border-white/40 bg-white/30 p-6 backdrop-blur-2xl transition-all duration-500 hover:-translate-y-1 hover:bg-white/40 hover:shadow-xl hover:shadow-emerald-500/10 dark:border-zinc-800/50 dark:bg-zinc-900/30 dark:hover:bg-zinc-900/50 group">
-          <div className="absolute -top-10 -right-10 w-40 h-40 bg-emerald-500/10 blur-[40px] rounded-full pointer-events-none transition-all duration-700 group-hover:bg-emerald-500/20 group-hover:scale-125" />
-          <div className="relative z-10 flex items-center gap-4 mb-4">
-            <div className="rounded-xl bg-emerald-500/10 p-3 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-              <DollarSign className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-zinc-400">Active Budget</p>
-              <h4 className="font-display font-black text-slate-900 dark:text-white text-xl leading-tight mt-0.5">{formatCompactCurrency(medianSalary)} Med.</h4>
-            </div>
-          </div>
-          <div className="relative z-10 flex flex-wrap gap-2 mb-2">
-            <span className="text-[10px] font-black px-2.5 py-1 rounded-lg border border-emerald-500/20 bg-emerald-500/5 text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">Top Tier</span>
-            <span className="text-[10px] font-black px-2.5 py-1 rounded-lg border border-indigo-500/20 bg-indigo-500/5 text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">High Equity</span>
-          </div>
-          <p className="relative z-10 mt-1 text-xs font-semibold text-slate-500 dark:text-zinc-400">Median compensation across ecosystem roles</p>
+        <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4 backdrop-blur-2xl">
+          <p className="text-[10px] font-black uppercase tracking-widest text-emerald-600 dark:text-emerald-400 mb-1">
+            Median Salary
+          </p>
+          <p className="text-xl font-black text-slate-900 dark:text-white leading-none">
+            {formatCompactCurrency(medianSalary)}
+          </p>
         </div>
 
-        {/* Stat 3: Live Matching Pulse */}
-        <div className="relative overflow-hidden rounded-3xl border border-white/40 bg-white/30 p-6 backdrop-blur-2xl transition-all duration-500 hover:-translate-y-1 hover:bg-white/40 hover:shadow-xl hover:shadow-pink-500/10 dark:border-zinc-800/50 dark:bg-zinc-900/30 dark:hover:bg-zinc-900/50 group">
-          <div className="absolute -top-10 -right-10 w-40 h-40 bg-pink-500/10 blur-[40px] rounded-full pointer-events-none transition-all duration-700 group-hover:bg-pink-500/20 group-hover:scale-125" />
-          <div className="relative z-10 flex items-center gap-4 mb-4">
-            <div className="rounded-xl bg-pink-500/10 p-3 text-pink-600 dark:text-pink-400 border border-pink-500/20 relative">
-              <Activity className="h-5 w-5" />
-              <span className="absolute -top-1 -right-1 flex h-3 w-3">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-pink-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-3 w-3 bg-pink-500"></span>
-              </span>
-            </div>
-            <div>
-              <p className="text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-zinc-400">Talent Flow</p>
-              <h4 className="font-display font-black text-slate-900 dark:text-white text-xl leading-tight mt-0.5">{roleCount} Openings</h4>
-            </div>
-          </div>
-          <div className="relative z-10 flex items-center gap-2 mb-2">
-            <div className="flex -space-x-2">
-              {topTags.slice(0, 3).map(([tag], i) => (
-                <span key={tag} className="h-6 w-6 rounded-full bg-indigo-500 border-2 border-white dark:border-zinc-900 flex items-center justify-center text-[8px] text-white font-black" style={{ zIndex: 10 - i }}>
-                  {tag.substring(0, 2).toUpperCase()}
-                </span>
-              ))}
-            </div>
-            <span className="text-[10px] font-bold text-slate-500 dark:text-zinc-400">High matching rate for stack</span>
-          </div>
-          <p className="relative z-10 mt-1 text-xs font-semibold text-slate-500 dark:text-zinc-400">New synergy matches mapped to current builder capabilities</p>
+        <div className="rounded-2xl border border-blue-500/20 bg-blue-500/5 p-4 backdrop-blur-2xl">
+          <p className="text-[10px] font-black uppercase tracking-widest text-blue-600 dark:text-blue-400 mb-1">
+            Remote Options
+          </p>
+          <p className="text-xl font-black text-slate-900 dark:text-white leading-none">
+            {remoteShare}% Flexible
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-amber-500/20 bg-amber-500/5 p-4 backdrop-blur-2xl">
+          <p className="text-[10px] font-black uppercase tracking-widest text-amber-600 dark:text-amber-400 mb-1">
+            Response Time
+          </p>
+          <p className="text-xl font-black text-slate-900 dark:text-white leading-none">
+            &lt; 24h Fast-Track
+          </p>
         </div>
       </div>
 

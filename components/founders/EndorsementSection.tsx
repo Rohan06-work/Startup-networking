@@ -17,7 +17,7 @@ export function EndorsementSection({ userId, currentUserId, skills = [] }: Endor
 
   useEffect(() => {
     const fetchEndorsements = async () => {
-      const { data } = await supabase
+      const { data } = await (supabase as any)
         .from("endorsements")
         .select("*, endorser:profiles(id, username, full_name, avatar_url)")
         .eq("endorsee_id", userId);
@@ -31,7 +31,7 @@ export function EndorsementSection({ userId, currentUserId, skills = [] }: Endor
 
     const existing = endorsements.find((e) => e.endorser_id === currentUserId && e.skill === skill);
     if (existing) {
-      const { error } = await supabase
+      const { error } = await (supabase as any)
         .from("endorsements")
         .delete()
         .eq("id", existing.id);
@@ -39,7 +39,7 @@ export function EndorsementSection({ userId, currentUserId, skills = [] }: Endor
         setEndorsements((prev) => prev.filter((e) => e.id !== existing.id));
       }
     } else {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("endorsements")
         .insert({
           endorser_id: currentUserId,

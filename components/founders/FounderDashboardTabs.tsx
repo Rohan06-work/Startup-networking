@@ -18,6 +18,7 @@ import { PortfolioGallery } from "./PortfolioGallery";
 import { ActivityTimeline } from "./ActivityTimeline";
 import { ProfileAnalytics } from "./ProfileAnalytics";
 import { EducationSection } from "./EducationSection";
+import { ProfilePostComposer } from "./ProfilePostComposer";
 
 interface FounderDashboardTabsProps {
   founder: any;
@@ -112,6 +113,15 @@ export function FounderDashboardTabs({
             {activeTab === "narrative" && (
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div className="lg:col-span-2 space-y-6">
+                  {/* LinkedIn-style Direct Profile Post Composer */}
+                  {isOwnProfile && (
+                    <ProfilePostComposer
+                      currentUserId={founder.id}
+                      userName={founder.full_name || founder.username}
+                      userAvatarUrl={founder.avatar_url}
+                    />
+                  )}
+
                   {/* Founder Narrative */}
                   <div className="premium-glass-card rounded-[2rem] p-6 text-left relative overflow-hidden">
                     <div className="absolute top-0 right-0 w-24 h-24 bg-blue-500/[0.01] blur-xl rounded-full pointer-events-none" />

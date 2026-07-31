@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { History, MessageSquare, Rocket } from "lucide-react";
+import { History, MessageSquare, Rocket, DollarSign } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { formatDistanceToNow } from "date-fns";
 
@@ -57,6 +57,8 @@ export function ActivityTimeline({ userId }: ActivityTimelineProps) {
                   <div className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-widest text-muted-foreground">
                     {isLaunch ? (
                       <span className="flex items-center gap-1 text-orange-500"><Rocket className="h-3 w-3" /> Launch Day</span>
+                    ) : act.type === "mrr" || act.type === "milestone" ? (
+                      <span className="flex items-center gap-1 text-emerald-500"><DollarSign className="h-3 w-3" /> MRR Milestone</span>
                     ) : (
                       <span className="flex items-center gap-1 text-blue-600 dark:text-blue-400"><MessageSquare className="h-3 w-3" /> Post Update</span>
                     )}

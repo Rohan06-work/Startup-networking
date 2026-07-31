@@ -29,43 +29,12 @@ interface SuggestedUser {
   tags?: string[];
 }
 
-const MOCK_SUGGESTIONS: SuggestedUser[] = [
-  {
-    id: "s1",
-    username: "alex_rivera",
-    full_name: "Alex Rivera",
-    avatar_url: null,
-    role: "CTO & Co-founder",
-    matchScore: 98,
-    matchReason: "Matches your Next.js & PyTorch stack",
-    tags: ["AI Infra", "PyTorch", "Next.js"],
-  },
-  {
-    id: "s2",
-    username: "sarah_chen",
-    full_name: "Sarah Chen",
-    avatar_url: null,
-    role: "Lead Angel & Syndicate",
-    matchScore: 95,
-    matchReason: "Active AI Pre-seed investor",
-    tags: ["Pre-seed", "SaaS", "Angel"],
-  },
-  {
-    id: "s3",
-    username: "marcus_vibe",
-    full_name: "Marcus Vance",
-    avatar_url: null,
-    role: "Principal Product Engineer",
-    matchScore: 92,
-    matchReason: "Top 1% Execution streak",
-    tags: ["TypeScript", "Vector DB", "Rust"],
-  },
-];
-
-export function UserSuggestionBar({ initialSuggestions = MOCK_SUGGESTIONS }: { initialSuggestions?: SuggestedUser[] }) {
+export function UserSuggestionBar({ initialSuggestions = [] }: { initialSuggestions?: SuggestedUser[] }) {
   const [suggestions, setSuggestions] = useState<SuggestedUser[]>(initialSuggestions);
   const [connectedMap, setConnectedMap] = useState<Record<string, boolean>>({});
   const [loadingMap, setLoadingMap] = useState<Record<string, boolean>>({});
+
+  if (!suggestions || suggestions.length === 0) return null;
 
   const handleConnect = async (userId: string) => {
     setLoadingMap((prev) => ({ ...prev, [userId]: true }));

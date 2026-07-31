@@ -76,3 +76,63 @@ export function summarizeFeedOperations(
         : "Start a founder update",
   };
 }
+
+/**
+ * Calculates Adamic-Adar Network Closeness Index between viewer and author:
+ * A(x, y) = sum_{u in N(x) intersect N(y)} 1 / log(max(|N(u)|, 2))
+ */
+export function calculateAdamicAdarCloseness(
+  viewerConnections: Set<string>,
+  authorConnections: Set<string>,
+  connectionDegreeMap: Map<string, number> = new Map(),
+): number {
+  if (viewerConnections.size === 0 || authorConnections.size === 0) return 0;
+
+  let index = 0;
+  for (const mutualUser of viewerConnections) {
+    if (authorConnections.has(mutualUser)) {
+      const degree = Math.max(connectionDegreeMap.get(mutualUser) || 5, 2);
+      index += 1 / Math.log(degree);
+    }
+  }
+
+  return Math.round(index * 1000) / 1000;
+}
+
+/**
+ * Ranks feed posts using Adamic-Adar network closeness combined with engagement signals
+ */
+export function rankFeedByAdamicAdarCloseness(
+  posts: PostWithAuthor[],
+  viewerId: string,
+  networkGraph: Map<string, Set<string>>,
+  connectionDegreeMap: Map<string, number> = new Map(),
+): (PostWithAuthor & { adamicAdarScore?: number })[] {
+  const viewerConnections = networkGraph.get(viewerId) || new Set();
+
+  return [...posts]
+    .map((post) => {
+      const isSelf = post.author_id === viewerId;
+      const isDirectConnection = viewerConnections.has(post.author_id);
+      const authorConnections = networkGraph.get(post.author_id) || new Set();
+
+      const adamicAdarScore = isSelf
+        ? 5.0
+        : calculateAdamicAdarCloseness(viewerConnections, authorConnections, connectionDegreeMap) +
+          (isDirectConnection ? 2.5 : 0);
+
+      const engagementScore =
+        (post.likes_count || 0) * 0.5 +
+        (post.comments_count || 0) * 1.5 +
+        (post.reposts_count || 0) * 2.0;
+
+      const totalScore = adamicAdarScore * 10 + engagementScore;
+
+      return {
+        ...post,
+        adamicAdarScore: Math.round(adamicAdarScore * 100) / 100,
+        _feedScore: totalScore,
+      };
+    })
+    .sort((a: any, b: any) => b._feedScore - a._feedScore);
+}

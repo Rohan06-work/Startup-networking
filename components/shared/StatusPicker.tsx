@@ -47,8 +47,8 @@ export function StatusPicker({ onClose }: StatusPickerProps) {
       expiresAt = endOfDay.toISOString();
     }
 
-    const finalEmoji = statusText ? statusEmoji : null;
-    const finalTxt = statusText || null;
+    const finalTxt = statusText.trim() || null;
+    const finalEmoji = (finalTxt || statusEmoji) ? statusEmoji : null;
 
     const res = await setUserStatus(finalTxt, finalEmoji, expiresAt);
     setLoading(false);
@@ -186,7 +186,7 @@ export function StatusPicker({ onClose }: StatusPickerProps) {
           <button
             type="button"
             onClick={handleClear}
-            disabled={loading || (!profile?.custom_status_text && !statusText)}
+            disabled={loading || (!profile?.custom_status_text && !profile?.custom_status_emoji && !statusText.trim())}
             className="text-xs font-bold text-muted-foreground hover:text-red-500 disabled:opacity-40 transition-colors"
           >
             Clear status
@@ -202,7 +202,7 @@ export function StatusPicker({ onClose }: StatusPickerProps) {
             <button
               type="button"
               onClick={handleSave}
-              disabled={loading || !statusText}
+              disabled={loading || (!statusText.trim() && !statusEmoji)}
               className="rounded-xl bg-blue-600 px-4 py-2 text-xs font-bold text-white shadow-glow-blue hover:bg-blue-700 disabled:opacity-50 transition-all"
             >
               {loading ? "Saving..." : "Save"}

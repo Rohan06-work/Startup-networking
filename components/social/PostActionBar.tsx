@@ -159,7 +159,7 @@ export function PostActionBar({
           {likesCount > 0 && (
             <button
               onClick={() => openEngagement("likers")}
-              className="hidden sm:block text-[10px] font-bold text-slate-400 hover:text-blue-500 underline transition-colors"
+              className="text-[11px] font-bold text-slate-500 hover:text-blue-600 dark:text-zinc-400 dark:hover:text-blue-400 underline transition-colors px-1"
             >
               See who liked
             </button>

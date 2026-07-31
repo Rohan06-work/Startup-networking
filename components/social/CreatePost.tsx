@@ -245,11 +245,14 @@ export function CreatePost({
               }
               className="w-full min-h-[110px] resize-none border-0 bg-transparent px-4 py-3 text-sm font-medium text-slate-900 dark:text-white placeholder:text-slate-500 dark:placeholder:text-zinc-400 placeholder:transition-opacity outline-none focus:ring-0"
             />
-            {/* Character count */}
-            <div className={`absolute bottom-2 right-3 text-[10px] font-bold transition-colors ${
-              content.length > 2000 ? "text-rose-500" : content.length > 1500 ? "text-amber-500" : "text-slate-400 dark:text-zinc-500"
-            }`}>
-              {content.length > 0 && `${content.length}/2000`}
+            {/* Character count & Keyboard shortcut hint */}
+            <div className="absolute bottom-2 right-3 flex items-center gap-2 text-[10px] font-bold">
+              <span className="text-slate-400 dark:text-zinc-500 hidden sm:inline-block">Press <kbd className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-zinc-800 font-mono text-[9px]">⌘ + Enter</kbd> to post</span>
+              <span className={
+                content.length > 2000 ? "text-rose-500" : content.length > 1500 ? "text-amber-500" : "text-slate-400 dark:text-zinc-500"
+              }>
+                {content.length > 0 && `${content.length}/2000`}
+              </span>
             </div>
           </div>
 

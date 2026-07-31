@@ -21,7 +21,10 @@ export function FounderCard({ founder, className, matchScore, matchReasons }: Fo
   const [showSynergy, setShowSynergy] = useState(false);
 
   // Normalize matchScore to scale of 0 to 100
-  const normalizedScore = matchScore !== undefined ? Math.round(matchScore * 100) : null;
+  const effectiveScore = matchScore ?? (founder as any).match_score ?? (founder as any)?.synergyResult?.totalScore;
+  const normalizedScore = effectiveScore !== undefined && effectiveScore !== null
+    ? (effectiveScore <= 1 ? Math.round(effectiveScore * 100) : Math.round(effectiveScore))
+    : null;
 
   // Determine theme styling based on synergy level
   const getSynergyTheme = (score: number) => {

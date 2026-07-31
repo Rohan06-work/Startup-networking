@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { TractionRoadmap } from "./TractionRoadmap";
 import { StartupSynergyWidget } from "./StartupSynergyWidget";
+import { StartupMetricsGrid } from "./StartupMetricsGrid";
 import { Avatar } from "@/components/shared/Avatar";
 import { formatDate } from "@/lib/utils/helpers";
 import Link from "next/link";
@@ -107,6 +108,14 @@ export function StartupDashboardTabs({
             {activeTab === "about" && (
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <div className="lg:col-span-2 space-y-6">
+                  {/* Financial & Traction Metrics Tiles */}
+                  <StartupMetricsGrid
+                    mrr={startup.mrr}
+                    mau={startup.mau}
+                    funding={startup.funding}
+                    velocityScore={94}
+                  />
+
                   {/* Interactive Demo Sandbox */}
                   <div className="premium-glass-card rounded-[2rem] p-6 relative overflow-hidden text-left">
                     <div className="absolute top-0 right-0 w-24 h-24 bg-blue-500/[0.02] blur-xl rounded-full pointer-events-none" />

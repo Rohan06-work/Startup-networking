@@ -206,11 +206,14 @@ export function MessageBubble({
               )}>
                 <span>{message.created_at ? format(new Date(message.created_at), "h:mm a") : ""}</span>
                 {isOwn && (
-                  <span className="inline-flex items-center ml-0.5">
+                  <span
+                    className="inline-flex items-center ml-0.5"
+                    title={message.read_at ? `Read at ${format(new Date(message.read_at), "h:mm a")}` : "Sent (Unread)"}
+                  >
                     {message.read_at ? (
-                      <CheckCheck className="h-3.5 w-3.5 text-cyan-300 stroke-[2.5] drop-shadow-[0_0_6px_rgba(103,232,249,0.9)]" title={`Read at ${format(new Date(message.read_at), "h:mm a")}`} />
+                      <CheckCheck className="h-3.5 w-3.5 text-cyan-300 stroke-[2.5] drop-shadow-[0_0_6px_rgba(103,232,249,0.9)]" />
                     ) : (
-                      <Check className="h-3 w-3 text-white/80 stroke-[2.5]" title="Sent (Unread)" />
+                      <Check className="h-3 w-3 text-white/80 stroke-[2.5]" />
                     )}
                   </span>
                 )}

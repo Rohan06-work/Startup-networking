@@ -1483,6 +1483,28 @@ export async function getLiveOpportunities(): Promise<ActionResult<{
       console.error("Failed to fetch Hacker News stories:", e);
     }
 
+    if (hnStories.length < 5) {
+      try {
+        const devToRes = await fetch("https://dev.to/api/articles?tag=startup&per_page=10", {
+          next: { revalidate: 1800 }
+        });
+        if (devToRes.ok) {
+          const devToData = await devToRes.json();
+          const devToStories = (devToData || []).map((art: any) => ({
+            title: art.title,
+            url: art.url,
+            points: art.public_reactions_count || 0,
+            author: art.user?.username || art.user?.name || "dev.to",
+            comments: art.comments_count || 0,
+            date: art.published_at,
+          }));
+          hnStories = [...hnStories, ...devToStories].slice(0, 10);
+        }
+      } catch (e) {
+        console.error("Failed to fetch Dev.to articles:", e);
+      }
+    }
+
     return {
       data: {
         hackathons,

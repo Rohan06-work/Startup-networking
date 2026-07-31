@@ -81,7 +81,7 @@ export function ChatWindow({ channel, user }: ChatWindowProps) {
       }
 
       // Fetch polls
-      const { data: pollsData } = await supabase
+      const { data: pollsData } = await (supabase as any)
         .from("channel_polls")
         .select("*")
         .eq("channel_id", channel.id);
@@ -453,9 +453,10 @@ export function ChatWindow({ channel, user }: ChatWindowProps) {
           parentMessage={activeThreadMessage}
           currentUserId={user?.id || ""}
           onSendReply={async (text) => {
-            await supabase.from("channel_messages").insert({
+            if (!user) return;
+            await (supabase as any).from("channel_messages").insert({
               channel_id: channel.id,
-              sender_id: user?.id,
+              sender_id: user.id,
               content: text,
               parent_message_id: activeThreadMessage.id,
             });

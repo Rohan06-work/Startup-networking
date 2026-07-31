@@ -6,6 +6,8 @@ import { Search, Briefcase, Sparkles, SlidersHorizontal, ArrowUpDown, LayoutGrid
 import { JobsFilterPanel } from "./JobsFilterPanel";
 import { JobDetailsPane } from "./JobDetailsPane";
 import { JobCard } from "./JobCard";
+import { BatchJobApplyModal } from "./BatchJobApplyModal";
+import { ResumeParserCard } from "./ResumeParserCard";
 import { EmptyState } from "@/components/shared/EmptyState";
 import type { JobWithStartup } from "@/types/app.types";
 import { cn } from "@/lib/utils/helpers";
@@ -68,6 +70,7 @@ export function JobsDashboardClient({
   const [bookmarkedIds, setBookmarkedIds] = useState<string[]>(initialBookmarkedIds);
   const [isMobileDetailOpen, setIsMobileDetailOpen] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
+  const [isBatchApplyOpen, setIsBatchApplyOpen] = useState(false);
 
   // === Debounced URL Syncing ==========================================
   useEffect(() => {
@@ -169,7 +172,16 @@ export function JobsDashboardClient({
   };
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-4">
+    <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-4 space-y-6">
+      {/* Resume Parser Card */}
+      <ResumeParserCard />
+
+      {/* Batch Job Apply Modal */}
+      <BatchJobApplyModal
+        isOpen={isBatchApplyOpen}
+        onClose={() => setIsBatchApplyOpen(false)}
+      />
+
       {/* === Search Toolbar ================================================= */}
       <div className="mb-6 flex flex-col gap-4 rounded-3xl border border-white/20 bg-white/50 p-5 shadow-xl backdrop-blur-3xl dark:bg-zinc-900/40 transition-all hover:shadow-2xl text-left">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -188,6 +200,14 @@ export function JobsDashboardClient({
 
           {/* Controls row */}
           <div className="flex items-center gap-3">
+            {/* AI Batch Auto-Apply Launcher */}
+            <button
+              onClick={() => setIsBatchApplyOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-3.5 py-2 text-xs font-black text-white hover:from-amber-400 hover:to-orange-400 shadow-md transition-all active:scale-95"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>⚡ AI Batch Apply</span>
+            </button>
             {/* Filter toggle on mobile/tablet */}
             <button
               onClick={() => setShowFilters(!showFilters)}
@@ -311,10 +331,10 @@ export function JobsDashboardClient({
                       setIsMobileDetailOpen(true);
                     }}
                     className={cn(
-                      "cursor-pointer rounded-[1.4rem] p-[2px] transition-all duration-500",
+                      "cursor-pointer rounded-3xl p-[2px] transition-all duration-300",
                       isActive
-                        ? "bg-gradient-to-br from-indigo-500 to-purple-500 shadow-[0_0_20px_rgba(99,102,241,0.2)] scale-[1.02]"
-                        : "bg-transparent hover:bg-white/40 dark:hover:bg-zinc-800/40"
+                        ? "bg-gradient-to-r from-indigo-500 via-purple-500 to-amber-500 shadow-[0_0_25px_rgba(99,102,241,0.25)] scale-[1.01]"
+                        : "bg-transparent hover:bg-white/40 dark:hover:bg-zinc-800/40 opacity-90 hover:opacity-100"
                     )}
                   >
                     <JobCard

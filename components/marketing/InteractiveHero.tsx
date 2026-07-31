@@ -136,12 +136,12 @@ export function InteractiveHero({ jobsCount, statsChild }: InteractiveHeroProps)
           
           {/* Hero Content */}
           <div className="relative z-20 max-w-3xl space-y-8 pt-4 lg:pt-12">
-            <div className="inline-flex items-center gap-2 rounded-full border border-blue-500/20 bg-blue-500/5 px-4 py-1.5 text-xs font-black text-blue-600 shadow-sm backdrop-blur-md dark:border-blue-900/50 dark:bg-blue-950/40 dark:text-blue-300">
+            <div className="inline-flex items-center gap-2.5 rounded-full border border-blue-500/30 bg-gradient-to-r from-blue-500/10 via-indigo-500/10 to-purple-500/10 px-4 py-1.5 text-xs font-black text-blue-600 shadow-[0_0_20px_-5px_rgba(59,130,246,0.3)] backdrop-blur-md dark:border-blue-400/30 dark:text-blue-300">
               <span className="relative flex h-2 w-2">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500"></span>
               </span>
-              <span>STARTUP ACCELERATION & VALUE NETWORK</span>
+              <span>✨ StartupSync 2.0 Engine Live • Next-Gen Founder Network</span>
             </div>
 
             <h1 ref={headlineRef} className="font-display text-slate-900 dark:text-white max-w-2xl text-4xl font-black leading-[1.05] tracking-tight sm:text-5xl lg:text-6xl">
@@ -169,7 +169,7 @@ export function InteractiveHero({ jobsCount, statsChild }: InteractiveHeroProps)
                 initial={{ opacity: 0, y: 24, filter: "blur(8px)", scale: 0.98 }}
                 animate={headlineInView ? { opacity: 1, y: 0, filter: "blur(0px)", scale: 1 } : {}}
                 transition={{ type: "spring", stiffness: 100, damping: 20, delay: 0.45 }}
-                className="inline-block text-gradient-animated"
+                className="inline-block bg-gradient-to-r from-blue-600 via-indigo-500 to-purple-600 dark:from-blue-400 dark:via-indigo-300 dark:to-purple-400 bg-clip-text text-transparent drop-shadow-sm"
               >
                 real value.
               </motion.span>

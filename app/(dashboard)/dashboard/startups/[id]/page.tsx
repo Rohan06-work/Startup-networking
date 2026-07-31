@@ -12,6 +12,7 @@ import { formatDate, cleanImageSrc } from "@/lib/utils/helpers";
 import { getCurrentUser } from "@/lib/actions/auth.actions";
 import { platformIntelligenceService, profileRepository, launchRepository } from "@/src/config/dependencies";
 import { StartupDashboardTabs } from "@/components/startups/StartupDashboardTabs";
+import { StartupHeaderMenu } from "@/components/startups/StartupHeaderMenu";
 
 interface Props { params: Promise<{ id: string }> }
 
@@ -94,6 +95,15 @@ export default async function StartupDetailPage({ params }: Props) {
             <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(59,130,246,0.05)_1px,transparent_1px),linear-gradient(to_bottom,rgba(59,130,246,0.05)_1px,transparent_1px)] bg-[size:3rem_3rem] opacity-30" />
           )}
           <div className="absolute inset-0 bg-gradient-to-t from-black/75 to-transparent" />
+          
+          {/* 3-Dot Options Menu */}
+          <div className="absolute top-4 right-4 z-20">
+            <StartupHeaderMenu
+              startupId={startup.id}
+              startupName={startup.name}
+              isOwner={isOwner}
+            />
+          </div>
         </div>
 
         <div className="p-6 sm:p-8 pt-0 -mt-10 relative z-10">

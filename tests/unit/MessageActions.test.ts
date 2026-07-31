@@ -138,6 +138,7 @@ describe("Message Server Actions", () => {
       sender_id: "user-123",
       body: "hello",
       attachments: [],
+      reply_to_id: null,
     });
   });
 
@@ -278,6 +279,7 @@ describe("Message Server Actions", () => {
       sender_id: "user-123",
       body: "",
       attachments: [{ name: "test.png", url: "https://x.com/test.png", type: "image/png" }],
+      reply_to_id: null,
     });
   });
 

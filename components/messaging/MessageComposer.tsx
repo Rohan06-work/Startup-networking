@@ -261,9 +261,11 @@ export function MessageComposer({
         onFocus={() => setIsFocused(true)}
         onBlur={() => setIsFocused(false)}
         onKeyDown={(e) => {
-          if (e.key === "Enter" && !e.shiftKey && mentionQuery === null) {
-            e.preventDefault();
-            handleSend();
+          if (e.key === "Enter" && mentionQuery === null) {
+            if (e.metaKey || e.ctrlKey || !e.shiftKey) {
+              e.preventDefault();
+              handleSend();
+            }
           }
         }}
         rows={1}
@@ -339,8 +341,8 @@ export function MessageComposer({
         <div className="flex items-center gap-2">
           {/* Keyboard shortcut hint */}
           {hasContent && (
-            <span className="hidden sm:flex items-center gap-1 text-[10px] text-slate-400 dark:text-zinc-600 font-medium select-none">
-              <kbd className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 font-mono text-[9px]">⏎</kbd>
+            <span className="hidden sm:flex items-center gap-1 text-[10px] text-slate-400 dark:text-zinc-500 font-medium select-none">
+              <kbd className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-zinc-800 border border-slate-200 dark:border-zinc-700 font-mono text-[9px]">⌘ ↵</kbd>
               send
             </span>
           )}

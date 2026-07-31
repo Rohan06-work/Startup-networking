@@ -26,7 +26,7 @@ export function Topbar({ profile }: TopbarProps) {
 
   const planTier = (profile as any)?.subscription_tier || profile?.billing_tier || "free";
   const isPro = planTier === "pro" || planTier === "enterprise" || planTier === "founder";
-  const userRole = profile?.role || "founder";
+  const userRole = String(profile?.role || "founder");
 
   return (
     <header className="sticky top-0 z-30 flex h-20 items-center justify-between bg-transparent px-4 md:px-6">
