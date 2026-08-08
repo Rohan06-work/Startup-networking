@@ -9,6 +9,13 @@ import { SYNDICATE_MEMBERS } from "@/lib/data/pitch-simulator.data";
 // Re-export types only (not the const) so consumers can import types from here
 export type { ChatMessage, SyndicateMember, CompetitorCoordinate } from "@/lib/data/pitch-simulator.data";
 
+/**
+ * Initiates an AI VC Pitch Simulation for a validated pitch idea.
+ * Uses Google Generative AI (Gemini) to generate tough, incisive opening questions from an AI VC Syndicate.
+ *
+ * @param validationId - The ID of the pitch validation entry in `pitch_validations`
+ * @returns An ActionResult containing the initial syndicate chat message history
+ */
 export async function initiatePitchSimulation(validationId: string): Promise<ActionResult<{ chat: import("@/lib/data/pitch-simulator.data").ChatMessage[] }>> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();

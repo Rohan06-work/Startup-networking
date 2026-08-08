@@ -36,6 +36,16 @@ export interface Milestone {
   created_at: string;
 }
 
+/**
+ * Creates a new Co-founder Trial Sandbox between the authenticated user and a target partner.
+ * Automates creation of initial project milestones and enforces row-level security.
+ *
+ * @param partnerId - The profile ID of the co-founder candidate
+ * @param projectName - Title of the trial project
+ * @param projectDescription - Overview of goals and scope for the trial period
+ * @param initialMilestones - Array of initial roadmap milestones to seed
+ * @returns ActionResult with the newly created trialId
+ */
 export async function createCofounderTrial(
   partnerId: string,
   projectName: string,
