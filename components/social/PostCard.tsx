@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { PostWithAuthor } from "@/src/domain/entities/Post";
-import { BadgeCheck, Zap, Rocket, BriefcaseBusiness, Activity, Sparkles, Orbit, Flame, MoreHorizontal } from "lucide-react";
+import { BadgeCheck, Zap, Rocket, BriefcaseBusiness, Activity, Sparkles, Orbit, MoreHorizontal } from "lucide-react";
 import { Button } from "../ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import { formatDistanceToNow } from "date-fns";
@@ -38,7 +38,7 @@ export function PostCard({ post }: PostCardProps) {
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
-      className={`group rounded-3xl border border-white/20 bg-white/50 dark:bg-zinc-900/40 p-5 md:p-6 backdrop-blur-3xl shadow-xl transition-all duration-500 hover:shadow-2xl hover:-translate-y-1 text-left relative overflow-hidden mb-6 ${
+      className={`group relative mb-4 overflow-hidden rounded-lg border border-border bg-card p-5 text-left shadow-sm transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-lg md:p-6 ${
         post.type === "ai_build"
           ? "hover:shadow-violet-500/10 ring-1 ring-inset ring-violet-500/10"
           : post.type === "hiring"
@@ -50,7 +50,6 @@ export function PostCard({ post }: PostCardProps) {
           : "hover:shadow-indigo-500/10 ring-1 ring-inset ring-slate-900/5 dark:ring-white/10"
       }`}
     >
-      <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/5 to-transparent pointer-events-none" />
       {(post.type === "ai_build" || post.type === "hiring" || post.type === "launch" || post.type === "update") && (
         <div
           className={`absolute inset-x-5 top-0 h-[3px] rounded-b-full opacity-70 ${
@@ -65,13 +64,6 @@ export function PostCard({ post }: PostCardProps) {
         />
       )}
 
-      {/* Dynamic Fit Gradient Glow line */}
-      {post.matchScore !== undefined && post.matchScore >= 0.75 && (
-        <div className="absolute left-5 right-5 top-0 h-[3px] rounded-b-full bg-gradient-to-r from-blue-500 via-indigo-500 to-violet-500 animate-gradient-xy opacity-90 pointer-events-none" />
-      )}
-
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-slate-50/60 to-transparent opacity-70 transition-opacity duration-300 group-hover:opacity-100 dark:from-white/[0.025]" />
-      
       {/* Post Header */}
       <div className="flex items-start justify-between gap-3 mb-4 relative z-10">
         <div className="flex items-center gap-3 min-w-0">
@@ -132,13 +124,6 @@ export function PostCard({ post }: PostCardProps) {
                 {formatDistanceToNow(new Date(post.created_at), { addSuffix: true })}
               </p>
               
-              <div className="flex items-center gap-1 rounded-md bg-gradient-to-r from-orange-500/10 to-amber-500/10 px-1.5 py-0.5 border border-orange-500/20">
-                <span className="text-[10px] font-black text-transparent bg-clip-text bg-gradient-to-r from-orange-500 to-amber-500 tracking-wider flex items-center gap-0.5">
-                  <Flame className="h-2.5 w-2.5 text-amber-500" />
-                  {(post as any).author?.shipping_streak || (post.id.charCodeAt(0) % 5) + 2}W Streak
-                </span>
-              </div>
-
               {post.matchScore !== undefined && post.matchScore >= 0.5 && (
                 <button
                   type="button"

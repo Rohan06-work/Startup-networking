@@ -4,76 +4,12 @@ import { createClient } from "@/lib/supabase/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
 import { getEffectiveGeminiApiKey } from "@/lib/actions/key.actions";
 import type { ActionResult } from "@/types/app.types";
+import { SYNDICATE_MEMBERS } from "@/lib/data/pitch-simulator.data";
 
-export interface ChatMessage {
-  role: "vc" | "founder";
-  content: string;
-  agentId?: string;
-  agentName?: string;
-  agentAvatar?: string;
-  agentRole?: string;
-  sentiment?: "bullish" | "skeptical" | "bearish";
-}
+// Re-export types only (not the const) so consumers can import types from here
+export type { ChatMessage, SyndicateMember, CompetitorCoordinate } from "@/lib/data/pitch-simulator.data";
 
-export interface SyndicateMember {
-  id: string;
-  name: string;
-  role: string;
-  focus: string;
-  avatar: string;
-  tone: string;
-  bgClass: string;
-}
-
-export const SYNDICATE_MEMBERS: SyndicateMember[] = [
-  {
-    id: "gp_elena",
-    name: "Elena Rostova",
-    role: "General Partner",
-    focus: "PMF & Scaling",
-    avatar: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=150&q=80",
-    tone: "Strategic, demanding, focuses on clear user acquisition channels and market size.",
-    bgClass: "border-blue-500/25 bg-blue-500/10 text-blue-400"
-  },
-  {
-    id: "finance_marcus",
-    name: "Marcus Sterling",
-    role: "Managing Director",
-    focus: "Capital Efficiency",
-    avatar: "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=150&q=80",
-    tone: "Analytical, numbers-obsessed, tracks margins, runway, pricing model, and CAC/LTV.",
-    bgClass: "border-emerald-500/25 bg-emerald-500/10 text-emerald-400"
-  },
-  {
-    id: "tech_evelyn",
-    name: "Dr. Evelyn Thorne",
-    role: "Technical Partner",
-    focus: "Defensibility & Tech",
-    avatar: "https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=150&q=80",
-    tone: "Academic, technically rigorous, questions database scaling, unique IP, and model dependencies.",
-    bgClass: "border-purple-500/25 bg-purple-500/10 text-purple-400"
-  },
-  {
-    id: "gtm_jared",
-    name: "Jared Vance",
-    role: "GTM Growth Partner",
-    focus: "Distribution & Growth",
-    avatar: "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=150&q=80",
-    tone: "Energetic, sales-oriented, questions enterprise sales cycles, virality loops, and marketing.",
-    bgClass: "border-pink-500/25 bg-pink-500/10 text-pink-400"
-  },
-  {
-    id: "critic_silas",
-    name: "Silas Vance",
-    role: "Skeptical Investor",
-    focus: "Risk & Blindspots",
-    avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=150&q=80",
-    tone: "Blunt, cynical, looks for fatal business model flaws, direct competitor threats, and execution traps.",
-    bgClass: "border-amber-500/25 bg-amber-500/10 text-amber-400"
-  }
-];
-
-export async function initiatePitchSimulation(validationId: string): Promise<ActionResult<{ chat: ChatMessage[] }>> {
+export async function initiatePitchSimulation(validationId: string): Promise<ActionResult<{ chat: import("@/lib/data/pitch-simulator.data").ChatMessage[] }>> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { data: null, error: "Not authenticated" };
@@ -87,6 +23,7 @@ export async function initiatePitchSimulation(validationId: string): Promise<Act
 
     if (!validation) return { data: null, error: "Validation not found" };
 
+    type ChatMessage = import("@/lib/data/pitch-simulator.data").ChatMessage;
     const chatHistory = (validation as any).simulator_chat as ChatMessage[] || [];
     if (chatHistory.length > 0) {
       return { data: { chat: chatHistory }, error: null };
@@ -160,7 +97,7 @@ export async function initiatePitchSimulation(validationId: string): Promise<Act
   }
 }
 
-export async function submitSimulatorAnswer(validationId: string, answer: string): Promise<ActionResult<{ chat: ChatMessage[] }>> {
+export async function submitSimulatorAnswer(validationId: string, answer: string): Promise<ActionResult<{ chat: import("@/lib/data/pitch-simulator.data").ChatMessage[] }>> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { data: null, error: "Not authenticated" };
@@ -174,6 +111,7 @@ export async function submitSimulatorAnswer(validationId: string, answer: string
 
     if (!validation) return { data: null, error: "Validation not found" };
 
+    type ChatMessage = import("@/lib/data/pitch-simulator.data").ChatMessage;
     const chatHistory = (validation as any).simulator_chat as ChatMessage[] || [];
     
     // Create new message for the founder
@@ -285,14 +223,7 @@ export async function submitSimulatorAnswer(validationId: string, answer: string
   }
 }
 
-export interface CompetitorCoordinate {
-  name: string;
-  x: number;
-  y: number;
-  description: string;
-}
-
-export async function generateMarketMap(validationId: string): Promise<ActionResult<{ competitors: CompetitorCoordinate[] }>> {
+export async function generateMarketMap(validationId: string): Promise<ActionResult<{ competitors: import("@/lib/data/pitch-simulator.data").CompetitorCoordinate[] }>> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { data: null, error: "Not authenticated" };
@@ -328,6 +259,7 @@ export async function generateMarketMap(validationId: string): Promise<ActionRes
     const userGeminiKey = await getEffectiveGeminiApiKey(user.id);
     const apiKey = userGeminiKey || process.env.GEMINI_API_KEY;
 
+    type CompetitorCoordinate = import("@/lib/data/pitch-simulator.data").CompetitorCoordinate;
     let competitors: CompetitorCoordinate[] = [
       { name: "Legacy Inc.", x: 20, y: 80, description: "Established enterprise vendor. Expensive and heavy setup." },
       { name: "SaaS Lite", x: 75, y: 35, description: "Budget-friendly starter tool. Lacks advanced integrations." },

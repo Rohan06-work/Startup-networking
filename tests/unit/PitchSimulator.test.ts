@@ -23,7 +23,8 @@ vi.mock("@/lib/actions/key.actions", () => ({
   getEffectiveGeminiApiKey: vi.fn().mockResolvedValue("mock-gemini-key"),
 }));
 
-import { initiatePitchSimulation, submitSimulatorAnswer, SYNDICATE_MEMBERS } from "@/lib/actions/pitch-simulator.actions";
+import { initiatePitchSimulation, submitSimulatorAnswer } from "@/lib/actions/pitch-simulator.actions";
+import { SYNDICATE_MEMBERS } from "@/lib/data/pitch-simulator.data";
 
 describe("AI Investor Syndicate Simulation Actions", () => {
   const { _mockGetUser, _mockFrom } = mockSupabaseClient;

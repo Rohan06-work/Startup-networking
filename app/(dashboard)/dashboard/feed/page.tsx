@@ -1,13 +1,13 @@
 import { createClient } from "@/lib/supabase/server";
 import { postRepository, profileRepository, jobRepository, platformIntelligenceService } from "@/src/config/dependencies";
-import { TrendingUp, Users, Rocket, Zap, Activity, BriefcaseBusiness, Sparkles, Orbit, Hash, ChevronRight, BarChart3, ShieldCheck } from "lucide-react";
+import { TrendingUp, Users, Rocket, Zap, Activity, BriefcaseBusiness, Sparkles, Hash, ChevronRight } from "lucide-react";
 import { LiveBuilders } from "@/components/social/LiveBuilders";
 import Image from "next/image";
 import Link from "next/link";
 import { FeedClient } from "@/components/social/FeedClient";
 import { UserSuggestionBar } from "@/components/social/UserSuggestionBar";
-import { ValueHubSpotlight } from "@/components/dashboard/ValueHubSpotlight";
 import { summarizeFeedOperations } from "@/lib/feed/operations";
+import { rankFeedSuggestions } from "@/lib/feed/suggestions";
 
 interface FeedPageProps {
   searchParams?: Promise<{ tag?: string; q?: string; filter?: string }>;
@@ -50,24 +50,27 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
   const ownPostsCount = stats.posts;
   const momentumScore = Math.min(100, followersCount * 2 + connectionsCount * 3 + ownPostsCount * 2);
 
+  const userSignal = profile
+    ? {
+        id: profile.id,
+        role: profile.role as any,
+        bio: profile.bio,
+        location: profile.location,
+        open_to_connect: profile.open_to_connect,
+        tags: profile.tags?.map((t: any) => t.name) || [],
+      }
+    : null;
+
   // Dynamic Feed Ranking & Personalization using the PlatformIntelligenceService
   let rankedPosts = posts || [];
-  if (profile && posts && posts.length > 0) {
-    const userSignal = {
-      id: profile.id,
-      role: profile.role as any,
-      bio: profile.bio,
-      location: profile.location,
-      open_to_connect: profile.open_to_connect,
-      tags: profile.tags?.map((t: any) => t.name) || [],
-    };
-
+  if (userSignal && posts && posts.length > 0) {
     const feedPostInputs = posts.map((post: any) => ({
       id: post.id,
       content: post.content || "",
       type: post.type as any || "text",
       likes_count: post.likes_count ?? 0,
       comments_count: post.comments_count ?? 0,
+      reposts_count: post.reposts_count ?? 0,
       created_at: post.created_at,
       tags: post.tags?.map((t: any) => typeof t === "string" ? t : t.name) || [],
       author_id: post.author_id,
@@ -91,22 +94,22 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
     trendingTags: trendingTags.length,
     suggestedProfiles: suggestions.length,
   });
+  const rankedSuggestions = userSignal
+    ? rankFeedSuggestions(userSignal, suggestions)
+    : suggestions.map((suggestion) => ({
+        ...suggestion,
+        matchScore: 0,
+        matchReason: "Active member of the network",
+      }));
 
   return (
     <div className="w-full px-4 py-6 sm:px-6 lg:px-8 2xl:mx-auto 2xl:max-w-[1520px] animate-rise-in relative">
-      {/* Background Orbs for Feed */}
-      <div className="fixed inset-0 pointer-events-none -z-10 overflow-hidden">
-        <div className="absolute top-[10%] left-[-5%] w-[500px] h-[500px] rounded-full bg-indigo-500/5 dark:bg-indigo-500/5 blur-[120px] mix-blend-screen animate-pulse [animation-duration:15s]" />
-        <div className="absolute bottom-[20%] right-[-10%] w-[600px] h-[600px] rounded-full bg-blue-500/5 dark:bg-blue-500/5 blur-[150px] mix-blend-screen animate-pulse [animation-duration:22s]" />
-      </div>
-
       <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
         {/* Left Sidebar - Profile & Nav */}
         <div className="sticky top-24 hidden space-y-6 lg:col-span-3 lg:block">
           {/* Profile Card */}
-          <div className="rounded-3xl border border-white/20 bg-white/50 dark:bg-zinc-900/40 p-6 backdrop-blur-3xl shadow-xl relative overflow-hidden text-left group transition-all duration-500 hover:shadow-2xl hover:shadow-indigo-500/10 hover:-translate-y-1">
-            <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/5 to-transparent pointer-events-none" />
-            <div className="text-center mb-6 relative z-10">
+          <div className="rounded-lg border border-border bg-card p-5 text-left shadow-sm">
+            <div className="mb-5 text-center">
               <Link
                 href={profile?.username ? `/dashboard/founders/${profile.username}` : `/founders/${profile?.id}`}
                 className="relative block h-24 w-24 rounded-2xl mx-auto mb-4 cursor-pointer overflow-hidden p-[2px] bg-gradient-to-br from-blue-500 via-indigo-500 to-violet-500 shadow-lg transition-transform duration-500 hover:scale-105 hover:rotate-3"
@@ -131,7 +134,7 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
               <p className="text-sm text-slate-500 dark:text-zinc-400 mt-1 font-semibold">@{profile?.username}</p>
             </div>
 
-            <div className="space-y-4 border-t border-slate-200/50 dark:border-zinc-800/50 pt-5 relative z-10">
+            <div className="space-y-3 border-t border-border pt-4">
               <div className="flex justify-between items-center text-sm font-semibold">
                 <span className="text-slate-600 dark:text-slate-400 flex items-center gap-2">
                   <div className="p-1.5 rounded-lg bg-blue-500/10 text-blue-500"><Users className="h-4 w-4" /></div> Followers
@@ -154,21 +157,27 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
           </div>
         </div>
 
-        {/* Main Feed Container */}
+        {/* Main Feed */}
         <div className="lg:col-span-6 min-w-0">
-          <ValueHubSpotlight />
-
-          <UserSuggestionBar
-            initialSuggestions={(suggestions || []).map((s: any) => ({
-              id: s.id,
-              username: s.username,
-              full_name: s.full_name,
-              avatar_url: s.avatar_url,
-              role: s.role || "Founder",
-              matchScore: Math.floor(88 + Math.random() * 11),
-              matchReason: `High-signal ${s.role || "builder"} in active network`,
-            }))}
-          />
+          <header className="mb-6 border-b border-border pb-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-[0.12em] text-blue-600 dark:text-blue-400">Community</p>
+                <h1 className="mt-1 font-display text-3xl font-black tracking-tight text-foreground">Network feed</h1>
+                <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">Signals from founders, builders, and teams moving work forward.</p>
+              </div>
+              <dl className="grid grid-cols-2 gap-x-5 border-t border-border pt-4 text-left sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0 sm:text-right">
+                <div>
+                  <dt className="text-[10px] font-bold uppercase tracking-[0.1em] text-muted-foreground">Active builders</dt>
+                  <dd className="mt-1 text-lg font-black tabular-nums text-foreground">{feedSummary.activeBuilders}</dd>
+                </div>
+                <div>
+                  <dt className="text-[10px] font-bold uppercase tracking-[0.1em] text-muted-foreground">Hiring signals</dt>
+                  <dd className="mt-1 text-lg font-black tabular-nums text-foreground">{feedSummary.hiringPosts}</dd>
+                </div>
+              </dl>
+            </div>
+          </header>
 
           <FeedClient
             initialPosts={rankedPosts}
@@ -184,6 +193,8 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
             followerCount={followersCount || 0}
             momentumScore={momentumScore}
           />
+
+          <UserSuggestionBar initialSuggestions={rankedSuggestions} />
         </div>
 
         {/* Right Sidebar - Live Builders & Trending Topics */}
@@ -191,7 +202,7 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
           <LiveBuilders />
 
           {/* Trending Topics */}
-          <div className="rounded-3xl border border-white/20 bg-white/50 dark:bg-zinc-900/40 p-6 backdrop-blur-3xl shadow-xl text-left transition-all hover:shadow-2xl">
+          <div className="rounded-lg border border-border bg-card p-5 text-left shadow-sm">
             <h3 className="font-display font-black text-slate-900 dark:text-white mb-5 flex items-center gap-2 text-lg tracking-tight">
               <div className="p-1.5 rounded-lg bg-blue-500/10 text-blue-500 border border-blue-500/20"><TrendingUp className="h-4 w-4" /></div> 
               Trending Topics
@@ -202,10 +213,10 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
                   <Link
                     key={item.tag}
                     href={`/dashboard/feed?tag=${encodeURIComponent(item.tag.slice(1))}`}
-                    className="group flex items-center justify-between rounded-2xl border border-transparent bg-white/40 dark:bg-black/20 p-3 transition-all duration-300 hover:border-blue-500/30 hover:bg-white/80 dark:hover:bg-zinc-800/80 hover:shadow-md"
+                    className="group flex items-center justify-between rounded-lg border border-transparent p-3 transition-colors hover:border-blue-500/30 hover:bg-blue-500/[0.04]"
                   >
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 border border-blue-500/20 transition-all duration-300 group-hover:scale-110 group-hover:bg-blue-500/20">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
                         <Hash className="h-4 w-4 text-blue-600 dark:text-blue-400" />
                       </div>
                       <div className="min-w-0">

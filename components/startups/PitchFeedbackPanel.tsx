@@ -3,7 +3,8 @@
 import React, { useState, useEffect, useTransition } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Sparkles, Award, TrendingUp, CheckCircle2, ShieldAlert, Star, Cpu, Layers, Route, Info } from "lucide-react";
-import { generateMarketMap, type CompetitorCoordinate } from "@/lib/actions/pitch-simulator.actions";
+import { generateMarketMap } from "@/lib/actions/pitch-simulator.actions";
+import { type CompetitorCoordinate } from "@/lib/data/pitch-simulator.data";
 
 interface PitchFeedbackPanelProps {
   validation: any;

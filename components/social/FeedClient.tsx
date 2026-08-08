@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Activity, BarChart3, Briefcase, Clock3, LayoutGrid, PlusCircle, Radio, Rocket, Search, SlidersHorizontal, Sparkles, TrendingUp, Users } from "lucide-react";
+import { Activity, Briefcase, PencilLine, Radio, Rocket, Search, Sparkles, Users, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { CreatePost } from "./CreatePost";
@@ -11,8 +11,9 @@ import { PostCard } from "./PostCard";
 import { useRealtimeFeed } from "@/hooks/useRealtimeFeed";
 import type { PostWithAuthor } from "@/src/domain/entities/Post";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { summarizeFeedOperations } from "@/lib/feed/operations";
+import { calculateFeedTrendingScore, summarizeFeedOperations } from "@/lib/feed/operations";
 import { FeedPulse } from "./FeedPulse";
+import { getInitialFeedComposerOpen } from "@/lib/feed/composer-state";
 
 const feedFilters = [
   { key: "all", label: "All", icon: Radio },
@@ -23,7 +24,7 @@ const feedFilters = [
 ] as const;
 
 const sortOptions = [
-  { key: "fit", label: "Fit" },
+  { key: "fit", label: "Recommended" },
   { key: "latest", label: "Latest" },
   { key: "trending", label: "Trending" },
 ] as const;
@@ -68,6 +69,9 @@ export function FeedClient({
   const [isPosting, setIsPosting] = useState(false);
   const [activeFilter, setActiveFilter] = useState<"all" | "hiring" | "updates" | "launches" | "ai_builds">(initialFilter);
   const [sortBy, setSortBy] = useState<"fit" | "latest" | "trending">("fit");
+  const [isComposerOpen, setIsComposerOpen] = useState(() =>
+    getInitialFeedComposerOpen(searchParams?.get("compose"))
+  );
 
   const onPostInsert = useCallback((post: PostWithAuthor) => {
     if (post.author_id === currentUser.id) {
@@ -178,8 +182,8 @@ export function FeedClient({
       }
 
       if (sortBy === "trending") {
-        const scoreA = (a.likes_count || 0) + (a.comments_count || 0) * 2 + (a.reposts_count || 0) * 3;
-        const scoreB = (b.likes_count || 0) + (b.comments_count || 0) * 2 + (b.reposts_count || 0) * 3;
+        const scoreA = calculateFeedTrendingScore(a);
+        const scoreB = calculateFeedTrendingScore(b);
         if (scoreA !== scoreB) return scoreB - scoreA;
         return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
       }
@@ -262,12 +266,33 @@ export function FeedClient({
         </div>
       </div>
 
-      <CreatePost
-        user={currentUser}
-        isPosting={isPosting}
-        onPostSubmitted={() => setIsPosting(true)}
-        placeholder="Share what changed: shipped feature, hiring need, blocker, launch, metric, or repo..."
-      />
+      {isComposerOpen ? (
+        <CreatePost
+          user={currentUser}
+          isPosting={isPosting}
+          onDismiss={() => setIsComposerOpen(false)}
+          onPostSubmitted={() => setIsPosting(true)}
+          placeholder="Share what changed: shipped feature, hiring need, blocker, launch, metric, or repo..."
+        />
+      ) : (
+        <button
+          type="button"
+          onClick={() => setIsComposerOpen(true)}
+          className="group mb-6 flex w-full items-center gap-3 rounded-lg border border-border bg-card p-4 text-left shadow-sm transition-[border-color,box-shadow] hover:border-blue-500/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+        >
+          <Avatar className="h-10 w-10 shrink-0 border border-border">
+            <AvatarImage src={currentUser.avatar_url || ""} />
+            <AvatarFallback className="bg-blue-500/10 font-bold text-blue-700 dark:text-blue-300">
+              {(currentUser.full_name?.[0] || currentUser.username?.[0] || "B").toUpperCase()}
+            </AvatarFallback>
+          </Avatar>
+          <span className="min-w-0 flex-1 text-sm text-muted-foreground">Share an update, ask, launch, or hiring need</span>
+          <span className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg bg-blue-600 px-3 text-xs font-bold text-white transition-colors group-hover:bg-blue-700">
+            <PencilLine className="h-3.5 w-3.5" aria-hidden="true" />
+            Start a post
+          </span>
+        </button>
+      )}
 
       {/* Sticky Header with Integrated Search & Filter Tabs */}
       <div className="sticky top-[4.5rem] z-20 bg-white/80 dark:bg-zinc-950/80 backdrop-blur-2xl py-3 border-b border-slate-200/60 dark:border-zinc-800/60 my-4 -mx-4 px-4 sm:-mx-6 sm:px-6 shadow-sm transition-all flex flex-col gap-3 md:flex-row md:items-center md:justify-between rounded-2xl">
@@ -283,11 +308,13 @@ export function FeedClient({
           />
           {query.trim().length > 0 && (
             <button
+              type="button"
               onClick={() => setQuery("")}
-              className="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200"
+              className="absolute inset-y-0 right-0 flex w-9 items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200"
+              title="Clear search"
             >
+              <X className="h-4 w-4" aria-hidden="true" />
               <span className="sr-only">Clear search</span>
-              ×
             </button>
           )}
         </div>
@@ -345,6 +372,22 @@ export function FeedClient({
           </div>
         </div>
       </div>
+
+      <div className="flex flex-col gap-3 border-b border-border/70 pb-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground" aria-live="polite">
+          <Sparkles className="h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+          <span>
+            {sortBy === "fit" && "Recommended from your interests, fresh activity, and network signals."}
+            {sortBy === "latest" && "Showing the newest activity first."}
+            {sortBy === "trending" && "Trending weighs recent discussion and repost velocity more than old totals."}
+          </span>
+        </div>
+        <span className="shrink-0 text-xs font-semibold tabular-nums text-muted-foreground">
+          {filteredPosts.length} {filteredPosts.length === 1 ? "post" : "posts"}
+        </span>
+      </div>
+
+      <FeedPulse summary={visibleSummary} />
 
       <div className="space-y-4">
         {filteredPosts.length > 0 ? (

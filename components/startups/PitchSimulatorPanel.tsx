@@ -8,9 +8,8 @@ import { cn } from "@/lib/utils/helpers";
 import { 
   initiatePitchSimulation, 
   submitSimulatorAnswer, 
-  SYNDICATE_MEMBERS,
-  type ChatMessage 
 } from "@/lib/actions/pitch-simulator.actions";
+import { SYNDICATE_MEMBERS, type ChatMessage } from "@/lib/data/pitch-simulator.data";
 
 interface PitchSimulatorPanelProps {
   validationId: string;

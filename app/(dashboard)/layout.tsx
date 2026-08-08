@@ -14,6 +14,7 @@ import { PreferenceSync } from "@/components/layout/PreferenceSync";
 import { AchievementStrip } from "@/components/onboarding/AchievementStrip";
 import type { AchievementType } from "@/lib/launch/types";
 import { QuickActionDock } from "@/components/dashboard/QuickActionDock";
+import { DashboardAIAssistant } from "@/components/dashboard/DashboardAIAssistant";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   await requireUser("/dashboard");
@@ -121,6 +122,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         <CommandPalette />
         <MobileBottomNav />
         <QuickActionDock />
+        <DashboardAIAssistant billingTier={profile?.billing_tier || "builder"} />
       </div>
     </QueryProvider>
   );

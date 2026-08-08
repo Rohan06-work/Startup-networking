@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/actions/auth.actions";
 import { profileRepository, startupRepository } from "@/src/config/dependencies";
 import { progressiveOnboardingSchema } from "@/lib/validations/schemas";
@@ -216,7 +216,7 @@ export async function savePersonalitySurvey(survey: {
     type = "Pragmatic Bootstrapping Builder";
   }
 
-  const supabase = await createClient();
+  const supabase = await createAdminClient();
   const { error } = await (supabase as any)
     .from("profiles")
     .update({

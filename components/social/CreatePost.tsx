@@ -15,6 +15,7 @@ interface CreatePostProps {
   contextLabel?: string;
   placeholder?: string;
   completedMilestones?: any[];
+  onDismiss?: () => void;
 }
 
 export function CreatePost({
@@ -25,6 +26,7 @@ export function CreatePost({
   contextLabel,
   placeholder,
   completedMilestones = [],
+  onDismiss,
 }: CreatePostProps) {
   const [content, setContent] = useState("");
   const [isAiBuild, setIsAiBuild] = useState(defaultAiBuild);
@@ -137,14 +139,24 @@ export function CreatePost({
   };
 
   return (
-    <div className="rounded-3xl border border-white/20 bg-white/50 dark:bg-zinc-900/40 p-5 md:p-6 backdrop-blur-3xl shadow-xl relative overflow-hidden group mb-8 transition-all hover:shadow-2xl">
-      <div className="absolute top-0 right-0 w-40 h-40 bg-blue-500/10 blur-[80px] rounded-full pointer-events-none" />
+    <div className="group relative mb-6 rounded-lg border border-border bg-card p-5 shadow-sm md:p-6">
+      {onDismiss && (
+        <button
+          type="button"
+          onClick={onDismiss}
+          className="absolute right-4 top-4 inline-flex h-8 w-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+          aria-label="Minimize composer"
+          title="Minimize composer"
+        >
+          <X className="h-4 w-4" aria-hidden="true" />
+        </button>
+      )}
       {contextLabel && (
         <p className="section-kicker relative z-10 mb-4.5">
           {contextLabel}
         </p>
       )}
-      <div className="relative z-10 flex gap-4">
+      <div className="flex gap-4">
         <Avatar className="h-12 w-12 border-2 border-white/40 dark:border-zinc-700/50 shadow-md shrink-0 transition-transform group-hover:scale-105">
           <AvatarImage src={user.avatar_url || ""} />
           <AvatarFallback className="bg-gradient-to-br from-blue-500/20 to-indigo-500/20 text-blue-600 font-extrabold font-display">
@@ -227,7 +239,7 @@ export function CreatePost({
             </div>
           )}
 
-          <div className="relative rounded-2xl border border-white/40 dark:border-zinc-700/50 bg-white/60 dark:bg-zinc-800/50 p-2 focus-within:border-blue-500/50 focus-within:bg-white dark:focus-within:bg-zinc-900 focus-within:shadow-[0_0_20px_-10px_rgba(59,130,246,0.5)] transition-all duration-300">
+          <div className="relative rounded-lg border border-border bg-background p-2 transition-colors focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20">
             <textarea
               value={content}
               onChange={(e) => setContent(e.target.value)}

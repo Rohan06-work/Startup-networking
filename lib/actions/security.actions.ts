@@ -1,6 +1,6 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { headers } from "next/headers";
 
 export async function logSecurityEvent(
@@ -9,7 +9,9 @@ export async function logSecurityEvent(
   description: string
 ) {
   try {
-    const supabase = await createClient();
+    // Use the admin/service-role client so security logs can always be written,
+    // even during signup when the user session cookie hasn't been set yet (RLS bypass).
+    const supabase = await createAdminClient();
     let reqHeaders = null;
     try {
       reqHeaders = await headers();
@@ -20,13 +22,7 @@ export async function logSecurityEvent(
     const ipAddress = reqHeaders ? (reqHeaders.get("x-forwarded-for")?.split(",")[0] || null) : null;
     const userAgent = reqHeaders ? (reqHeaders.get("user-agent") || null) : null;
 
-    const queryBuilder = (supabase as any).from("user_security_logs");
-    if (!queryBuilder || typeof queryBuilder.insert !== "function") {
-      console.warn("logSecurityEvent: insert method not supported on client (likely mocked in testing)");
-      return { success: true };
-    }
-
-    const { error } = await queryBuilder.insert({
+    const { error } = await supabase.from("user_security_logs").insert({
       user_id: userId,
       event_type: eventType,
       description,
@@ -45,15 +41,14 @@ export async function logSecurityEvent(
   }
 }
 
-
 export async function getUserSecurityLogs() {
   try {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return { data: null, error: "Not authenticated" };
 
-    const { data, error } = await (supabase as any)
-      .from("user_security_logs")
+    const { data, error } = await supabase
+      .from("user_security_logs" as any)
       .select("*")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
@@ -67,4 +62,3 @@ export async function getUserSecurityLogs() {
     return { data: null, error: e.message };
   }
 }
-

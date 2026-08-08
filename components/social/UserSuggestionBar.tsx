@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { motion } from "framer-motion";
 import { 
   Sparkles, 
   UserPlus, 
@@ -9,9 +8,7 @@ import {
   Handshake, 
   Check, 
   ArrowRight,
-  ShieldCheck,
   Zap,
-  TrendingUp
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -57,24 +54,19 @@ export function UserSuggestionBar({ initialSuggestions = [] }: { initialSuggesti
   };
 
   return (
-    <div className="w-full rounded-3xl border border-white/30 dark:border-white/10 bg-white/60 dark:bg-zinc-900/60 p-5 sm:p-6 backdrop-blur-3xl shadow-xl relative overflow-hidden text-left mb-8">
-      {/* Background Gradient Mesh */}
-      <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 via-indigo-500/5 to-purple-500/5 pointer-events-none" />
-      <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/10 blur-[80px] rounded-full pointer-events-none" />
-
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-5 relative z-10">
+    <section className="mb-6 w-full border-y border-border py-5 text-left">
+      <div className="mb-4 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
         <div>
           <div className="flex items-center gap-2">
             <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-indigo-600 dark:text-indigo-400">
               <Sparkles className="h-3.5 w-3.5" />
             </span>
-            <h3 className="font-display font-black text-slate-900 dark:text-white text-base sm:text-lg tracking-tight">
-              AI User Suggestion Engine
+            <h3 className="font-display text-base font-black tracking-tight text-foreground sm:text-lg">
+              People to meet
             </h3>
           </div>
-          <p className="text-xs text-slate-500 dark:text-zinc-400 font-semibold mt-1">
-            AI matchmaking based on skill stack, build streak, and ecosystem intent.
+          <p className="mt-1 text-xs text-muted-foreground">
+            Suggested from profile alignment and active network signals.
           </p>
         </div>
 
@@ -86,27 +78,24 @@ export function UserSuggestionBar({ initialSuggestions = [] }: { initialSuggesti
         </Link>
       </div>
 
-      {/* Suggestion Cards Bar */}
-      <div className="grid gap-4 sm:grid-cols-3 relative z-10">
+      <div className="grid gap-3 sm:grid-cols-3">
         {suggestions.slice(0, 3).map((user) => {
           const isConnected = connectedMap[user.id];
           const isLoading = loadingMap[user.id];
 
           return (
-            <motion.div
+            <article
               key={user.id}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="group relative rounded-2xl border border-white/50 dark:border-zinc-800/80 bg-white/70 dark:bg-zinc-950/70 p-4 shadow-sm hover:shadow-xl hover:border-indigo-500/40 transition-all duration-300 flex flex-col justify-between"
+              className="group flex flex-col justify-between rounded-lg border border-border bg-card p-4 shadow-sm transition-[border-color,box-shadow] hover:border-blue-500/40 hover:shadow-md"
             >
               <div>
                 {/* Match Score Badge */}
                 <div className="flex items-center justify-between gap-2 mb-3">
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-blue-500/15 to-indigo-500/15 text-blue-600 dark:text-blue-300 text-[10px] font-black border border-blue-500/30">
-                    <Zap className="h-3 w-3 text-amber-500 fill-amber-500/20" />
-                    {user.matchScore}% Match Synergy
+                  <span className="inline-flex items-center gap-1 rounded-md border border-blue-500/20 bg-blue-500/10 px-2 py-1 text-[10px] font-bold text-blue-700 dark:text-blue-300">
+                    <Zap className="h-3 w-3" />
+                    {user.matchScore}% aligned
                   </span>
-                  <span className="text-[9px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wider">AI Signal</span>
+                  <span className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Suggested</span>
                 </div>
 
                 {/* Profile Header */}
@@ -129,8 +118,8 @@ export function UserSuggestionBar({ initialSuggestions = [] }: { initialSuggesti
                 </div>
 
                 {/* Match Reason */}
-                <p className="text-[11px] font-medium text-slate-600 dark:text-zinc-300 leading-snug mb-3 bg-slate-50/80 dark:bg-zinc-900/50 p-2 rounded-xl border border-slate-100 dark:border-zinc-800">
-                  ⚡ {user.matchReason}
+                <p className="mb-3 rounded-md border border-border bg-muted/40 p-2 text-[11px] font-medium leading-snug text-muted-foreground">
+                  {user.matchReason}
                 </p>
 
                 {/* Tags */}
@@ -175,10 +164,10 @@ export function UserSuggestionBar({ initialSuggestions = [] }: { initialSuggesti
                   </Button>
                 </Link>
               </div>
-            </motion.div>
+            </article>
           );
         })}
       </div>
-    </div>
+    </section>
   );
 }

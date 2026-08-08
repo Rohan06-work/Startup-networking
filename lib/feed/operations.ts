@@ -18,6 +18,33 @@ export interface FeedOperationsSummary {
   primaryAction: string;
 }
 
+export interface FeedTrendSignal {
+  likes_count?: number | null;
+  comments_count?: number | null;
+  reposts_count?: number | null;
+  created_at: string;
+}
+
+/**
+ * Gives recent conversation and reshares more weight than historical totals.
+ * This keeps the Trending view useful instead of turning it into an all-time
+ * popularity list.
+ */
+export function calculateFeedTrendingScore(signal: FeedTrendSignal, now = new Date()): number {
+  const publishedAt = new Date(signal.created_at).getTime();
+  const ageHours = Number.isFinite(publishedAt)
+    ? Math.max(1, (now.getTime() - publishedAt) / 36e5)
+    : 72;
+  const engagement =
+    Math.max(0, signal.likes_count || 0) +
+    Math.max(0, signal.comments_count || 0) * 2 +
+    Math.max(0, signal.reposts_count || 0) * 3;
+  const velocity = Math.log1p(engagement) / Math.pow(ageHours, 0.7);
+  const freshness = Math.exp(-ageHours / 72);
+
+  return Math.round((velocity + freshness) * 1000) / 1000;
+}
+
 function countByType(posts: PostWithAuthor[], type: PostType): number {
   return posts.filter((post) => post.type === type).length;
 }

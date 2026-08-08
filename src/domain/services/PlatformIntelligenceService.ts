@@ -52,6 +52,7 @@ export interface FeedRankingPost {
   type: "text" | "image" | "video" | "update" | "launch" | "hiring" | "ai_build";
   likes_count: number;
   comments_count: number;
+  reposts_count?: number;
   created_at: string;
   tags?: string[];
   author_id?: string;
@@ -347,7 +348,10 @@ export class PlatformIntelligenceService {
     const profileTokens = signalTokens(profile.bio, profile.tags);
     const postSignals = posts.map((post) => {
       const ageHours = Math.max(0.1, (now.getTime() - new Date(post.created_at).getTime()) / 36e5);
-      const rawEngagement = post.likes_count * 1.2 + post.comments_count * 2.5;
+      const rawEngagement =
+        post.likes_count * 1.2 +
+        post.comments_count * 2.5 +
+        (post.reposts_count || 0) * 3.2;
       return {
         post,
         ageHours,

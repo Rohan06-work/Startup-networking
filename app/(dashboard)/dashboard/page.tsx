@@ -35,6 +35,7 @@ import { CheckoutSuccessHandler } from "@/components/dashboard/CheckoutSuccessHa
 import { DashboardInteractiveShell } from "@/components/dashboard/DashboardInteractiveShell";
 import { scoreApplications } from "@/lib/actions/recruiting.actions";
 import { AccountAnalyticsCard } from "@/components/dashboard/AccountAnalyticsCard";
+import { prioritizeDashboardActions } from "@/lib/dashboard/action-priorities";
 
 function getProfileCompletionScore(profile: {
   full_name: string | null;
@@ -210,29 +211,46 @@ export default async function DashboardPage() {
     ];
   }
 
-  const actionQueue = [
-    {
-      label: "Pending connection requests",
+  const actionDefinitions = {
+    connections: {
+      label: "Connection requests",
+      detail: "People waiting for your response",
       value: pendingConnectionRequestsCount ?? 0,
       href: "/dashboard/settings",
       icon: UserRoundPlus,
       cta: "Review requests",
     },
-    {
+    notifications: {
       label: "Unread notifications",
+      detail: "New activity across your network",
       value: unreadNotificationsCount ?? 0,
       href: "/dashboard/notifications",
       icon: Bell,
       cta: "Open notifications",
     },
-    {
-      label: "Profile completion score",
+    messages: {
+      label: "Unread messages",
+      detail: "Conversations waiting for a reply",
+      value: unreadMessages?.length ?? 0,
+      href: "/dashboard/messages",
+      icon: MessageSquare,
+      cta: "Open messages",
+    },
+    profile: {
+      label: "Profile readiness",
+      detail: "A complete profile improves matching",
       value: `${profileCompletionScore}%`,
       href: "/dashboard/settings",
       icon: Sparkles,
       cta: "Complete profile",
     },
-  ];
+  };
+  const actionQueue = prioritizeDashboardActions({
+    pendingConnections: pendingConnectionRequestsCount ?? 0,
+    unreadNotifications: unreadNotificationsCount ?? 0,
+    unreadMessages: unreadMessages?.length ?? 0,
+    profileCompletionScore,
+  }).map(({ id }) => actionDefinitions[id]);
 
   let quickActions: any[] = [];
   if (billingTier === "founder") {
@@ -266,19 +284,9 @@ export default async function DashboardPage() {
       <div className="mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 lg:px-10 animate-rise-in relative">
         <CheckoutSuccessHandler />
 
-        {/* Dynamic ambient background orbs */}
-        <div className="fixed inset-0 pointer-events-none -z-10 overflow-hidden">
-          <div className="absolute top-[-10%] left-[-10%] w-[600px] h-[600px] rounded-full bg-blue-500/10 dark:bg-blue-500/10 blur-[120px] mix-blend-screen animate-pulse [animation-duration:20s]" />
-          <div className="absolute top-[40%] right-[-5%] w-[500px] h-[500px] rounded-full bg-violet-500/10 dark:bg-violet-500/10 blur-[130px] mix-blend-screen animate-pulse [animation-duration:25s]" />
-          <div className="absolute bottom-[-10%] left-[20%] w-[450px] h-[450px] rounded-full bg-emerald-500/10 dark:bg-emerald-500/10 blur-[100px] mix-blend-screen animate-pulse [animation-duration:18s]" />
-        </div>
-
         {/* ── Welcome Header Area ─────────────────────────── */}
-        <header className="relative mb-10 overflow-hidden rounded-[2.5rem] p-8 sm:p-10 premium-glass-card shadow-2xl shadow-blue-500/5 group flex flex-col gap-8 md:flex-row md:items-end md:justify-between border border-white/20 dark:border-white/10">
-          <div className="absolute inset-0 bg-gradient-to-br from-white/40 to-white/10 dark:from-white/10 dark:to-white/5 pointer-events-none" />
-          <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-blue-500/10 blur-[100px] rounded-full pointer-events-none group-hover:scale-110 transition-transform duration-1000" />
-          
-          <div className="relative z-10 space-y-4">
+        <header className="mb-8 flex flex-col gap-6 border-b border-border pb-8 md:flex-row md:items-end md:justify-between">
+          <div className="space-y-3">
             <div className="flex flex-wrap gap-2.5 items-center">
               <span className="inline-flex items-center gap-2 rounded-full border border-blue-500/30 bg-blue-500/15 px-4 py-1.5 text-xs font-black uppercase tracking-widest text-blue-700 dark:text-blue-300 shadow-sm backdrop-blur-md">
                 <span className="relative flex h-2 w-2">
@@ -306,8 +314,8 @@ export default async function DashboardPage() {
               )}
             </div>
             
-            <h1 className="font-display text-4xl sm:text-5xl font-black tracking-tight text-slate-900 dark:text-white drop-shadow-sm">
-              Welcome back, <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 dark:from-blue-400 dark:to-violet-400">{profile.full_name?.split(" ")[0] || "Builder"}</span>
+            <h1 className="font-display text-3xl font-black tracking-tight text-foreground sm:text-4xl">
+              Welcome back, {profile.full_name?.split(" ")[0] || "Builder"}
             </h1>
             <p className="text-slate-600 dark:text-slate-300 text-base font-medium max-w-2xl leading-relaxed">
               {profile.role === "investor" 
@@ -318,7 +326,7 @@ export default async function DashboardPage() {
             </p>
           </div>
 
-          <div className="relative z-10 flex flex-wrap gap-3">
+          <div className="flex flex-wrap gap-3">
             {profile.role === "investor" ? (
               <>
                 <Link href="/dashboard/startups">
@@ -378,10 +386,8 @@ export default async function DashboardPage() {
         {/* ── Upper Info Grid ────────────────────────────── */}
         <section className="mb-10 grid gap-8 lg:grid-cols-[1.35fr_0.65fr]">
           {/* Today's Loop Card */}
-          <Card className="p-8 text-left border-white/20 bg-white/50 dark:bg-zinc-900/40 backdrop-blur-3xl rounded-[2.5rem] shadow-xl relative overflow-hidden flex flex-col justify-between hover:shadow-2xl hover:shadow-blue-500/10 transition-shadow duration-500">
-            <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-transparent pointer-events-none" />
-            
-            <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between relative z-10">
+          <section className="flex flex-col justify-between border-y border-border py-6 text-left">
+            <div className="flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
               <div>
                 <p className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-600 dark:text-blue-400 mb-3 flex items-center gap-2">
                   <Activity className="h-4 w-4" /> Today&apos;s Operating Loop
@@ -404,13 +410,13 @@ export default async function DashboardPage() {
               </div>
             </div>
 
-            <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4 relative z-10">
+            <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
               {quickActions.map((action, i) => (
                 <Link
                   key={action.label}
                   href={action.href}
                   className={cn(
-                    "group rounded-2xl border bg-white/40 dark:bg-black/20 p-5 transition-all duration-300 hover:-translate-y-1 hover:shadow-lg flex flex-col justify-between h-full cursor-pointer select-none backdrop-blur-md",
+                    "group flex h-full flex-col justify-between rounded-lg border bg-card p-4 shadow-sm transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:shadow-md",
                     action.color === "blue" && "border-blue-500/20 hover:border-blue-500/50 hover:bg-blue-500/10 hover:shadow-blue-500/10",
                     action.color === "violet" && "border-violet-500/20 hover:border-violet-500/50 hover:bg-violet-500/10 hover:shadow-violet-500/10",
                     action.color === "emerald" && "border-emerald-500/20 hover:border-emerald-500/50 hover:bg-emerald-500/10 hover:shadow-emerald-500/10",
@@ -436,7 +442,7 @@ export default async function DashboardPage() {
                 </Link>
               ))}
             </div>
-          </Card>
+          </section>
           {/* Dynamically render different secondary panel based on billing tier */}
           {billingTier === "founder" ? (
             <Card className="p-8 text-left border-white/20 bg-white/50 dark:bg-zinc-900/40 backdrop-blur-3xl rounded-[2.5rem] shadow-xl relative overflow-hidden flex flex-col justify-between hover:shadow-2xl hover:shadow-indigo-500/10 transition-all duration-500">
@@ -581,41 +587,35 @@ export default async function DashboardPage() {
           ))}
         </section>
 
-        {/* ── High-Impact Action Queue ────────────────────── */}
-        <section className="rounded-[2.5rem] border border-blue-500/20 bg-blue-500/5 dark:bg-blue-900/10 backdrop-blur-3xl mb-10 p-8 shadow-xl relative overflow-hidden text-left">
-          <div className="absolute top-0 right-0 w-64 h-64 bg-blue-500/10 blur-[80px] rounded-full pointer-events-none" />
-          <div className="mb-6 flex items-center justify-between gap-4 relative z-10">
+        <section className="mb-10 border-y border-border/70 py-6 text-left" aria-labelledby="focus-now-heading">
+          <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h2 className="font-display text-2xl font-black text-slate-900 dark:text-white tracking-tight">Action Queue</h2>
-              <p className="text-sm font-medium text-slate-600 dark:text-slate-400 mt-1">Immediate signals needing response loops.</p>
+              <p className="text-xs font-bold uppercase tracking-[0.12em] text-blue-600 dark:text-blue-400">Today</p>
+              <h2 id="focus-now-heading" className="mt-1 font-display text-2xl font-black text-foreground">Focus now</h2>
             </div>
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-500/20 border border-blue-500/30 shadow-inner">
-              <Sparkles className="h-6 w-6 text-blue-600 dark:text-blue-400 animate-pulse" />
-            </div>
+            <p className="max-w-md text-sm text-muted-foreground">The next actions are ranked by replies waiting, unread activity, and the profile work that improves your recommendations.</p>
           </div>
-          <div className="grid gap-6 md:grid-cols-3 relative z-10">
-            {actionQueue.map((item, i) => (
-              <Link
-                key={item.label}
-                href={item.href}
-                className={`group rounded-2xl border border-white/30 dark:border-white/10 bg-white/60 dark:bg-black/30 p-6 transition-all duration-300 hover:scale-[1.02] hover:border-blue-500/40 hover:bg-white/80 dark:hover:bg-white/5 hover:shadow-xl hover:shadow-blue-500/5 text-left stagger-${i + 1} animate-card-in flex flex-col justify-between min-h-[130px] backdrop-blur-md`}
-              >
-                <div className="flex items-start justify-between w-full">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-500/10 border border-blue-500/20 shadow-sm transition-all duration-300 group-hover:scale-110 group-hover:bg-blue-500/20">
-                    <item.icon className="h-5 w-5 text-blue-600 dark:text-blue-400 transition-transform duration-300 group-hover:rotate-6" />
-                  </div>
-                  <span className="font-display text-3xl font-black text-slate-900 dark:text-white tracking-tight leading-none drop-shadow-sm">{item.value}</span>
-                </div>
-                <div className="mt-4">
-                  <p className="text-sm font-bold text-slate-800 dark:text-slate-200 leading-tight">{item.label}</p>
-                  <p className="mt-1.5 text-xs font-black text-blue-600 dark:text-blue-400 group-hover:text-blue-700 dark:group-hover:text-blue-300 flex items-center gap-1.5 uppercase tracking-wider">
-                    {item.cta} 
-                    <span className="transition-transform duration-300 group-hover:translate-x-1.5">&rarr;</span>
-                  </p>
-                </div>
-              </Link>
+          <ol className="grid gap-3 md:grid-cols-2">
+            {actionQueue.map((item, index) => (
+              <li key={item.label}>
+                <Link
+                  href={item.href}
+                  className="group flex min-h-28 items-center gap-4 rounded-lg border border-border bg-card p-4 shadow-sm transition-[border-color,box-shadow,transform] hover:-translate-y-0.5 hover:border-blue-500/50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+                >
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-muted text-xs font-black tabular-nums text-muted-foreground">{index + 1}</span>
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400"><item.icon className="h-5 w-5" aria-hidden="true" /></span>
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-baseline justify-between gap-3">
+                      <span className="truncate text-sm font-black text-foreground">{item.label}</span>
+                      <span className="shrink-0 text-lg font-black tabular-nums text-foreground">{item.value}</span>
+                    </span>
+                    <span className="mt-1 block truncate text-xs text-muted-foreground">{item.detail}</span>
+                    <span className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-blue-600 dark:text-blue-400">{item.cta} <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" aria-hidden="true" /></span>
+                  </span>
+                </Link>
+              </li>
             ))}
-          </div>
+          </ol>
         </section>
 
         {/* ── Momentum & AI Recommendations ───────────────── */}
