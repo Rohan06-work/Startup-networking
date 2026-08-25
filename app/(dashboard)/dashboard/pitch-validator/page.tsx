@@ -3,7 +3,7 @@
 import { useState, useEffect, useTransition } from "react";
 import { 
   Lightbulb, Sparkles, Cpu, AlertCircle, ArrowRight, 
-  Users, Clock, Trash, Layers, MessageSquare, Briefcase 
+  Users, Clock, Trash, Layers, MessageSquare, ShieldCheck, Target, Gauge, WandSparkles
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -130,23 +130,38 @@ export default function PitchValidatorPage() {
   });
 
   return (
-    <div className="relative min-h-screen bg-background overflow-hidden p-6 lg:p-10">
+    <div className="relative min-h-screen overflow-hidden bg-[#f8fafc] p-4 dark:bg-background sm:p-6 lg:p-10">
       <div className="pointer-events-none absolute inset-0">
         <div className="absolute top-0 right-1/4 h-[500px] w-[500px] rounded-full bg-blue-500/10 blur-[130px]" />
         <div className="absolute bottom-10 left-10 h-[400px] w-[400px] rounded-full bg-indigo-500/8 blur-[120px]" />
       </div>
 
-      <header className="mb-10 max-w-4xl relative z-10 text-left">
-        <div className="inline-flex items-center gap-2 rounded-full border border-blue-200/80 bg-blue-50 dark:bg-blue-950/40 dark:border-blue-800/30 px-4 py-1.5 text-xs font-bold text-blue-700 dark:text-blue-400 mb-4 shadow-sm">
-          <Sparkles className="h-4 w-4" />
-          AI Validation &amp; Networking Hub
+      <header className="relative z-10 mb-8 overflow-hidden rounded-[2rem] border border-slate-200/80 bg-white p-6 text-left shadow-[0_24px_70px_-38px_rgba(37,99,235,0.55)] dark:border-white/10 dark:bg-card sm:p-8">
+        <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-blue-500/15 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-20 right-1/3 h-44 w-44 rounded-full bg-violet-500/10 blur-3xl" />
+        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-3xl">
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-black uppercase tracking-wider text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-400">
+              <ShieldCheck className="h-4 w-4" />
+              Private local analysis
+            </div>
+            <h1 className="text-3xl font-black tracking-tight text-slate-950 dark:text-white sm:text-5xl">
+              Build a pitch investors can&apos;t ignore.
+            </h1>
+            <p className="mt-3 text-base leading-relaxed text-muted-foreground sm:text-lg">
+              Pressure-test the story, sharpen your proof, and rehearse the questions a real investment committee will ask—without sending your pitch to an external AI API.
+            </p>
+          </div>
+          <div className="grid grid-cols-3 gap-2 rounded-2xl border border-slate-200 bg-slate-50/80 p-2 dark:border-white/10 dark:bg-black/15">
+            {[{ icon: Target, label: "Pitch", value: "Clarity" }, { icon: Gauge, label: "Signals", value: "7 checks" }, { icon: Users, label: "Panel", value: "5 VCs" }].map(({ icon: Icon, label, value }) => (
+              <div key={label} className="min-w-[78px] rounded-xl bg-white px-3 py-2.5 text-center shadow-sm dark:bg-card">
+                <Icon className="mx-auto h-4 w-4 text-blue-600" />
+                <p className="mt-1 text-[9px] font-black uppercase tracking-wider text-muted-foreground">{label}</p>
+                <p className="text-xs font-black text-foreground">{value}</p>
+              </div>
+            ))}
+          </div>
         </div>
-        <h1 className="text-4xl lg:text-5xl font-black tracking-tight text-slate-900 dark:text-white mb-3">
-          Pitch Validator &amp; Team Finder
-        </h1>
-        <p className="text-muted-foreground text-lg leading-relaxed">
-          Validate your startup ideas using Gemini AI, receive tech stack recommendations, and instantly match with developers and co-founders within the network.
-        </p>
       </header>
 
       <div className="relative z-10 max-w-6xl mb-8">
@@ -156,11 +171,14 @@ export default function PitchValidatorPage() {
       <div className="grid xl:grid-cols-3 gap-8 relative z-10 items-start">
         {/* Left column: Submit Pitch Form */}
         <div className="xl:col-span-1 space-y-6">
-          <form onSubmit={handleSubmit} className="rounded-[2rem] border border-border bg-card p-6 shadow-xl space-y-6 text-left">
-            <h2 className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
-              <Lightbulb className="h-5 w-5 text-amber-500" />
-              Pitch your concept
-            </h2>
+          <form onSubmit={handleSubmit} className="rounded-[2rem] border border-slate-200/90 bg-white p-5 shadow-lg shadow-slate-950/[0.03] space-y-5 text-left dark:border-white/10 dark:bg-card sm:p-6">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="flex items-center gap-2 text-lg font-black text-slate-900 dark:text-white"><Lightbulb className="h-5 w-5 text-amber-500" /> Pitch briefing</h2>
+                <p className="mt-1 text-xs font-medium text-muted-foreground">Give the committee enough evidence to challenge your assumptions.</p>
+              </div>
+              <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-black text-blue-700 dark:bg-blue-500/10 dark:text-blue-400">01 / 01</span>
+            </div>
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-700 dark:text-zinc-300 uppercase tracking-wider">Startup / Idea Name</label>
               <Input required placeholder="e.g. TracePilot" value={ideaName} onChange={(e: any) => setIdeaName(e.target.value)} className="h-12 rounded-xl" />
@@ -186,7 +204,11 @@ export default function PitchValidatorPage() {
                 <label className="text-xs font-bold text-slate-700 dark:text-zinc-300 uppercase tracking-wider">Detailed Description</label>
                 <span className="text-[10px] font-bold text-muted-foreground">{description.length}/1000</span>
               </div>
-              <textarea required maxLength={1000} rows={5} placeholder="Describe problem, solution, audience..." value={description} onChange={(e: any) => setDescription(e.target.value)} className="flex w-full rounded-xl border border-input bg-white/50 dark:bg-white/5 px-3 py-2 text-sm resize-none" />
+              <textarea required maxLength={1000} rows={6} placeholder="Who has the problem, what do they do today, what changes with your product, and how will you reach them?" value={description} onChange={(e: any) => setDescription(e.target.value)} className="flex w-full rounded-xl border border-input bg-white/50 px-3 py-2.5 text-sm leading-relaxed outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 dark:bg-white/5" />
+            </div>
+            <div className="rounded-2xl border border-blue-100 bg-blue-50/60 p-3 dark:border-blue-500/15 dark:bg-blue-500/[0.06]">
+              <p className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-blue-700 dark:text-blue-400"><WandSparkles className="h-3.5 w-3.5" /> What the coach looks for</p>
+              <p className="mt-1 text-xs leading-relaxed text-blue-950/70 dark:text-blue-100/70">Customer, problem, proof, pricing, distribution, traction, and defensibility.</p>
             </div>
             {error && (
               <div className="rounded-xl border border-red-200 bg-red-50 dark:bg-red-950/30 p-3 flex items-start gap-2">
@@ -194,8 +216,8 @@ export default function PitchValidatorPage() {
                 <p className="text-xs text-red-800 dark:text-red-300 font-semibold">{error}</p>
               </div>
             )}
-            <Button type="submit" disabled={isPending || !ideaName || !description} className="w-full h-12 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-black shadow-lg">
-              {isPending ? "Analyzing..." : "Analyze Idea"}
+            <Button type="submit" disabled={isPending || !ideaName || !description} className="h-12 w-full rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 font-black text-white shadow-lg shadow-blue-600/20 transition hover:-translate-y-0.5 hover:from-blue-500 hover:to-violet-500">
+              {isPending ? "Building your investment brief..." : "Generate investment brief"}<ArrowRight className="ml-2 h-4 w-4" />
             </Button>
           </form>
 
@@ -254,14 +276,14 @@ export default function PitchValidatorPage() {
             ) : selectedValidation ? (
               <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -15 }} className="space-y-6">
                 {/* Tabs Selector */}
-                <div className="flex border-b border-border gap-2">
-                  <button onClick={() => setActiveTab("feedback")} className={`px-4 py-2.5 text-xs font-black uppercase tracking-wider border-b-2 transition-all flex items-center gap-1.5 ${activeTab === "feedback" ? "border-blue-500 text-blue-600 dark:text-blue-400" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
+                <div role="tablist" aria-label="Pitch analysis views" className="flex gap-1 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm dark:border-white/10 dark:bg-card">
+                  <button role="tab" aria-selected={activeTab === "feedback"} onClick={() => setActiveTab("feedback")} className={`whitespace-nowrap rounded-xl px-4 py-2.5 text-xs font-black transition-all flex items-center gap-1.5 ${activeTab === "feedback" ? "bg-slate-950 text-white shadow-md dark:bg-white dark:text-slate-950" : "text-muted-foreground hover:bg-slate-100 hover:text-foreground dark:hover:bg-white/5"}`}>
                     <Layers className="h-4 w-4" /> Validation Report
                   </button>
-                  <button onClick={() => setActiveTab("simulator")} className={`px-4 py-2.5 text-xs font-black uppercase tracking-wider border-b-2 transition-all flex items-center gap-1.5 ${activeTab === "simulator" ? "border-blue-500 text-blue-600 dark:text-blue-400" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
+                  <button role="tab" aria-selected={activeTab === "simulator"} onClick={() => setActiveTab("simulator")} className={`whitespace-nowrap rounded-xl px-4 py-2.5 text-xs font-black transition-all flex items-center gap-1.5 ${activeTab === "simulator" ? "bg-slate-950 text-white shadow-md dark:bg-white dark:text-slate-950" : "text-muted-foreground hover:bg-slate-100 hover:text-foreground dark:hover:bg-white/5"}`}>
                     <MessageSquare className="h-4 w-4" /> VC Simulator
                   </button>
-                  <button onClick={() => setActiveTab("team")} className={`px-4 py-2.5 text-xs font-black uppercase tracking-wider border-b-2 transition-all flex items-center gap-1.5 ${activeTab === "team" ? "border-blue-500 text-blue-600 dark:text-blue-400" : "border-transparent text-muted-foreground hover:text-foreground"}`}>
+                  <button role="tab" aria-selected={activeTab === "team"} onClick={() => setActiveTab("team")} className={`whitespace-nowrap rounded-xl px-4 py-2.5 text-xs font-black transition-all flex items-center gap-1.5 ${activeTab === "team" ? "bg-slate-950 text-white shadow-md dark:bg-white dark:text-slate-950" : "text-muted-foreground hover:bg-slate-100 hover:text-foreground dark:hover:bg-white/5"}`}>
                     <Users className="h-4 w-4" /> Co-founder Matches
                   </button>
                 </div>

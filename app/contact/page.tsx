@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
-import { Mail, MessageSquare, MapPin, Globe, Sparkles } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Mail, MessageSquare, MapPin, Phone, Globe, Sparkles } from "lucide-react";
 import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/navigation/footer";
+import { companyContact } from "@/lib/site-contact";
+import { ContactForm } from "@/components/contact/ContactForm";
 
 export const metadata: Metadata = {
   title: "Contact StartupSync",
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function ContactPage() {
   return (
-    <div className="relative flex min-h-screen flex-col bg-background overflow-hidden">
+    <div className="page-shell relative flex min-h-screen flex-col bg-background overflow-hidden">
       {/* Ambient background decoration */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="absolute top-[-10%] left-[-10%] h-[600px] w-[600px] rounded-full bg-blue-500/10 blur-[130px] animate-float-orb-1 animate-pulse-glow" />
@@ -56,7 +56,9 @@ export default function ContactPage() {
                     </div>
                     <div>
                       <p className="font-bold text-sm text-foreground">Email</p>
-                      <p className="text-xs text-muted-foreground font-semibold mt-0.5">hello@startupsync.app</p>
+                      <a href={`mailto:${companyContact.email}`} className="mt-0.5 block text-xs font-semibold text-muted-foreground transition-colors hover:text-primary">
+                        {companyContact.email}
+                      </a>
                     </div>
                   </div>
                   <div className="flex items-start gap-4">
@@ -65,7 +67,18 @@ export default function ContactPage() {
                     </div>
                     <div>
                       <p className="font-bold text-sm text-foreground">Office</p>
-                      <p className="text-xs text-muted-foreground font-semibold mt-0.5">San Francisco, CA</p>
+                      <p className="mt-0.5 text-xs font-semibold text-muted-foreground">{companyContact.office}</p>
+                    </div>
+                  </div>
+                  <div className="flex items-start gap-4">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-blue-500/20 bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                      <Phone className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <p className="font-bold text-sm text-foreground">Phone</p>
+                      <a href={`tel:${companyContact.phoneHref}`} className="mt-0.5 block text-xs font-semibold text-muted-foreground transition-colors hover:text-primary">
+                        {companyContact.phoneDisplay}
+                      </a>
                     </div>
                   </div>
                   <div className="flex items-start gap-4">
@@ -85,42 +98,7 @@ export default function ContactPage() {
             <div className="lg:col-span-2">
               <div className="saas-card p-8 sm:p-10 text-left relative overflow-hidden">
                 <div className="absolute -right-6 -bottom-6 h-24 w-24 rounded-full bg-blue-500/5 blur-xl pointer-events-none" />
-                <form className="space-y-6 relative z-10">
-                  <div className="grid md:grid-cols-2 gap-6">
-                    <div className="space-y-2">
-                      <label className="text-xs font-extrabold uppercase tracking-wider text-slate-800 dark:text-zinc-300 ml-1">Full Name</label>
-                      <Input 
-                        placeholder="John Doe" 
-                        className="h-12 rounded-xl border-border/80 bg-white/80 dark:bg-card/70 text-slate-900 dark:text-white placeholder:text-muted-foreground font-semibold shadow-sm focus-visible:ring-blue-500/30" 
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <label className="text-xs font-extrabold uppercase tracking-wider text-slate-800 dark:text-zinc-300 ml-1">Email Address</label>
-                      <Input 
-                        type="email"
-                        placeholder="john@example.com" 
-                        className="h-12 rounded-xl border-border/80 bg-white/80 dark:bg-card/70 text-slate-900 dark:text-white placeholder:text-muted-foreground font-semibold shadow-sm focus-visible:ring-blue-500/30" 
-                      />
-                    </div>
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-xs font-extrabold uppercase tracking-wider text-slate-800 dark:text-zinc-300 ml-1">Subject</label>
-                    <Input 
-                      placeholder="How can we help?" 
-                      className="h-12 rounded-xl border-border/80 bg-white/80 dark:bg-card/70 text-slate-900 dark:text-white placeholder:text-muted-foreground font-semibold shadow-sm focus-visible:ring-blue-500/30" 
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-xs font-extrabold uppercase tracking-wider text-slate-800 dark:text-zinc-300 ml-1">Message</label>
-                    <textarea 
-                      placeholder="Your message details..." 
-                      className="w-full h-40 rounded-xl border border-border/80 bg-white/80 dark:bg-card/70 px-4 py-3 text-sm text-slate-900 dark:text-white placeholder:text-muted-foreground font-semibold shadow-sm focus:outline-none focus:border-blue-500/50 focus:ring-4 focus:ring-blue-500/10 resize-none transition-all"
-                    />
-                  </div>
-                  <button type="submit" className="btn-shine-effect w-full h-14 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-base shadow-xl shadow-blue-500/25 transition-all">
-                    Send Message
-                  </button>
-                </form>
+                <ContactForm />
               </div>
             </div>
 
@@ -157,7 +135,7 @@ export default function ContactPage() {
                 </div>
                 <div>
                   <h4 className="font-bold mb-1">How do I delete my account?</h4>
-                  <p className="text-sm text-muted-foreground">Email us at hello@startupsync.app from your registered email.</p>
+                  <p className="text-sm text-muted-foreground">Email us at {companyContact.email} from your registered email.</p>
                 </div>
                 <div>
                   <h4 className="font-bold mb-1">Can I change my username?</h4>

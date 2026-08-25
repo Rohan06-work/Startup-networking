@@ -106,6 +106,7 @@ export default async function FounderProfilePage({ params }: FounderProfilePageP
             scoreData={scoreData}
             startupsCount={startups.length}
             isOwnProfile={Boolean(isOwnProfile)}
+            isAuthenticated={Boolean(currentUser)}
             connectionStatus={connectionStatus}
           />
 
@@ -254,5 +255,4 @@ function LockedPanel({ href, title, text, cta }: { href: string; title: string; 
     </section>
   );
 }
-
 

@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
-import { Shield, Activity, CreditCard, Sliders, BookOpen, Terminal, FileText, LayoutDashboard, BarChart3, Cpu } from "lucide-react";
+import { Shield, Activity, CreditCard, Sliders, BookOpen, Terminal, FileText, LayoutDashboard, BarChart3, Cpu, Inbox } from "lucide-react";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { AdminLiveMonitor } from "../../../../components/dashboard/AdminLiveMonitor";
 import { AdminSubscriptionManager } from "../../../../components/dashboard/AdminSubscriptionManager";
@@ -13,6 +13,7 @@ import { AdminAnalyticsPanel } from "../../../../components/dashboard/admin/Admi
 import { AdminAgentsPanel } from "../../../../components/dashboard/admin/AdminAgentsPanel";
 import { AdminSecurityPanel } from "../../../../components/dashboard/admin/AdminSecurityPanel";
 import { AdminIssuesPanel } from "../../../../components/dashboard/admin/AdminIssuesPanel";
+import { AdminContactInbox, type ContactMessage } from "../../../../components/dashboard/admin/AdminContactInbox";
 
 export default async function AdminPage({
   searchParams,
@@ -73,6 +74,7 @@ export default async function AdminPage({
   let recentUsers: any[] = [];
   let dbBlogs: any[] = [];
   let systemIssues: any[] = [];
+  let contactMessages: ContactMessage[] = [];
 
   if (currentTab === "billing") {
     if (userQuery) {
@@ -134,6 +136,17 @@ export default async function AdminPage({
       systemIssues = data || [];
     } catch (err) {
       console.warn("System issues read error:", err);
+    }
+  } else if (currentTab === "contact") {
+    try {
+      const { data } = await adminClient
+        .from("contact_messages")
+        .select("id, name, email, subject, message, status, created_at")
+        .order("created_at", { ascending: false })
+        .limit(100);
+      contactMessages = (data || []) as ContactMessage[];
+    } catch (err) {
+      console.warn("Contact messages table read error:", err);
     }
   }
 
@@ -234,6 +247,13 @@ export default async function AdminPage({
           <Shield className="h-4 w-4" />
           Issues
         </Link>
+        <Link
+          href="/dashboard/admin?tab=contact"
+          className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-black transition-all ${getTabStyle("contact")}`}
+        >
+          <Inbox className="h-4 w-4" />
+          Contact Inbox
+        </Link>
       </nav>
 
       <main className="space-y-6">
@@ -304,6 +324,8 @@ export default async function AdminPage({
             <AdminIssuesPanel issues={systemIssues} />
           </section>
         )}
+
+        {currentTab === "contact" && <AdminContactInbox messages={contactMessages} />}
       </main>
     </div>
   );

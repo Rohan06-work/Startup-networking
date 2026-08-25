@@ -133,7 +133,7 @@ function CheckoutInner() {
   }
 
   return (
-    <div className="relative flex min-h-screen flex-col bg-background overflow-hidden">
+    <div className="page-shell relative flex min-h-screen flex-col bg-background overflow-hidden">
       {/* Ambient background */}
       <div className="pointer-events-none absolute inset-0">
         <div className="absolute top-0 left-0 right-0 h-[600px] bg-gradient-to-b from-blue-50/70 via-indigo-50/20 to-transparent dark:from-indigo-950/25 dark:via-blue-950/10 dark:to-transparent" />

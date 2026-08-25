@@ -1,51 +1,63 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
-import { Search, Rocket, Users, MessageSquare, X, Zap, Briefcase, Sparkles, Command } from "lucide-react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { AlertCircle, Search, Rocket, Users, MessageSquare, X, Zap, Briefcase, Sparkles } from "lucide-react";
 import { globalSearch } from "@/lib/actions/search.actions";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRouter } from "next/navigation";
 import type { SearchResultItem } from "@/lib/search/contracts";
 import { useDialogFocus } from "@/hooks/useDialogFocus";
+import { getSearchDestination, getSearchFeedback } from "@/lib/search/experience";
 
 export function GlobalSearch() {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResultItem[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [activeIndex, setActiveIndex] = useState(-1);
+  const searchRequestRef = useRef(0);
   const router = useRouter();
   const closeSearch = useCallback(() => setIsOpen(false), []);
   const dialogRef = useDialogFocus<HTMLDivElement>(isOpen, closeSearch);
 
-  // Shortcut to open search
-  useEffect(() => {
-    const down = (e: KeyboardEvent) => {
-      if (e.key === "k" && (e.metaKey || e.ctrlKey) && !e.shiftKey) {
-        e.preventDefault();
-        setIsOpen((open) => !open);
-      }
-    };
-    document.addEventListener("keydown", down);
-    return () => document.removeEventListener("keydown", down);
-  }, []);
-
   const handleSearch = useCallback(async (val: string) => {
-    if (val.length < 2) {
+    const normalizedQuery = val.trim();
+    const requestId = searchRequestRef.current + 1;
+    searchRequestRef.current = requestId;
+
+    if (normalizedQuery.length < 2) {
       setResults([]);
+      setActiveIndex(-1);
+      setError(null);
+      setIsLoading(false);
       return;
     }
+
     setIsLoading(true);
-    const result = await globalSearch({
-      query: val,
-      types: ["profile", "startup", "job", "post"],
-      filters: {},
-      limit: 12,
-    });
-    const items = result.data?.items ?? [];
-    setResults(items);
-    setActiveIndex(items.length ? 0 : -1);
-    setIsLoading(false);
+    setError(null);
+    try {
+      const result = await globalSearch({
+        query: normalizedQuery,
+        types: ["profile", "startup", "job", "post"],
+        filters: {},
+        limit: 12,
+      });
+      if (requestId !== searchRequestRef.current) return;
+
+      const items = result.data?.items ?? [];
+      setResults(items);
+      setActiveIndex(items.length ? 0 : -1);
+      setError(result.error);
+    } catch {
+      if (requestId === searchRequestRef.current) {
+        setResults([]);
+        setActiveIndex(-1);
+        setError("Search is temporarily unavailable. Please try again.");
+      }
+    } finally {
+      if (requestId === searchRequestRef.current) setIsLoading(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -53,11 +65,10 @@ export function GlobalSearch() {
     return () => clearTimeout(timer);
   }, [query, handleSearch]);
 
-  const onSelect = (item: any) => {
+  const onSelect = (item: SearchResultItem) => {
     setIsOpen(false);
     setQuery("");
-    if (item.type === 'startup') router.push(`/dashboard/startups/${item.id}`);
-    router.push(item.href);
+    router.push(getSearchDestination(item));
   };
 
   const grouped = useMemo(() => {
@@ -75,30 +86,29 @@ export function GlobalSearch() {
   }, [grouped]);
 
   const activeItem = activeIndex >= 0 ? flattened[activeIndex] : null;
+  const feedback = getSearchFeedback({
+    query,
+    isLoading,
+    error,
+    resultCount: results.length,
+  });
 
   return (
     <>
-      <button 
+      <button
+        type="button"
         onClick={() => setIsOpen(true)}
-        className="hidden w-72 items-center gap-3 rounded-2xl border border-border/40 bg-card/45 dark:bg-zinc-900/30 px-4 py-2.5 text-sm text-muted-foreground shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] backdrop-blur-md transition-all hover:border-primary/30 hover:bg-card hover:text-foreground md:flex active:scale-[0.98]"
+        aria-label="Search StartupSync"
+        className="flex h-10 w-10 items-center justify-center rounded-xl border border-border/80 bg-card/80 text-muted-foreground shadow-xs transition-all hover:border-primary/30 hover:bg-muted hover:text-foreground md:h-auto md:w-72 md:justify-start md:gap-3 md:rounded-2xl md:border-border/40 md:bg-card/45 md:px-4 md:py-2.5 md:text-sm md:shadow-[inset_0_1px_0_rgba(255,255,255,0.03)] md:backdrop-blur-md active:scale-[0.98]"
       >
         <Search className="h-4 w-4 text-primary" />
-        <span className="font-medium">Search ecosystem...</span>
-        <kbd className="pointer-events-none ml-auto inline-flex h-5 select-none items-center gap-1 rounded-lg border border-border/60 bg-background/55 px-1.5 font-mono text-[10px] font-bold opacity-100">
-          <Command className="h-2.5 w-2.5" />
-          <span>K</span>
-        </kbd>
+        <span className="hidden font-medium md:inline">Search ecosystem...</span>
       </button>
 
       <AnimatePresence>
         {isOpen && (
           <div className="fixed inset-0 z-[100] flex items-start justify-center pt-[12vh] px-4">
             <motion.div
-              ref={dialogRef}
-              role="dialog"
-              aria-modal="true"
-              aria-label="Search the StartupSync ecosystem"
-              tabIndex={-1}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -111,6 +121,11 @@ export function GlobalSearch() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: -16 }}
               transition={{ duration: 0.22, ease: "easeOut" }}
+              ref={dialogRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Search the StartupSync ecosystem"
+              tabIndex={-1}
               className="relative w-full max-w-2xl overflow-hidden rounded-[2rem] border border-border/60 bg-background/95 dark:bg-slate-950/80 backdrop-blur-2xl shadow-[0_32px_80px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.05)] outline-none"
             >
               <div className="flex items-center gap-4 border-b border-border/30 bg-muted/20 dark:bg-zinc-900/10 p-6">
@@ -141,7 +156,7 @@ export function GlobalSearch() {
                   }}
                   className="flex-1 border-none bg-transparent text-lg text-foreground outline-none placeholder:text-muted-foreground"
                 />
-                <button onClick={() => setIsOpen(false)} className="rounded-2xl border border-border/50 p-2 text-muted-foreground transition-all hover:bg-muted hover:text-foreground active:scale-95">
+                <button type="button" aria-label="Close search" onClick={() => setIsOpen(false)} className="rounded-2xl border border-border/50 p-2 text-muted-foreground transition-all hover:bg-muted hover:text-foreground active:scale-95">
                   <X className="h-5 w-5" />
                 </button>
               </div>
@@ -219,9 +234,15 @@ export function GlobalSearch() {
                       );
                     })}
                   </div>
-                ) : query.length > 1 ? (
-                  <div className="text-center py-12">
-                    <p className="text-muted-foreground">No results found for "{query}"</p>
+                ) : query.trim().length >= 2 ? (
+                  <div className={`flex flex-col items-center py-12 text-center ${feedback.tone === "error" ? "text-destructive" : "text-muted-foreground"}`}>
+                    {feedback.tone === "error" && <AlertCircle className="mb-3 h-6 w-6" />}
+                    <p>{feedback.message}</p>
+                    {feedback.tone === "error" && (
+                      <button type="button" onClick={() => handleSearch(query)} className="mt-4 rounded-xl border border-border bg-card px-3 py-2 text-xs font-bold text-foreground hover:bg-muted">
+                        Try again
+                      </button>
+                    )}
                   </div>
                 ) : (
                   <div className="py-8 px-4">
@@ -236,18 +257,19 @@ export function GlobalSearch() {
                         { tag: '#SaaS', desc: 'Micro-MRR build-in-public logs', color: 'text-emerald-500 border-emerald-500/10 bg-emerald-500/5' },
                         { tag: '#VibeCoding', desc: 'Agent-driven software architecture', color: 'text-rose-500 border-rose-500/10 bg-rose-500/5' },
                       ].map(({ tag, desc, color }) => (
-                        <motion.div 
+                        <motion.button
+                          type="button"
                           key={tag} 
                           whileHover={{ scale: 1.02 }}
                           whileTap={{ scale: 0.98 }}
                           onClick={() => {
                             setQuery(tag);
                           }}
-                          className={`cursor-pointer rounded-2xl border p-4 transition-all hover:border-primary/30 bg-card/45 dark:bg-zinc-900/20 hover:shadow-[0_8px_30px_rgba(0,0,0,0.12)]`}
+                          className="cursor-pointer rounded-2xl border bg-card/45 p-4 text-left transition-all hover:border-primary/30 hover:shadow-[0_8px_30px_rgba(0,0,0,0.12)] dark:bg-zinc-900/20"
                         >
                           <p className={`text-sm font-bold ${color.split(' ')[0]}`}>{tag}</p>
                           <p className="text-[11px] text-muted-foreground mt-1 font-medium">{desc}</p>
-                        </motion.div>
+                        </motion.button>
                       ))}
                     </div>
                   </div>

@@ -106,7 +106,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <Topbar profile={profile} />
           <main
             id="dashboard-content"
-            className="flex-1 overflow-y-auto overflow-x-hidden hide-scrollbar pb-24 lg:pb-0"
+            className="page-content flex-1 overflow-y-auto overflow-x-hidden hide-scrollbar pb-24 lg:pb-0"
           >
             {profileCompletion && (
               <ProfileCompletionBanner completion={profileCompletion} />

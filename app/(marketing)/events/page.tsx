@@ -52,7 +52,7 @@ const speakers = [
 
 export default function EventsPage() {
   return (
-    <div className="relative flex min-h-screen flex-col bg-background overflow-hidden">
+    <div className="page-shell relative flex min-h-screen flex-col bg-background overflow-hidden">
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="absolute top-[10%] left-[20%] h-[500px] w-[500px] rounded-full bg-amber-500/10 blur-[130px] animate-pulse-glow" />
         <div className="absolute inset-0 bg-[linear-gradient(hsl(var(--border)/0.18)_1px,transparent_1px),linear-gradient(90deg,hsl(var(--border)/0.18)_1px,transparent_1px)] bg-[size:36px_36px]" />

@@ -58,7 +58,7 @@ export default function FeaturesPage() {
   );
 
   return (
-    <div className="relative flex min-h-screen flex-col bg-background overflow-hidden">
+    <div className="page-shell relative flex min-h-screen flex-col bg-background overflow-hidden">
       {/* Ambient background decoration */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="absolute top-[-10%] left-[-10%] h-[600px] w-[600px] rounded-full bg-blue-500/10 blur-[130px] animate-float-orb-1 animate-pulse-glow" />

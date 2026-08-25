@@ -2,6 +2,24 @@
 
 All notable changes to the StartupSync platform are documented in this file.
 
+## [Unreleased]
+
+### Added
+- **Public profile sharing**: Added a reusable share control to founder and startup profiles, using the native share sheet when available and a clipboard fallback elsewhere.
+- **Launchpad controls**: Added accessible sort controls, an improved empty state, and a labelled launch dialog with inline submission errors.
+- **Experience regression coverage**: Added unit tests for global style guardrails, job discovery labels and filters, Launchpad interactions, route activation, search feedback, and share URL generation.
+
+### Changed
+- **Startup creation**: Reworked the startup creation page around the authenticated `StartupForm`, with a clearer guided-launch experience.
+- **Discovery and navigation**: Refined jobs, startup listings and detail pages, founder badges, the top bar, and responsive navigation for a more consistent interface.
+- **Global search**: Improved loading, empty, and error feedback; made suggested search topics keyboard-accessible; and navigate directly to each result’s canonical route.
+- **Job discovery**: Simplified job cards and dashboard filtering, including concise result labels and meaningful active-filter counts.
+- **Launch publishing**: Refreshes Launchpad data through the router after a successful submission instead of reloading the browser window.
+
+### Fixed
+- **Visual contrast**: Removed global styles that could override Tailwind white-text utilities and reduce intended contrast.
+- **Route state**: Prevented navigation sections from being marked active for similarly prefixed but unrelated paths.
+
 ## [1.5.0] - 2026-07-09
 
 ### Added

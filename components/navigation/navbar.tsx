@@ -10,6 +10,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { createClient } from "@/lib/supabase/client";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { Logo } from "@/components/shared/Logo";
+import { isRouteActive } from "@/lib/navigation/experience";
 
 const navLinks = [
   { name: "Feed", href: "/dashboard/feed" },
@@ -38,6 +39,16 @@ export function Navbar() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  useEffect(() => {
+    if (!isOpen) return;
+
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsOpen(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [isOpen]);
+
   const handleSignOut = async () => {
     await supabase.auth.signOut();
     setUser(null);
@@ -61,36 +72,40 @@ export function Navbar() {
             </Link>
 
             <div className="hidden md:flex items-center gap-8">
-              {navLinks.map((link) => (
-                <Link
-                  key={link.name}
-                  href={link.href}
-                  className={cn(
-                    "relative rounded-full px-3 py-2 text-sm font-semibold transition-colors hover:bg-muted hover:text-foreground",
-                    pathname === link.href ? "bg-blue-50 dark:bg-blue-950/45 text-blue-700 dark:text-blue-400" : "text-muted-foreground"
-                  )}
-                >
-                  {link.name}
-                  {pathname === link.href && (
-                    <motion.div
-                      layoutId="navbar-indicator"
-                      className="absolute -bottom-1 left-3 right-3 h-0.5 rounded-full bg-blue-600"
-                    />
-                  )}
-                </Link>
-              ))}
+              {navLinks.map((link) => {
+                const isActive = isRouteActive(pathname, link.href);
+                return (
+                  <Link
+                    key={link.name}
+                    href={link.href}
+                    aria-current={isActive ? "page" : undefined}
+                    className={cn(
+                      "relative rounded-full px-3 py-2 text-sm font-semibold transition-colors hover:bg-muted hover:text-foreground",
+                      isActive ? "bg-blue-50 text-blue-700 dark:bg-blue-950/45 dark:text-blue-400" : "text-muted-foreground"
+                    )}
+                  >
+                    {link.name}
+                    {isActive && (
+                      <motion.div
+                        layoutId="navbar-indicator"
+                        className="absolute -bottom-1 left-3 right-3 h-0.5 rounded-full bg-blue-600"
+                      />
+                    )}
+                  </Link>
+                );
+              })}
             </div>
 
             <div className="hidden md:flex items-center gap-3">
               <ThemeToggle />
               {user ? (
                 <div className="flex items-center gap-3">
-                  <Link href="/dashboard">
-                    <Button variant="gradient" className="group rounded-full px-5">
+                  <Button asChild variant="gradient" className="group rounded-full px-5">
+                    <Link href="/dashboard">
                       Dashboard
                       <ChevronRight className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" />
-                    </Button>
-                  </Link>
+                    </Link>
+                  </Button>
                   <Button
                     variant="ghost"
                     onClick={handleSignOut}
@@ -101,25 +116,27 @@ export function Navbar() {
                 </div>
               ) : (
                 <>
-                  <Link href="/login">
-                    <Button variant="ghost" className="rounded-full text-sm font-bold text-muted-foreground hover:bg-accent hover:text-foreground">
+                  <Button asChild variant="ghost" className="rounded-full text-sm font-bold text-muted-foreground hover:bg-accent hover:text-foreground">
+                    <Link href="/login">
                       Log in
-                    </Button>
-                  </Link>
-                  <Link href="/signup">
-                    <Button variant="gradient" className="group rounded-full px-5">
+                    </Link>
+                  </Button>
+                  <Button asChild variant="gradient" className="group rounded-full px-5">
+                    <Link href="/signup">
                       Start Building
                       <Sparkles className="w-4 h-4 ml-1" />
-                    </Button>
-                  </Link>
+                    </Link>
+                  </Button>
                 </>
               )}
             </div>
 
             <button
               className="rounded-2xl border border-border/70 bg-card/60 p-2 text-foreground transition-colors hover:bg-muted md:hidden"
-              onClick={() => setIsOpen(!isOpen)}
+              onClick={() => setIsOpen((open) => !open)}
               aria-label={isOpen ? "Close menu" : "Open menu"}
+              aria-expanded={isOpen}
+              aria-controls="mobile-navigation"
             >
               {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
             </button>
@@ -130,25 +147,30 @@ export function Navbar() {
       <AnimatePresence>
         {isOpen && (
           <motion.div
+            id="mobile-navigation"
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
             className="md:hidden overflow-hidden border-t border-border/70 bg-background/95 backdrop-blur-2xl mt-3"
           >
             <div className="flex flex-col gap-3 p-6">
-              {navLinks.map((link) => (
-                <Link
-                  key={link.name}
-                  href={link.href}
-                  className={cn(
-                    "text-base font-semibold p-3 rounded-xl transition-colors",
-                    pathname === link.href ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                  )}
-                  onClick={() => setIsOpen(false)}
-                >
-                  {link.name}
-                </Link>
-              ))}
+              {navLinks.map((link) => {
+                const isActive = isRouteActive(pathname, link.href);
+                return (
+                  <Link
+                    key={link.name}
+                    href={link.href}
+                    aria-current={isActive ? "page" : undefined}
+                    className={cn(
+                      "text-base font-semibold p-3 rounded-xl transition-colors",
+                      isActive ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                    )}
+                    onClick={() => setIsOpen(false)}
+                  >
+                    {link.name}
+                  </Link>
+                );
+              })}
               <hr className="border-border my-2" />
               <div className="flex items-center justify-between p-3 rounded-xl hover:bg-muted/40">
                 <span className="text-sm font-semibold text-muted-foreground">Appearance</span>
@@ -156,11 +178,11 @@ export function Navbar() {
               </div>
               {user ? (
                 <>
-                  <Link href="/dashboard" onClick={() => setIsOpen(false)}>
-                    <Button variant="gradient" className="w-full rounded-xl py-6 text-base">
+                  <Button asChild variant="gradient" className="w-full rounded-xl py-6 text-base">
+                    <Link href="/dashboard" onClick={() => setIsOpen(false)}>
                       Dashboard
-                    </Button>
-                  </Link>
+                    </Link>
+                  </Button>
                   <Button
                     variant="ghost"
                     onClick={() => {
@@ -174,16 +196,16 @@ export function Navbar() {
                 </>
               ) : (
                 <>
-                  <Link href="/login" onClick={() => setIsOpen(false)}>
-                    <Button variant="ghost" className="w-full text-base py-6 rounded-xl hover:bg-muted text-muted-foreground hover:text-foreground">
+                  <Button asChild variant="ghost" className="w-full text-base py-6 rounded-xl hover:bg-muted text-muted-foreground hover:text-foreground">
+                    <Link href="/login" onClick={() => setIsOpen(false)}>
                       Log in
-                    </Button>
-                  </Link>
-                  <Link href="/signup" onClick={() => setIsOpen(false)}>
-                    <Button className="w-full rounded-xl py-6 text-base">
+                    </Link>
+                  </Button>
+                  <Button asChild className="w-full rounded-xl py-6 text-base">
+                    <Link href="/signup" onClick={() => setIsOpen(false)}>
                       Start Building
-                    </Button>
-                  </Link>
+                    </Link>
+                  </Button>
                 </>
               )}
             </div>

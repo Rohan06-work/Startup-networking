@@ -6,5 +6,5 @@ export default async function OnboardingLayout({
   children: React.ReactNode;
 }) {
   await requireUser("/onboarding");
-  return children;
+  return <div className="page-shell">{children}</div>;
 }

@@ -10,6 +10,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/navigation/footer";
+import { companyContact } from "@/lib/site-contact";
 import { cn } from "@/lib/utils/helpers";
 
 // ─── Social proof ticker ──────────────────────────────────────────────────────
@@ -458,7 +459,7 @@ export default function PricingPage() {
                 { q: "How does the 14-day money-back guarantee work?", a: "If you're not satisfied within 14 days of subscribing, simply email support and we will issue a 100% full refund immediately." },
                 { q: "What is the AI Job Description Auto-Fill Parser?", a: "It's an integrated AI assistant that reads raw job specs or notes and populates your role title, salary/equity ranges, tech stack, and responsibilities automatically." },
                 { q: "What is the 30-Day Cofounder Trial Agreement?", a: "It's a structured contract generator that allows prospective cofounders to establish a 30-day milestone trial before committing equity." },
-                { q: "Do you offer custom plans for incubator & accelerator cohorts?", a: "Yes! For YC, Antler, and university incubators, we offer batch discounts. Reach out to founders@startupsync.app." },
+                { q: "Do you offer custom plans for incubator & accelerator cohorts?", a: `Yes! For YC, Antler, and university incubators, we offer batch discounts. Reach out to ${companyContact.email}.` },
               ].map((item, idx) => (
                 <div
                   key={idx}

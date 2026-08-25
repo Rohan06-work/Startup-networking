@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useTransition } from "react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { Search, Briefcase, Sparkles, SlidersHorizontal, ArrowUpDown, LayoutGrid, List } from "lucide-react";
+import { Search, Briefcase, Sparkles, SlidersHorizontal, ArrowUpDown, FileText, X } from "lucide-react";
 import { JobsFilterPanel } from "./JobsFilterPanel";
 import { JobDetailsPane } from "./JobDetailsPane";
 import { JobCard } from "./JobCard";
@@ -11,6 +11,7 @@ import { ResumeParserCard } from "./ResumeParserCard";
 import { EmptyState } from "@/components/shared/EmptyState";
 import type { JobWithStartup } from "@/types/app.types";
 import { cn } from "@/lib/utils/helpers";
+import { getAppliedJobFilterCount, getJobResultsLabel } from "@/lib/jobs/experience";
 
 interface Tag {
   id: string;
@@ -71,6 +72,7 @@ export function JobsDashboardClient({
   const [isMobileDetailOpen, setIsMobileDetailOpen] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [isBatchApplyOpen, setIsBatchApplyOpen] = useState(false);
+  const [isResumeToolsOpen, setIsResumeToolsOpen] = useState(false);
 
   // === Debounced URL Syncing ==========================================
   useEffect(() => {
@@ -141,15 +143,7 @@ export function JobsDashboardClient({
 
   const activeJob = filteredJobs.find((j) => j.id === activeJobId) || filteredJobs[0] || null;
 
-  const activeFilterCount = [
-    filters.is_remote !== undefined,
-    filters.type,
-    filters.location,
-    filters.salary_min > 0,
-    filters.equity_min > 0,
-    filters.stage,
-    filters.skills.length > 0,
-  ].filter(Boolean).length;
+  const activeFilterCount = getAppliedJobFilterCount(filters);
 
   const handleClearAll = () => {
     setFilters({
@@ -172,10 +166,7 @@ export function JobsDashboardClient({
   };
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-4 space-y-6">
-      {/* Resume Parser Card */}
-      <ResumeParserCard />
-
+    <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-4 sm:px-6 lg:px-8">
       {/* Batch Job Apply Modal */}
       <BatchJobApplyModal
         isOpen={isBatchApplyOpen}
@@ -183,10 +174,10 @@ export function JobsDashboardClient({
       />
 
       {/* === Search Toolbar ================================================= */}
-      <div className="mb-6 flex flex-col gap-4 rounded-3xl border border-white/20 bg-white/50 p-5 shadow-xl backdrop-blur-3xl dark:bg-zinc-900/40 transition-all hover:shadow-2xl text-left">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <section aria-label="Job discovery controls" className="rounded-2xl border border-border/80 bg-card/90 p-3 shadow-sm backdrop-blur-xl text-left">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           {/* Search input */}
-          <div className="relative w-full max-w-md group">
+          <div className="relative w-full lg:max-w-xl group">
             <div className="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none">
               <Search className="h-4 w-4 text-slate-400 transition-colors group-focus-within:text-indigo-500" />
             </div>
@@ -194,25 +185,41 @@ export function JobsDashboardClient({
               value={filters.search}
               onChange={(e) => setFilters((prev) => ({ ...prev, search: e.target.value }))}
               placeholder="Search roles, startups, keywords…"
-              className="h-11 w-full rounded-2xl border border-white/40 dark:border-zinc-700/50 bg-white/60 dark:bg-zinc-800/50 pl-11 pr-4 text-sm font-semibold placeholder:text-slate-500 dark:placeholder:text-zinc-400 focus:outline-none focus:border-indigo-500/50 focus:bg-white dark:focus:bg-zinc-900 focus:shadow-[0_0_20px_-10px_rgba(99,102,241,0.5)] transition-all duration-300 dark:text-white"
+              aria-label="Search job opportunities"
+              className="h-11 w-full rounded-xl border border-border/80 bg-background/50 pl-11 pr-4 text-sm font-medium placeholder:text-muted-foreground focus:border-primary/45 focus:bg-background focus:outline-none focus:ring-4 focus:ring-primary/10 transition-all"
             />
           </div>
 
           {/* Controls row */}
-          <div className="flex items-center gap-3">
-            {/* AI Batch Auto-Apply Launcher */}
+          <div className="flex flex-wrap items-center gap-2">
             <button
+              type="button"
               onClick={() => setIsBatchApplyOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 px-3.5 py-2 text-xs font-black text-white hover:from-amber-400 hover:to-orange-400 shadow-md transition-all active:scale-95"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-border bg-background px-3 text-xs font-bold text-foreground transition-colors hover:border-primary/35 hover:bg-muted"
             >
               <Sparkles className="h-3.5 w-3.5" />
-              <span>⚡ AI Batch Apply</span>
+              <span>Batch apply</span>
             </button>
-            {/* Filter toggle on mobile/tablet */}
             <button
+              type="button"
+              onClick={() => setIsResumeToolsOpen((open) => !open)}
+              aria-expanded={isResumeToolsOpen}
+              aria-controls="resume-match-tools"
+              className={cn(
+                "inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors",
+                isResumeToolsOpen
+                  ? "border-primary/30 bg-primary/10 text-primary"
+                  : "border-border bg-background text-muted-foreground hover:border-primary/35 hover:text-foreground"
+              )}
+            >
+              <FileText className="h-3.5 w-3.5" />
+              <span>Improve matches</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setShowFilters(!showFilters)}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition-colors lg:hidden",
+                "inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors lg:hidden",
                 showFilters
                   ? "border-indigo-500/30 bg-indigo-500/5 text-indigo-600"
                   : "border-slate-200/80 text-slate-500 hover:text-slate-700 dark:border-zinc-800 dark:text-zinc-400"
@@ -227,19 +234,13 @@ export function JobsDashboardClient({
               )}
             </button>
 
-            {/* Count */}
-            <span className="whitespace-nowrap text-[11px] font-black uppercase tracking-wider text-slate-400">
-              {filteredJobs.length} roles
-            </span>
-
-            {/* Sort dropdown */}
-            <div className="flex items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white/60 px-3 py-2 dark:border-zinc-800 dark:bg-zinc-950/50">
-              <ArrowUpDown className="h-3.5 w-3.5 text-slate-400" />
+            <div className="flex h-10 items-center gap-1.5 rounded-xl border border-border bg-background px-3">
+              <ArrowUpDown className="h-3.5 w-3.5 text-muted-foreground" />
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
                 aria-label="Sort jobs"
-                className="bg-transparent text-xs font-black text-slate-700 dark:text-zinc-300 focus:outline-none cursor-pointer"
+                className="cursor-pointer bg-transparent text-xs font-semibold text-foreground focus:outline-none"
               >
                 <option value="best_match">Best AI Match</option>
                 <option value="recent">Most Recent</option>
@@ -250,18 +251,18 @@ export function JobsDashboardClient({
           </div>
         </div>
 
-        {/* Quick Smart Filter Chips */}
-        <div className="flex items-center gap-2 overflow-x-auto pt-2 border-t border-slate-100 dark:border-zinc-800/60 no-scrollbar">
+        <div className="flex items-center gap-2 overflow-x-auto border-t border-border/70 pt-3 no-scrollbar">
+          <span className="shrink-0 text-[11px] font-semibold text-muted-foreground">Quick filters</span>
           <button
             onClick={() => setFilters((prev) => ({ ...prev, is_remote: prev.is_remote === true ? undefined : true }))}
             className={cn(
-              "px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 border",
+              "shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors",
               filters.is_remote === true
                 ? "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/30 shadow-xs"
                 : "bg-slate-100/60 dark:bg-zinc-800/40 text-slate-600 dark:text-zinc-400 border-slate-200/60 dark:border-zinc-700/60 hover:bg-slate-200 dark:hover:bg-zinc-800"
             )}
           >
-            🌐 100% Remote
+            Remote
           </button>
           <button
             onClick={() => setFilters((prev) => ({ ...prev, salary_min: prev.salary_min === 150000 ? 0 : 150000 }))}
@@ -272,7 +273,7 @@ export function JobsDashboardClient({
                 : "bg-slate-100/60 dark:bg-zinc-800/40 text-slate-600 dark:text-zinc-400 border-slate-200/60 dark:border-zinc-700/60 hover:bg-slate-200 dark:hover:bg-zinc-800"
             )}
           >
-            💰 $150k+ Salary
+            $150k+ salary
           </button>
           <button
             onClick={() => setFilters((prev) => ({ ...prev, equity_min: prev.equity_min === 1.0 ? 0 : 1.0 }))}
@@ -283,7 +284,7 @@ export function JobsDashboardClient({
                 : "bg-slate-100/60 dark:bg-zinc-800/40 text-slate-600 dark:text-zinc-400 border-slate-200/60 dark:border-zinc-700/60 hover:bg-slate-200 dark:hover:bg-zinc-800"
             )}
           >
-            ⚡ Equity &gt; 1%
+            1%+ equity
           </button>
           <button
             onClick={() => setFilters((prev) => ({ ...prev, search: prev.search === "AI" ? "" : "AI" }))}
@@ -294,13 +295,28 @@ export function JobsDashboardClient({
                 : "bg-slate-100/60 dark:bg-zinc-800/40 text-slate-600 dark:text-zinc-400 border-slate-200/60 dark:border-zinc-700/60 hover:bg-slate-200 dark:hover:bg-zinc-800"
             )}
           >
-            🤖 AI & Machine Learning
+            AI roles
           </button>
         </div>
-      </div>
+      </section>
+
+      {isResumeToolsOpen && (
+        <section id="resume-match-tools" className="rounded-2xl border border-border/80 bg-card/80 p-4 shadow-sm">
+          <div className="mb-4 flex items-start justify-between gap-4">
+            <div>
+              <h2 className="text-sm font-bold text-foreground">Improve your job matches</h2>
+              <p className="mt-1 text-xs text-muted-foreground">Upload a resume only when you want personalised skill extraction.</p>
+            </div>
+            <button type="button" onClick={() => setIsResumeToolsOpen(false)} aria-label="Close resume tools" className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground">
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <ResumeParserCard />
+        </section>
+      )}
 
       {/* === 3-Column Layout ================================================ */}
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         {/* Column 1: Filters (collapsible on mobile) */}
         <aside className={cn("lg:col-span-3", showFilters ? "block" : "hidden lg:block")}>
           <div className="lg:sticky lg:top-24">
@@ -315,11 +331,18 @@ export function JobsDashboardClient({
 
         {/* Column 2: Job List Cards */}
         <main className="lg:col-span-4">
-          <div
-            tabIndex={0}
-            aria-label="Jobs list"
-            className="max-h-[82vh] space-y-3 overflow-y-auto pr-1 scrollbar-thin scrollbar-thumb-indigo-500/10 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 rounded-xl"
-          >
+          <div className="mb-3 flex items-center justify-between px-1">
+            <div>
+              <h2 className="text-sm font-bold text-foreground">Opportunities</h2>
+              <p className="mt-0.5 text-xs text-muted-foreground">{getJobResultsLabel(filteredJobs.length)} available</p>
+            </div>
+            {activeFilterCount > 0 && (
+              <button type="button" onClick={handleClearAll} className="text-xs font-semibold text-primary hover:underline">
+                Clear {activeFilterCount} filter{activeFilterCount === 1 ? "" : "s"}
+              </button>
+            )}
+          </div>
+          <div tabIndex={0} aria-label="Jobs list" className="max-h-[82vh] space-y-2 overflow-y-auto pr-1 focus:outline-none focus:ring-2 focus:ring-primary/20 rounded-xl">
             {filteredJobs.length > 0 ? (
               filteredJobs.map((job) => {
                 const isActive = activeJob?.id === job.id;
@@ -331,10 +354,10 @@ export function JobsDashboardClient({
                       setIsMobileDetailOpen(true);
                     }}
                     className={cn(
-                      "cursor-pointer rounded-3xl p-[2px] transition-all duration-300",
+                      "cursor-pointer rounded-2xl p-px transition-colors",
                       isActive
-                        ? "bg-gradient-to-r from-indigo-500 via-purple-500 to-amber-500 shadow-[0_0_25px_rgba(99,102,241,0.25)] scale-[1.01]"
-                        : "bg-transparent hover:bg-white/40 dark:hover:bg-zinc-800/40 opacity-90 hover:opacity-100"
+                        ? "bg-primary shadow-[0_10px_24px_-20px_rgba(37,99,235,0.7)]"
+                        : "bg-transparent hover:bg-border/80"
                     )}
                   >
                     <JobCard

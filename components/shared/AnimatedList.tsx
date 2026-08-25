@@ -1,21 +1,24 @@
 "use client";
 
-import { motion, AnimatePresence, type Variants } from "framer-motion";
-import { ReactNode } from "react";
+import { motion, AnimatePresence, type Variants, useReducedMotion } from "framer-motion";
+import { Children, type ReactNode } from "react";
 
 interface AnimatedListProps {
-  children: ReactNode[];
+  children: ReactNode;
   className?: string;
   stagger?: number;
 }
 
 export function AnimatedList({ children, className = "", stagger = 0.05 }: AnimatedListProps) {
+  const prefersReducedMotion = useReducedMotion();
+  const items = Children.toArray(children);
+
   const containerVariants: Variants = {
     hidden: { opacity: 0 },
     show: {
       opacity: 1,
       transition: {
-        staggerChildren: stagger,
+        staggerChildren: prefersReducedMotion ? 0 : stagger,
       },
     },
   };
@@ -36,20 +39,20 @@ export function AnimatedList({ children, className = "", stagger = 0.05 }: Anima
   return (
     <motion.div
       variants={containerVariants}
-      initial="hidden"
+      initial={prefersReducedMotion ? false : "hidden"}
       animate="show"
       className={className}
     >
       <AnimatePresence mode="popLayout">
-        {children.map((child, idx) => {
-          const itemKey = (child as any)?.key ?? idx;
+        {items.map((child, idx) => {
+          const itemKey = (child as { key?: string | null })?.key ?? idx;
           return (
             <motion.div
               key={itemKey}
               variants={itemVariants}
-              layout
-              exit={{ opacity: 0, scale: 0.95 }}
-              transition={{ type: "spring", stiffness: 300, damping: 24 }}
+              layout={!prefersReducedMotion}
+              exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.95 }}
+              transition={prefersReducedMotion ? { duration: 0 } : { type: "spring", stiffness: 300, damping: 24 }}
             >
               {child}
             </motion.div>

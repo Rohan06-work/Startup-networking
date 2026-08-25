@@ -84,6 +84,7 @@ export function ResumeParserCard() {
               type="file"
               accept=".pdf,.txt,.doc,.docx"
               onChange={handleFileUpload}
+              aria-label="Upload a resume file"
               className="absolute inset-0 opacity-0 cursor-pointer z-10"
             />
             <div className="flex flex-col items-center justify-center gap-1.5 pointer-events-none">
@@ -105,6 +106,7 @@ export function ResumeParserCard() {
             rows={3}
             value={resumeText}
             onChange={(e) => setResumeText(e.target.value)}
+            aria-label="Paste resume text or CV summary"
             placeholder="Paste your resume text or CV summary here (e.g. experience, tech stack, projects, education)..."
             className="w-full rounded-2xl border border-border/70 bg-background/50 p-4 text-xs font-medium text-foreground placeholder:text-muted-foreground focus:border-blue-500 focus:outline-none"
           />

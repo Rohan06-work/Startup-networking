@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Award } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -8,19 +8,37 @@ interface ProfileBadgesProps {
   userId: string;
 }
 
+interface ProfileBadge {
+  id: string;
+  badge_icon?: string | null;
+  badge_name: string;
+  badge_type?: string | null;
+}
+
+function formatBadgeType(badgeType?: string | null) {
+  return badgeType?.replaceAll("_", " ") || "Community badge";
+}
+
 export function ProfileBadges({ userId }: ProfileBadgesProps) {
-  const [badges, setBadges] = useState<any[]>([]);
-  const supabase = createClient();
+  const [badges, setBadges] = useState<ProfileBadge[]>([]);
+  const supabase = useMemo(() => createClient(), []);
 
   useEffect(() => {
+    let isCurrent = true;
+
     const fetchBadges = async () => {
       const { data } = await (supabase as any)
         .from("profile_badges")
         .select("*")
         .eq("user_id", userId);
-      if (data) setBadges(data);
+      if (data && isCurrent) setBadges(data as ProfileBadge[]);
     };
-    fetchBadges();
+
+    void fetchBadges();
+
+    return () => {
+      isCurrent = false;
+    };
   }, [userId, supabase]);
 
   if (badges.length === 0) return null;
@@ -32,27 +50,25 @@ export function ProfileBadges({ userId }: ProfileBadgesProps) {
         <span>Credibility Badges</span>
       </h3>
 
-      <div className="flex flex-wrap gap-3">
+      <ul className="flex flex-wrap gap-2.5" aria-label="Credibility badges">
         {badges.map((b) => (
-          <div
+          <li
             key={b.id}
-            className="flex items-center gap-2 bg-secondary/35 border border-border/80 rounded-2xl px-3.5 py-2 hover:scale-105 transition-all cursor-pointer relative group"
+            title={`${b.badge_name} — ${formatBadgeType(b.badge_type)}`}
+            className="flex items-center gap-2 rounded-2xl border border-border/80 bg-secondary/35 px-3.5 py-2 transition-colors hover:border-primary/25 hover:bg-secondary/60"
           >
-            <span className="text-xl leading-none">{b.badge_icon || "🏆"}</span>
+            <span className="text-xl leading-none" aria-hidden="true">{b.badge_icon || "🏆"}</span>
             <div className="min-w-0">
               <span className="text-xs font-bold block text-foreground truncate leading-none mb-0.5">
                 {b.badge_name}
               </span>
-              <span className="text-[9px] text-muted-foreground leading-none font-medium capitalize">
-                {b.badge_type.replace("_", " ")}
+              <span className="text-[10px] text-muted-foreground leading-none font-medium capitalize">
+                {formatBadgeType(b.badge_type)}
               </span>
             </div>
-            <div className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 bg-black text-white text-[9px] font-bold py-1 px-2.5 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none shadow-lg">
-              Ecosystem Credibility Badge
-            </div>
-          </div>
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
   );
 }

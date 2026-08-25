@@ -15,7 +15,7 @@ const Card = React.forwardRef<
     <div
       ref={ref}
       className={cn(
-        "rounded-2xl transition-all duration-300",
+        "group/card rounded-2xl transition-all duration-300 focus-within:border-primary/35 focus-within:ring-4 focus-within:ring-primary/10",
         variantClasses[variant],
         className
       )}

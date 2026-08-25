@@ -23,35 +23,20 @@ interface JobCardProps {
 export function JobCard({ job, className, matchScore }: JobCardProps) {
   const salary = formatSalary(job.salary_min, job.salary_max, job.location);
   const score = matchScore !== undefined ? Math.round(matchScore * 100) : null;
-  const trustScore = calculateTrustScore(job);
-
   return (
     <div
       className={cn(
-        "group relative overflow-hidden rounded-3xl border p-6 transition-all duration-500",
-        "bg-white/40 backdrop-blur-2xl dark:bg-zinc-900/40",
-        "hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] hover:-translate-y-1 hover:bg-white/60 dark:hover:bg-zinc-900/60",
+        "group relative overflow-hidden rounded-2xl border p-5 transition-all duration-200",
+        "bg-card",
+        "hover:border-primary/25 hover:shadow-[0_14px_26px_-22px_rgba(15,23,42,0.35)]",
         score && score >= 85
           ? "border-emerald-500/20 hover:border-emerald-500/40"
           : score && score >= 70
           ? "border-indigo-500/20 hover:border-indigo-500/40"
-          : "border-white/40 dark:border-zinc-800/50 hover:border-slate-300 dark:hover:border-zinc-700/80",
+          : "border-border",
         className
       )}
     >
-      <div className="absolute inset-0 bg-gradient-to-br from-white/40 to-white/0 dark:from-white/5 dark:to-white/0 pointer-events-none" />
-      {/* Subtle corner glow */}
-      <div
-        className={cn(
-          "pointer-events-none absolute -right-6 -top-6 h-24 w-24 rounded-full opacity-[0.04] blur-2xl transition-transform duration-500 group-hover:scale-150 dark:opacity-[0.08]",
-          score && score >= 85
-            ? "bg-emerald-500"
-            : score && score >= 70
-            ? "bg-indigo-500"
-            : "bg-slate-400"
-        )}
-      />
-
       {/* === Row 1: Logo + Title + Match Badge ======================== */}
       <div className="flex items-start gap-3.5">
         {/* Logo */}
@@ -124,29 +109,13 @@ export function JobCard({ job, className, matchScore }: JobCardProps) {
         )}
       </div>
 
-      {/* === Row 3: Type + Trust ====================================== */}
-      <div className="mt-2 flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-zinc-500">
+      <div className="mt-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
         <span className="inline-flex items-center gap-1 text-slate-500 dark:text-zinc-400">
           <Clock className="h-3 w-3 shrink-0" />
           {JOB_TYPE_LABELS[job.type] ?? job.type}
         </span>
-        <span className="text-slate-300 dark:text-zinc-700">•</span>
-        <span className="inline-flex items-center gap-1 text-indigo-500/80 dark:text-indigo-400/80">
-          <ShieldCheck className="h-3 w-3 shrink-0" />
-          {trustScore}% Trust
-        </span>
-      </div>
-
-      {/* Cutshort-style Fast-Track & Freelance Bounty Chips */}
-      <div className="mt-2.5 flex flex-wrap gap-1.5">
-        <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 border border-amber-500/25 px-2 py-0.5 text-[9px] font-black text-amber-600 dark:text-amber-400 uppercase tracking-wider">
-          ⚡ Direct Founder Fast-Track
-        </span>
-        {(job.type === "contract" || (job as any).is_freelance) && (
-          <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 border border-emerald-500/25 px-2 py-0.5 text-[9px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">
-            🛠️ Freelance Bounty
-          </span>
-        )}
+        <span className="text-border">•</span>
+        <span>{formatRelativeTime(job.created_at)}</span>
       </div>
 
       {/* === Row 4: Skill tags ======================================== */}
@@ -169,19 +138,5 @@ export function JobCard({ job, className, matchScore }: JobCardProps) {
         </div>
       )}
     </div>
-  );
-}
-
-function calculateTrustScore(job: JobWithStartup) {
-  const descLen = job.description?.trim().length || 0;
-  return Math.min(
-    98,
-    42 +
-      (job.startup?.name ? 10 : 0) +
-      (job.startup?.logo_url ? 8 : 0) +
-      (job.salary_min || job.salary_max ? 12 : 0) +
-      (job.location || job.is_remote ? 8 : 0) +
-      (job.tags?.length ? Math.min(10, job.tags.length * 2) : 0) +
-      (descLen > 240 ? 8 : descLen > 80 ? 4 : 0)
   );
 }

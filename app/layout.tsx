@@ -41,6 +41,10 @@ export const metadata: Metadata = {
     canonical: "/",
   },
   manifest: "/manifest.webmanifest",
+  icons: {
+    icon: "/icon.svg",
+    apple: "/apple-touch-icon.png",
+  },
   appleWebApp: {
     capable: true,
     title: "StartupSync",
@@ -153,7 +157,7 @@ export default function RootLayout({
         <a href="#main-content" className="skip-link">
           Skip to main content
         </a>
-        <div id="main-content" tabIndex={-1}>
+        <div id="main-content" tabIndex={-1} className="page-content">
           {children}
         </div>
         <PwaRegister />

@@ -113,36 +113,29 @@ export default async function JobsPage({ searchParams }: Props) {
   });
 
   return (
-    <div className="relative flex min-h-screen flex-col bg-background overflow-hidden">
-      {/* ── Ambient background ────────────────────────────────── */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden flex justify-center z-0">
-        <div className="absolute inset-0 bg-[linear-gradient(to_right,#80808012_1px,transparent_1px),linear-gradient(to_bottom,#80808012_1px,transparent_1px)] bg-[size:24px_24px] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] opacity-20 dark:opacity-40" />
-      </div>
+    <div className="relative flex min-h-screen flex-col bg-background">
 
       <Navbar />
 
-      <main className="relative z-10 flex-1 pt-28 pb-24">
-        {/* ── Hero ──────────────────────────────────────────── */}
-        <div className="mx-auto max-w-3xl px-4 text-center mb-10">
-          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-cyan-500/20 bg-cyan-500/5 px-4 py-1.5">
-            <span className="h-1.5 w-1.5 rounded-full bg-cyan-500 animate-pulse" />
-            <span className="text-[11px] font-black uppercase tracking-widest text-cyan-700 dark:text-cyan-400">
+      <main className="relative z-10 flex-1 pb-20 pt-28">
+        <header className="mx-auto mb-6 max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="max-w-2xl">
+            <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              <span className="text-[11px] font-bold uppercase tracking-wider text-primary">
               {rankedJobs.length} open roles
             </span>
           </div>
 
-          <h1 className="text-4xl md:text-5xl lg:text-6xl font-black tracking-tight leading-[1.05] mb-4 text-slate-900 dark:text-white">
-            Find your next{" "}
-            <span className="text-blue-600 dark:text-blue-500">
-              mission
-            </span>
-          </h1>
+            <h1 className="font-display text-3xl font-black tracking-tight text-foreground sm:text-4xl">
+              Find a role worth building for.
+            </h1>
 
-          <p className="text-base text-muted-foreground leading-relaxed max-w-xl mx-auto font-semibold">
-            Discover roles at the world&apos;s most innovative startups.
-            Work on problems that matter — and earn real equity.
-          </p>
-        </div>
+            <p className="mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+              Explore transparent startup roles with salary, equity, and the context you need to choose well.
+            </p>
+          </div>
+        </header>
 
         {/* ── Dashboard ─────────────────────────────────────── */}
         <JobsDashboardClient

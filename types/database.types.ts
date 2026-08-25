@@ -2091,6 +2091,7 @@ export type Database = {
           pmf_score: number
           profile_id: string
           simulator_chat: Json | null
+          simulator_session: Json | null
           tagline: string | null
           viability_score: number
         }
@@ -2104,6 +2105,7 @@ export type Database = {
           pmf_score: number
           profile_id: string
           simulator_chat?: Json | null
+          simulator_session?: Json | null
           tagline?: string | null
           viability_score: number
         }
@@ -2117,6 +2119,7 @@ export type Database = {
           pmf_score?: number
           profile_id?: string
           simulator_chat?: Json | null
+          simulator_session?: Json | null
           tagline?: string | null
           viability_score?: number
         }

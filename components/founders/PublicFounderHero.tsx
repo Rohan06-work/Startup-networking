@@ -1,16 +1,19 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { Award, Calendar, MapPin, Rocket, Users, Flame, Github, Linkedin, Twitter, Globe, BadgeCheck } from "lucide-react";
 import { Badge } from "@/components/shared/Badge";
 import { formatDate, cleanImageSrc } from "@/lib/utils/helpers";
 import { FounderActionButtons } from "@/components/founders/FounderActionButtons";
+import { ShareButton } from "@/components/shared/ShareButton";
 
 interface PublicFounderHeroProps {
   profile: any;
   scoreData: any;
   startupsCount: number;
   isOwnProfile: boolean;
+  isAuthenticated: boolean;
   connectionStatus: "none" | "pending" | "accepted" | "blocked";
 }
 
@@ -19,6 +22,7 @@ export function PublicFounderHero({
   scoreData,
   startupsCount,
   isOwnProfile,
+  isAuthenticated,
   connectionStatus,
 }: PublicFounderHeroProps) {
   const handleMouseMove = (e: React.MouseEvent<HTMLElement>) => {
@@ -58,12 +62,34 @@ export function PublicFounderHero({
             <ProfileMeta location={profile.location} createdAt={profile.created_at} />
 
             <div className="mt-6 flex flex-wrap items-center gap-3">
-              <FounderActionButtons
-                founderId={profile.id}
-                isOwnProfile={isOwnProfile}
-                initialConnectionStatus={connectionStatus}
-              />
+              {isOwnProfile ? (
+                <Link
+                  href="/dashboard/settings?tab=profile"
+                  className="inline-flex h-11 items-center justify-center rounded-xl bg-indigo-600 px-5 text-sm font-bold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                >
+                  Edit public profile
+                </Link>
+              ) : isAuthenticated ? (
+                <FounderActionButtons
+                  founderId={profile.id}
+                  isOwnProfile={isOwnProfile}
+                  initialConnectionStatus={connectionStatus}
+                />
+              ) : (
+                <Link
+                  href={`/login?next=/founders/${profile.id}`}
+                  className="inline-flex h-11 items-center justify-center rounded-xl bg-indigo-600 px-5 text-sm font-bold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                >
+                  Sign in to connect
+                </Link>
+              )}
               <SocialLinks profile={profile} />
+              <ShareButton
+                title={`${displayName} on StartupSync`}
+                path={`/founders/${profile.id}`}
+                label="Share founder profile"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white/50 text-slate-550 shadow-sm transition-all hover:scale-105 hover:border-indigo-500/30 hover:bg-indigo-500/5 hover:text-indigo-650 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-zinc-800 dark:bg-zinc-900/50 dark:text-zinc-400 dark:hover:bg-indigo-500/10 dark:hover:text-indigo-400"
+              />
             </div>
           </div>
         </div>

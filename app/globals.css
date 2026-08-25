@@ -455,41 +455,6 @@
   }
 }
 
-@layer base {
-  /* Keep older dark-first page utilities readable in the new light-first product theme. */
-  .text-white,
-  .light .text-white {
-    color: hsl(var(--foreground)) !important;
-  }
-
-  .text-cyan-100,
-  .text-cyan-200,
-  .text-cyan-300 {
-    color: hsl(var(--primary)) !important;
-  }
-
-  /* Protect standard high-contrast colors in dark containers */
-  .dark .text-white,
-  .dark.text-white {
-    color: #ffffff !important;
-  }
-
-  .dark .text-cyan-100,
-  .dark.text-cyan-100 {
-    color: #cffafe !important;
-  }
-
-  .dark .text-cyan-200,
-  .dark.text-cyan-200 {
-    color: #a5f3fc !important;
-  }
-
-  .dark .text-cyan-300,
-  .dark.text-cyan-300 {
-    color: #67e8f9 !important;
-  }
-}
-
 /* Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 10px;
@@ -1557,3 +1522,67 @@
   box-shadow: 0 12px 35px -10px rgba(0, 0, 0, 0.5);
 }
 
+/* Shared page foundation ---------------------------------------------------
+ * These primitives deliberately add structure without imposing spacing on
+ * individual screens. Existing route-level layouts retain their information
+ * architecture while gaining a consistent, calm product surface.
+ */
+@layer components {
+  .page-shell {
+    @apply relative isolate min-h-screen overflow-hidden bg-background text-foreground;
+  }
+
+  .page-shell::before {
+    content: "";
+    @apply pointer-events-none absolute inset-x-0 top-0 -z-10 h-[30rem];
+    background:
+      radial-gradient(42rem 18rem at 12% 0%, hsl(var(--primary) / 0.09), transparent 72%),
+      radial-gradient(34rem 18rem at 88% 4%, hsl(var(--brand-mid) / 0.08), transparent 70%);
+  }
+
+  .page-content {
+    @apply relative z-0 w-full;
+  }
+
+  .page-header {
+    @apply relative mb-8 overflow-hidden rounded-[1.75rem] border border-border/70 bg-card/70 px-5 py-6 shadow-[0_18px_45px_-38px_rgba(15,23,42,0.4)] backdrop-blur-xl sm:px-7 sm:py-8;
+  }
+
+  .page-header::after {
+    content: "";
+    @apply pointer-events-none absolute inset-x-8 top-0 h-px;
+    background: linear-gradient(90deg, transparent, hsl(var(--primary) / 0.42), transparent);
+  }
+
+  .page-eyebrow {
+    @apply mb-3 inline-flex items-center gap-2 rounded-full border border-primary/15 bg-primary/[0.07] px-3 py-1 text-[0.68rem] font-extrabold uppercase tracking-[0.14em] text-primary;
+  }
+
+  .page-title {
+    @apply font-display text-3xl font-black tracking-[-0.035em] text-foreground sm:text-4xl;
+  }
+
+  .page-description {
+    @apply mt-2 max-w-2xl text-sm font-medium leading-6 text-muted-foreground sm:text-base;
+  }
+
+  .interactive-surface {
+    @apply transition-[transform,box-shadow,border-color,background-color] duration-300 ease-out motion-reduce:transition-none hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[0_22px_52px_-38px_rgba(37,99,235,0.38)] focus-within:border-primary/35 focus-within:ring-4 focus-within:ring-primary/10;
+  }
+
+  .empty-state-surface {
+    @apply relative overflow-hidden rounded-[1.75rem] border border-dashed border-border bg-card/60 p-8 text-center shadow-[inset_0_1px_0_rgba(255,255,255,0.7)] backdrop-blur-xl sm:p-12;
+  }
+}
+
+@layer base {
+  input:not([type="checkbox"]):not([type="radio"]),
+  textarea,
+  select {
+    scrollbar-color: hsl(var(--primary) / 0.35) transparent;
+  }
+
+  textarea {
+    min-height: 6rem;
+  }
+}

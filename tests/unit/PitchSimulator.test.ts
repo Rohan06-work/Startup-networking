@@ -49,11 +49,16 @@ describe("AI Investor Syndicate Simulation Actions", () => {
     
     const mockSelect = vi.fn().mockReturnValue({
       eq: vi.fn().mockReturnValue({
-        single: mockSingle
+        eq: vi.fn().mockReturnValue({
+          single: mockSingle
+        })
       })
     });
 
-    const mockUpdateEq = vi.fn().mockResolvedValue({ error: null });
+    const mockUpdateProfileEq = vi.fn().mockResolvedValue({ error: null });
+    const mockUpdateEq = vi.fn().mockReturnValue({
+      eq: mockUpdateProfileEq,
+    });
     const mockUpdate = vi.fn().mockReturnValue({
       eq: mockUpdateEq
     });
@@ -85,10 +90,45 @@ describe("AI Investor Syndicate Simulation Actions", () => {
           agentName: "Elena Rostova",
           agentAvatar: SYNDICATE_MEMBERS[0].avatar,
           agentRole: "General Partner",
-          sentiment: "skeptical"
-        }
-      ]
+          sentiment: "skeptical",
+          coachingTip: expect.any(String),
+        },
+      ],
+      simulator_session: {
+        round: 1,
+        askedQuestionIds: [expect.any(String)],
+        unresolvedObjections: [],
+        perAgentSentiment: {
+          gp_elena: "skeptical",
+          finance_marcus: "skeptical",
+          tech_evelyn: "skeptical",
+          gtm_jared: "skeptical",
+          critic_silas: "skeptical",
+        },
+      },
     });
+    expect(mockUpdateEq).toHaveBeenCalledWith("id", "val-123");
+    expect(mockUpdateProfileEq).toHaveBeenCalledWith("profile_id", "user-123");
+  });
+
+  it("reports a missing simulator schema instead of masking it as a missing validation", async () => {
+    _mockGetUser.mockResolvedValue({ data: { user: { id: "user-123" } } });
+
+    const mockSingle = vi.fn().mockResolvedValue({
+      data: null,
+      error: { message: "column pitch_validations.simulator_session does not exist" },
+    });
+    _mockFrom.mockReturnValue({
+      select: vi.fn().mockReturnValue({
+        eq: vi.fn().mockReturnValue({
+          eq: vi.fn().mockReturnValue({ single: mockSingle }),
+        }),
+      }),
+    });
+
+    const res = await initiatePitchSimulation("val-123");
+
+    expect(res.error).toBe("Pitch simulator database setup is incomplete. Apply the latest Supabase migration and try again.");
   });
 
   it("submitSimulatorAnswer evaluates previous answer and switches agents dynamically", async () => {
@@ -119,11 +159,16 @@ describe("AI Investor Syndicate Simulation Actions", () => {
 
     const mockSelect = vi.fn().mockReturnValue({
       eq: vi.fn().mockReturnValue({
-        single: mockSingle
+        eq: vi.fn().mockReturnValue({
+          single: mockSingle
+        })
       })
     });
 
-    const mockUpdateEq = vi.fn().mockResolvedValue({ error: null });
+    const mockUpdateProfileEq = vi.fn().mockResolvedValue({ error: null });
+    const mockUpdateEq = vi.fn().mockReturnValue({
+      eq: mockUpdateProfileEq,
+    });
     const mockUpdate = vi.fn().mockReturnValue({
       eq: mockUpdateEq
     });
@@ -154,5 +199,7 @@ describe("AI Investor Syndicate Simulation Actions", () => {
     
     // Previous VC's sentiment should be updated (not defaulted anymore, or dynamically graded)
     expect(res.data?.chat[0].sentiment).toBeDefined();
+    expect(mockUpdateEq).toHaveBeenCalledWith("id", "val-123");
+    expect(mockUpdateProfileEq).toHaveBeenCalledWith("profile_id", "user-123");
   });
 });

@@ -10,7 +10,7 @@ export default async function AuthLayout({
   await redirectIfAuthenticated("/dashboard");
 
   return (
-    <div className="enterprise-shell flex min-h-screen relative overflow-hidden bg-slate-950/10">
+    <div className="page-shell enterprise-shell flex min-h-screen relative overflow-hidden bg-slate-950/10">
       {/* Background Mesh elements */}
       <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-blue-500/10 blur-[120px] rounded-full pointer-events-none animate-pulse-subtle" />
       <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-violet-500/10 blur-[120px] rounded-full pointer-events-none animate-pulse-subtle" />
@@ -70,4 +70,3 @@ export default async function AuthLayout({
     </div>
   );
 }
-

@@ -26,7 +26,7 @@ export function WorkflowTimeline({ items }: WorkflowTimelineProps) {
   const lineHeight = useTransform(scrollYProgress, [0, 1], ["0%", "100%"]);
 
   return (
-    <div ref={containerRef} className="grid gap-16 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
+    <div ref={containerRef} className="relative grid gap-16 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
       <div>
         <span className="mb-3.5 inline-flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3.5 py-1.5 text-xs font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-widest font-display shadow-sm">
           Operating Loop

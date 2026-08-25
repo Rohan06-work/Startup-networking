@@ -2,7 +2,7 @@ import { create } from "zustand";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database.types";
 import type { Notification } from "@/types/notification.types";
-import { playNotificationSound } from "@/lib/utils/sound";
+import { playNotificationSound } from "../lib/utils/sound";
 import { useUserStore } from "@/stores/useUserStore";
 
 const MAX_VISIBLE_TOASTS = 5;

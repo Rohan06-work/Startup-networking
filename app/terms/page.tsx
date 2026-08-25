@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/navigation/footer";
 import { FileText, Sparkles } from "lucide-react";
+import { companyContact } from "@/lib/site-contact";
 
 export const metadata: Metadata = {
   title: "Terms of Service | StartupSync",
@@ -12,7 +13,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <div className="relative flex min-h-screen flex-col bg-background overflow-hidden">
+    <div className="page-shell relative flex min-h-screen flex-col bg-background overflow-hidden">
       {/* Ambient background decoration */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="absolute top-[-10%] left-[-10%] h-[600px] w-[600px] rounded-full bg-blue-500/10 blur-[130px] animate-float-orb-1 animate-pulse-glow" />
@@ -205,8 +206,8 @@ export default function TermsPage() {
                 </h2>
                 <p className="text-xs text-muted-foreground font-semibold leading-relaxed">
                   Questions about these Terms can be sent to{" "}
-                  <a href="mailto:hello@startupsync.app" className="font-bold text-blue-600 dark:text-blue-400 hover:underline">
-                    hello@startupsync.app
+                  <a href={`mailto:${companyContact.email}`} className="font-bold text-blue-600 dark:text-blue-400 hover:underline">
+                    {companyContact.email}
                   </a>
                   . You can also use our{" "}
                   <Link href="/contact" className="font-bold text-blue-600 dark:text-blue-400 hover:underline">

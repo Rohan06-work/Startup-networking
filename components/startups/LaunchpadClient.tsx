@@ -1,8 +1,16 @@
 "use client";
 
-import React, { useState, useTransition, useMemo } from "react";
-import { Rocket, Trophy, Calendar, Sparkles, TrendingUp, X, Upload, Flame, Star, Clock } from "lucide-react";
+import React, { useMemo, useState, useTransition } from "react";
+import { Flame, Rocket, Star, Trophy, Clock } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { Button } from "../ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "../ui/dialog";
 import { LaunchCard } from "./LaunchCard";
 import { createLaunch } from "@/lib/actions/launch.actions";
 
@@ -12,9 +20,22 @@ interface LaunchpadClientProps {
   currentUserId: string;
 }
 
+type LaunchSort = "trending" | "top" | "newest";
+
+const sortOptions: Array<{
+  value: LaunchSort;
+  label: string;
+  description: string;
+  icon: typeof Flame;
+}> = [
+  { value: "trending", label: "Trending", description: "Community momentum", icon: Flame },
+  { value: "top", label: "Top voted", description: "Most votes", icon: Star },
+  { value: "newest", label: "Newest", description: "Recently launched", icon: Clock },
+];
+
 export function LaunchpadClient({ initialLaunches, ownedStartups, currentUserId }: LaunchpadClientProps) {
-  const [launches, setLaunches] = useState(initialLaunches);
-  const [sortBy, setSortBy] = useState<"trending" | "top" | "newest">("trending");
+  const router = useRouter();
+  const [sortBy, setSortBy] = useState<LaunchSort>("trending");
   const [showModal, setShowModal] = useState(false);
   const [isPending, startTransition] = useTransition();
 
@@ -26,6 +47,20 @@ export function LaunchpadClient({ initialLaunches, ownedStartups, currentUserId 
   const [productUrl, setProductUrl] = useState("");
   const [thumbnailUrl, setThumbnailUrl] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
+
+  const resetForm = () => {
+    setTitle("");
+    setTagline("");
+    setDescription("");
+    setProductUrl("");
+    setThumbnailUrl("");
+    setFormError(null);
+  };
+
+  const handleDialogChange = (open: boolean) => {
+    setShowModal(open);
+    if (!open) resetForm();
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,16 +83,14 @@ export function LaunchpadClient({ initialLaunches, ownedStartups, currentUserId 
       if (res.error) {
         setFormError(res.error);
       } else {
-        // Success
-        setShowModal(false);
-        // Refresh local data
-        window.location.reload();
+        handleDialogChange(false);
+        router.refresh();
       }
     });
   };
 
   const sortedLaunches = useMemo(() => {
-    const list = [...launches];
+    const list = [...initialLaunches];
     if (sortBy === "top") {
       return list.sort((a, b) => (b.votes_count || 0) - (a.votes_count || 0));
     }
@@ -65,48 +98,41 @@ export function LaunchpadClient({ initialLaunches, ownedStartups, currentUserId 
       return list.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
     }
     return list.sort((a, b) => b.trending_score - a.trending_score);
-  }, [launches, sortBy]);
+  }, [initialLaunches, sortBy]);
 
   return (
     <div className="space-y-8">
-      {/* Date Switcher & Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-white/5 pb-4">
-        <div className="flex gap-2">
-          <button 
-            onClick={() => setSortBy("trending")}
-            className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-black uppercase tracking-wider transition-all duration-300 ${
-              sortBy === "trending" 
-                ? "bg-brand-500/10 border border-brand-500/20 text-brand-400"
-                : "text-zinc-500 hover:text-white"
-            }`}
-          >
-            <Flame className="h-4 w-4" />
-            Trending Hotness
-          </button>
-          <button 
-            onClick={() => setSortBy("top")}
-            className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-black uppercase tracking-wider transition-all duration-300 ${
-              sortBy === "top" 
-                ? "bg-brand-500/10 border border-brand-500/20 text-brand-400"
-                : "text-zinc-500 hover:text-white"
-            }`}
-          >
-            <Star className="h-4 w-4" />
-            Top Voted
-          </button>
-          <button 
-            onClick={() => setSortBy("newest")}
-            className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-black uppercase tracking-wider transition-all duration-300 ${
-              sortBy === "newest" 
-                ? "bg-brand-500/10 border border-brand-500/20 text-brand-400"
-                : "text-zinc-500 hover:text-white"
-            }`}
-          >
-            <Clock className="h-4 w-4" />
-            Newest
-          </button>
+      <div className="flex flex-col gap-4 border-b border-border/70 pb-5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="text-sm font-semibold text-foreground">Discover launches</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {initialLaunches.length === 1 ? "1 launch" : `${initialLaunches.length} launches`} from the StartupSync community
+          </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <div role="group" aria-label="Sort launches" className="inline-flex rounded-xl border border-border/80 bg-card/70 p-1 shadow-sm">
+            {sortOptions.map(({ value, label, description, icon: Icon }) => {
+              const isSelected = sortBy === value;
+
+              return (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={isSelected}
+                  onClick={() => setSortBy(value)}
+                  className={`inline-flex min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                    isSelected
+                      ? "bg-primary text-primary-foreground shadow-sm"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                  }`}
+                >
+                  <Icon className="h-4 w-4" aria-hidden="true" />
+                  <span>{label}</span>
+                  <span className="sr-only">, {description}</span>
+                </button>
+              );
+            })}
+          </div>
           {ownedStartups.length > 0 && (
             <Button
               variant="gradient"
@@ -127,11 +153,13 @@ export function LaunchpadClient({ initialLaunches, ownedStartups, currentUserId 
       </div>
 
       {/* Empty State */}
-      {launches.length === 0 && (
-        <div className="text-center py-24 glass-panel rounded-[2rem] border border-white/5">
-          <Trophy className="h-14 w-14 text-muted-foreground mx-auto mb-5 opacity-20" />
-          <h3 className="text-lg font-bold text-white mb-2">No launches found on the launchpad</h3>
-          <p className="text-sm text-muted-foreground">Be the first to launch and trend on the leaderboard!</p>
+      {initialLaunches.length === 0 && (
+        <div className="rounded-[2rem] border border-dashed border-border/80 bg-card/60 px-6 py-20 text-center shadow-sm">
+          <Trophy className="mx-auto mb-5 h-12 w-12 text-muted-foreground" aria-hidden="true" />
+          <h3 className="text-lg font-bold text-foreground">The Launchpad is ready for its first product</h3>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
+            Share what you built, why it matters, and where the community can try it.
+          </p>
           {ownedStartups.length > 0 && (
             <Button
               variant="gradient"
@@ -144,31 +172,27 @@ export function LaunchpadClient({ initialLaunches, ownedStartups, currentUserId 
         </div>
       )}
 
-      {/* Launch Modal */}
-      {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="w-full max-w-lg bg-zinc-950 border border-zinc-800 rounded-3xl p-6 relative overflow-hidden shadow-2xl">
-            <div className="absolute top-0 right-0 w-48 h-48 bg-brand-500/5 blur-[50px] rounded-full pointer-events-none" />
-            
-            <div className="flex items-center justify-between border-b border-zinc-850 pb-4 mb-5">
-              <h3 className="font-display font-black text-lg text-white flex items-center gap-2">
-                <Rocket className="h-5 w-5 text-brand-400" /> Launch Startup
-              </h3>
-              <button
-                onClick={() => setShowModal(false)}
-                className="p-1 rounded-lg bg-zinc-900 text-zinc-400 hover:text-white"
-              >
-                <X className="h-4.5 w-4.5" />
-              </button>
-            </div>
+      <Dialog open={showModal} onOpenChange={handleDialogChange}>
+        <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-3xl border-border/80 bg-card p-0 shadow-2xl sm:max-w-xl">
+          <DialogHeader className="border-b border-border/70 px-6 py-5 pr-14 text-left">
+            <DialogTitle className="flex items-center gap-2 font-display text-xl font-bold text-foreground">
+              <Rocket className="h-5 w-5 text-primary" aria-hidden="true" />
+              Launch your startup
+            </DialogTitle>
+            <DialogDescription className="leading-6">
+              Give builders a clear reason to explore what you have shipped.
+            </DialogDescription>
+          </DialogHeader>
 
-            <form onSubmit={handleSubmit} className="space-y-4 text-left">
+          <form onSubmit={handleSubmit} className="space-y-5 p-6 text-left">
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Select Startup Profile</label>
+                <label htmlFor="launch-startup" className="text-sm font-semibold text-foreground">Startup profile</label>
                 <select
+                  id="launch-startup"
+                  name="startup_id"
                   value={selectedStartupId}
                   onChange={(e) => setSelectedStartupId(e.target.value)}
-                  className="rounded-xl border border-zinc-850 bg-zinc-900 px-3 py-2.5 text-xs text-white outline-none focus:border-brand-500/40"
+                  className="field-surface w-full text-sm"
                 >
                   {ownedStartups.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -179,63 +203,75 @@ export function LaunchpadClient({ initialLaunches, ownedStartups, currentUserId 
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Launch Title</label>
+                <label htmlFor="launch-title" className="text-sm font-semibold text-foreground">Launch title</label>
                 <input
+                  id="launch-title"
+                  name="title"
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
                   placeholder="e.g. SyncHub AI v1.0 Launch"
-                  className="rounded-xl border border-zinc-850 bg-zinc-900 px-3.5 py-2.5 text-xs text-white outline-none focus:border-brand-500/40"
+                  className="field-surface w-full text-sm"
                 />
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Tagline</label>
+                <label htmlFor="launch-tagline" className="text-sm font-semibold text-foreground">Tagline</label>
                 <input
+                  id="launch-tagline"
+                  name="tagline"
                   required
                   value={tagline}
                   onChange={(e) => setTagline(e.target.value)}
                   placeholder="e.g. AI-driven cofounder matchmaking platform"
-                  className="rounded-xl border border-zinc-850 bg-zinc-900 px-3.5 py-2.5 text-xs text-white outline-none focus:border-brand-500/40"
+                  className="field-surface w-full text-sm"
                 />
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Product / Live URL</label>
+                <label htmlFor="launch-product-url" className="text-sm font-semibold text-foreground">Product URL</label>
                 <input
+                  id="launch-product-url"
+                  name="product_url"
                   required
                   type="url"
                   value={productUrl}
                   onChange={(e) => setProductUrl(e.target.value)}
                   placeholder="https://..."
-                  className="rounded-xl border border-zinc-850 bg-zinc-900 px-3.5 py-2.5 text-xs text-white outline-none focus:border-brand-500/40"
+                  className="field-surface w-full text-sm"
                 />
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Thumbnail URL</label>
+                <label htmlFor="launch-thumbnail-url" className="text-sm font-semibold text-foreground">Thumbnail URL <span className="font-normal text-muted-foreground">(optional)</span></label>
                 <input
+                  id="launch-thumbnail-url"
+                  name="thumbnail_url"
                   type="url"
                   value={thumbnailUrl}
                   onChange={(e) => setThumbnailUrl(e.target.value)}
                   placeholder="https://images.unsplash.com/..."
-                  className="rounded-xl border border-zinc-850 bg-zinc-900 px-3.5 py-2.5 text-xs text-white outline-none focus:border-brand-500/40"
+                  className="field-surface w-full text-sm"
                 />
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-zinc-400">Short Description</label>
+                <label htmlFor="launch-description" className="text-sm font-semibold text-foreground">What did you ship? <span className="font-normal text-muted-foreground">(optional)</span></label>
                 <textarea
+                  id="launch-description"
+                  name="description"
                   rows={3}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Tell the community about what you shipped, who it is for, and how they can get started..."
-                  className="rounded-xl border border-zinc-850 bg-zinc-900 px-3.5 py-2 text-xs text-white outline-none focus:border-brand-500/40 resize-none"
+                  className="field-surface min-h-28 w-full resize-y text-sm"
                 />
               </div>
 
               {formError && (
-                <p className="text-xs text-rose-500 font-bold">{formError}</p>
+                <p role="alert" className="rounded-xl border border-destructive/25 bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive">
+                  {formError}
+                </p>
               )}
 
               <Button
@@ -245,12 +281,11 @@ export function LaunchpadClient({ initialLaunches, ownedStartups, currentUserId 
                 variant="gradient"
                 className="w-full h-11 rounded-xl font-bold shadow-lg"
               >
-                Launch Startup Live
+                Publish launch
               </Button>
-            </form>
-          </div>
-        </div>
-      )}
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

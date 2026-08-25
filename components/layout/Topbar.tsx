@@ -90,12 +90,12 @@ export function Topbar({ profile }: TopbarProps) {
             <span>K</span>
           </button>
 
-          <Link href="/dashboard/startups/new" aria-label="Create a startup">
-            <Button variant="outline" size="sm" className="hidden md:flex items-center gap-1.5 rounded-xl border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400 font-bold hover:bg-blue-500/20 text-xs">
+          <Button asChild variant="outline" size="sm" className="hidden md:flex items-center gap-1.5 rounded-xl border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400 font-bold hover:bg-blue-500/20 text-xs">
+            <Link href="/dashboard/startups/new" aria-label="Create a startup">
               <Plus className="h-4 w-4" />
               <span>New</span>
-            </Button>
-          </Link>
+            </Link>
+          </Button>
 
           <Link
             href="/dashboard/messages"

@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Search, Rocket, Users, ArrowRight, ChevronDown, TrendingUp, Zap, Star } from "lucide-react";
+import { Search, Rocket, Users, ArrowRight, ChevronDown, TrendingUp, Zap, Star, Plus } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/navigation/footer";
-import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/actions/auth.actions";
 import { startupRepository, profileRepository, platformIntelligenceService } from "@/src/config/dependencies";
 
@@ -96,17 +95,25 @@ export default async function StartupsPage({
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 relative z-10 animate-rise-in">
 
           {/* ── Hero Header ─────────────────────────────────────────────── */}
-          <div className="mb-14 text-center md:text-left">
-            <div className="inline-flex items-center gap-2 rounded-full border border-blue-500/20 bg-blue-500/10 dark:bg-blue-500/20 px-4 py-1.5 text-sm font-bold text-blue-700 dark:text-blue-400 mb-6 shadow-sm">
-              <Rocket className="h-4 w-4" />
-              {startups.length}+ startups actively building
+          <div className="mb-14 flex flex-col gap-6 text-center md:flex-row md:items-end md:justify-between md:text-left">
+            <div className="max-w-3xl">
+              <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-blue-500/20 bg-blue-500/10 px-4 py-1.5 text-sm font-bold text-blue-700 shadow-sm dark:bg-blue-500/20 dark:text-blue-400">
+                <Rocket className="h-4 w-4" />
+                {startups.length}+ startups actively building
+              </div>
+              <h1 className="mb-5 font-display text-5xl font-black leading-[1.05] tracking-tight text-slate-900 dark:text-white md:text-7xl">
+                Discover the <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 bg-clip-text text-transparent">next big thing</span>
+              </h1>
+              <p className="mx-auto max-w-2xl text-xl font-semibold leading-relaxed text-slate-600 dark:text-zinc-400 md:mx-0">
+                Browse startups building the future across every industry. Find your next mission, co-found, invest early, or join as a builder.
+              </p>
             </div>
-            <h1 className="text-5xl md:text-7xl font-display font-black tracking-tight leading-[1.05] mb-5 text-slate-900 dark:text-white">
-              Discover the <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 bg-clip-text text-transparent">next big thing</span>
-            </h1>
-            <p className="text-xl text-slate-600 dark:text-zinc-400 font-semibold leading-relaxed max-w-2xl mx-auto md:mx-0">
-              Browse startups building the future across every industry. Find your next mission, co-found, invest early, or join as a builder.
-            </p>
+            <Link
+              href={currentUser ? "/dashboard/startups/new" : "/login?next=/dashboard/startups/new"}
+              className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 text-sm font-black text-white shadow-lg shadow-slate-900/10 transition-all hover:-translate-y-0.5 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:bg-white dark:text-slate-900 dark:hover:bg-zinc-200"
+            >
+              <Plus className="h-4 w-4" /> Launch a startup
+            </Link>
           </div>
 
           {/* ── Search & Filters ─────────────────────────────────────────── */}
@@ -151,12 +158,12 @@ export default async function StartupsPage({
                   className="w-full h-16 rounded-2xl border border-white/50 dark:border-zinc-800/50 bg-white/40 dark:bg-zinc-900/40 px-5 text-sm font-bold text-slate-800 dark:text-white shadow-sm backdrop-blur-md focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500/40 appearance-none cursor-pointer pr-10"
                 >
                   <option value="" className="dark:bg-zinc-950">All Stages</option>
-                  <option value="Idea" className="dark:bg-zinc-950">Idea</option>
-                  <option value="MVP" className="dark:bg-zinc-950">MVP</option>
-                  <option value="Pre-Seed" className="dark:bg-zinc-950">Pre-Seed</option>
-                  <option value="Seed" className="dark:bg-zinc-950">Seed</option>
-                  <option value="Series A" className="dark:bg-zinc-950">Series A</option>
-                  <option value="Series B" className="dark:bg-zinc-950">Series B</option>
+                  <option value="idea" className="dark:bg-zinc-950">Idea</option>
+                  <option value="pre-seed" className="dark:bg-zinc-950">Pre-seed</option>
+                  <option value="seed" className="dark:bg-zinc-950">Seed</option>
+                  <option value="series-a" className="dark:bg-zinc-950">Series A</option>
+                  <option value="series-b" className="dark:bg-zinc-950">Series B</option>
+                  <option value="growth" className="dark:bg-zinc-950">Growth</option>
                 </select>
                 <ChevronDown className="absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 pointer-events-none" />
               </div>

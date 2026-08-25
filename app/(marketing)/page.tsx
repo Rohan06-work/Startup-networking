@@ -55,7 +55,7 @@ export const metadata: Metadata = {
     siteName: "StartupSync",
     images: [
       {
-        url: "/opengraph-image.png",
+        url: "/opengraph-image",
         width: 1200,
         height: 630,
         alt: "StartupSync Platform Preview",
@@ -68,7 +68,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "StartupSync — The Ultimate Value Platform for Startups",
     description: "Accelerate your startup's growth. Connect with verified builders, track founder velocity logs, and access real value to scale your startup.",
-    images: ["/twitter-image.png"],
+    images: ["/twitter-image"],
   },
 };
 

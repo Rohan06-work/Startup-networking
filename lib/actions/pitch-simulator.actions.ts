@@ -1,208 +1,271 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { GoogleGenerativeAI } from "@google/generative-ai";
-import { getEffectiveGeminiApiKey } from "@/lib/actions/key.actions";
 import type { ActionResult } from "@/types/app.types";
 import { SYNDICATE_MEMBERS } from "@/lib/data/pitch-simulator.data";
+import type { CoachingSession } from "@/lib/data/pitch-simulator.data";
+import type { Json } from "@/types/database.types";
+import {
+  createLocalMarketMap,
+  evaluateInvestorAnswer,
+  getOpeningInvestorQuestion,
+  getSyndicateMember,
+  computeInvestmentLikelihood,
+} from "@/lib/ai/local-pitch-coach";
 
 // Re-export types only (not the const) so consumers can import types from here
 export type { ChatMessage, SyndicateMember, CompetitorCoordinate } from "@/lib/data/pitch-simulator.data";
 
+const DEFAULT_SESSION: CoachingSession = {
+  round: 0,
+  askedQuestionIds: [],
+  unresolvedObjections: [],
+  perAgentSentiment: {
+    gp_elena: "skeptical",
+    finance_marcus: "skeptical",
+    tech_evelyn: "skeptical",
+    gtm_jared: "skeptical",
+    critic_silas: "skeptical",
+  },
+};
+
+type ChatMessage = import("@/lib/data/pitch-simulator.data").ChatMessage;
+
+function createDefaultSession(): CoachingSession {
+  return {
+    ...DEFAULT_SESSION,
+    askedQuestionIds: [],
+    unresolvedObjections: [],
+    perAgentSentiment: { ...DEFAULT_SESSION.perAgentSentiment },
+  };
+}
+
+function isRecord(value: unknown): value is { [key: string]: Json | undefined } {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function parseChatHistory(value: Json | null): ChatMessage[] {
+  if (!Array.isArray(value)) return [];
+
+  return value.flatMap((message) => {
+    if (!isRecord(message) || (message.role !== "vc" && message.role !== "founder") || typeof message.content !== "string") {
+      return [];
+    }
+
+    return [{
+      role: message.role,
+      content: message.content,
+      ...(typeof message.agentId === "string" ? { agentId: message.agentId } : {}),
+      ...(typeof message.agentName === "string" ? { agentName: message.agentName } : {}),
+      ...(typeof message.agentAvatar === "string" ? { agentAvatar: message.agentAvatar } : {}),
+      ...(typeof message.agentRole === "string" ? { agentRole: message.agentRole } : {}),
+      ...(message.sentiment === "bullish" || message.sentiment === "skeptical" || message.sentiment === "bearish" ? { sentiment: message.sentiment } : {}),
+      ...(typeof message.coachingTip === "string" ? { coachingTip: message.coachingTip } : {}),
+      ...(message.answerQuality === "excellent" || message.answerQuality === "good" || message.answerQuality === "weak" || message.answerQuality === "deflected" ? { answerQuality: message.answerQuality } : {}),
+    }];
+  });
+}
+
+function parseSession(value: Json | null): CoachingSession | null {
+  if (!isRecord(value) || typeof value.round !== "number" || !Array.isArray(value.askedQuestionIds) || !Array.isArray(value.unresolvedObjections) || !isRecord(value.perAgentSentiment)) {
+    return null;
+  }
+
+  const sentiment = value.perAgentSentiment;
+  if (!Object.values(sentiment).every((entry) => entry === "bullish" || entry === "skeptical" || entry === "bearish")) {
+    return null;
+  }
+
+  return {
+    round: value.round,
+    askedQuestionIds: value.askedQuestionIds.filter((id): id is string => typeof id === "string"),
+    unresolvedObjections: value.unresolvedObjections.flatMap((objection) => {
+      if (!isRecord(objection) || typeof objection.agentId !== "string" || typeof objection.objectionText !== "string" || typeof objection.raisedAtRound !== "number") return [];
+      return [{ agentId: objection.agentId, objectionText: objection.objectionText, raisedAtRound: objection.raisedAtRound }];
+    }),
+    perAgentSentiment: sentiment as CoachingSession["perAgentSentiment"],
+  };
+}
+
+function toJson(value: ChatMessage[] | CoachingSession): Json {
+  return JSON.parse(JSON.stringify(value)) as Json;
+}
+
+function getValidationLoadError(error: { message: string }): string {
+  if (error.message.includes("simulator_session")) {
+    return "Pitch simulator database setup is incomplete. Apply the latest Supabase migration and try again.";
+  }
+
+  console.error("Failed to load pitch validation:", error);
+  return "Unable to load this pitch validation. Please try again.";
+}
+
 /**
  * Initiates an AI VC Pitch Simulation for a validated pitch idea.
- * Uses Google Generative AI (Gemini) to generate tough, incisive opening questions from an AI VC Syndicate.
- *
- * @param validationId - The ID of the pitch validation entry in `pitch_validations`
- * @returns An ActionResult containing the initial syndicate chat message history
+ * Uses the local coaching engine to generate a varied, context-specific
+ * opening question from Elena Rostova (GP).
  */
-export async function initiatePitchSimulation(validationId: string): Promise<ActionResult<{ chat: import("@/lib/data/pitch-simulator.data").ChatMessage[] }>> {
+export async function initiatePitchSimulation(
+  validationId: string
+): Promise<ActionResult<{ chat: import("@/lib/data/pitch-simulator.data").ChatMessage[]; session: CoachingSession; investmentLikelihood: number }>> {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   if (!user) return { data: null, error: "Not authenticated" };
 
   try {
-    const { data: validation } = await supabase
+    const { data: validation, error: validationError } = await supabase
       .from("pitch_validations")
-      .select("idea_name, tagline, description, industry, simulator_chat")
+      .select("idea_name, tagline, description, industry, simulator_chat, simulator_session")
       .eq("id", validationId)
+      .eq("profile_id", user.id)
       .single();
 
+    if (validationError) return { data: null, error: getValidationLoadError(validationError) };
     if (!validation) return { data: null, error: "Validation not found" };
 
-    type ChatMessage = import("@/lib/data/pitch-simulator.data").ChatMessage;
-    const chatHistory = (validation as any).simulator_chat as ChatMessage[] || [];
-    if (chatHistory.length > 0) {
-      return { data: { chat: chatHistory }, error: null };
+    const chatHistory = parseChatHistory(validation.simulator_chat);
+    const existingSession = parseSession(validation.simulator_session);
+
+    // Return existing session if it has messages
+    if (chatHistory.length > 0 && existingSession) {
+      const investmentLikelihood = computeInvestmentLikelihood(existingSession.perAgentSentiment);
+      return { data: { chat: chatHistory, session: existingSession, investmentLikelihood }, error: null };
     }
 
-    // Generate opening question using the Syndicate GP Elena Rostova
-    const prompt = `
-      You are Elena Rostova (General Partner), a member of an elite AI VC Investor Syndicate.
-      You are listening to a pitch:
-      Startup Name: ${validation.idea_name}
-      Tagline: ${validation.tagline || ""}
-      Industry: ${validation.industry || ""}
-      Description: ${validation.description}
-
-      Ask the founder one hard, incisive opening question tailored to your focus: PMF, customer persona, and acquisition channels. Be tough but professional. Keep it under 3 sentences.
-      Return your response in strict JSON format:
+    // Generate a varied opening question from Elena
+    const opening = getOpeningInvestorQuestion(
       {
-        "agentId": "gp_elena",
-        "question": "The opening question text..."
-      }
-    `;
+        ideaName: validation.idea_name,
+        tagline: validation.tagline,
+        industry: validation.industry,
+        description: validation.description,
+      },
+      SYNDICATE_MEMBERS
+    );
 
-    const userGeminiKey = await getEffectiveGeminiApiKey(user.id);
-    const apiKey = userGeminiKey || process.env.GEMINI_API_KEY;
-
-    let agentId = "gp_elena";
-    let openingQuestion = `Hi, thanks for sharing ${validation.idea_name}. Who is your exact customer persona and how do you plan to acquire your first 50 users without paid advertising?`;
-
-    if (apiKey) {
-      try {
-        const genAI = new GoogleGenerativeAI(apiKey);
-        const model = genAI.getGenerativeModel({ 
-          model: "gemini-1.5-flash",
-          generationConfig: { responseMimeType: "application/json" }
-        });
-        const result = await model.generateContent(prompt);
-        const text = result.response.text();
-        const cleaned = text.replace(/```json/g, "").replace(/```/g, "").trim();
-        const parsed = JSON.parse(cleaned);
-        if (parsed.agentId) agentId = parsed.agentId;
-        if (parsed.question) openingQuestion = parsed.question;
-      } catch (err) {
-        console.error("Gemini opening question generation error:", err);
-      }
-    }
-
-    const activeAgent = SYNDICATE_MEMBERS.find(m => m.id === agentId) || SYNDICATE_MEMBERS[0];
-    const firstMsg: ChatMessage = { 
-      role: "vc", 
-      content: openingQuestion,
+    const activeAgent = getSyndicateMember(opening.agentId, SYNDICATE_MEMBERS);
+    const firstMsg: ChatMessage = {
+      role: "vc",
+      content: opening.question,
       agentId: activeAgent.id,
       agentName: activeAgent.name,
       agentAvatar: activeAgent.avatar,
       agentRole: activeAgent.role,
-      sentiment: "skeptical"
+      sentiment: "skeptical",
+      coachingTip: "💡 Tip: Answer with specific evidence — customer names, metrics, or a recent conversation. Generalities signal unvalidated assumptions.",
     };
-    
-    const newChat = [firstMsg];
+
+    const newChat: ChatMessage[] = [firstMsg];
+    const initialSession: CoachingSession = {
+      ...DEFAULT_SESSION,
+      round: 1,
+      askedQuestionIds: [opening.questionId],
+    };
 
     const { error: updateError } = await supabase
       .from("pitch_validations")
-      .update({ simulator_chat: newChat as any })
-      .eq("id", validationId);
+      .update({
+        simulator_chat: toJson(newChat),
+        simulator_session: toJson(initialSession),
+      })
+      .eq("id", validationId)
+      .eq("profile_id", user.id);
 
     if (updateError) throw updateError;
 
-    return { data: { chat: newChat }, error: null };
+    return { data: { chat: newChat, session: initialSession, investmentLikelihood: 30 }, error: null };
   } catch (error: any) {
     console.error("Failed to initiate pitch simulation:", error);
     return { data: null, error: error.message || "Failed to start simulation" };
   }
 }
 
-export async function submitSimulatorAnswer(validationId: string, answer: string): Promise<ActionResult<{ chat: import("@/lib/data/pitch-simulator.data").ChatMessage[] }>> {
+/**
+ * Processes a founder's answer, runs it through the rich agent brain,
+ * and returns the updated chat history with the next VC response.
+ */
+export async function submitSimulatorAnswer(
+  validationId: string,
+  answer: string
+): Promise<ActionResult<{ chat: import("@/lib/data/pitch-simulator.data").ChatMessage[]; session: CoachingSession; investmentLikelihood: number }>> {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   if (!user) return { data: null, error: "Not authenticated" };
 
   try {
-    const { data: validation } = await supabase
+    const { data: validation, error: validationError } = await supabase
       .from("pitch_validations")
-      .select("idea_name, tagline, description, industry, simulator_chat, viability_score, pmf_score")
+      .select("idea_name, tagline, description, industry, simulator_chat, simulator_session, viability_score, pmf_score")
       .eq("id", validationId)
+      .eq("profile_id", user.id)
       .single();
 
+    if (validationError) return { data: null, error: getValidationLoadError(validationError) };
     if (!validation) return { data: null, error: "Validation not found" };
 
-    type ChatMessage = import("@/lib/data/pitch-simulator.data").ChatMessage;
-    const chatHistory = (validation as any).simulator_chat as ChatMessage[] || [];
-    
-    // Create new message for the founder
+    const chatHistory = parseChatHistory(validation.simulator_chat);
+    const session = parseSession(validation.simulator_session) ?? createDefaultSession();
+
+    // Append founder's answer optimistically
     const updatedChat: ChatMessage[] = [...chatHistory, { role: "founder", content: answer }];
 
-    // Compile chat transcript for the AI syndicate
-    const chatTranscript = updatedChat
-      .map((msg) => `${msg.role === "vc" ? `${msg.agentName} (${msg.agentRole})` : "Founder"}: ${msg.content}`)
-      .join("\n");
+    // Collect all previous founder answers for contradiction detection
+    const previousFounderAnswers = chatHistory.filter((m) => m.role === "founder").map((m) => m.content);
 
-    const lastVcMsg = chatHistory.findLast(msg => msg.role === "vc");
-    const lastAgentName = lastVcMsg?.agentName || "Elena Rostova";
+    // Determine which agent spoke last
+    const lastVcMsg = chatHistory.findLast((msg) => msg.role === "vc");
     const lastAgentId = lastVcMsg?.agentId || "gp_elena";
 
-    const prompt = `
-      You are a panel of 5 specialized VC partner agents conducting a pitch meeting.
-      Startup Details:
-      - Name: ${validation.idea_name}
-      - Description: ${validation.description}
-
-      The Syndicate Members are:
-      1. gp_elena (Elena Rostova - General Partner): Focuses on Product-Market Fit, customer acquisition, and market size.
-      2. finance_marcus (Marcus Sterling - Managing Director): Focuses on capital efficiency, margins, pricing models, and cash runway.
-      3. tech_evelyn (Dr. Evelyn Thorne - Technical Partner): Focuses on technical defensibility, unique IP, database architecture, and performance.
-      4. gtm_jared (Jared Vance - GTM Growth Partner): Focuses on distribution, sales cycles, customer acquisition costs, and marketing hooks.
-      5. critic_silas (Silas Vance - Skeptical Investor): Focuses on competitor threat, execution traps, and business model flaws.
-
-      Meeting Transcript:
-      ${chatTranscript}
-
-      Your task is to:
-      1. Grade the founder's last answer from the perspective of ${lastAgentName} (agentId: ${lastAgentId}). Return their updated sentiment towards the pitch: "bullish" (satisfactory/metrics-based), "skeptical" (average/vague), or "bearish" (deflected/poor response).
-      2. Determine the next Syndicate Member to ask a question. They can interject dynamically based on the conversation flow (e.g. tech questions trigger Evelyn, distribution questions trigger Jared).
-      3. Generate the response for the selected next Syndicate Member. They must address the founder, critique their answer, and ask ONE hard follow-up question. Maintain objection memory. Keep the response under 4 sentences.
-
-      Return your response in strict JSON format:
+    // Run the full evaluation engine
+    const evalResult = evaluateInvestorAnswer(
       {
-        "previousAgentSentiment": "bullish" | "skeptical" | "bearish",
-        "nextAgentId": "gp_elena" | "finance_marcus" | "tech_evelyn" | "gtm_jared" | "critic_silas",
-        "response": "Critique and next question here...",
-        "nextAgentSentiment": "bullish" | "skeptical" | "bearish"
-      }
-    `;
+        ideaName: validation.idea_name,
+        tagline: validation.tagline,
+        industry: validation.industry,
+        description: validation.description,
+      },
+      lastAgentId,
+      answer,
+      session,
+      previousFounderAnswers,
+      SYNDICATE_MEMBERS
+    );
 
-    const userGeminiKey = await getEffectiveGeminiApiKey(user.id);
-    const apiKey = userGeminiKey || process.env.GEMINI_API_KEY;
+    const {
+      previousAgentSentiment,
+      answerQuality,
+      nextAgentId,
+      nextAgentSentiment,
+      response: vcResponse,
+      coachingTip,
+      updatedSession,
+      investmentLikelihood,
+    } = evalResult;
 
-    let previousAgentSentiment: "bullish" | "skeptical" | "bearish" = "skeptical";
-    let nextAgentId = "finance_marcus";
-    let vcResponse = "Understood. That is a logical approach. However, what is your unfair distribution advantage that prevents competitors from copying you immediately?";
-    let nextAgentSentiment: "bullish" | "skeptical" | "bearish" = "skeptical";
-
-    if (apiKey) {
-      try {
-        const genAI = new GoogleGenerativeAI(apiKey);
-        const model = genAI.getGenerativeModel({ 
-          model: "gemini-1.5-flash",
-          generationConfig: { responseMimeType: "application/json" }
-        });
-        const result = await model.generateContent(prompt);
-        const text = result.response.text();
-        const cleaned = text.replace(/```json/g, "").replace(/```/g, "").trim();
-        const parsed = JSON.parse(cleaned);
-        
-        if (parsed.previousAgentSentiment) previousAgentSentiment = parsed.previousAgentSentiment;
-        if (parsed.nextAgentId) nextAgentId = parsed.nextAgentId;
-        if (parsed.response) vcResponse = parsed.response;
-        if (parsed.nextAgentSentiment) nextAgentSentiment = parsed.nextAgentSentiment;
-      } catch (err) {
-        console.error("Gemini VC response generation error:", err);
-      }
-    }
-
-    // Update the sentiment of the last VC message in the local array
-    const lastVcIndex = updatedChat.findLastIndex(msg => msg.role === "vc");
+    // Retroactively update the sentiment of the agent who just received the answer
+    const lastVcIndex = updatedChat.findLastIndex((msg) => msg.role === "vc");
     if (lastVcIndex !== -1) {
       updatedChat[lastVcIndex] = {
         ...updatedChat[lastVcIndex],
-        sentiment: previousAgentSentiment
+        sentiment: previousAgentSentiment,
       };
     }
 
-    // Append the next VC message
-    const activeAgent = SYNDICATE_MEMBERS.find(m => m.id === nextAgentId) || SYNDICATE_MEMBERS[1];
+    // Also annotate the founder's answer with quality grade
+    const founderIndex = updatedChat.findLastIndex((msg) => msg.role === "founder");
+    if (founderIndex !== -1) {
+      updatedChat[founderIndex] = {
+        ...updatedChat[founderIndex],
+        answerQuality,
+      };
+    }
+
+    // Append the next VC's response
+    const activeAgent = getSyndicateMember(nextAgentId, SYNDICATE_MEMBERS);
     const finalChat: ChatMessage[] = [
       ...updatedChat,
       {
@@ -212,82 +275,85 @@ export async function submitSimulatorAnswer(validationId: string, answer: string
         agentName: activeAgent.name,
         agentAvatar: activeAgent.avatar,
         agentRole: activeAgent.role,
-        sentiment: nextAgentSentiment
-      }
+        sentiment: nextAgentSentiment,
+        coachingTip,
+      },
     ];
 
+    // Persist updated chat and session to DB
     const { error: updateError } = await supabase
       .from("pitch_validations")
-      .update({ simulator_chat: finalChat as any })
-      .eq("id", validationId);
+      .update({
+        simulator_chat: toJson(finalChat),
+        simulator_session: toJson(updatedSession),
+      })
+      .eq("id", validationId)
+      .eq("profile_id", user.id);
 
     if (updateError) throw updateError;
 
-    return { data: { chat: finalChat }, error: null };
+    return { data: { chat: finalChat, session: updatedSession, investmentLikelihood }, error: null };
   } catch (error: any) {
     console.error("Failed to submit simulator answer:", error);
     return { data: null, error: error.message || "Failed to process response" };
   }
 }
 
-export async function generateMarketMap(validationId: string): Promise<ActionResult<{ competitors: import("@/lib/data/pitch-simulator.data").CompetitorCoordinate[] }>> {
+/**
+ * Resets the simulator chat and session for a fresh run on the same validation.
+ */
+export async function resetPitchSimulation(
+  validationId: string
+): Promise<ActionResult<{ success: boolean }>> {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   if (!user) return { data: null, error: "Not authenticated" };
 
   try {
-    const { data: validation } = await supabase
+    const { error } = await supabase
+      .from("pitch_validations")
+      .update({ simulator_chat: [], simulator_session: null })
+      .eq("id", validationId)
+      .eq("profile_id", user.id);
+
+    if (error) throw error;
+    return { data: { success: true }, error: null };
+  } catch (error: any) {
+    return { data: null, error: error.message };
+  }
+}
+
+/**
+ * Generates a market positioning map for the pitch.
+ */
+export async function generateMarketMap(
+  validationId: string
+): Promise<ActionResult<{ competitors: import("@/lib/data/pitch-simulator.data").CompetitorCoordinate[] }>> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { data: null, error: "Not authenticated" };
+
+  try {
+    const { data: validation, error: validationError } = await supabase
       .from("pitch_validations")
       .select("idea_name, tagline, description, industry")
       .eq("id", validationId)
+      .eq("profile_id", user.id)
       .single();
 
+    if (validationError) return { data: null, error: getValidationLoadError(validationError) };
     if (!validation) return { data: null, error: "Validation not found" };
 
-    const prompt = `
-      You are an expert market analyst.
-      Analyze this startup concept:
-      Startup Name: ${validation.idea_name}
-      Tagline: ${validation.tagline || ""}
-      Industry: ${validation.industry || ""}
-      Description: ${validation.description}
-
-      Identify 3 direct or indirect competitors. Map them plus the user's startup onto a 2D market landscape coordinate system (0 to 100 scale).
-      The X axis is "Price/Accessibility" (0 = Expensive/Enterprise, 100 = Free/Self-Serve).
-      The Y axis is "Feature Richness/Power" (0 = Simple/Niche, 100 = Advanced/All-in-One).
-
-      Return your output strictly as a JSON array matching this format (no markdown blocks, no text):
-      [
-        { "name": "Competitor 1 Name", "x": 30, "y": 70, "description": "Short competitor description." },
-        { "name": "${validation.idea_name}", "x": 80, "y": 90, "description": "Your product: competitive positioning statement." }
-      ]
-    `;
-
-    const userGeminiKey = await getEffectiveGeminiApiKey(user.id);
-    const apiKey = userGeminiKey || process.env.GEMINI_API_KEY;
-
-    type CompetitorCoordinate = import("@/lib/data/pitch-simulator.data").CompetitorCoordinate;
-    let competitors: CompetitorCoordinate[] = [
-      { name: "Legacy Inc.", x: 20, y: 80, description: "Established enterprise vendor. Expensive and heavy setup." },
-      { name: "SaaS Lite", x: 75, y: 35, description: "Budget-friendly starter tool. Lacks advanced integrations." },
-      { name: validation.idea_name, x: 80, y: 70, description: "Your startup: democratizing advanced capabilities in this sector." }
-    ];
-
-    if (apiKey) {
-      try {
-        const genAI = new GoogleGenerativeAI(apiKey);
-        const model = genAI.getGenerativeModel({
-          model: "gemini-1.5-flash",
-          generationConfig: { responseMimeType: "application/json" }
-        });
-        const result = await model.generateContent(prompt);
-        const text = result.response.text();
-        const cleaned = text.replace(/```json/g, "").replace(/```/g, "").trim();
-        competitors = JSON.parse(cleaned);
-      } catch (err) {
-        console.error("Gemini market map generation error:", err);
-      }
-    }
+    const competitors = createLocalMarketMap({
+      ideaName: validation.idea_name,
+      tagline: validation.tagline,
+      industry: validation.industry,
+      description: validation.description,
+    });
 
     return { data: { competitors }, error: null };
   } catch (error: any) {

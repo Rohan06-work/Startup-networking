@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { Profile } from "@/types/app.types";
+import type { Profile } from "../types/app.types";
 
 interface UserState {
   profile: Profile | null;

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/navigation/footer";
+import { companyContact } from "@/lib/site-contact";
 import { ShieldCheck, Sparkles } from "lucide-react";
 
 export const metadata: Metadata = {
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <div className="relative flex min-h-screen flex-col bg-background overflow-hidden">
+    <div className="page-shell relative flex min-h-screen flex-col bg-background overflow-hidden">
       {/* Ambient background decoration */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="absolute top-[-10%] left-[-10%] h-[600px] w-[600px] rounded-full bg-blue-500/10 blur-[130px] animate-float-orb-1 animate-pulse-glow" />
@@ -115,7 +116,7 @@ export default function PrivacyPage() {
                   Your Rights
                 </h2>
                 <p className="text-xs text-muted-foreground font-semibold leading-relaxed">
-                  You can access and correct profile data, export your account, control visibility and notifications, block members, report content, or delete the account from Settings. You may also contact privacy@startupsync.app for GDPR, CCPA, or other applicable privacy requests.
+                  You can access and correct profile data, export your account, control visibility and notifications, block members, report content, or delete the account from Settings. You may also contact {companyContact.email} for GDPR, CCPA, or other applicable privacy requests.
                 </p>
               </section>
 

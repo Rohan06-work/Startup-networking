@@ -10,7 +10,6 @@ import {
   Lock,
   MapPin,
   Rocket,
-  Share2,
   TrendingUp,
   Users,
   Zap,
@@ -18,13 +17,14 @@ import {
 import { Button } from "@/components/ui/button";
 import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/navigation/footer";
-import { startupRepository, platformIntelligenceService, profileRepository } from "@/src/config/dependencies";
+import { startupRepository, platformIntelligenceService, profileRepository, launchRepository } from "@/src/config/dependencies";
 import { Badge } from "@/components/shared/Badge";
 import { formatDate, cn, cleanImageSrc } from "@/lib/utils/helpers";
 import { createClient } from "@/lib/supabase/server";
 import { getJobsByStartup } from "@/lib/queries/job.queries";
 import { StartupFollowButton } from "@/components/startups/StartupFollowButton";
 import { StartupSynergyWidget } from "@/components/startups/StartupSynergyWidget";
+import { ShareButton } from "@/components/shared/ShareButton";
 
 interface StartupDetailPageProps {
   params: Promise<{ id: string }>;
@@ -82,12 +82,7 @@ export default async function StartupDetailPage({ params }: StartupDetailPagePro
     initialFollowing = Boolean(following);
   }
 
-  const timeline = [
-    { date: "May 2026", title: "Reached 10,000 active users" },
-    { date: "Mar 2026", title: "Raised $2.5M Seed Funding" },
-    { date: "Jan 2026", title: "Launched Public Beta" },
-    { date: "Nov 2025", title: "First 100 paying customers" },
-  ];
+  const milestones = await launchRepository.getMilestones(startup.id);
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 dark:bg-[#0A0A0A] selection:bg-blue-500/30">
@@ -110,9 +105,12 @@ export default async function StartupDetailPage({ params }: StartupDetailPagePro
               <ArrowRight className="h-3.5 w-3.5 rotate-180" />
               Startup directory
             </Link>
-            <Button variant="ghost" size="icon" className="rounded-xl border border-slate-200/50 bg-white/50 text-slate-500 hover:text-blue-600 dark:border-zinc-800/50 dark:bg-zinc-900/50 dark:text-zinc-400 dark:hover:text-blue-400 shadow-sm" aria-label="Share startup">
-              <Share2 className="h-4 w-4" />
-            </Button>
+            <ShareButton
+              title={`${startup.name} on StartupSync`}
+              path={`/startups/${startup.id}`}
+              label="Share startup"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200/50 bg-white/50 text-slate-500 shadow-sm transition-all hover:scale-105 hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-zinc-800/50 dark:bg-zinc-900/50 dark:text-zinc-400 dark:hover:text-blue-400"
+            />
           </div>
 
           {/* Hero Profile Card */}
@@ -211,8 +209,9 @@ export default async function StartupDetailPage({ params }: StartupDetailPagePro
 
               <section className={sectionClass}>
                 <SectionHeader eyebrow="Momentum" title="Building in Public" />
-                <div className="relative mt-7 space-y-6 before:absolute before:bottom-2 before:left-[19px] before:top-2 before:w-px before:bg-slate-200 dark:before:bg-zinc-800">
-                  {timeline.map((item, idx) => (
+                {milestones.length > 0 ? (
+                  <div className="relative mt-7 space-y-6 before:absolute before:bottom-2 before:left-[19px] before:top-2 before:w-px before:bg-slate-200 dark:before:bg-zinc-800">
+                  {milestones.slice(0, 6).map((item: any, idx: number) => (
                     <div key={item.title} className="relative flex gap-5 pl-12 group">
                       <span className={cn(
                         "absolute left-0 top-0.5 flex h-10 w-10 items-center justify-center rounded-xl border shadow-sm transition-transform duration-300 group-hover:scale-110",
@@ -223,12 +222,20 @@ export default async function StartupDetailPage({ params }: StartupDetailPagePro
                         <TrendingUp className={cn("h-4 w-4", idx === 0 ? "text-blue-600 dark:text-blue-400" : "text-slate-400")} />
                       </span>
                       <div>
-                        <p className="text-[10px] font-black uppercase tracking-widest text-blue-600 dark:text-blue-400">{item.date}</p>
+                        <p className="text-[10px] font-black uppercase tracking-widest text-blue-600 dark:text-blue-400">{formatDate(item.achieved_at || item.created_at)}</p>
                         <p className="mt-1 text-base font-bold text-slate-900 dark:text-white leading-tight">{item.title}</p>
+                        {item.description && <p className="mt-1 text-sm font-medium leading-relaxed text-slate-500 dark:text-zinc-400">{item.description}</p>}
                       </div>
                     </div>
                   ))}
-                </div>
+                  </div>
+                ) : (
+                  <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-slate-50/50 px-5 py-8 text-center dark:border-zinc-800 dark:bg-zinc-900/20">
+                    <TrendingUp className="mx-auto h-7 w-7 text-slate-400" />
+                    <p className="mt-3 text-sm font-bold text-slate-600 dark:text-zinc-300">No milestones shared yet</p>
+                    <p className="mt-1 text-xs font-medium text-slate-500 dark:text-zinc-400">Follow this venture to catch its next update.</p>
+                  </div>
+                )}
               </section>
 
               <section className={sectionClass}>

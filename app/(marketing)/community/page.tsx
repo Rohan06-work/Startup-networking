@@ -10,7 +10,7 @@ const topics = [
 
 export default function CommunityPage() {
   return (
-    <div className="relative flex min-h-screen flex-col bg-background overflow-hidden">
+    <div className="page-shell relative flex min-h-screen flex-col bg-background overflow-hidden">
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="absolute top-[-10%] right-[-10%] h-[600px] w-[600px] rounded-full bg-violet-500/10 blur-[130px] animate-pulse-glow" />
         <div className="absolute bottom-[-10%] left-[-10%] h-[550px] w-[550px] rounded-full bg-blue-500/8 blur-[120px] animate-pulse-glow" />
