@@ -43,6 +43,7 @@ import {
 } from "@/components/marketing/MarketingData";
 import { buildLandingSnapshot } from "@/lib/marketing/landing-insights";
 import { FaqAccordion } from "@/components/marketing/FaqAccordion";
+import { PricingTeaser } from "@/components/marketing/PricingTeaser";
 
 export const metadata: Metadata = {
   title: "StartupSync — The Ultimate Value Platform for Startups",
@@ -599,6 +600,13 @@ export default async function LandingPage() {
       {/* ═══════════════════════════════════════════════════════════════ */}
       <ScrollReveal variant="fade-in">
         <FaqAccordion />
+      </ScrollReveal>
+
+      {/* ═══════════════════════════════════════════════════════════════ */}
+      {/* SECTION 11.7 — Pricing Teaser                                 */}
+      {/* ═══════════════════════════════════════════════════════════════ */}
+      <ScrollReveal variant="scale-in" stagger>
+        <PricingTeaser />
       </ScrollReveal>
 
       {/* ═══════════════════════════════════════════════════════════════ */}

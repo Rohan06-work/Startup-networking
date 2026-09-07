@@ -25,7 +25,7 @@ const PLANS = {
     features: ["Startup discovery feed", "Direct messaging", "Apply to jobs", "Profile verification", "Portfolio showcase"],
   },
   founder: {
-    id: "founder", name: "Founder", price: 49, period: "/mo",
+    id: "founder", name: "Founder", price: 19, period: "/mo",
     icon: Zap,
     gradient: "from-blue-500 to-indigo-600",
     accentBg: "bg-blue-50 dark:bg-blue-950/40",
@@ -34,7 +34,7 @@ const PLANS = {
     features: ["1 Startup profile", "Unlimited job posts", "Candidate management", "Build-in-public tools", "Founder networking", "Analytics dashboard"],
   },
   recruiter: {
-    id: "recruiter", name: "Recruiter", price: 199, period: "/mo",
+    id: "recruiter", name: "Recruiter", price: 79, period: "/mo",
     icon: Building,
     gradient: "from-violet-500 to-purple-600",
     accentBg: "bg-violet-50 dark:bg-violet-950/40",

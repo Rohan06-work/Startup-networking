@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Activity, Briefcase, PencilLine, Radio, Rocket, Search, Sparkles, Users, X } from "lucide-react";
+import { Activity, Bookmark, Briefcase, Flame, PencilLine, Radio, RefreshCw, Rocket, Search, Sparkles, Users, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { CreatePost } from "./CreatePost";
@@ -14,6 +14,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { calculateFeedTrendingScore, summarizeFeedOperations } from "@/lib/feed/operations";
 import { FeedPulse } from "./FeedPulse";
 import { getInitialFeedComposerOpen } from "@/lib/feed/composer-state";
+import { getNextFeedSpotlight, isSavedFeedPost } from "@/lib/feed/experience";
 
 const feedFilters = [
   { key: "all", label: "All", icon: Radio },
@@ -69,6 +70,9 @@ export function FeedClient({
   const [isPosting, setIsPosting] = useState(false);
   const [activeFilter, setActiveFilter] = useState<"all" | "hiring" | "updates" | "launches" | "ai_builds">(initialFilter);
   const [sortBy, setSortBy] = useState<"fit" | "latest" | "trending">("fit");
+  const [savedPostIds, setSavedPostIds] = useState<Set<string>>(() => new Set());
+  const [showSavedOnly, setShowSavedOnly] = useState(false);
+  const [lastRefreshedAt, setLastRefreshedAt] = useState<Date | null>(null);
   const [isComposerOpen, setIsComposerOpen] = useState(() =>
     getInitialFeedComposerOpen(searchParams?.get("compose"))
   );
@@ -175,6 +179,10 @@ export function FeedClient({
       return true;
     });
 
+    if (showSavedOnly) {
+      filtered = filtered.filter((post) => isSavedFeedPost(savedPostIds, post.id));
+    }
+
     // Sort logic
     return [...filtered].sort((a: any, b: any) => {
       if (sortBy === "latest") {
@@ -196,7 +204,7 @@ export function FeedClient({
       }
       return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
     });
-  }, [posts, query, activeFilter, sortBy]);
+  }, [posts, query, activeFilter, savedPostIds, showSavedOnly, sortBy]);
 
 
   const visibleSummary = useMemo(
@@ -218,6 +226,25 @@ export function FeedClient({
       ai_builds: posts.filter((p) => p.type === "ai_build").length,
     };
   }, [posts]);
+
+  const spotlightPost = useMemo(() => getNextFeedSpotlight(filteredPosts), [filteredPosts]);
+  const savedCount = savedPostIds.size;
+
+  const toggleSavedOnly = () => setShowSavedOnly((current) => !current);
+
+  const toggleSavedPost = (postId: string) => {
+    setSavedPostIds((current) => {
+      const next = new Set(current);
+      if (next.has(postId)) next.delete(postId);
+      else next.add(postId);
+      return next;
+    });
+  };
+
+  const refreshFeed = () => {
+    setLastRefreshedAt(new Date());
+    router.refresh();
+  };
 
   return (
     <div className="space-y-4">
@@ -382,16 +409,75 @@ export function FeedClient({
             {sortBy === "trending" && "Trending weighs recent discussion and repost velocity more than old totals."}
           </span>
         </div>
-        <span className="shrink-0 text-xs font-semibold tabular-nums text-muted-foreground">
-          {filteredPosts.length} {filteredPosts.length === 1 ? "post" : "posts"}
-        </span>
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleSavedOnly}
+            aria-pressed={showSavedOnly}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition-colors ${
+              showSavedOnly ? "border-amber-400/40 bg-amber-500/10 text-amber-700 dark:text-amber-300" : "border-border text-muted-foreground hover:bg-muted"
+            }`}
+          >
+            <Bookmark className={`h-3.5 w-3.5 ${showSavedOnly ? "fill-current" : ""}`} />
+            Saved {savedCount > 0 ? savedCount : ""}
+          </button>
+          <span className="text-xs font-semibold tabular-nums text-muted-foreground">
+            {filteredPosts.length} {filteredPosts.length === 1 ? "post" : "posts"}
+          </span>
+        </div>
       </div>
+
+      <div className="flex flex-col gap-3 rounded-2xl border border-indigo-500/15 bg-gradient-to-r from-indigo-500/[0.07] via-blue-500/[0.04] to-transparent p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-center gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">
+            <Flame className="h-5 w-5" />
+          </div>
+          <div className="min-w-0">
+            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-indigo-600 dark:text-indigo-300">Signal spotlight</p>
+            <p className="truncate text-sm font-bold text-foreground">
+              {spotlightPost ? `Trending now: ${spotlightPost.author.full_name || `@${spotlightPost.author.username}`}` : "Your next founder update can set the pace."}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          {spotlightPost && (
+            <button
+              type="button"
+              onClick={() => toggleSavedPost(spotlightPost.id)}
+              aria-pressed={isSavedFeedPost(savedPostIds, spotlightPost.id)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-500/20 bg-background/70 px-3 py-2 text-xs font-bold text-indigo-700 transition-colors hover:bg-indigo-500/10 dark:text-indigo-300"
+            >
+              <Bookmark className={`h-3.5 w-3.5 ${isSavedFeedPost(savedPostIds, spotlightPost.id) ? "fill-current" : ""}`} />
+              {isSavedFeedPost(savedPostIds, spotlightPost.id) ? "Saved" : "Save for later"}
+            </button>
+          )}
+          <button type="button" onClick={refreshFeed} className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-indigo-700">
+            <RefreshCw className="h-3.5 w-3.5" /> Refresh
+          </button>
+        </div>
+      </div>
+      {lastRefreshedAt && <p className="-mt-1 text-right text-[10px] font-medium text-muted-foreground" aria-live="polite">Feed refreshed just now</p>}
 
       <FeedPulse summary={visibleSummary} />
 
       <div className="space-y-4">
         {filteredPosts.length > 0 ? (
-          filteredPosts.map((post) => <PostCard key={post.id} post={post} />)
+          filteredPosts.map((post) => (
+            <div key={post.id} className="relative">
+              <button
+                type="button"
+                onClick={() => toggleSavedPost(post.id)}
+                aria-label={isSavedFeedPost(savedPostIds, post.id) ? "Remove post from saved" : "Save post for later"}
+                aria-pressed={isSavedFeedPost(savedPostIds, post.id)}
+                className={`absolute right-4 top-4 z-20 inline-flex h-8 w-8 items-center justify-center rounded-lg border backdrop-blur transition-colors ${
+                  isSavedFeedPost(savedPostIds, post.id) ? "border-amber-400/40 bg-amber-500/15 text-amber-600 dark:text-amber-300" : "border-border/70 bg-background/80 text-muted-foreground hover:bg-muted hover:text-foreground"
+                }`}
+              >
+                <Bookmark className={`h-3.5 w-3.5 ${isSavedFeedPost(savedPostIds, post.id) ? "fill-current" : ""}`} />
+              </button>
+              <PostCard post={post} />
+            </div>
+          ))
         ) : (
           <div className="rounded-3xl border border-slate-200/60 dark:border-zinc-800/60 bg-white/50 dark:bg-zinc-900/40 p-10 backdrop-blur-3xl shadow-xl text-center flex flex-col items-center justify-center min-h-[240px] transition-all">
             <div className="h-16 w-16 bg-blue-500/10 rounded-2xl flex items-center justify-center mb-4 text-blue-500">

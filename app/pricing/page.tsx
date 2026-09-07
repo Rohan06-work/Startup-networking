@@ -51,8 +51,8 @@ const PLANS = [
   {
     name: "Founder",
     planId: "founder",
-    monthlyPrice: 49,
-    annualPrice: 39,
+    monthlyPrice: 19,
+    annualPrice: 15,
     period: "/mo",
     description: "Launch your startup, post open roles, and run 30-day cofounder trials.",
     icon: Zap,
@@ -74,13 +74,13 @@ const PLANS = [
       { text: "Priority Feed Placement", hot: false },
     ],
     highlight: true,
-    savings: "Save $120/yr",
+    savings: "Save $48/yr",
   },
   {
     name: "Recruiter / Scale",
     planId: "recruiter",
-    monthlyPrice: 199,
-    annualPrice: 159,
+    monthlyPrice: 79,
+    annualPrice: 59,
     period: "/mo",
     description: "Multi-seat sourcing engine for scaling venture-backed startups.",
     icon: Building,
@@ -101,7 +101,7 @@ const PLANS = [
       { text: "Custom Branding & White-Labeling", hot: false },
     ],
     highlight: false,
-    savings: "Save $480/yr",
+    savings: "Save $240/yr",
   },
 ];
 
@@ -125,7 +125,7 @@ export default function PricingPage() {
   // Calculate traditional agency cost vs StartupSync
   const agencyCostPerHire = 12000 * fxRate;
   const totalAgencyCost = hiresPlanned * agencyCostPerHire;
-  const startupSyncCost = (annual ? 39 * 12 : 49 * 12) * fxRate;
+  const startupSyncCost = (annual ? 15 * 12 : 19 * 12) * fxRate;
   const netSavings = Math.max(0, totalAgencyCost - startupSyncCost);
 
   return (
