@@ -114,11 +114,11 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
               minLength={2}
               required
               placeholder="Search by name, role, tags, content..."
-              className="field-surface w-full h-16 pl-14 pr-24 text-base font-semibold bg-white/40 dark:bg-zinc-950/20"
+              className="field-surface w-full h-16 pl-14 pr-24 text-base font-semibold bg-white/40 dark:bg-background/80"
             />
             <button
               type="submit"
-              className="absolute right-3.5 top-3 h-10 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-xs font-black text-white transition-all active:scale-95 shadow-md shadow-blue-500/10"
+              className="absolute right-3.5 top-3 h-10 px-5 rounded-xl bg-blue-600 hover:bg-blue-700 text-xs font-black text-white transition-all active:scale-95 shadow-md shadow-blue-500/10 cursor-pointer"
             >
               Search
             </button>
@@ -136,7 +136,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                 "rounded-full border px-4.5 py-2 text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer",
                 isAll 
                   ? "bg-slate-900 border-slate-900 text-white dark:bg-zinc-100 dark:border-zinc-100 dark:text-slate-900 font-extrabold"
-                  : "bg-white/50 border-border/80 text-muted-foreground hover:text-foreground dark:bg-zinc-900/40"
+                  : "bg-white/50 border-border/80 text-muted-foreground hover:text-foreground dark:bg-card/40"
               )}
             >
               <Orbit className="h-3.5 w-3.5" /> All Assets
@@ -160,7 +160,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                     "rounded-full border px-4.5 py-2 text-xs font-bold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer",
                     active 
                       ? "bg-blue-600 border-blue-600 text-white font-extrabold"
-                      : "bg-white/50 border-border/80 text-muted-foreground hover:text-foreground dark:bg-zinc-900/40"
+                      : "bg-white/50 border-border/80 text-muted-foreground hover:text-foreground dark:bg-card/40"
                   )}
                 >
                   <PillIcon className="h-3.5 w-3.5" /> {pill.label}
@@ -263,7 +263,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                   name="location"
                   defaultValue={typeof params.location === "string" ? params.location : ""}
                   placeholder="e.g. San Francisco, CA"
-                  className="field-surface w-full text-xs h-10 pl-10 bg-white/40 dark:bg-zinc-950/20"
+                  className="field-surface w-full text-xs h-10 pl-10 bg-white/40 dark:bg-background/80"
                 />
               </div>
             </div>
@@ -275,7 +275,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                 id="filter-industry"
                 name="industry"
                 defaultValue={typeof params.industry === "string" ? params.industry : ""}
-                className="field-surface w-full text-xs h-10 bg-white/40 dark:bg-zinc-950/20 cursor-pointer"
+                className="field-surface w-full text-xs h-10 bg-white/40 dark:bg-background/80 cursor-pointer"
               >
                 <option value="">Any Industry</option>
                 <option value="AI & SaaS">AI & SaaS</option>
@@ -295,7 +295,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                 id="filter-stage"
                 name="stage"
                 defaultValue={typeof params.stage === "string" ? params.stage : ""}
-                className="field-surface w-full text-xs h-10 bg-white/40 dark:bg-zinc-950/20 cursor-pointer"
+                className="field-surface w-full text-xs h-10 bg-white/40 dark:bg-background/80 cursor-pointer"
               >
                 <option value="">Any stage</option>
                 <option value="idea">Idea</option>
@@ -314,7 +314,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                 id="filter-remote"
                 name="remote"
                 defaultValue={typeof params.remote === "string" ? params.remote : ""}
-                className="field-surface w-full text-xs h-10 bg-white/40 dark:bg-zinc-950/20 cursor-pointer"
+                className="field-surface w-full text-xs h-10 bg-white/40 dark:bg-background/80 cursor-pointer"
               >
                 <option value="">Remote or Onsite</option>
                 <option value="true">Remote only</option>
@@ -335,7 +335,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                   step="10000"
                   defaultValue={typeof params.compensation === "string" ? params.compensation : ""}
                   placeholder="e.g. 80000"
-                  className="field-surface w-full text-xs h-10 pl-10 bg-white/40 dark:bg-zinc-950/20"
+                  className="field-surface w-full text-xs h-10 pl-10 bg-white/40 dark:bg-background/80"
                 />
               </div>
             </div>
@@ -350,7 +350,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                   name="skills"
                   defaultValue={typeof params.skills === "string" ? params.skills : ""}
                   placeholder="e.g. Next.js, Python"
-                  className="field-surface w-full text-xs h-10 pl-10 bg-white/40 dark:bg-zinc-950/20"
+                  className="field-surface w-full text-xs h-10 pl-10 bg-white/40 dark:bg-background/80"
                 />
               </div>
               <p className="text-[9px] text-muted-foreground/75 font-semibold leading-relaxed">Separate multiple skills with commas.</p>
@@ -359,7 +359,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
             {/* Submit button for sidebar filters */}
             <button
               type="submit"
-              className="w-full h-11 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-950 text-xs font-black uppercase tracking-wider transition-all active:scale-95 shadow-sm"
+              className="w-full h-11 rounded-xl bg-muted/60 dark:bg-slate-900 dark:bg-white text-foreground dark:text-slate-950 text-xs font-black uppercase tracking-wider transition-all active:scale-95 shadow-sm"
             >
               Apply Filter Signals
             </button>

@@ -196,48 +196,16 @@ export async function triggerCircleAiFacilitator(
       }
     }
 
-    // 5. Ensure AI Assistant Profile exists
-    const aiAssistantId = "00000000-0000-0000-0000-000000000000";
-    const { data: hasAiProfile } = await adminClient
-      .from("profiles")
-      .select("id")
-      .eq("id", aiAssistantId)
-      .maybeSingle();
-
-    if (!hasAiProfile) {
-      await adminClient.from("profiles").insert({
-        id: aiAssistantId,
-        username: "ai_facilitator",
-        full_name: "Circle AI Facilitator",
-        role: "AI Copilot",
-        bio: "AI system helper facilitating co-builder discussions.",
-        avatar_url: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=150&q=80",
-        open_to_connect: true,
-      });
-    }
-
-    // 6. Ensure AI Assistant is a member of the channel
-    const { data: hasChannelMember } = await adminClient
-      .from("channel_members")
-      .select("channel_id")
-      .eq("channel_id", channelId)
-      .eq("profile_id", aiAssistantId)
-      .maybeSingle();
-
-    if (!hasChannelMember) {
-      await adminClient.from("channel_members").insert({
+    // Avoid inserting synthetic/non-registered users into `profiles`.
+    // Only post into channel_messages if an authenticated facilitator profile is explicitly configured.
+    const configuredFacilitatorId = process.env.CIRCLE_FACILITATOR_PROFILE_ID;
+    if (configuredFacilitatorId) {
+      await adminClient.from("channel_messages").insert({
         channel_id: channelId,
-        profile_id: aiAssistantId,
-        role: "member",
+        sender_id: configuredFacilitatorId,
+        content: aiResponse,
       });
     }
-
-    // 7. Insert AI message
-    await adminClient.from("channel_messages").insert({
-      channel_id: channelId,
-      sender_id: aiAssistantId,
-      content: aiResponse,
-    });
 
     return { data: { ok: true }, error: null };
   } catch (err: any) {

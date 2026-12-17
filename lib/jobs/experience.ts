@@ -6,6 +6,8 @@ interface AppliedJobFilters {
   equity_min: number;
   stage: string;
   skills: string[];
+  runway?: string;
+  notice_period?: string;
 }
 
 export function getJobResultsLabel(count: number): string {
@@ -21,5 +23,7 @@ export function getAppliedJobFilterCount(filters: AppliedJobFilters): number {
     filters.equity_min > 0,
     Boolean(filters.stage),
     filters.skills.length > 0,
+    Boolean(filters.runway),
+    Boolean(filters.notice_period),
   ].filter(Boolean).length;
 }

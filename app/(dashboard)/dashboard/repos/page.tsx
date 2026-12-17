@@ -15,7 +15,7 @@ export default async function ReposPage() {
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-400 text-[10px] font-bold uppercase tracking-widest mb-4">
             <Code2 className="h-4 w-4" /> Open Source Hub
           </div>
-          <h1 className="text-4xl md:text-5xl font-[family-name:var(--font-display)] font-bold text-white mb-4">
+          <h1 className="text-4xl md:text-5xl font-[family-name:var(--font-display)] font-bold text-foreground mb-4">
             Discover <span className="brand-gradient">Vibe Coder</span> Projects
           </h1>
           <p className="text-lg text-muted-foreground max-w-2xl leading-relaxed">
@@ -23,7 +23,7 @@ export default async function ReposPage() {
           </p>
         </div>
         <div className="flex gap-4">
-          <Button asChild variant="outline" className="rounded-xl border-white/5 bg-white/5 hover:bg-white/10 text-white font-bold h-12">
+          <Button asChild variant="outline" className="rounded-xl border-white/5 bg-white/5 hover:bg-white/10 text-foreground font-bold h-12">
             <Link href="/dashboard/repos">
               <Filter className="mr-2 h-4 w-4" /> Filters
             </Link>
@@ -46,7 +46,7 @@ export default async function ReposPage() {
           <div className="flex items-center gap-2 text-brand-400 font-bold text-xs uppercase tracking-widest mb-6">
             <Sparkles className="h-4 w-4" /> Project of the week
           </div>
-          <h2 className="text-3xl font-bold text-white mb-4">Nexus AI Engine</h2>
+          <h2 className="text-3xl font-bold text-foreground mb-4">Nexus AI Engine</h2>
           <p className="text-muted-foreground text-lg mb-8 leading-relaxed">
             A high-performance MCP server for autonomous software engineering. Built by @sarah_codes and used by over 400 startups.
           </p>
@@ -67,7 +67,7 @@ export default async function ReposPage() {
       {repos.length === 0 && (
         <div className="text-center py-32 glass-panel rounded-[2.5rem] border border-white/5">
           <Code2 className="h-16 w-16 text-muted-foreground mx-auto mb-6 opacity-20" />
-          <h3 className="text-xl font-bold text-white mb-2">No projects yet</h3>
+          <h3 className="text-xl font-bold text-foreground mb-2">No projects yet</h3>
           <p className="text-muted-foreground">Be the first to showcase your latest build!</p>
         </div>
       )}

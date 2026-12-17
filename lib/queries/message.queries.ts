@@ -1,23 +1,25 @@
 import { createClient } from "@/lib/supabase/server";
+import { createCachedQuery, handleQueryError } from "@/lib/supabase/query-utils";
 import { randomUUID } from "crypto";
 import type { ThreadWithParticipants } from "@/types/app.types";
 
-export async function getThreadsForUser(
+export const getThreadsForUser = createCachedQuery(async (
   userId: string
-): Promise<ThreadWithParticipants[]> {
+): Promise<ThreadWithParticipants[]> => {
   const supabase = await createClient();
 
-  const { data: participantRows } = await supabase
+  const { data: participantRows, error: participantError } = await supabase
     .from("thread_participants")
     .select("thread_id")
     .eq("profile_id", userId)
     .is("deleted_at", null);
 
+  if (participantError) handleQueryError(participantError, "fetch thread participants");
   if (!participantRows?.length) return [];
 
   const threadIds = (participantRows as any[]).map((r) => r.thread_id);
 
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("message_threads")
     .select(
       `
@@ -46,18 +48,20 @@ export async function getThreadsForUser(
     .in("id", threadIds)
     .order("updated_at", { ascending: false });
 
-  return (data ?? []) as unknown as ThreadWithParticipants[];
-}
+  if (error) handleQueryError(error, "fetch threads");
 
-export async function getMessagesForThread(
+  return (data ?? []) as unknown as ThreadWithParticipants[];
+});
+
+export const getMessagesForThread = createCachedQuery(async (
   threadId: string,
   page = 1,
   limit = 50
-) {
+) => {
   const supabase = await createClient();
   const from = (page - 1) * limit;
 
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("messages")
     .select(`
       *,
@@ -73,8 +77,10 @@ export async function getMessagesForThread(
     .order("created_at", { ascending: true })
     .range(from, from + limit - 1);
 
+  if (error) handleQueryError(error, "fetch messages");
+
   return data ?? [];
-}
+});
 
 export async function findOrCreateThread(
   userId: string,
@@ -101,50 +107,47 @@ export async function findOrCreateThread(
     rpcError?.message?.includes("Could not find the function");
 
   if (rpcError && !rpcMissing) {
-    throw new Error(rpcError.message || "Failed to create thread");
+    handleQueryError(rpcError, "rpc find_or_create_message_thread");
   }
 
   const { createAdminClient } = await import("@/lib/supabase/server");
   const adminClient = await createAdminClient();
 
-  // Check if thread already exists between these two users
-  const { data: myThreads } = await supabase
+  const { data: myThreads, error: myThreadsError } = await supabase
     .from("thread_participants")
     .select("thread_id")
     .eq("profile_id", userId);
 
+  if (myThreadsError) handleQueryError(myThreadsError, "fetch my threads");
+
   if (myThreads?.length) {
     const myThreadIds = (myThreads as any[]).map((r) => r.thread_id);
-    const { data: otherThreads } = await supabase
+    const { data: otherThreads, error: otherThreadsError } = await supabase
       .from("thread_participants")
       .select("thread_id")
       .eq("profile_id", otherUserId)
       .in("thread_id", myThreadIds);
+
+    if (otherThreadsError) handleQueryError(otherThreadsError, "fetch other threads");
 
     if (otherThreads?.length) {
       return (otherThreads as any[])[0].thread_id;
     }
   }
 
-  // Create new thread with a known UUID. This avoids relying on RETURNING + SELECT
-  // visibility under RLS before participants are inserted.
   const threadId = randomUUID();
   const { error: threadError } = await (adminClient as any)
     .from("message_threads")
     .insert({ id: threadId });
 
-  if (threadError) {
-    throw new Error(threadError.message || "Failed to create thread");
-  }
+  if (threadError) handleQueryError(threadError, "create thread");
 
   const { error: participantError } = await (adminClient as any).from("thread_participants").insert([
     { thread_id: threadId, profile_id: userId },
     { thread_id: threadId, profile_id: otherUserId },
   ]);
 
-  if (participantError) {
-    throw new Error(participantError.message || "Failed to create thread participants");
-  }
+  if (participantError) handleQueryError(participantError, "create thread participants");
 
   return threadId;
 }

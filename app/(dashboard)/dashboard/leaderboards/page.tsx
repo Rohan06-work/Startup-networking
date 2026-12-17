@@ -1,6 +1,8 @@
 import { getLeaderboards } from "@/lib/queries/growth.queries";
 import { LeaderboardsClient } from "@/components/dashboard/LeaderboardsClient";
-import { Trophy, Info } from "lucide-react";
+import { Trophy, Info, Sparkles } from "lucide-react";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
 export const metadata = {
   title: "Leaderboards — StartupSync",

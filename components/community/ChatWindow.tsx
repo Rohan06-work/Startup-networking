@@ -289,10 +289,10 @@ export function ChatWindow({ channel, user }: ChatWindowProps) {
   return (
     <div className="flex-1 flex gap-4 relative min-h-0 bg-background/35">
       {/* Primary chat window */}
-      <div className="flex-1 flex flex-col min-h-0">
+      <div className="flex-1 flex flex-col min-w-0 min-h-0">
         {/* Chat Header */}
-        <div className="flex min-h-16 items-center justify-between gap-3 border-b border-border/70 bg-card/55 px-4 py-3 backdrop-blur-xl sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
+        <div className="flex flex-wrap min-h-16 items-center justify-between gap-2.5 border-b border-border/70 bg-card/55 px-4 py-3 backdrop-blur-xl sm:px-6 min-w-0">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-blue-500/20 bg-blue-500/10">
               <Hash className="h-5 w-5 text-blue-600 dark:text-blue-400" />
             </div>
@@ -307,14 +307,14 @@ export function ChatWindow({ channel, user }: ChatWindowProps) {
               <p className="truncate text-[10px] text-muted-foreground mt-1">{channel.description || "Open workspace for focused founder discussion."}</p>
             </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 shrink-0">
             <div className="relative hidden sm:block">
               <input
                 type="text"
                 placeholder="Search Circle..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-40 rounded-full border border-border/80 bg-background/45 px-3.5 py-1.5 text-xs text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-blue-500/30 focus:w-48 transition-all"
+                className="w-32 lg:w-40 rounded-full border border-border/80 bg-background/45 px-3 py-1.5 text-xs text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-blue-500/30 focus:w-44 transition-all"
               />
             </div>
 
@@ -387,7 +387,7 @@ export function ChatWindow({ channel, user }: ChatWindowProps) {
 
         {/* Typing */}
         {typingUsers.length > 0 && (
-          <div className="px-8 py-2 text-xs font-semibold text-slate-400 dark:text-zinc-500 text-left animate-pulse bg-white/[0.01]">
+          <div className="px-8 py-2 text-xs font-semibold text-muted-foreground dark:text-zinc-500 text-left animate-pulse bg-white/[0.01]">
             {typingUsers.map((tu) => tu.full_name).join(", ")} is typing...
           </div>
         )}
@@ -425,7 +425,7 @@ export function ChatWindow({ channel, user }: ChatWindowProps) {
               />
 
               <div className="flex items-center gap-1">
-                <Button type="submit" disabled={!content.trim()} className="h-10 w-10 rounded-xl bg-blue-600 text-white hover:bg-blue-700">
+                <Button type="submit" disabled={!content.trim()} className="h-10 w-10 rounded-xl bg-blue-600 text-white hover:bg-blue-700 shadow-sm">
                   <Send className="h-5 w-5" />
                 </Button>
               </div>

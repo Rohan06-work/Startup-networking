@@ -31,7 +31,7 @@ interface Props {
 export default async function JobsPage({ searchParams }: Props) {
   const params = await searchParams;
   const filters = {
-    search: params.search || undefined,
+    search: params.search || (params as any).query || (params as any).q || undefined,
     is_remote: params.is_remote === "true" ? true : params.is_remote === "false" ? false : undefined,
     type: params.type || undefined,
     location: params.location || undefined,

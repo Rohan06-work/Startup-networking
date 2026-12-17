@@ -62,23 +62,33 @@ export default async function JobDetailPage({ params }: Props) {
 
   return (
     <div className="w-full px-4 py-6 sm:px-6 lg:px-8 2xl:mx-auto 2xl:max-w-[1520px] animate-rise-in text-left">
-      {/* Back Link */}
-      <Link 
-        href="/dashboard/jobs" 
-        className="group mb-6 inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-muted-foreground hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
-      >
-        <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
-        Back to Career Synergy Deck
-      </Link>
+      {/* Structured Breadcrumbs */}
+      <div className="flex items-center justify-between gap-4 mb-6">
+        <div className="flex items-center gap-2 text-xs font-bold text-muted-foreground dark:text-zinc-500 uppercase tracking-wider">
+          <Link href="/dashboard" className="hover:text-slate-700 dark:hover:text-zinc-300 transition-colors">Dashboard</Link>
+          <span>/</span>
+          <Link href="/dashboard/jobs" className="hover:text-slate-700 dark:hover:text-zinc-300 transition-colors">Synergy Jobs</Link>
+          <span>/</span>
+          <span className="text-slate-900 dark:text-white truncate max-w-[200px]">{job.title}</span>
+        </div>
+
+        <Link 
+          href="/dashboard/jobs" 
+          className="group inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-muted-foreground hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+        >
+          <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-1" />
+          Back to Jobs
+        </Link>
+      </div>
 
       <div className="grid gap-8 lg:grid-cols-3">
         {/* Main Job Section */}
         <div className="lg:col-span-2 space-y-6">
-          <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white/70 backdrop-blur-md dark:border-zinc-800/80 dark:bg-zinc-900/60 p-6 shadow-lg">
+          <div className="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white/70 backdrop-blur-md dark:border-border/80 dark:bg-card/60 p-6 shadow-lg">
             {/* Soft decorative glow */}
             <div className="absolute top-0 right-0 w-36 h-36 bg-indigo-500/5 blur-3xl rounded-full pointer-events-none" />
 
-            <div className="flex flex-col sm:flex-row sm:items-start gap-5 pb-6 border-b border-slate-100 dark:border-zinc-800/80">
+            <div className="flex flex-col sm:flex-row sm:items-start gap-5 pb-6 border-b border-slate-100 dark:border-border/80">
               <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-slate-200/60 bg-slate-50 dark:border-zinc-800 dark:bg-zinc-800/60 shadow-sm flex items-center justify-center">
                 {job.startup?.logo_url ? (
                   <Image 
@@ -121,20 +131,20 @@ export default async function JobDetailPage({ params }: Props) {
                 </Badge>
               )}
               {job.location && !job.is_remote && (
-                <Badge variant="outline" className="px-3 py-1 font-bold text-xs bg-slate-50/50 dark:bg-zinc-950/20 dark:border-zinc-800/80">
-                  <MapPin className="mr-1.5 h-3.5 w-3.5 text-slate-400" />
+                <Badge variant="outline" className="px-3 py-1 font-bold text-xs bg-slate-50/50 dark:bg-background/80 dark:border-border/80">
+                  <MapPin className="mr-1.5 h-3.5 w-3.5 text-muted-foreground" />
                   {job.location}
                 </Badge>
               )}
               {salary !== "Undisclosed" && (
-                <Badge variant="outline" className="px-3 py-1 font-bold text-xs bg-slate-50/50 dark:bg-zinc-950/20 dark:border-zinc-800/80">
-                  <Banknote className="mr-1.5 h-3.5 w-3.5 text-slate-400" />
+                <Badge variant="outline" className="px-3 py-1 font-bold text-xs bg-slate-50/50 dark:bg-background/80 dark:border-border/80">
+                  <Banknote className="mr-1.5 h-3.5 w-3.5 text-muted-foreground" />
                   {salary}
                 </Badge>
               )}
               {equity && (
-                <Badge variant="outline" className="px-3 py-1 font-bold text-xs bg-slate-50/50 dark:bg-zinc-950/20 dark:border-zinc-800/80">
-                  <Award className="mr-1.5 h-3.5 w-3.5 text-slate-400" />
+                <Badge variant="outline" className="px-3 py-1 font-bold text-xs bg-slate-50/50 dark:bg-background/80 dark:border-border/80">
+                  <Award className="mr-1.5 h-3.5 w-3.5 text-muted-foreground" />
                   {equity} Equity
                 </Badge>
               )}
@@ -147,7 +157,7 @@ export default async function JobDetailPage({ params }: Props) {
 
           {/* Job Description details */}
           {job.description && (
-            <div className="rounded-2xl border border-slate-200/80 bg-white/70 p-6 backdrop-blur-md dark:border-zinc-800/80 dark:bg-zinc-900/60 shadow-lg">
+            <div className="rounded-2xl border border-slate-200/80 bg-white/70 p-6 backdrop-blur-md dark:border-border/80 dark:bg-card/60 shadow-lg">
               <h2 className="font-display font-black text-slate-800 dark:text-zinc-100 text-lg mb-4">
                 Description & Opportunity
               </h2>
@@ -159,7 +169,7 @@ export default async function JobDetailPage({ params }: Props) {
 
           {/* Core Skills Required */}
           {job.tags && job.tags.length > 0 && (
-            <div className="rounded-2xl border border-slate-200/80 bg-white/70 p-6 backdrop-blur-md dark:border-zinc-800/80 dark:bg-zinc-900/60 shadow-lg">
+            <div className="rounded-2xl border border-slate-200/80 bg-white/70 p-6 backdrop-blur-md dark:border-border/80 dark:bg-card/60 shadow-lg">
               <h2 className="font-display font-black text-slate-800 dark:text-zinc-100 text-lg mb-4">
                 Target Skillsets
               </h2>
@@ -168,7 +178,7 @@ export default async function JobDetailPage({ params }: Props) {
                   <Badge 
                     key={t.id} 
                     variant="outline" 
-                    className="px-3.5 py-1.5 bg-slate-50 dark:bg-zinc-950/20 dark:border-zinc-800 font-semibold hover:border-indigo-500/25 transition-all text-xs"
+                    className="px-3.5 py-1.5 bg-slate-50 dark:bg-background/80 dark:border-zinc-800 font-semibold hover:border-indigo-500/25 transition-all text-xs"
                   >
                     {t.name}
                   </Badge>
@@ -178,13 +188,13 @@ export default async function JobDetailPage({ params }: Props) {
           )}
 
           {/* Application Multi-stepper Section */}
-          <div className="rounded-2xl border border-slate-200/80 bg-white/70 p-6 backdrop-blur-md dark:border-zinc-800/80 dark:bg-zinc-900/60 shadow-lg">
+          <div className="rounded-2xl border border-slate-200/80 bg-white/70 p-6 backdrop-blur-md dark:border-border/80 dark:bg-card/60 shadow-lg">
             <h2 className="font-display font-black text-slate-800 dark:text-zinc-100 text-lg mb-4">
               Apply for this Position
             </h2>
             
             {existingApp ? (
-              <div className="text-center py-6 bg-slate-50 dark:bg-zinc-950/30 rounded-xl border border-slate-100 dark:border-zinc-800/50">
+              <div className="text-center py-6 bg-slate-50 dark:bg-background/80 rounded-xl border border-slate-100 dark:border-border/50">
                 <p className="text-sm font-black text-slate-700 dark:text-zinc-200">You have already applied for this role</p>
                 <div className="mt-3 flex items-center justify-center gap-1.5">
                   <span className="text-xs font-semibold text-muted-foreground">Application Status:</span>
@@ -196,7 +206,7 @@ export default async function JobDetailPage({ params }: Props) {
             ) : user ? (
               <ApplicationFormClient jobId={id} />
             ) : (
-              <div className="text-center py-6 bg-slate-50 dark:bg-zinc-950/30 rounded-xl border border-slate-100 dark:border-zinc-800/50">
+              <div className="text-center py-6 bg-slate-50 dark:bg-background/80 rounded-xl border border-slate-100 dark:border-border/50">
                 <p className="text-sm font-bold text-muted-foreground">Sign in to unlock interactive applications</p>
                 <Link 
                   href={`/login?next=/dashboard/jobs/${id}`} 
@@ -226,18 +236,18 @@ export default async function JobDetailPage({ params }: Props) {
           )}
 
           {/* Quick Snapshot stats */}
-          <div className="rounded-2xl border border-slate-200/80 bg-white/70 p-6 backdrop-blur-md dark:border-zinc-800/80 dark:bg-zinc-900/60 shadow-lg">
+          <div className="rounded-2xl border border-slate-200/80 bg-white/70 p-6 backdrop-blur-md dark:border-border/80 dark:bg-card/60 shadow-lg">
             <h3 className="font-display font-black text-slate-800 dark:text-zinc-100 text-sm mb-4 uppercase tracking-wider text-muted-foreground/80">
               Role telemetry
             </h3>
             <div className="space-y-4">
-              <div className="flex justify-between items-center py-2 border-b border-slate-100 dark:border-zinc-800/80">
+              <div className="flex justify-between items-center py-2 border-b border-slate-100 dark:border-border/80">
                 <span className="text-xs text-muted-foreground font-semibold">Active applicants</span>
                 <span className="text-xs font-black uppercase text-indigo-600 dark:text-indigo-400 bg-indigo-500/5 px-2.5 py-1 rounded-full border border-indigo-500/10">
                   {job.application_count ?? 0} applied
                 </span>
               </div>
-              <div className="flex justify-between items-center py-2 border-b border-slate-100 dark:border-zinc-800/80">
+              <div className="flex justify-between items-center py-2 border-b border-slate-100 dark:border-border/80">
                 <span className="text-xs text-muted-foreground font-semibold">Opening status</span>
                 <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/5 px-2.5 py-1 rounded-full border border-emerald-500/10">
                   Actively Recruiting

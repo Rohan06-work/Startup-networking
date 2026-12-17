@@ -117,7 +117,7 @@ export function ResumeParserCard() {
             <Button
               disabled={parsing || !resumeText.trim()}
               onClick={handleParse}
-              className="rounded-xl bg-blue-600 px-5 py-2 text-xs font-bold text-white hover:bg-blue-500 transition-all flex items-center gap-2"
+              className="rounded-xl bg-blue-600 px-5 py-2 text-xs font-bold text-white hover:bg-blue-500 transition-all flex items-center gap-2 shadow-sm"
             >
               {parsing ? (
                 <>

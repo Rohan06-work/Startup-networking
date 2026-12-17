@@ -25,7 +25,7 @@ export function BuildLogForm() {
   return (
     <form
       action={formAction}
-      className="space-y-5 rounded-[2rem] border border-white/20 dark:border-white/10 bg-white/40 dark:bg-zinc-900/40 p-6 backdrop-blur-xl shadow-xl text-left"
+      className="space-y-5 rounded-[2rem] border border-white/20 dark:border-white/10 bg-white/40 dark:bg-card/40 p-6 backdrop-blur-xl shadow-xl text-left"
     >
       <div className="flex items-center gap-2 border-b border-white/10 pb-3 mb-2">
         <PencilLine className="h-4.5 w-4.5 text-blue-500" />

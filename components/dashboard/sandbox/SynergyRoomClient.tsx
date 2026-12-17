@@ -212,7 +212,7 @@ export function SynergyRoomClient({ connectionsList, myStartups }: SynergyRoomCl
                       className={`flex items-start gap-4 rounded-2xl border p-4 transition-all text-left group/btn cursor-pointer ${
                         active 
                           ? "border-indigo-500/40 bg-indigo-500/5 dark:bg-indigo-950/10 shadow-sm"
-                          : "border-border bg-white/40 hover:bg-white/60 dark:bg-zinc-950/20 dark:hover:bg-zinc-950/30"
+                          : "border-border bg-white/40 hover:bg-white/60 dark:bg-background/80 dark:hover:bg-card dark:bg-background/80"
                       }`}
                     >
                       <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-colors ${
@@ -374,7 +374,7 @@ export function SynergyRoomClient({ connectionsList, myStartups }: SynergyRoomCl
                         <div key={i} className="p-3.5 rounded-xl border border-white/30 dark:border-white/10 bg-white/50 dark:bg-black/30 text-xs">
                           <div className="flex justify-between items-center mb-1">
                             <span className="font-black text-slate-900 dark:text-white px-2 py-0.5 bg-indigo-500/10 rounded-md text-[10px]">{c.skill}</span>
-                            <span className="text-[10px] font-bold text-slate-400 flex items-center gap-1">
+                            <span className="text-[10px] font-bold text-muted-foreground flex items-center gap-1">
                               <User className="h-3.5 w-3.5 text-muted-foreground" /> {c.possessedBy.split(" ")[0]}
                             </span>
                           </div>

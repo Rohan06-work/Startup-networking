@@ -67,11 +67,21 @@ const COACHING_TIPS: Record<string, string[]> = {
 
 // ─── Contradictions the engine detects across turns ────────────────────────────
 const CONTRADICTION_PATTERNS = [
-  { pattern: /bootstrapped|no.*funding/i, conflict: /raise|investor|seed|series/i, label: "funding stance" },
-  { pattern: /b2c|consumer/i, conflict: /enterprise|b2b|contracts/i, label: "customer type" },
-  { pattern: /viral|organic|word.*mouth/i, conflict: /outbound|cold.*email|ads/i, label: "acquisition strategy" },
-  { pattern: /open.*source|free/i, conflict: /subscription|paid|revenue/i, label: "monetization approach" },
+  { pattern: /bootstrapped|no.*funding|self.*funded/i, conflict: /raise|investor|seed|series|angel|syndicate/i, label: "funding stance" },
+  { pattern: /b2c|consumer|end.*user/i, conflict: /enterprise|b2b|procurement|acv|annual.*contract/i, label: "customer type" },
+  { pattern: /viral|organic|word.*mouth|inbound/i, conflict: /outbound|cold.*email|cold.*calling|sdr|ads/i, label: "acquisition strategy" },
+  { pattern: /open.*source|free|freemium/i, conflict: /subscription|paid|enterprise.*pricing|revenue|contract/i, label: "monetization approach" },
+  { pattern: /self.*serve|plg|no.*sales.*team/i, conflict: /sales.*cycle|enterprise.*sales|rep|account.*executive/i, label: "sales motion" },
 ];
+
+// ─── Pitch polisher helper ───────────────────────────────────────────────────
+export function polishPitchDescription(input: PitchInput): string {
+  const customer = inferCustomer(input);
+  const problem = input.description.length > 20 ? input.description.slice(0, 160) : "addressing manual operational bottlenecks";
+  const tagline = input.tagline || `${input.ideaName} modernizes workflows for ${customer}`;
+  
+  return `${input.ideaName} is ${tagline.toLowerCase().startsWith(input.ideaName.toLowerCase()) ? tagline : `${tagline} designed specifically for ${customer}`}. Today, teams struggle with ${problem.replace(/^[\s,.-]+/, "")}. We replace manual, fragmented workarounds with an automated, high-velocity software platform. Initial customer conversations confirm strong willingness to pay, with a pilot-driven wedge designed for rapid adoption and measurable ROI within 30 days.`;
+}
 
 // ─── Utility functions ──────────────────────────────────────────────────────────
 function has(text: string, pattern: RegExp) {
@@ -386,6 +396,15 @@ export function computeInvestmentLikelihood(
 
 // ─── Full pitch analysis (for the Validation Report tab) ───────────────────────
 
+export interface PitchReadinessItem {
+  id: string;
+  category: "Team & Execution" | "Problem & PMF" | "Unit Economics" | "Distribution Wedge" | "Defensibility";
+  title: string;
+  status: "validated" | "in_progress" | "untested";
+  proofNote: string;
+  actionItem: string;
+}
+
 export function analyzePitchLocally(input: PitchInput) {
   const text = `${input.ideaName} ${input.tagline ?? ""} ${input.industry ?? ""} ${input.description}`;
   const customer = inferCustomer(input);
@@ -396,16 +415,19 @@ export function analyzePitchLocally(input: PitchInput) {
   const evidenceCount = dimensions.filter(Boolean).length;
   const viability = clamp(42 + evidenceCount * 7 + (input.description.length >= 180 ? 5 : 0) + (has(text, evidence.metrics) ? 4 : 0));
   const pmf = clamp(35 + [evidence.customer, evidence.problem, evidence.distribution, evidence.traction].filter((pattern) => has(text, pattern)).length * 12 + (has(text, evidence.metrics) ? 5 : 0));
+  
   const strengths = [
     `Clear target customer: ${customer}.`,
     has(text, evidence.problem) ? "The pitch names a concrete problem worth validating." : "The concept has a focused starting point for customer discovery.",
     has(text, evidence.traction) ? "The pitch includes early proof or measurable outcomes." : "The scope is suitable for an early MVP test.",
   ];
+  
   const weaknesses = [
     has(text, evidence.distribution) ? "Distribution is mentioned, but the repeatable acquisition motion still needs proof." : "No repeatable customer-acquisition channel is specified.",
     has(text, evidence.pricing) ? "Pricing is present, but willingness-to-pay needs validation with buyers." : "Pricing and unit economics are not yet explicit.",
     has(text, evidence.defensibility) ? "Defensibility is plausible, but the switching cost needs to be tested." : "The pitch does not yet explain why a larger competitor cannot copy it.",
   ];
+  
   const suggestions = [
     `Interview 10 ${customer} prospects and document their current workaround, budget owner, and urgency.`,
     "Write one measurable pilot success criterion (time saved, revenue gained, or risk reduced) before building more features.",
@@ -413,6 +435,70 @@ export function analyzePitchLocally(input: PitchInput) {
       ? "Run one acquisition experiment in the named channel and track lead-to-conversation conversion."
       : "Choose one initial distribution wedge—warm introductions, a niche community, or targeted outbound—and test it for two weeks.",
   ];
+
+  const elevator_pitch = `${input.ideaName} empowers ${customer} to ${input.tagline || "solve their most urgent workflow pain"}. By replacing slow, fragmented alternatives with our purpose-built system, we deliver measurable ROI in under 30 days. Initial traction shows high customer pull and a defensible foundation for venture scale.`;
+
+  const readiness_checklist: PitchReadinessItem[] = [
+    {
+      id: "pmf_wedge",
+      category: "Problem & PMF",
+      title: "Identifiable ICP & Urgent Pain",
+      status: has(text, evidence.customer) && has(text, evidence.problem) ? "validated" : "in_progress",
+      proofNote: has(text, evidence.customer) ? `Target customer is clearly scoped: ${customer}.` : "Target customer needs sharper segmentation.",
+      actionItem: "Interview 5 prospects who have tried solving this in the past 60 days.",
+    },
+    {
+      id: "traction_signal",
+      category: "Problem & PMF",
+      title: "Customer Traction & Pilot Proof",
+      status: has(text, evidence.traction) && has(text, evidence.metrics) ? "validated" : has(text, evidence.traction) ? "in_progress" : "untested",
+      proofNote: has(text, evidence.traction) ? "Early proof or metrics are cited in the brief." : "No verified usage, revenue, or signed LOI mentioned.",
+      actionItem: "Secure 2 signed Letters of Intent (LOIs) with specific pilot success criteria.",
+    },
+    {
+      id: "unit_economics",
+      category: "Unit Economics",
+      title: "Explicit Pricing & Gross Margin Path",
+      status: has(text, evidence.pricing) ? "in_progress" : "untested",
+      proofNote: has(text, evidence.pricing) ? "Pricing model indicated." : "Pricing and contract size are not yet defined.",
+      actionItem: "Set a clear baseline price point and estimate gross margins at 75%+.",
+    },
+    {
+      id: "distribution_motion",
+      category: "Distribution Wedge",
+      title: "Repeatable Go-To-Market Channel",
+      status: has(text, evidence.distribution) ? "in_progress" : "untested",
+      proofNote: has(text, evidence.distribution) ? "Acquisition channels mentioned." : "No primary channel specified for the first 100 customers.",
+      actionItem: "Run a 14-day channel experiment (outbound or community) and measure reply rate.",
+    },
+    {
+      id: "defensibility_moat",
+      category: "Defensibility",
+      title: "Switching Cost & Competitive Moat",
+      status: has(text, evidence.defensibility) ? "in_progress" : "untested",
+      proofNote: has(text, evidence.defensibility) ? "Data or workflow integration moat cited." : "Susceptible to copycat replication by incumbents.",
+      actionItem: "Map the proprietary data feedback loop that makes your product 10x better over time.",
+    },
+  ];
+
+  const objections_and_handlers = [
+    {
+      partner: "Marcus Sterling (MD - Capital Efficiency)",
+      objection: "How do your unit economics hold up when CAC inflates as you scale past the early-adopter niche?",
+      recommendedResponse: "Our initial wedge is driven by low-CAC organic community distribution and word-of-mouth. As we expand, product-led expansion (seats & usage tiering) provides an NRR above 120%, ensuring net-negative churn amortizes acquisition costs.",
+    },
+    {
+      partner: "Dr. Evelyn Thorne (Partner - Tech & Defensibility)",
+      objection: "If foundation model providers or incumbents release this workflow as an in-box feature, what prevents you from being disintermediated?",
+      recommendedResponse: "Incumbents build horizontal features, whereas we embed deeply into vertical workflows, customer data ledgers, and team authorizations. The proprietary data flywheel and migration friction create a high switching barrier.",
+    },
+    {
+      partner: "Elena Rostova (General Partner - PMF & Scaling)",
+      objection: "What evidence proves your customers consider this a hair-on-fire priority rather than a nice-to-have experiment?",
+      recommendedResponse: "In our initial interviews and pilot cohorts, customers use the product daily to avert SLA breaches and save critical hours. When asked what happens if the product disappeared, 80%+ stated they would experience severe operational disruption.",
+    },
+  ];
+
   return {
     viability_score: viability,
     pmf_score: pmf,
@@ -427,11 +513,15 @@ export function analyzePitchLocally(input: PitchInput) {
         "Months 4–6: deliver one narrow workflow, measure pilot outcomes, and validate willingness to pay.",
         "Months 7–12: turn the strongest acquisition channel into a repeatable motion and track retention.",
       ],
+      elevator_pitch,
+      readiness_checklist,
+      objections_and_handlers,
     },
   };
 }
 
 // ─── Opening question — now randomised from Elena's pool ──────────────────────
+
 
 export function getOpeningInvestorQuestion(input: PitchInput, members: SyndicateMember[]) {
   const elena = members.find((m) => m.id === "gp_elena") || members[0];

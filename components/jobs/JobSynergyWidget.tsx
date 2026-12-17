@@ -100,7 +100,7 @@ export function JobSynergyWidget({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, ease: "easeOut" }}
       className={cn(
-        "rounded-2xl border border-slate-200/80 bg-white/80 p-6 backdrop-blur-md dark:border-zinc-800/80 dark:bg-zinc-900/60 shadow-lg relative overflow-hidden"
+        "rounded-2xl border border-slate-200/80 bg-white/80 p-6 backdrop-blur-md dark:border-border/80 dark:bg-card/60 shadow-lg relative overflow-hidden"
       )}
       style={{ boxShadow: `0 20px 40px -15px ${colors.glow}` }}
     >
@@ -213,11 +213,11 @@ export function JobSynergyWidget({
 
       {/* Interactive Salary Benchmark Synergy Gauge */}
       {userPreferredSalaryMin && (jobSalaryMin || jobSalaryMax) && (
-        <div className="mt-5 pt-4 border-t border-slate-100 dark:border-zinc-800/80 relative z-10">
+        <div className="mt-5 pt-4 border-t border-slate-100 dark:border-border/80 relative z-10">
           <h4 className="text-[11px] font-black uppercase tracking-wider text-muted-foreground/80 mb-3">
             Market Salary Benchmark
           </h4>
-          <div className="rounded-xl bg-slate-50/50 dark:bg-zinc-950/20 p-3.5 border border-slate-200/40 dark:border-zinc-800/40">
+          <div className="rounded-xl bg-slate-50/50 dark:bg-background/80 p-3.5 border border-slate-200/40 dark:border-border/60">
             <div className="flex justify-between items-center text-[10px] font-bold text-slate-650 dark:text-zinc-400 mb-3">
               <span className="flex items-center gap-1">
                 <BadgeDollarSign className="h-3.5 w-3.5 text-emerald-500" />

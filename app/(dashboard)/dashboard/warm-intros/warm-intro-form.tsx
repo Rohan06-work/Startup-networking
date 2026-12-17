@@ -24,7 +24,7 @@ export function WarmIntroForm({ founders }: { founders: FounderOption[] }) {
           </label>
           <select 
             name="connector_id" 
-            className="flex h-11 w-full rounded-xl border border-border bg-white/50 dark:bg-zinc-900/50 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-zinc-200 outline-none focus:border-indigo-500/50" 
+            className="flex h-11 w-full rounded-xl border border-border bg-white/50 dark:bg-card/50 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-zinc-200 outline-none focus:border-indigo-500/50" 
             required
           >
             <option value="" className="dark:bg-zinc-950">Select connector...</option>
@@ -40,7 +40,7 @@ export function WarmIntroForm({ founders }: { founders: FounderOption[] }) {
           </label>
           <select 
             name="target_profile_id" 
-            className="flex h-11 w-full rounded-xl border border-border bg-white/50 dark:bg-zinc-900/50 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-zinc-200 outline-none focus:border-blue-500/50" 
+            className="flex h-11 w-full rounded-xl border border-border bg-white/50 dark:bg-card/50 px-3 py-2 text-xs font-semibold text-slate-800 dark:text-zinc-200 outline-none focus:border-blue-500/50" 
             required
           >
             <option value="" className="dark:bg-zinc-950">Select target founder...</option>
@@ -58,7 +58,7 @@ export function WarmIntroForm({ founders }: { founders: FounderOption[] }) {
         <textarea 
           name="message" 
           rows={4}
-          className="w-full rounded-xl border border-border bg-white/50 dark:bg-zinc-900/50 px-3 py-2.5 text-xs font-semibold text-slate-800 dark:text-zinc-200 outline-none focus:border-violet-500/50 resize-none leading-relaxed" 
+          className="w-full rounded-xl border border-border bg-white/50 dark:bg-card/50 px-3 py-2.5 text-xs font-semibold text-slate-800 dark:text-zinc-200 outline-none focus:border-violet-500/50 resize-none leading-relaxed" 
           placeholder="Describe why this introduction matters, who you are, and what key areas of collaboration you'd like to share..." 
           required 
         />

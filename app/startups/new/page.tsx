@@ -20,7 +20,7 @@ export default async function NewStartupPage() {
         </div>
 
         <div className="relative mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-          <header className="mb-8 rounded-3xl border border-indigo-500/20 bg-white/45 p-6 shadow-sm backdrop-blur-2xl dark:bg-zinc-900/35 sm:p-8">
+          <header className="mb-8 rounded-3xl border border-indigo-500/20 bg-white/45 p-6 shadow-sm backdrop-blur-2xl dark:bg-card/35 sm:p-8">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-indigo-500/20 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400"><Rocket className="h-6 w-6" /></div>
               <div>

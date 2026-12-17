@@ -46,6 +46,7 @@ export class SupabasePostRepository implements IPostRepository {
       posts.forEach(post => {
         post.has_liked = likedSet.has(post.id);
         post.has_reposted = repostedSet.has(post.id);
+        post.views_count = post.views_count ?? 0;
       });
     }
 
@@ -83,6 +84,7 @@ export class SupabasePostRepository implements IPostRepository {
       post.has_reposted = !!repostData;
     }
 
+    post.views_count = post.views_count ?? 0;
     return post;
   }
 

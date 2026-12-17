@@ -108,7 +108,7 @@ export function StartupForm({ startup }: StartupFormProps) {
   };
 
   return (
-    <div className="premium-glass-card rounded-[2rem] border border-white/10 dark:border-zinc-800/50 bg-white/40 dark:bg-zinc-900/40 p-6 md:p-10 relative overflow-hidden shadow-2xl backdrop-blur-3xl animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="premium-glass-card rounded-[2rem] border border-white/10 dark:border-border/50 bg-white/40 dark:bg-card/40 p-6 md:p-10 relative overflow-hidden shadow-2xl backdrop-blur-3xl animate-in fade-in slide-in-from-bottom-4 duration-500">
       
       {/* Progress Header */}
       <div className="mb-10 relative z-10 flex items-center justify-between">
@@ -120,7 +120,7 @@ export function StartupForm({ startup }: StartupFormProps) {
                   ? "bg-indigo-600 text-white shadow-[0_0_15px_rgba(79,70,229,0.5)] scale-110" 
                   : step > i 
                     ? "bg-emerald-500 text-white" 
-                    : "bg-slate-100 dark:bg-zinc-800 text-slate-400 dark:text-zinc-500"
+                    : "bg-slate-100 dark:bg-zinc-800 text-muted-foreground dark:text-zinc-500"
               }`}>
                 {step > i ? <CheckCircle2 className="h-4 w-4" /> : i}
               </div>
@@ -298,7 +298,7 @@ export function StartupForm({ startup }: StartupFormProps) {
         </div>
 
         {/* Navigation Footer */}
-        <div className="flex items-center justify-between pt-6 border-t border-slate-200/50 dark:border-zinc-800/50">
+        <div className="flex items-center justify-between pt-6 border-t border-slate-200/50 dark:border-border/50">
           {step > 1 ? (
             <Button
               type="button"
@@ -360,7 +360,7 @@ function Field({ label, error, children }: { label: string; error?: string; chil
 
 function inputClass(hasError: boolean) {
   return cn(
-    "w-full rounded-xl border bg-white/50 dark:bg-zinc-950/50 px-4 py-3.5 text-sm font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all duration-300 backdrop-blur-sm",
+    "w-full rounded-xl border bg-white/50 dark:bg-background/80 px-4 py-3.5 text-sm font-medium placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all duration-300 backdrop-blur-sm",
     hasError ? "border-red-400/50 focus:ring-red-400 focus:border-red-400" : "border-slate-200 dark:border-zinc-800 hover:border-indigo-500/30 focus:border-indigo-500"
   );
 }

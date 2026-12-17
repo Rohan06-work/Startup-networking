@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import {
   MapPin, Clock, Banknote, ShieldCheck, Heart, Sparkles,
-  ExternalLink, Building2, Users2, Rocket, Briefcase, Zap
+  ExternalLink, Building2, Users2, Rocket, Briefcase, Zap, TrendingUp
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { JobSynergyWidget } from "./JobSynergyWidget";
@@ -75,10 +75,10 @@ export function JobDetailsPane({
   ).length * 0.16);
 
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-[2rem] border border-white/20 bg-white/40 shadow-2xl backdrop-blur-3xl dark:border-zinc-800/50 dark:bg-zinc-900/40 relative">
+    <div className="flex h-full flex-col overflow-hidden rounded-[2rem] border border-white/20 bg-white/40 shadow-2xl backdrop-blur-3xl dark:border-border/50 dark:bg-card/40 relative">
       <div className="absolute inset-0 bg-gradient-to-br from-indigo-500/5 to-purple-500/5 pointer-events-none" />
       {/* === Header ========================================================= */}
-      <div className="shrink-0 border-b border-white/20 p-6 dark:border-zinc-800/50 relative z-10">
+      <div className="shrink-0 border-b border-white/20 p-6 dark:border-border/50 relative z-10">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
             {/* Badges */}
@@ -107,7 +107,7 @@ export function JobDetailsPane({
                   href={job.startup.website}
                   target="_blank"
                   rel="noreferrer"
-                  className="text-slate-400 transition-colors hover:text-indigo-500"
+                  className="text-muted-foreground transition-colors hover:text-indigo-500"
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
                 </a>
@@ -123,10 +123,10 @@ export function JobDetailsPane({
             className={cn(
               "flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border transition-all duration-300 hover:scale-105",
               !isAuthenticated
-                ? "cursor-not-allowed border-slate-200 bg-slate-50 text-slate-300 opacity-40"
+                ? "cursor-not-allowed border-slate-200 bg-slate-50 text-muted-foreground opacity-40"
                 : isBookmarked
                 ? "border-pink-500/20 bg-pink-500/10 text-pink-500 shadow-[0_0_15px_rgba(236,72,153,0.2)]"
-                : "border-white/40 bg-white/50 text-slate-400 hover:border-slate-300 hover:bg-white/80 hover:text-slate-600 dark:border-zinc-800/50 dark:bg-zinc-900/50"
+                : "border-white/40 bg-white/50 text-muted-foreground hover:border-slate-300 hover:bg-white/80 hover:text-slate-600 dark:border-border/50 dark:bg-card/50"
             )}
           >
             <Heart className={cn("h-5 w-5 transition-transform duration-300", isBookmarked && "fill-pink-500 scale-110")} />
@@ -157,6 +157,56 @@ export function JobDetailsPane({
             label="Industry"
             value={job.startup?.industry || "SaaS / Tech"}
           />
+        </div>
+
+        {/* Otta Runway Radar & Notice Period Tiers */}
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+            <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
+            {job.runway_status === "profitable" ? "Profitable / Bootstrapped" : ">18 Mo Runway (Well-Funded)"}
+          </span>
+          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+            <Zap className="h-3.5 w-3.5 text-blue-500" />
+            Immediate / 15d Joiners Prioritized
+          </span>
+        </div>
+
+        {/* Wellfound Equity Exit Simulator Widget */}
+        <div className="rounded-2xl border border-slate-200/80 dark:border-white/[0.08] bg-slate-50/70 dark:bg-card/60 p-4 text-left">
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-1.5">
+              <TrendingUp className="h-4 w-4 text-indigo-500" />
+              <span className="text-xs font-black uppercase tracking-wider text-foreground">
+                Wellfound Exit Upside Simulator
+              </span>
+            </div>
+            <span className="text-xs font-black text-emerald-600 dark:text-emerald-400">
+              {job.equity_max ? `${job.equity_max}% Equity` : "0.5% – 1.5% Pool"}
+            </span>
+          </div>
+          <p className="text-[11px] text-muted-foreground font-medium mb-3">
+            Estimated founder/staff equity proceeds at realistic future acquisition milestones (with 20% estimated round dilution).
+          </p>
+          <div className="grid grid-cols-3 gap-2 text-center text-xs">
+            <div className="p-2 rounded-xl bg-white dark:bg-zinc-800 border border-slate-200/60 dark:border-zinc-700">
+              <span className="text-[9px] font-bold text-muted-foreground uppercase block">$25M Exit</span>
+              <span className="text-xs font-black text-foreground mt-0.5 block">
+                ${Math.round(25000000 * ((job.equity_max || 0.5) / 100) * 0.8).toLocaleString()}
+              </span>
+            </div>
+            <div className="p-2 rounded-xl bg-white dark:bg-zinc-800 border border-slate-200/60 dark:border-zinc-700">
+              <span className="text-[9px] font-bold text-muted-foreground uppercase block">$100M Scale</span>
+              <span className="text-xs font-black text-emerald-600 dark:text-emerald-400 mt-0.5 block">
+                ${Math.round(100000000 * ((job.equity_max || 0.5) / 100) * 0.8).toLocaleString()}
+              </span>
+            </div>
+            <div className="p-2 rounded-xl bg-white dark:bg-zinc-800 border border-slate-200/60 dark:border-zinc-700">
+              <span className="text-[9px] font-bold text-muted-foreground uppercase block">$500M Pre-IPO</span>
+              <span className="text-xs font-black text-indigo-600 dark:text-indigo-400 mt-0.5 block">
+                ${Math.round(500000000 * ((job.equity_max || 0.5) / 100) * 0.8).toLocaleString()}
+              </span>
+            </div>
+          </div>
         </div>
 
         {/* Synergy or Sandbox */}
@@ -196,7 +246,7 @@ export function JobDetailsPane({
       </div>
 
       {/* === Footer / Apply bar ============================================= */}
-      <div className="shrink-0 border-t border-white/20 p-6 dark:border-zinc-800/50 bg-white/30 dark:bg-zinc-900/40 relative z-10 backdrop-blur-3xl">
+      <div className="shrink-0 border-t border-white/20 p-6 dark:border-border/50 bg-white/30 dark:bg-card/40 relative z-10 backdrop-blur-3xl">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="space-y-1 text-left">
             <p className="text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-zinc-400">
@@ -235,12 +285,12 @@ export function JobDetailsPane({
 
 function EmptyPaneState() {
   return (
-    <div className="flex h-full flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-white/30 py-28 text-center dark:border-zinc-800 dark:bg-zinc-950/10">
-      <Briefcase className="mb-4 h-10 w-10 text-slate-300 dark:text-zinc-600" />
+    <div className="flex h-full flex-col items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-white/30 py-28 text-center dark:border-zinc-800 dark:bg-background/80">
+      <Briefcase className="mb-4 h-10 w-10 text-muted-foreground dark:text-zinc-600" />
       <h3 className="font-display text-base font-black uppercase tracking-wider text-slate-600 dark:text-zinc-400">
         Select a role
       </h3>
-      <p className="mt-1.5 max-w-xs text-xs font-semibold text-slate-400 dark:text-zinc-500">
+      <p className="mt-1.5 max-w-xs text-xs font-semibold text-muted-foreground dark:text-zinc-500">
         Click any role from the list to view details, compatibility scores, and apply.
       </p>
     </div>
@@ -249,9 +299,9 @@ function EmptyPaneState() {
 
 function TelemetryCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
   return (
-    <div className="flex flex-col items-center gap-1 rounded-xl border border-slate-200/50 bg-slate-50/50 p-3 text-center dark:border-zinc-800/40 dark:bg-zinc-950/20">
+    <div className="flex flex-col items-center gap-1 rounded-xl border border-slate-200/50 bg-slate-50/50 p-3 text-center dark:border-border/60 dark:bg-background/80">
       {icon}
-      <p className="text-[8px] font-black uppercase tracking-wider text-slate-400">{label}</p>
+      <p className="text-[8px] font-black uppercase tracking-wider text-muted-foreground">{label}</p>
       <p className="truncate text-[10px] font-bold text-slate-700 dark:text-zinc-200">{value}</p>
     </div>
   );
@@ -276,7 +326,7 @@ function SandboxWidget({
 }) {
   const hasApplied = sandboxSkills.length > 0;
   return (
-    <div className="rounded-2xl border border-dashed border-indigo-500/30 bg-indigo-500/[0.02] p-4 text-left dark:border-zinc-700 dark:bg-zinc-950/20">
+    <div className="rounded-2xl border border-dashed border-indigo-500/30 bg-indigo-500/[0.02] p-4 text-left dark:border-zinc-700 dark:bg-background/80">
       <div className="mb-2.5 flex items-center gap-2">
         <Sparkles className="h-3.5 w-3.5 animate-pulse text-indigo-500" />
         <h3 className="font-display text-[11px] font-black uppercase tracking-wider text-slate-700 dark:text-zinc-200">
@@ -302,7 +352,7 @@ function SandboxWidget({
                 "cursor-pointer rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-all",
                 isChecked
                   ? "border-indigo-500/30 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400"
-                  : "border-slate-200 bg-white text-slate-500 hover:text-slate-700 dark:border-zinc-800 dark:bg-zinc-900/40"
+                  : "border-slate-200 bg-white text-slate-500 hover:text-slate-700 dark:border-zinc-800 dark:bg-card/40"
               )}
             >
               {isChecked ? "✓ " : "+ "}
@@ -320,11 +370,11 @@ function SandboxWidget({
           onChange={(e) => setCustomSkillInput(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && onAddSkill(customSkillInput)}
           placeholder="Or type another skill…"
-          className="h-8 w-full rounded-lg border border-slate-200 bg-white px-3 text-xs outline-none focus:ring-2 focus:ring-indigo-500/30 dark:border-zinc-800 dark:bg-zinc-950/30 dark:text-white"
+          className="h-8 w-full rounded-lg border border-slate-200 bg-white px-3 text-xs outline-none focus:ring-2 focus:ring-indigo-500/30 dark:border-zinc-800 dark:bg-background/80 dark:text-white"
         />
         <Button
           onClick={() => onAddSkill(customSkillInput)}
-          className="h-8 rounded-lg bg-indigo-600 px-3 text-xs font-bold text-white hover:bg-indigo-500"
+          className="h-8 rounded-lg bg-indigo-600 px-3 text-xs font-bold text-white hover:bg-indigo-500 shadow-xs"
         >
           Add
         </Button>

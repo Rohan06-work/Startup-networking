@@ -154,7 +154,7 @@ function ToastItem({ toast, config, Icon, payload, onClose, onClick }: ToastItem
       initial={{ opacity: 0, x: 50, scale: 0.9 }}
       animate={{ opacity: 1, x: 0, scale: 1 }}
       exit={{ opacity: 0, x: 50, scale: 0.95, transition: { duration: 0.2 } }}
-      className="pointer-events-auto flex w-full items-start gap-3 rounded-2xl border border-white/10 dark:border-zinc-800/80 bg-white/85 dark:bg-zinc-950/85 p-4 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.15)] backdrop-blur-xl transition-all hover:border-white/20 dark:hover:border-zinc-800"
+      className="pointer-events-auto flex w-full items-start gap-3 rounded-2xl border border-white/10 dark:border-border/80 bg-white/85 dark:bg-background/80 p-4 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.15)] backdrop-blur-xl transition-all hover:border-white/20 dark:hover:border-border/80"
     >
       <div className="relative shrink-0 cursor-pointer" onClick={onClick}>
         {payload?.actor_avatar ? (
@@ -193,7 +193,7 @@ function ToastItem({ toast, config, Icon, payload, onClose, onClick }: ToastItem
 
       <button
         onClick={onClose}
-        className="shrink-0 rounded-full p-1 text-muted-foreground hover:bg-slate-100 dark:hover:bg-zinc-900 hover:text-foreground transition-colors"
+        className="shrink-0 rounded-full p-1 text-muted-foreground hover:bg-slate-100 dark:hover:bg-card/80 dark:bg-zinc-900 hover:text-foreground transition-colors"
       >
         <X className="h-4 w-4" />
       </button>

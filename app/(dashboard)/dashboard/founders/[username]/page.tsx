@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { username } = await params;
   const profile = await getProfileByUsername(username);
   if (!profile) return { title: "Not Found" };
-  return { title: `${profile.full_name ?? username} | StartupSync` };
+  return { title: profile.full_name ?? username };
 }
 
 export default async function FounderProfilePage({ params }: Props) {
@@ -60,18 +60,34 @@ export default async function FounderProfilePage({ params }: Props) {
       ? "Unavailable"
       : null;
 
-  // Retrieve Founder Credibility Metrics from Supabase
+  // Retrieve Founder Credibility Metrics & Real Network Stats from Supabase
   const supabase = (await createClient()) as any;
   const [
     { data: scoreData },
-    momentumDates
+    momentumDates,
+    { data: acceptedBounties },
+    founderStats,
+    { count: profileViewsCount },
   ] = await Promise.all([
     supabase
       .from("founder_scores")
       .select("*")
       .eq("profile_id", founder.id)
       .maybeSingle(),
-    getProfileMomentum(founder.id)
+    getProfileMomentum(founder.id),
+    supabase
+      .from("bounty_submissions")
+      .select("*, bounty:bounties(*)")
+      .eq("user_id", founder.id)
+      .eq("status", "accepted")
+      .limit(5),
+    profileRepository.getFounderStats(founder.id),
+    isOwnProfile
+      ? supabase
+          .from("profile_views")
+          .select("id", { count: "exact", head: true })
+          .eq("profile_id", founder.id)
+      : Promise.resolve({ count: null }),
   ]);
 
   // Fetch owned startups with jobs for the recruiting modal
@@ -114,14 +130,24 @@ export default async function FounderProfilePage({ params }: Props) {
   return (
     <div className="w-full px-4 py-6 sm:px-6 lg:px-8 2xl:mx-auto 2xl:max-w-[1520px] animate-rise-in text-left">
       <ProfileViewTracker profileId={founder.id} />
-      {/* Back navigation */}
-      <Link
-        href="/dashboard/founders"
-        className="group mb-6 inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-muted-foreground hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
-      >
-        <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
-        Back to Ecosystem
-      </Link>
+      {/* Structured Breadcrumbs */}
+      <div className="flex items-center justify-between gap-4 mb-6">
+        <div className="flex items-center gap-2 text-xs font-bold text-muted-foreground dark:text-zinc-500 uppercase tracking-wider">
+          <Link href="/dashboard" className="hover:text-slate-700 dark:hover:text-zinc-300 transition-colors">Dashboard</Link>
+          <span>/</span>
+          <Link href="/dashboard/founders" className="hover:text-slate-700 dark:hover:text-zinc-300 transition-colors">Ecosystem</Link>
+          <span>/</span>
+          <span className="text-slate-900 dark:text-white truncate max-w-[200px]">@{founder.username}</span>
+        </div>
+
+        <Link
+          href="/dashboard/founders"
+          className="group inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-muted-foreground hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+        >
+          <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-1" />
+          Back to Founders
+        </Link>
+      </div>
 
       <div className="space-y-6">
         <DashboardFounderHero
@@ -134,6 +160,12 @@ export default async function FounderProfilePage({ params }: Props) {
           joinedAt={joinedAt}
           scoreData={scoreData}
           ownedStartups={ownedStartups}
+          profileStats={{
+            followers: founderStats.followers,
+            connections: founderStats.connections,
+            posts: founderStats.posts,
+            views: isOwnProfile ? (profileViewsCount ?? 0) : undefined,
+          }}
         />
 
         <FounderDashboardTabs
@@ -145,6 +177,7 @@ export default async function FounderProfilePage({ params }: Props) {
           matchResult={matchResult}
           currentUserProfile={currentUserProfile}
           buildLogs={buildLogs}
+          bounties={acceptedBounties || []}
         />
       </div>
     </div>

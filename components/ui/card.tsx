@@ -3,20 +3,27 @@ import { cn } from "@/lib/utils";
 
 const Card = React.forwardRef<
   HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement> & { variant?: "default" | "glass" | "signal" }
->(({ className, variant = "default", ...props }, ref) => {
+  React.HTMLAttributes<HTMLDivElement> & { 
+    variant?: "default" | "glass" | "signal" | "interactive";
+    interactive?: boolean;
+  }
+>(({ className, variant = "default", interactive = false, ...props }, ref) => {
   const variantClasses = {
-    default: "border border-border/60 bg-card/80 backdrop-blur-sm text-card-foreground shadow-[0_4px_20px_-4px_rgba(0,0,0,0.05)] hover:shadow-[0_8px_30px_-4px_rgba(0,0,0,0.1)] hover:-translate-y-1 dark:shadow-[0_4px_20px_-4px_rgba(0,0,0,0.2)] dark:hover:border-slate-700",
-    glass: "glass-depth-1 border border-white/20 bg-white/40 dark:bg-black/40 backdrop-blur-md shadow-[0_8px_32px_0_rgba(31,38,135,0.07)] hover:glass-depth-2 hover:-translate-y-1",
-    signal: "border border-border/60 bg-card/80 backdrop-blur-sm text-card-foreground shadow-sm relative overflow-hidden before:absolute before:left-0 before:top-0 before:bottom-0 before:w-1 before:bg-gradient-to-b before:from-blue-600 before:via-emerald-500 before:to-rose-500 hover:shadow-[0_8px_30px_-4px_rgba(0,0,0,0.1)] transition-shadow hover:-translate-y-1"
+    default: "border border-border/80 bg-card/95 text-card-foreground shadow-xs",
+    glass: "border border-border/70 dark:border-white/10 bg-card/85 dark:bg-card/70 backdrop-blur-md shadow-xs",
+    signal: "border border-border/80 bg-card/95 text-card-foreground shadow-xs relative overflow-hidden before:absolute before:left-0 before:top-0 before:bottom-0 before:w-0.5 before:bg-primary",
+    interactive: "border border-border/80 bg-card/95 text-card-foreground shadow-xs",
   };
+
+  const isInteractive = interactive || variant === "interactive";
 
   return (
     <div
       ref={ref}
       className={cn(
-        "group/card rounded-2xl transition-all duration-300 focus-within:border-primary/35 focus-within:ring-4 focus-within:ring-primary/10",
+        "group/card rounded-2xl transition-[border-color,box-shadow,background-color] duration-150 ease-out focus-within:border-primary/35 focus-within:ring-2 focus-within:ring-primary/10",
         variantClasses[variant],
+        isInteractive && "hover:border-primary/35 hover:shadow-soft active:scale-[0.99] cursor-pointer",
         className
       )}
       {...props}

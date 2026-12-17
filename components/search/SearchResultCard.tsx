@@ -81,7 +81,7 @@ export function SearchResultCard({ item }: { item: SearchResultItem }) {
 
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="truncate font-display text-lg font-black text-foreground group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
+              <h2 className="truncate font-display text-lg font-black text-foreground group-hover:text-blue-600 dark:group-hover:text-blue-600 dark:text-blue-400 transition-colors">
                 {item.title}
               </h2>
               <span className={cn(
@@ -194,7 +194,7 @@ export function SearchResultCard({ item }: { item: SearchResultItem }) {
                   setStatus(result.error || "Connection requested");
                 })
               }
-              className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-border bg-white/50 dark:bg-zinc-900/40 hover:bg-muted px-4 text-xs font-bold text-foreground active:scale-95 transition-all"
+              className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-border bg-white/50 dark:bg-card/40 hover:bg-muted px-4 text-xs font-bold text-foreground active:scale-95 transition-all"
             >
               <UserPlus className="h-4 w-4 text-muted-foreground" /> Connect
             </button>
@@ -211,7 +211,7 @@ export function SearchResultCard({ item }: { item: SearchResultItem }) {
                   }
                 })
               }
-              className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-border bg-white/50 dark:bg-zinc-900/40 hover:bg-muted px-4 text-xs font-bold text-foreground active:scale-95 transition-all"
+              className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-border bg-white/50 dark:bg-card/40 hover:bg-muted px-4 text-xs font-bold text-foreground active:scale-95 transition-all"
             >
               <MessageSquare className="h-4 w-4 text-muted-foreground" /> Message
             </button>
@@ -229,7 +229,7 @@ export function SearchResultCard({ item }: { item: SearchResultItem }) {
                 setStatus(result.error);
               })
             }
-            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-border bg-white/50 dark:bg-zinc-900/40 hover:bg-muted px-4 text-xs font-bold text-foreground active:scale-95 transition-all"
+            className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-border bg-white/50 dark:bg-card/40 hover:bg-muted px-4 text-xs font-bold text-foreground active:scale-95 transition-all"
           >
             <Bookmark className={cn("h-4 w-4 text-muted-foreground", bookmarked && "fill-blue-500 text-blue-500")} />
             {bookmarked ? "Saved" : "Bookmark"}

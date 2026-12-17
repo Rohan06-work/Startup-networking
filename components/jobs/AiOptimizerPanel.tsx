@@ -71,7 +71,7 @@ ${outreachState}
             className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-bold transition-all ${
               activeTab === tab.id
                 ? "bg-slate-500/10 text-slate-900 dark:text-white shadow-inner border border-slate-200 dark:border-zinc-800"
-                : "text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-white"
+                : "text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-foreground"
             }`}
           >
             <tab.icon className={`h-4 w-4 ${activeTab === tab.id ? "text-indigo-500" : "opacity-60"}`} />
@@ -86,9 +86,9 @@ ${outreachState}
         {activeTab === "bullets" && (
           <div className="space-y-4">
             {bulletsState.map((bullet, idx) => (
-              <div key={idx} className="grid sm:grid-cols-2 gap-4 rounded-2xl border border-slate-200 dark:border-zinc-850 bg-slate-500/[0.01] dark:bg-zinc-900/10 p-4 relative overflow-hidden">
+              <div key={idx} className="grid sm:grid-cols-2 gap-4 rounded-2xl border border-slate-200 dark:border-zinc-850 bg-slate-500/[0.01] dark:bg-card/80 p-4 relative overflow-hidden">
                 <div className="space-y-1">
-                  <p className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-500">Original Resume Point</p>
+                  <p className="text-[10px] font-black uppercase tracking-wider text-muted-foreground dark:text-zinc-500">Original Resume Point</p>
                   <p className="text-sm text-slate-600 dark:text-zinc-450 leading-relaxed font-semibold">{bullet.original}</p>
                 </div>
                 <div className="space-y-2 border-t sm:border-t-0 sm:border-l border-slate-200 dark:border-zinc-800 pt-3 sm:pt-0 sm:pl-4 flex flex-col">
@@ -114,9 +114,9 @@ ${outreachState}
 
         {/* Tab 2: Outreach */}
         {activeTab === "outreach" && (
-          <div className="rounded-2xl border border-slate-200 dark:border-zinc-850 bg-slate-500/[0.01] dark:bg-zinc-900/10 p-5 space-y-4">
+          <div className="rounded-2xl border border-slate-200 dark:border-zinc-850 bg-slate-500/[0.01] dark:bg-card/80 p-5 space-y-4">
             <div className="space-y-1">
-              <p className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-500">Founder Outreach Message</p>
+              <p className="text-[10px] font-black uppercase tracking-wider text-muted-foreground dark:text-zinc-500">Founder Outreach Message</p>
               <p className="text-xs text-slate-500 dark:text-zinc-400 font-semibold">This pitch will be delivered to the founder alongside your application.</p>
             </div>
             <div className="rounded-xl border border-indigo-500/10 bg-indigo-500/5 p-4 relative overflow-hidden flex flex-col min-h-[140px]">
@@ -136,7 +136,7 @@ ${outreachState}
         <button
           type="button"
           onClick={handleCopy}
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white/40 dark:bg-zinc-900/40 hover:bg-slate-100 dark:hover:bg-zinc-800 px-4 py-2.5 text-xs font-bold text-slate-600 dark:text-zinc-400 transition-all"
+          className="inline-flex items-center gap-2 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white/40 dark:bg-card/40 hover:bg-slate-100 dark:hover:bg-zinc-800 px-4 py-2.5 text-xs font-bold text-slate-600 dark:text-zinc-400 transition-all"
         >
           {copied ? (
             <><Check className="h-4 w-4 text-emerald-500" /> Copied!</>

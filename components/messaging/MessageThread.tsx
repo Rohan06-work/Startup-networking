@@ -62,7 +62,7 @@ function DateSeparator({ date }: { date: Date }) {
   return (
     <div className="flex items-center gap-4 py-4 px-2">
       <div className="flex-1 h-px bg-gradient-to-r from-transparent via-slate-200/80 dark:via-zinc-700/80 to-transparent" />
-      <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-zinc-500 select-none bg-slate-50/50 dark:bg-zinc-900/50 px-3 py-1 rounded-full border border-slate-200/50 dark:border-zinc-800/50">
+      <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground dark:text-zinc-500 select-none bg-slate-50/50 dark:bg-card/50 px-3 py-1 rounded-full border border-slate-200/50 dark:border-border/50">
         {label}
       </span>
       <div className="flex-1 h-px bg-gradient-to-r from-transparent via-slate-200/80 dark:via-zinc-700/80 to-transparent" />
@@ -424,11 +424,11 @@ export function MessageThread({
   return (
     <div className="flex h-full w-full gap-4 sm:gap-6 relative overflow-hidden">
       {/* Chat Area */}
-      <div className="flex-1 flex flex-col bg-white/70 dark:bg-zinc-900/40 border border-slate-200/60 dark:border-zinc-800/60 rounded-[2rem] overflow-hidden shadow-depth-1 relative">
+      <div className="flex-1 flex flex-col bg-white/70 dark:bg-card/40 border border-slate-200/60 dark:border-border/60 rounded-[2rem] overflow-hidden shadow-depth-1 relative">
         <div className="absolute inset-0 bg-gradient-to-b from-indigo-50/30 via-transparent to-rose-50/30 dark:from-indigo-950/10 dark:to-rose-950/10 pointer-events-none" />
 
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-200/60 dark:border-zinc-800/60 px-6 py-3.5 relative z-10 bg-white/60 dark:bg-zinc-900/50 backdrop-blur-2xl">
+        <div className="flex items-center justify-between border-b border-slate-200/60 dark:border-border/60 px-6 py-3.5 relative z-10 bg-white/60 dark:bg-card/50 backdrop-blur-2xl">
           <div className="flex items-center gap-4">
             <Link href="/dashboard/messages" className="md:hidden p-2 -ml-2 rounded-xl hover:bg-slate-100 dark:hover:bg-zinc-800 text-slate-500 transition-colors">
               <ChevronLeft className="h-5 w-5" />
@@ -452,7 +452,7 @@ export function MessageThread({
               </p>
               <p className={cn(
                 "text-[10px] font-semibold uppercase tracking-wider flex items-center gap-1.5 mt-1",
-                isOnline ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400 dark:text-zinc-500"
+                isOnline ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground dark:text-zinc-500"
               )}>
                 <span className={cn(
                   "h-1.5 w-1.5 rounded-full transition-all",
@@ -474,16 +474,16 @@ export function MessageThread({
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   autoFocus
-                  className="w-44 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50/80 dark:bg-zinc-800/80 px-3 py-1.5 text-xs font-medium text-slate-800 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all"
+                  className="w-44 rounded-xl border border-slate-200 dark:border-zinc-700 bg-slate-50/80 dark:bg-zinc-800/80 px-3 py-1.5 text-xs font-medium text-slate-800 dark:text-white placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-blue-500/40 transition-all"
                 />
-                <button onClick={() => { setShowSearch(false); setSearchQuery(""); }} className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                <button onClick={() => { setShowSearch(false); setSearchQuery(""); }} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-slate-600">
                   <span className="text-xs font-bold">✕</span>
                 </button>
               </div>
             ) : (
               <button
                 onClick={() => setShowSearch(true)}
-                className="h-9 w-9 rounded-xl flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-zinc-800 hover:text-slate-600 dark:hover:text-zinc-300 transition-all"
+                className="h-9 w-9 rounded-xl flex items-center justify-center text-muted-foreground hover:bg-slate-100 dark:hover:bg-zinc-800 hover:text-slate-600 dark:hover:text-zinc-300 transition-all"
                 title="Search messages"
               >
                 <Search className="h-4 w-4" />
@@ -491,10 +491,10 @@ export function MessageThread({
             )}
 
             {/* Call buttons (placeholders) */}
-            <button className="h-9 w-9 rounded-xl flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-zinc-800 hover:text-slate-600 dark:hover:text-zinc-300 transition-all" title="Audio call">
+            <button className="h-9 w-9 rounded-xl flex items-center justify-center text-muted-foreground hover:bg-slate-100 dark:hover:bg-zinc-800 hover:text-slate-600 dark:hover:text-zinc-300 transition-all" title="Audio call">
               <Phone className="h-4 w-4" />
             </button>
-            <button className="h-9 w-9 rounded-xl flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-zinc-800 hover:text-slate-600 dark:hover:text-zinc-300 transition-all" title="Video call">
+            <button className="h-9 w-9 rounded-xl flex items-center justify-center text-muted-foreground hover:bg-slate-100 dark:hover:bg-zinc-800 hover:text-slate-600 dark:hover:text-zinc-300 transition-all" title="Video call">
               <Video className="h-4 w-4" />
             </button>
 
@@ -505,7 +505,7 @@ export function MessageThread({
                 "h-9 w-9 rounded-xl flex items-center justify-center transition-all relative",
                 showPinnedPanel
                   ? "bg-blue-100 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400"
-                  : "text-slate-400 hover:bg-slate-100 dark:hover:bg-zinc-800 hover:text-slate-600 dark:hover:text-zinc-300"
+                  : "text-muted-foreground hover:bg-slate-100 dark:hover:bg-zinc-800 hover:text-slate-600 dark:hover:text-zinc-300"
               )}
               title="Pinned messages"
             >
@@ -515,7 +515,7 @@ export function MessageThread({
               )}
             </button>
 
-            <button className="h-9 w-9 rounded-xl hover:bg-slate-100 dark:hover:bg-zinc-800 flex items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-zinc-300 transition-all">
+            <button className="h-9 w-9 rounded-xl hover:bg-slate-100 dark:hover:bg-zinc-800 flex items-center justify-center text-muted-foreground hover:text-slate-600 dark:hover:text-zinc-300 transition-all">
               <MoreVertical className="h-4 w-4" />
             </button>
           </div>
@@ -557,7 +557,7 @@ export function MessageThread({
 
           {/* Typing */}
           {typingUsers.length > 0 && (
-            <div className="flex gap-2 items-center text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500 px-3 py-2 bg-slate-100/60 dark:bg-zinc-800/40 border border-slate-200/40 dark:border-zinc-700/40 rounded-2xl w-fit animate-in fade-in duration-300">
+            <div className="flex gap-2 items-center text-[10px] font-bold uppercase tracking-wider text-muted-foreground dark:text-zinc-500 px-3 py-2 bg-slate-100/60 dark:bg-zinc-800/40 border border-slate-200/40 dark:border-zinc-700/40 rounded-2xl w-fit animate-in fade-in duration-300">
               <span className="flex gap-1 items-center">
                 <span className="h-1.5 w-1.5 bg-blue-400 dark:bg-blue-500 rounded-full animate-bounce [animation-delay:-0.3s]" />
                 <span className="h-1.5 w-1.5 bg-blue-400 dark:bg-blue-500 rounded-full animate-bounce [animation-delay:-0.15s]" />
@@ -583,7 +583,7 @@ export function MessageThread({
 
         {/* AI Replies */}
         {(aiReplies.length > 0) && (
-          <div className="relative z-10 px-6 py-3 border-t border-slate-200/50 dark:border-zinc-800/50 bg-gradient-to-r from-indigo-50/40 via-white/30 to-purple-50/40 dark:from-indigo-950/20 dark:via-zinc-900/30 dark:to-purple-950/20 backdrop-blur-xl flex flex-col gap-2">
+          <div className="relative z-10 px-6 py-3 border-t border-slate-200/50 dark:border-border/50 bg-gradient-to-r from-indigo-50/40 via-white/30 to-purple-50/40 dark:from-indigo-950/20 dark:via-zinc-900/30 dark:to-purple-950/20 backdrop-blur-xl flex flex-col gap-2">
             <div className="flex items-center gap-1.5">
               <span className="text-[9px] font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
                 <Sparkles className="h-3 w-3 animate-pulse" />
@@ -596,7 +596,7 @@ export function MessageThread({
                   key={i}
                   type="button"
                   onClick={() => handleAiReplySend(reply)}
-                  className="rounded-xl border border-indigo-200/60 dark:border-indigo-800/40 bg-white/80 dark:bg-zinc-900/80 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-zinc-300 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 hover:border-indigo-400/50 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all shadow-sm active:scale-95 backdrop-blur-sm"
+                  className="rounded-xl border border-indigo-200/60 dark:border-indigo-800/40 bg-white/80 dark:bg-card/80 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-zinc-300 hover:bg-indigo-50 dark:hover:bg-indigo-900/30 hover:border-indigo-400/50 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all shadow-sm active:scale-95 backdrop-blur-sm"
                 >
                   {reply}
                 </button>
@@ -606,7 +606,7 @@ export function MessageThread({
         )}
 
         {/* Composer */}
-        <div className="border-t border-slate-200/60 dark:border-zinc-800/60 px-6 py-4 bg-white/50 dark:bg-zinc-900/40 backdrop-blur-2xl relative z-10">
+        <div className="border-t border-slate-200/60 dark:border-border/60 px-6 py-4 bg-white/50 dark:bg-card/40 backdrop-blur-2xl relative z-10">
           <MessageComposer
             threadId={threadId}
             onSend={handleSend}

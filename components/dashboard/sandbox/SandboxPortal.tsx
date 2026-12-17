@@ -148,7 +148,7 @@ export function SandboxPortal({ initialTrials, connectionsList }: SandboxPortalP
   return (
     <div className="space-y-8 text-left font-sans">
       {/* Introduction Hero Section */}
-      <div className="relative rounded-3xl border border-indigo-500/10 bg-gradient-to-br from-indigo-500/[0.03] via-transparent to-purple-500/[0.03] p-6 backdrop-blur-xl md:p-8 relative overflow-hidden shadow-lg dark:border-zinc-800/80 dark:from-indigo-950/[0.05] dark:to-purple-950/[0.05]">
+      <div className="relative rounded-3xl border border-indigo-500/10 bg-gradient-to-br from-indigo-500/[0.03] via-transparent to-purple-500/[0.03] p-6 backdrop-blur-xl md:p-8 relative overflow-hidden shadow-lg dark:border-border/80 dark:from-indigo-950/[0.05] dark:to-purple-950/[0.05]">
         <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/10 blur-[100px] rounded-full pointer-events-none" />
         <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
           <div className="max-w-2xl">
@@ -187,7 +187,7 @@ export function SandboxPortal({ initialTrials, connectionsList }: SandboxPortalP
 
       {/* Grid of active projects */}
       <div className="space-y-4">
-        <h2 className="text-lg font-black text-white flex items-center gap-2">
+        <h2 className="text-lg font-black text-foreground flex items-center gap-2">
           <Terminal className="h-4.5 w-4.5 text-blue-500" />
           Active Sandboxes ({activeTrials.length})
         </h2>
@@ -198,14 +198,14 @@ export function SandboxPortal({ initialTrials, connectionsList }: SandboxPortalP
               <Card key={t.id} variant="glass" className="p-5 flex flex-col justify-between hover:border-indigo-500/25 transition-all">
                 <CardHeader className="p-0 mb-3">
                   <div className="flex justify-between items-start">
-                    <span className="text-[9px] uppercase font-black tracking-widest text-blue-400 flex items-center gap-1">
+                    <span className="text-[9px] uppercase font-black tracking-widest text-blue-600 dark:text-blue-400 flex items-center gap-1">
                       <Calendar className="h-3 w-3" /> Started {formatFriendlyDate(t.created_at)}
                     </span>
-                    <Badge className="bg-blue-500/10 text-blue-400 border-blue-500/15 text-[9px] font-black uppercase">
+                    <Badge className="bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/15 text-[9px] font-black uppercase">
                       Active Sprint
                     </Badge>
                   </div>
-                  <CardTitle className="mt-2 text-base font-extrabold text-white">
+                  <CardTitle className="mt-2 text-base font-extrabold text-foreground">
                     {t.project_name}
                   </CardTitle>
                   <CardDescription className="text-xs text-muted-foreground line-clamp-2 mt-1">
@@ -221,7 +221,7 @@ export function SandboxPortal({ initialTrials, connectionsList }: SandboxPortalP
                         {t.partnerProfile.full_name?.charAt(0) || "U"}
                       </div>
                       <div className="min-w-0">
-                        <p className="text-xs font-bold text-white truncate">{t.partnerProfile.full_name}</p>
+                        <p className="text-xs font-bold text-foreground truncate">{t.partnerProfile.full_name}</p>
                         <p className="text-[10px] text-muted-foreground">@{t.partnerProfile.username} • {t.partnerProfile.role}</p>
                       </div>
                     </div>
@@ -251,7 +251,7 @@ export function SandboxPortal({ initialTrials, connectionsList }: SandboxPortalP
       {/* Grid of completed/separated projects */}
       {completedTrials.length > 0 && (
         <div className="space-y-4 pt-4">
-          <h2 className="text-lg font-black text-white flex items-center gap-2">
+          <h2 className="text-lg font-black text-foreground flex items-center gap-2">
             <CheckCircle2 className="h-4.5 w-4.5 text-emerald-500" />
             Sandbox History ({completedTrials.length})
           </h2>
@@ -265,17 +265,17 @@ export function SandboxPortal({ initialTrials, connectionsList }: SandboxPortalP
                   </span>
                   <Badge className={`text-[8px] font-black uppercase ${
                     t.status === "graduated"
-                      ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/15"
+                      ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/15"
                       : "bg-zinc-500/10 text-zinc-400 border-zinc-500/15"
                   }`}>
                     {t.status === "graduated" ? "Partnered Up" : "Separated"}
                   </Badge>
                 </div>
-                <h3 className="font-bold text-white text-sm truncate">{t.project_name}</h3>
+                <h3 className="font-bold text-foreground text-sm truncate">{t.project_name}</h3>
                 {t.partnerProfile && (
                   <p className="text-[10px] text-muted-foreground mt-1">With @{t.partnerProfile.username}</p>
                 )}
-                <Link href={`/dashboard/sandbox/${t.id}`} className="mt-3 block text-[10px] font-black text-blue-400 hover:text-blue-300 flex items-center gap-0.5">
+                <Link href={`/dashboard/sandbox/${t.id}`} className="mt-3 block text-[10px] font-black text-blue-600 dark:text-blue-400 hover:text-blue-300 flex items-center gap-0.5">
                   View Retro Logs
                   <ChevronRight className="h-3 w-3" />
                 </Link>
@@ -292,13 +292,13 @@ export function SandboxPortal({ initialTrials, connectionsList }: SandboxPortalP
             <div className="absolute top-0 right-0 w-48 h-48 bg-blue-500/5 blur-[50px] rounded-full pointer-events-none" />
 
             <div className="flex justify-between items-center pb-2 border-b border-border/60">
-              <h3 className="text-base font-extrabold text-white flex items-center gap-1.5">
+              <h3 className="text-base font-extrabold text-foreground flex items-center gap-1.5">
                 <Sparkles className="h-4 w-4 text-indigo-400" />
                 Initialize Sandbox Sprint
               </h3>
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="text-xs text-muted-foreground hover:text-white font-bold"
+                className="text-xs text-muted-foreground hover:text-foreground font-bold"
               >
                 Close
               </button>
@@ -321,7 +321,7 @@ export function SandboxPortal({ initialTrials, connectionsList }: SandboxPortalP
                   <select
                     value={selectedPartnerId}
                     onChange={(e) => setSelectedPartnerId(e.target.value)}
-                    className="w-full rounded-xl border border-border bg-background/50 px-3.5 py-2.5 text-white outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 cursor-pointer"
+                    className="w-full rounded-xl border border-border bg-background/50 px-3.5 py-2.5 text-foreground outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/10 cursor-pointer"
                   >
                     <option value="" className="bg-card">-- Select a Connection --</option>
                     {connectionsList.map((c) => (
@@ -347,7 +347,7 @@ export function SandboxPortal({ initialTrials, connectionsList }: SandboxPortalP
                   value={projectName}
                   onChange={(e) => setProjectName(e.target.value)}
                   placeholder="e.g. SyncHub Auth Layer or Landing Page Validation"
-                  className="w-full rounded-xl border border-border bg-background/50 px-3.5 py-2.5 text-white outline-none focus:border-blue-500"
+                  className="w-full rounded-xl border border-border bg-background/50 px-3.5 py-2.5 text-foreground outline-none focus:border-blue-500"
                 />
               </div>
 
@@ -361,7 +361,7 @@ export function SandboxPortal({ initialTrials, connectionsList }: SandboxPortalP
                   onChange={(e) => setProjectDescription(e.target.value)}
                   placeholder="Describe the micro-project goals, expectations, and tech stack boundaries."
                   rows={2}
-                  className="w-full rounded-xl border border-border bg-background/50 px-3.5 py-2.5 text-white outline-none focus:border-blue-500"
+                  className="w-full rounded-xl border border-border bg-background/50 px-3.5 py-2.5 text-foreground outline-none focus:border-blue-500"
                 />
               </div>
 
@@ -376,7 +376,7 @@ export function SandboxPortal({ initialTrials, connectionsList }: SandboxPortalP
                       key={tmpl.id}
                       className={`flex flex-col p-3 rounded-xl border transition-all cursor-pointer text-left ${
                         selectedTemplateId === tmpl.id
-                          ? "border-blue-500/80 bg-blue-500/5 text-white"
+                          ? "border-blue-500/80 bg-blue-500/5 text-foreground"
                           : "border-border/60 bg-background/40 text-muted-foreground hover:border-border"
                       }`}
                     >
@@ -389,7 +389,7 @@ export function SandboxPortal({ initialTrials, connectionsList }: SandboxPortalP
                           onChange={() => setSelectedTemplateId(tmpl.id)}
                           className="text-blue-500"
                         />
-                        <span className="font-bold text-xs text-white">{tmpl.name}</span>
+                        <span className="font-bold text-xs text-foreground">{tmpl.name}</span>
                       </div>
                       <span className="text-[10px] text-muted-foreground mt-1 ml-5">
                         {tmpl.description}

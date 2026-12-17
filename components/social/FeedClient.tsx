@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Activity, Bookmark, Briefcase, Flame, PencilLine, Radio, RefreshCw, Rocket, Search, Sparkles, Users, X } from "lucide-react";
+import { Activity, Bookmark, Briefcase, Flame, Hash, PencilLine, Plus, Radio, RefreshCw, Rocket, Search, SlidersHorizontal, Sparkles, Users, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { CreatePost } from "./CreatePost";
@@ -15,6 +15,9 @@ import { calculateFeedTrendingScore, summarizeFeedOperations } from "@/lib/feed/
 import { FeedPulse } from "./FeedPulse";
 import { getInitialFeedComposerOpen } from "@/lib/feed/composer-state";
 import { getNextFeedSpotlight, isSavedFeedPost } from "@/lib/feed/experience";
+import { postMatchesTopic, type TopicTrendItem } from "@/lib/feed/personalization";
+import { updateFeedPreferencesAction } from "@/lib/actions/feed-preferences.actions";
+import { toast } from "@/components/ui/use-toast";
 
 const feedFilters = [
   { key: "all", label: "All", icon: Radio },
@@ -35,7 +38,8 @@ const mobileNavItems = [
   { href: "/dashboard/community", label: "Network" },
   { href: "/dashboard/startups", label: "Startups" },
   { href: "/dashboard/jobs", label: "Jobs" },
-  { href: "/dashboard/ai-shipyard", label: "AI Shipyard" },
+  { href: "/dashboard/bounties", label: "Bounties" },
+  { href: "/dashboard/pitch-validator", label: "Pitch Lab" },
 ] as const;
 
 interface FeedClientProps {
@@ -51,6 +55,8 @@ interface FeedClientProps {
   profileHref?: string;
   followerCount?: number;
   momentumScore?: number;
+  trendingTopics?: TopicTrendItem[];
+  initialPreferredTopics?: string[];
 }
 
 export function FeedClient({
@@ -61,6 +67,8 @@ export function FeedClient({
   profileHref = `/dashboard/founders/${currentUser.username}`,
   followerCount = 0,
   momentumScore = 0,
+  trendingTopics = [],
+  initialPreferredTopics = [],
 }: FeedClientProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -71,11 +79,34 @@ export function FeedClient({
   const [activeFilter, setActiveFilter] = useState<"all" | "hiring" | "updates" | "launches" | "ai_builds">(initialFilter);
   const [sortBy, setSortBy] = useState<"fit" | "latest" | "trending">("fit");
   const [savedPostIds, setSavedPostIds] = useState<Set<string>>(() => new Set());
+  const [hiddenPostIds, setHiddenPostIds] = useState<Set<string>>(() => new Set());
   const [showSavedOnly, setShowSavedOnly] = useState(false);
   const [lastRefreshedAt, setLastRefreshedAt] = useState<Date | null>(null);
+  const [composerPostType, setComposerPostType] = useState<"update" | "launch" | "hiring" | "ai_build">("update");
   const [isComposerOpen, setIsComposerOpen] = useState(() =>
     getInitialFeedComposerOpen(searchParams?.get("compose"))
   );
+  const [preferredTopics, setPreferredTopics] = useState<string[]>(initialPreferredTopics);
+  const [isTopicEditorOpen, setIsTopicEditorOpen] = useState(false);
+  const [customTopicInput, setCustomTopicInput] = useState("");
+  const [isSavingTopics, setIsSavingTopics] = useState(false);
+
+  useEffect(() => {
+    setPosts(initialPosts);
+  }, [initialPosts]);
+
+  useEffect(() => {
+    setPreferredTopics(initialPreferredTopics);
+  }, [initialPreferredTopics]);
+
+  useEffect(() => {
+    try {
+      const savedRaw = localStorage.getItem("startupsync:saved_posts");
+      if (savedRaw) setSavedPostIds(new Set(JSON.parse(savedRaw)));
+      const hiddenRaw = localStorage.getItem("startupsync:hidden_posts");
+      if (hiddenRaw) setHiddenPostIds(new Set(JSON.parse(hiddenRaw)));
+    } catch {}
+  }, []);
 
   const onPostInsert = useCallback((post: PostWithAuthor) => {
     if (post.author_id === currentUser.id) {
@@ -158,12 +189,15 @@ export function FeedClient({
     let filtered = posts;
 
     if (q) {
+      const topicSlug = q.startsWith("#") ? q.slice(1) : "";
       filtered = posts.filter((post) => {
+        if (topicSlug && postMatchesTopic(post, topicSlug)) return true;
         const haystack = [
           post.content,
           post.author.full_name ?? "",
           post.author.username,
           post.startup?.name ?? "",
+          ...(post.ai_stack_tags || []),
         ]
           .join(" ")
           .toLowerCase();
@@ -178,6 +212,8 @@ export function FeedClient({
       if (activeFilter === "ai_builds") return post.type === "ai_build";
       return true;
     });
+
+    filtered = filtered.filter((post) => !hiddenPostIds.has(post.id));
 
     if (showSavedOnly) {
       filtered = filtered.filter((post) => isSavedFeedPost(savedPostIds, post.id));
@@ -204,7 +240,7 @@ export function FeedClient({
       }
       return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
     });
-  }, [posts, query, activeFilter, savedPostIds, showSavedOnly, sortBy]);
+  }, [posts, query, activeFilter, savedPostIds, hiddenPostIds, showSavedOnly, sortBy]);
 
 
   const visibleSummary = useMemo(
@@ -237,13 +273,73 @@ export function FeedClient({
       const next = new Set(current);
       if (next.has(postId)) next.delete(postId);
       else next.add(postId);
+      try {
+        localStorage.setItem("startupsync:saved_posts", JSON.stringify([...next]));
+      } catch {}
       return next;
     });
+  };
+
+  const hidePost = (postId: string) => {
+    setHiddenPostIds((current) => {
+      const next = new Set(current);
+      next.add(postId);
+      try {
+        localStorage.setItem("startupsync:hidden_posts", JSON.stringify([...next]));
+      } catch {}
+      return next;
+    });
+  };
+
+  const restoreHiddenPosts = () => {
+    setHiddenPostIds(new Set());
+    try {
+      localStorage.removeItem("startupsync:hidden_posts");
+    } catch {}
   };
 
   const refreshFeed = () => {
     setLastRefreshedAt(new Date());
     router.refresh();
+  };
+
+  const quickTopicSlugs = useMemo(() => {
+    const merged = new Set<string>();
+    for (const item of trendingTopics) merged.add(item.slug);
+    for (const topic of preferredTopics) merged.add(topic.replace(/^#+/, "").toLowerCase());
+    return [...merged].slice(0, 8);
+  }, [trendingTopics, preferredTopics]);
+
+  const handleSaveTopics = async (nextTopics: string[]) => {
+    setIsSavingTopics(true);
+    setPreferredTopics(nextTopics);
+    const res = await updateFeedPreferencesAction({ preferredTopics: nextTopics });
+    setIsSavingTopics(false);
+    if ("error" in res && res.error) {
+      toast({ title: "Could not save topic preferences", description: res.error, variant: "destructive" });
+      return;
+    }
+    toast({ title: "Feed preferences updated", description: "Ranking and trending topics tuned to your interests." });
+    router.refresh();
+  };
+
+  const togglePreferredTopic = (slug: string) => {
+    const normalized = slug.trim().replace(/^#+/, "").toLowerCase();
+    if (!normalized) return;
+    const exists = preferredTopics.includes(normalized);
+    const nextTopics = exists
+      ? preferredTopics.filter((item) => item !== normalized)
+      : [...preferredTopics, normalized];
+    void handleSaveTopics(nextTopics);
+  };
+
+  const addCustomTopic = () => {
+    const normalized = customTopicInput.trim().replace(/^#+/, "").toLowerCase();
+    if (!normalized) return;
+    if (!preferredTopics.includes(normalized)) {
+      void handleSaveTopics([...preferredTopics, normalized]);
+    }
+    setCustomTopicInput("");
   };
 
   return (
@@ -297,47 +393,107 @@ export function FeedClient({
         <CreatePost
           user={currentUser}
           isPosting={isPosting}
+          defaultPostType={composerPostType}
           onDismiss={() => setIsComposerOpen(false)}
           onPostSubmitted={() => setIsPosting(true)}
           placeholder="Share what changed: shipped feature, hiring need, blocker, launch, metric, or repo..."
         />
       ) : (
-        <button
-          type="button"
-          onClick={() => setIsComposerOpen(true)}
-          className="group mb-6 flex w-full items-center gap-3 rounded-lg border border-border bg-card p-4 text-left shadow-sm transition-[border-color,box-shadow] hover:border-blue-500/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
-        >
-          <Avatar className="h-10 w-10 shrink-0 border border-border">
-            <AvatarImage src={currentUser.avatar_url || ""} />
-            <AvatarFallback className="bg-blue-500/10 font-bold text-blue-700 dark:text-blue-300">
-              {(currentUser.full_name?.[0] || currentUser.username?.[0] || "B").toUpperCase()}
-            </AvatarFallback>
-          </Avatar>
-          <span className="min-w-0 flex-1 text-sm text-muted-foreground">Share an update, ask, launch, or hiring need</span>
-          <span className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg bg-blue-600 px-3 text-xs font-bold text-white transition-colors group-hover:bg-blue-700">
-            <PencilLine className="h-3.5 w-3.5" aria-hidden="true" />
-            Start a post
-          </span>
-        </button>
+        <div className="group mb-6 rounded-2xl border border-border/80 bg-card/85 backdrop-blur-xl p-4 shadow-soft transition-all duration-300 hover:border-blue-500/30">
+          <div
+            onClick={() => {
+              setComposerPostType("update");
+              setIsComposerOpen(true);
+            }}
+            className="flex w-full items-center gap-3.5 text-left cursor-pointer pb-3 border-b border-border/60"
+          >
+            <div className="relative">
+              <Avatar className="h-10 w-10 shrink-0 border-2 border-border/80 shadow-xs transition-transform group-hover:scale-105">
+                <AvatarImage src={currentUser.avatar_url || ""} />
+                <AvatarFallback className="bg-primary/10 font-bold text-primary">
+                  {(currentUser.full_name?.[0] || currentUser.username?.[0] || "B").toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
+              <span className="absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full bg-emerald-500 border-2 border-card" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <span className="block text-sm font-medium text-muted-foreground group-hover:text-foreground transition-colors">
+                Share what you&apos;re building, hiring for, or launching...
+              </span>
+            </div>
+            <span className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-primary px-3.5 text-xs font-bold text-primary-foreground shadow-xs transition-all duration-200 group-hover:scale-102 group-hover:shadow-sm">
+              <PencilLine className="h-3.5 w-3.5" aria-hidden="true" />
+              New Post
+            </span>
+          </div>
+
+          {/* Quick Category Launcher Chips */}
+          <div className="flex items-center gap-2 pt-3 overflow-x-auto hide-scrollbar">
+            <button
+              type="button"
+              onClick={() => {
+                setComposerPostType("update");
+                setIsComposerOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold text-blue-600 dark:text-blue-400 bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/20 transition-all active:scale-95"
+            >
+              <Activity className="h-3.5 w-3.5" />
+              Update
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setComposerPostType("launch");
+                setIsComposerOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 transition-all active:scale-95"
+            >
+              <Rocket className="h-3.5 w-3.5" />
+              Launch
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setComposerPostType("hiring");
+                setIsComposerOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 transition-all active:scale-95"
+            >
+              <Briefcase className="h-3.5 w-3.5" />
+              Hiring
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setComposerPostType("ai_build");
+                setIsComposerOpen(true);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold text-violet-600 dark:text-violet-400 bg-violet-500/10 hover:bg-violet-500/20 border border-violet-500/20 transition-all active:scale-95"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              AI App
+            </button>
+          </div>
+        </div>
       )}
 
-      {/* Sticky Header with Integrated Search & Filter Tabs */}
-      <div className="sticky top-[4.5rem] z-20 bg-white/80 dark:bg-zinc-950/80 backdrop-blur-2xl py-3 border-b border-slate-200/60 dark:border-zinc-800/60 my-4 -mx-4 px-4 sm:-mx-6 sm:px-6 shadow-sm transition-all flex flex-col gap-3 md:flex-row md:items-center md:justify-between rounded-2xl">
-        <div className="group relative w-full md:max-w-xs">
+      {/* Search, Topics & Filter Tabs */}
+      <div className="bg-card py-3 border border-border my-4 px-4 transition-colors flex flex-col gap-3 rounded-2xl min-w-0">
+        <div className="group relative w-full">
           <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-            <Search className="h-4 w-4 text-slate-400 group-focus-within:text-blue-500 transition-colors" />
+            <Search className="h-4 w-4 text-muted-foreground group-focus-within:text-foreground transition-colors" />
           </div>
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search feed, founders, tags..."
-            className="h-10 w-full rounded-xl border border-slate-200/80 dark:border-zinc-800/80 bg-white/70 dark:bg-zinc-900/60 pl-9 pr-8 text-xs font-medium shadow-xs outline-none focus:border-blue-500/50 focus:bg-white dark:focus:bg-zinc-900 focus:ring-2 focus:ring-blue-500/20 transition-all placeholder:text-slate-400 dark:placeholder:text-zinc-500"
+            placeholder="Search feed, founders, #topics..."
+            className="h-10 w-full rounded-xl border border-border bg-background pl-9 pr-8 text-xs font-medium outline-none focus:border-foreground/30 transition-all placeholder:text-muted-foreground"
           />
           {query.trim().length > 0 && (
             <button
               type="button"
               onClick={() => setQuery("")}
-              className="absolute inset-y-0 right-0 flex w-9 items-center justify-center text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200"
+              className="absolute inset-y-0 right-0 flex w-9 items-center justify-center text-muted-foreground hover:text-foreground"
               title="Clear search"
             >
               <X className="h-4 w-4" aria-hidden="true" />
@@ -346,8 +502,8 @@ export function FeedClient({
           )}
         </div>
 
-        <div className="flex items-center gap-2 overflow-x-auto hide-scrollbar">
-          <div className="flex bg-slate-100/70 dark:bg-zinc-900/70 p-1 rounded-xl border border-slate-200/60 dark:border-zinc-800/60">
+        <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+          <div className="flex flex-wrap bg-muted/60 p-1 rounded-xl border border-border gap-0.5">
             {feedFilters.map((filter) => {
               const count = filterCounts[filter.key as keyof typeof filterCounts] || 0;
               return (
@@ -356,19 +512,19 @@ export function FeedClient({
                   type="button"
                   onClick={() => setActiveFilter(filter.key as typeof activeFilter)}
                   aria-pressed={activeFilter === filter.key}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all whitespace-nowrap ${
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
                     activeFilter === filter.key
-                      ? "bg-white dark:bg-zinc-800 text-blue-600 dark:text-blue-400 shadow-xs border border-slate-200/50 dark:border-zinc-700/50"
-                      : "text-slate-500 dark:text-zinc-400 hover:text-slate-900 dark:hover:text-zinc-200 hover:bg-slate-200/50 dark:hover:bg-zinc-800/40"
+                      ? "bg-card text-foreground border border-border shadow-2xs"
+                      : "text-muted-foreground hover:text-foreground hover:bg-background/50"
                   }`}
                 >
-                  <filter.icon className={`h-3.5 w-3.5 ${activeFilter === filter.key ? "text-blue-500" : ""}`} />
+                  <filter.icon className="h-3.5 w-3.5" />
                   {filter.label}
                   {count > 0 && (
-                    <span className={`text-[9px] px-1.5 py-0.2 rounded-full font-mono ${
+                    <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-mono ${
                       activeFilter === filter.key
-                        ? "bg-blue-500/10 text-blue-600 dark:text-blue-400"
-                        : "bg-slate-200/80 dark:bg-zinc-800 text-slate-500 dark:text-zinc-400"
+                        ? "bg-muted text-foreground"
+                        : "bg-background/80 text-muted-foreground"
                     }`}>
                       {count}
                     </span>
@@ -378,19 +534,19 @@ export function FeedClient({
             })}
           </div>
 
-          <div className="h-6 w-px bg-slate-200 dark:bg-zinc-800 mx-1 shrink-0" />
+          <div className="h-5 w-px bg-border mx-1 shrink-0 hidden sm:block" />
 
-          <div className="flex items-center gap-1 bg-slate-100/70 dark:bg-zinc-900/70 p-1 rounded-xl border border-slate-200/60 dark:border-zinc-800/60">
+          <div className="flex items-center gap-1 bg-muted/60 p-1 rounded-xl border border-border">
             {sortOptions.map((sortOption) => (
               <button
                 key={sortOption.key}
                 type="button"
                 onClick={() => setSortBy(sortOption.key as typeof sortBy)}
                 aria-pressed={sortBy === sortOption.key}
-                className={`rounded-lg px-2.5 py-1.5 text-[10px] font-black uppercase tracking-wider transition-all whitespace-nowrap ${
+                className={`rounded-lg px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider transition-colors whitespace-nowrap ${
                   sortBy === sortOption.key
-                    ? "bg-indigo-600 text-white shadow-xs"
-                    : "text-slate-400 hover:text-slate-700 dark:hover:text-zinc-300"
+                    ? "bg-foreground text-background"
+                    : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 {sortOption.label}
@@ -398,15 +554,113 @@ export function FeedClient({
             ))}
           </div>
         </div>
+
+        {/* Personalized Topic Rail (always accessible for topic tuning) */}
+        <div className="flex flex-col gap-2 border-t border-border/70 pt-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 overflow-x-auto hide-scrollbar">
+              {quickTopicSlugs.length > 0 ? (
+                quickTopicSlugs.map((slug) => {
+                  const tagText = `#${slug}`;
+                  const isActiveQuery = query.trim().toLowerCase() === tagText;
+                  const isPreferred = preferredTopics.includes(slug);
+                  return (
+                    <button
+                      key={slug}
+                      type="button"
+                      onClick={() => setQuery(isActiveQuery ? "" : tagText)}
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors whitespace-nowrap ${
+                        isActiveQuery
+                          ? "border-blue-500/40 bg-blue-500/10 text-blue-600 dark:text-blue-400"
+                          : isPreferred
+                          ? "border-foreground/25 bg-muted text-foreground hover:bg-muted/80"
+                          : "border-border bg-background text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      <Hash className="h-3 w-3 opacity-70" />
+                      {slug}
+                    </button>
+                  );
+                })
+              ) : (
+                <span className="text-[11px] font-medium text-muted-foreground">
+                  Personalize your feed topics to prioritize matching builds and roles
+                </span>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsTopicEditorOpen((prev) => !prev)}
+              aria-expanded={isTopicEditorOpen}
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1 text-[11px] font-semibold text-foreground hover:bg-muted transition-colors"
+            >
+              <SlidersHorizontal className="h-3 w-3" />
+              Tune Topics
+            </button>
+          </div>
+
+          {isTopicEditorOpen && (
+            <div className="rounded-xl border border-border bg-background p-3 space-y-2.5 text-left">
+              <p className="text-[11px] font-medium text-muted-foreground">
+                Pin topics you care about to boost matching posts, trending momentum, and Execution Arena items.
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {Array.from(new Set([...quickTopicSlugs, "ai", "devtools", "saas", "hiring", "fintech", "design"])).map((slug) => {
+                  const selected = preferredTopics.includes(slug);
+                  return (
+                    <button
+                      key={slug}
+                      type="button"
+                      disabled={isSavingTopics}
+                      onClick={() => togglePreferredTopic(slug)}
+                      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                        selected
+                          ? "border-blue-500/40 bg-blue-500/15 text-blue-600 dark:text-blue-400"
+                          : "border-border bg-card text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      #{slug} {selected ? "✓" : "+"}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex items-center gap-2">
+                <Input
+                  value={customTopicInput}
+                  onChange={(e) => setCustomTopicInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      addCustomTopic();
+                    }
+                  }}
+                  placeholder="Add custom topic (e.g. robotics, b2b)"
+                  className="h-8 text-xs rounded-lg bg-card border-border"
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={isSavingTopics || !customTopicInput.trim()}
+                  onClick={addCustomTopic}
+                  className="h-8 rounded-lg px-3 text-xs font-semibold"
+                >
+                  <Plus className="h-3.5 w-3.5 mr-1" />
+                  Add
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="flex flex-col gap-3 border-b border-border/70 pb-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 items-center gap-2 text-sm text-muted-foreground" aria-live="polite">
-          <Sparkles className="h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
+        <div className="flex min-w-0 items-center gap-2 text-xs font-medium text-muted-foreground" aria-live="polite">
+          <Sparkles className="h-3.5 w-3.5 shrink-0 text-blue-600 dark:text-blue-400" aria-hidden="true" />
           <span>
-            {sortBy === "fit" && "Recommended from your interests, fresh activity, and network signals."}
+            {sortBy === "fit" && "Recommended from your topic preferences, momentum, and network signals."}
             {sortBy === "latest" && "Showing the newest activity first."}
-            {sortBy === "trending" && "Trending weighs recent discussion and repost velocity more than old totals."}
+            {sortBy === "trending" && "Trending weighs recent discussion, reposts, and view velocity."}
           </span>
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -427,14 +681,14 @@ export function FeedClient({
         </div>
       </div>
 
-      <div className="flex flex-col gap-3 rounded-2xl border border-indigo-500/15 bg-gradient-to-r from-indigo-500/[0.07] via-blue-500/[0.04] to-transparent p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">
-            <Flame className="h-5 w-5" />
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-border bg-muted text-foreground">
+            <Flame className="h-4 w-4 text-blue-500" />
           </div>
           <div className="min-w-0">
-            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-indigo-600 dark:text-indigo-300">Signal spotlight</p>
-            <p className="truncate text-sm font-bold text-foreground">
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-muted-foreground">Signal spotlight</p>
+            <p className="truncate text-sm font-semibold text-foreground">
               {spotlightPost ? `Trending now: ${spotlightPost.author.full_name || `@${spotlightPost.author.username}`}` : "Your next founder update can set the pace."}
             </p>
           </div>
@@ -445,13 +699,13 @@ export function FeedClient({
               type="button"
               onClick={() => toggleSavedPost(spotlightPost.id)}
               aria-pressed={isSavedFeedPost(savedPostIds, spotlightPost.id)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-500/20 bg-background/70 px-3 py-2 text-xs font-bold text-indigo-700 transition-colors hover:bg-indigo-500/10 dark:text-indigo-300"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-background px-3 py-2 text-xs font-semibold text-foreground transition-colors hover:bg-muted"
             >
               <Bookmark className={`h-3.5 w-3.5 ${isSavedFeedPost(savedPostIds, spotlightPost.id) ? "fill-current" : ""}`} />
               {isSavedFeedPost(savedPostIds, spotlightPost.id) ? "Saved" : "Save for later"}
             </button>
           )}
-          <button type="button" onClick={refreshFeed} className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white transition-colors hover:bg-indigo-700">
+          <button type="button" onClick={refreshFeed} className="inline-flex items-center gap-1.5 rounded-lg bg-foreground px-3 py-2 text-xs font-semibold text-background transition-opacity hover:opacity-90">
             <RefreshCw className="h-3.5 w-3.5" /> Refresh
           </button>
         </div>
@@ -461,25 +715,30 @@ export function FeedClient({
       <FeedPulse summary={visibleSummary} />
 
       <div className="space-y-4">
+        {hiddenPostIds.size > 0 && (
+          <div className="flex items-center justify-between rounded-xl border border-border/70 bg-muted/40 px-3.5 py-2 text-xs text-muted-foreground">
+            <span>{hiddenPostIds.size} hidden {hiddenPostIds.size === 1 ? "post" : "posts"}</span>
+            <button
+              type="button"
+              onClick={restoreHiddenPosts}
+              className="font-bold text-primary hover:underline"
+            >
+              Restore all
+            </button>
+          </div>
+        )}
         {filteredPosts.length > 0 ? (
           filteredPosts.map((post) => (
-            <div key={post.id} className="relative">
-              <button
-                type="button"
-                onClick={() => toggleSavedPost(post.id)}
-                aria-label={isSavedFeedPost(savedPostIds, post.id) ? "Remove post from saved" : "Save post for later"}
-                aria-pressed={isSavedFeedPost(savedPostIds, post.id)}
-                className={`absolute right-4 top-4 z-20 inline-flex h-8 w-8 items-center justify-center rounded-lg border backdrop-blur transition-colors ${
-                  isSavedFeedPost(savedPostIds, post.id) ? "border-amber-400/40 bg-amber-500/15 text-amber-600 dark:text-amber-300" : "border-border/70 bg-background/80 text-muted-foreground hover:bg-muted hover:text-foreground"
-                }`}
-              >
-                <Bookmark className={`h-3.5 w-3.5 ${isSavedFeedPost(savedPostIds, post.id) ? "fill-current" : ""}`} />
-              </button>
-              <PostCard post={post} />
-            </div>
+            <PostCard
+              key={post.id}
+              post={post}
+              isSaved={isSavedFeedPost(savedPostIds, post.id)}
+              onToggleSave={() => toggleSavedPost(post.id)}
+              onHidePost={() => hidePost(post.id)}
+            />
           ))
         ) : (
-          <div className="rounded-3xl border border-slate-200/60 dark:border-zinc-800/60 bg-white/50 dark:bg-zinc-900/40 p-10 backdrop-blur-3xl shadow-xl text-center flex flex-col items-center justify-center min-h-[240px] transition-all">
+          <div className="rounded-3xl border border-slate-200/60 dark:border-border/60 bg-card/90 p-10 shadow-xl text-center flex flex-col items-center justify-center min-h-[240px] transition-colors">
             <div className="h-16 w-16 bg-blue-500/10 rounded-2xl flex items-center justify-center mb-4 text-blue-500">
               <Sparkles className="h-8 w-8" />
             </div>
@@ -487,16 +746,28 @@ export function FeedClient({
             <p className="text-xs text-slate-500 dark:text-zinc-400 mb-5 max-w-xs font-semibold leading-relaxed">
               Try clearing your search or switching filter categories to see more network updates.
             </p>
-            <Button
-              onClick={() => {
-                setQuery("");
-                setActiveFilter("all");
-                window.scrollTo({ top: 0, behavior: "smooth" });
-              }}
-              className="rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold px-5 py-2.5 text-xs shadow-md transition-all hover:scale-105 active:scale-95"
-            >
-              Clear Filters
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                onClick={() => {
+                  setQuery("");
+                  setActiveFilter("all");
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+                className="rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold px-5 py-2.5 text-xs shadow-md transition-all hover:scale-105 active:scale-95"
+              >
+                Clear Filters
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setIsComposerOpen(true);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+                className="rounded-xl font-bold px-4 py-2.5 text-xs transition-all"
+              >
+                Share First Post
+              </Button>
+            </div>
           </div>
         )}
       </div>

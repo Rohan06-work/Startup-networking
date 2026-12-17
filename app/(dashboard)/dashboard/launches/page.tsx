@@ -27,7 +27,7 @@ export default async function LaunchesPage() {
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand-500/10 border border-brand-500/20 text-brand-400 text-[10px] font-black uppercase tracking-widest mb-6">
           <Rocket className="h-4 w-4" /> The Launchpad
         </div>
-        <h1 className="text-5xl md:text-6xl font-display font-black text-white mb-6">
+        <h1 className="text-5xl md:text-6xl font-display font-black text-foreground mb-6">
           Today's <span className="brand-gradient">Top Products</span>
         </h1>
         <p className="text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
@@ -48,7 +48,7 @@ export default async function LaunchesPage() {
           <Trophy className="h-10 w-10 md:h-12 md:w-12 text-amber-500" />
         </div>
         <div>
-          <h3 className="text-xl md:text-2xl font-bold text-white mb-2">Build in Public, Get Discovered</h3>
+          <h3 className="text-xl md:text-2xl font-bold text-foreground mb-2">Build in Public, Get Discovered</h3>
           <p className="text-muted-foreground text-sm md:text-base mb-4 leading-relaxed">
             Startups on StartupSync share incremental milestones and launch live AMAs to connect with early adopters, partners, and founding engineers.
           </p>

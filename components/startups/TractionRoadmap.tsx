@@ -135,7 +135,7 @@ export function TractionRoadmap({ startupId, initialMilestones, isOwner, current
             </select>
           </div>
         ) : (
-          <span className="rounded-full bg-blue-500/10 border border-blue-500/25 px-4 py-1.5 text-xs font-black text-blue-400 uppercase tracking-widest">
+          <span className="rounded-full bg-blue-500/10 border border-blue-500/25 px-4 py-1.5 text-xs font-black text-blue-600 dark:text-blue-400 uppercase tracking-widest">
             {STAGES.find(s => s.id === stage)?.label || stage}
           </span>
         )}
@@ -145,7 +145,7 @@ export function TractionRoadmap({ startupId, initialMilestones, isOwner, current
       <div className="premium-glass-card rounded-[2rem] p-6 text-left relative overflow-hidden">
         <div className="flex items-center justify-between mb-8">
           <div>
-            <h2 className="font-display text-lg font-black text-slate-955 dark:text-white tracking-tight flex items-center gap-2">
+            <h2 className="font-display text-lg font-black text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
               <Sparkles className="h-4.5 w-4.5 text-blue-500" /> Traction Roadmap
             </h2>
             <p className="text-[11px] font-semibold text-muted-foreground mt-0.5">Chronicle of historical builds and milestones</p>
@@ -179,7 +179,7 @@ export function TractionRoadmap({ startupId, initialMilestones, isOwner, current
                     <Icon className="h-3 w-3 text-indigo-500" />
                   </div>
 
-                  <div className="flex items-start justify-between gap-4 p-4 rounded-2xl border border-slate-100 dark:border-zinc-800 bg-white/30 dark:bg-zinc-900/30 hover:border-indigo-500/15 transition-all">
+                  <div className="flex items-start justify-between gap-4 p-4 rounded-2xl border border-slate-100 dark:border-zinc-800 bg-white/30 dark:bg-card/30 hover:border-indigo-500/15 transition-all">
                     <div className="space-y-1">
                       <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-zinc-500 flex items-center gap-1">
                         <Calendar className="h-3 w-3" />
@@ -212,7 +212,7 @@ export function TractionRoadmap({ startupId, initialMilestones, isOwner, current
           </AnimatePresence>
 
           {milestones.length === 0 && (
-            <div className="text-center py-12 text-zinc-500 font-bold text-xs border border-dashed rounded-2xl bg-slate-50/20 dark:bg-zinc-900/10">
+            <div className="text-center py-12 text-zinc-500 font-bold text-xs border border-dashed rounded-2xl bg-slate-50/20 dark:bg-card/80">
               No milestones shared yet. Add progress updates to build public momentum!
             </div>
           )}
@@ -222,7 +222,7 @@ export function TractionRoadmap({ startupId, initialMilestones, isOwner, current
       {/* 3. Add Milestone Modal Dialog */}
       <AnimatePresence>
         {isModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 dark:bg-black/60 backdrop-blur-xs p-4">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}

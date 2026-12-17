@@ -21,7 +21,7 @@ export function FeedPulse({ summary }: FeedPulseProps) {
           initial={{ opacity: 0, y: -20, height: 0 }}
           animate={{ opacity: 1, y: 0, height: "auto" }}
           exit={{ opacity: 0, y: -20, height: 0 }}
-          className="mb-6 rounded-2xl backdrop-blur-md bg-white/60 dark:bg-zinc-900/50 border border-white/20 dark:border-zinc-800/50 p-4 shadow-lg relative overflow-hidden"
+          className="mb-5 rounded-2xl bg-card border border-border p-4 relative overflow-hidden"
         >
           <button
             onClick={() => setIsVisible(false)}

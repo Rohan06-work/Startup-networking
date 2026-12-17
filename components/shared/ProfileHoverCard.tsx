@@ -30,7 +30,7 @@ export function ProfileHoverCard({ profile, children }: ProfileHoverCardProps) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 5 }}
             transition={{ duration: 0.15 }}
-            className="absolute bottom-full left-1/2 z-50 mb-2.5 w-72 -translate-x-1/2 rounded-2xl border border-white/10 dark:border-zinc-800/80 bg-white/95 dark:bg-zinc-950/95 p-4 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.25)] backdrop-blur-xl pointer-events-none"
+            className="absolute bottom-full left-1/2 z-50 mb-2.5 w-72 -translate-x-1/2 rounded-2xl border border-white/10 dark:border-border/80 bg-white/95 dark:bg-background/80 p-4 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.25)] backdrop-blur-xl pointer-events-none"
           >
             <div className="flex items-start gap-3 text-left">
               <Avatar src={profile.avatar_url} name={profile.full_name} size="md" />

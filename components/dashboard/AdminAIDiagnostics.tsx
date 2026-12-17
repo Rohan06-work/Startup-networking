@@ -164,7 +164,7 @@ export function AdminAIDiagnostics({ issue, onClose, onResolved }: AdminAIDiagno
                 <Sparkles className="h-5 w-5 text-brand-400 animate-pulse" />
               </div>
               <div className="space-y-1">
-                <p className="text-xs font-bold text-white">Analyzing Log Telemetry...</p>
+                <p className="text-xs font-bold text-foreground">Analyzing Log Telemetry...</p>
                 <p className="text-[10px] text-muted-foreground animate-pulse">
                   {THINKING_STAGES[stageIndex]}
                 </p>
@@ -193,8 +193,8 @@ export function AdminAIDiagnostics({ issue, onClose, onResolved }: AdminAIDiagno
               {/* Markdown Diagnosis */}
               <div className="prose prose-invert max-w-none text-xs leading-relaxed space-y-4">
                 <div className="border-b border-border/40 pb-2">
-                  <h3 className="text-xs font-bold text-white flex items-center gap-1.5 uppercase tracking-wider">
-                    <ShieldCheck className="h-4 w-4 text-emerald-400" />
+                  <h3 className="text-xs font-bold text-foreground flex items-center gap-1.5 uppercase tracking-wider">
+                    <ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                     AI Diagnosis Report
                   </h3>
                 </div>
@@ -217,7 +217,7 @@ export function AdminAIDiagnostics({ issue, onClose, onResolved }: AdminAIDiagno
                   >
                     {copied ? (
                       <>
-                        <Check className="h-3 w-3 text-emerald-400" />
+                        <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
                         Copied!
                       </>
                     ) : (
@@ -229,7 +229,7 @@ export function AdminAIDiagnostics({ issue, onClose, onResolved }: AdminAIDiagno
                   </button>
                 </div>
                 <div className="relative rounded-xl border border-border/80 bg-background/80 overflow-hidden">
-                  <pre className="p-4 text-[10px] font-mono text-emerald-400 overflow-x-auto leading-relaxed custom-scrollbar max-h-48 whitespace-pre">
+                  <pre className="p-4 text-[10px] font-mono text-emerald-600 dark:text-emerald-400 overflow-x-auto leading-relaxed custom-scrollbar max-h-48 whitespace-pre">
                     {diagnosisData.remediationScript}
                   </pre>
                 </div>

@@ -67,7 +67,7 @@ export function RegenerateMatchesButton() {
         disabled={loading}
         className={`relative overflow-hidden h-11 px-5 rounded-2xl font-bold transition-all duration-300 shadow-md text-xs active:scale-95 ${
           loading
-            ? "bg-zinc-900 border border-zinc-800 text-zinc-400 cursor-default"
+            ? "bg-card/80 dark:bg-zinc-900 border border-border/80 text-zinc-400 cursor-default"
             : resultState === "success"
             ? "bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-500/10"
             : resultState === "error"
@@ -78,7 +78,7 @@ export function RegenerateMatchesButton() {
         <span className="relative z-10 flex items-center gap-1.5 justify-center">
           {loading ? (
             <>
-              <Orbit className="h-4 w-4 animate-spin text-blue-400" />
+              <Orbit className="h-4 w-4 animate-spin text-blue-600 dark:text-blue-400" />
               <AnimatePresence mode="wait">
                 <motion.span
                   key={statusIndex}

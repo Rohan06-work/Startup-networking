@@ -2,59 +2,81 @@ import { Sidebar } from "@/components/layout/Sidebar";
 import { Topbar } from "@/components/layout/Topbar";
 import { CommandPalette } from "@/components/layout/CommandPalette";
 import { MobileBottomNav } from "@/components/layout/MobileBottomNav";
-import { getCurrentUser } from "@/lib/actions/auth.actions";
 import { createClient } from "@/lib/supabase/server";
 import { requireUser } from "@/lib/supabase/guards";
 import { QueryProvider } from "./providers";
 import { redirect } from "next/navigation";
 import { NotificationSync } from "@/components/layout/NotificationSync";
-import { ProfileCompletionBanner } from "@/components/onboarding/ProfileCompletionBanner";
 import { getProfileCompletion } from "@/lib/launch/policies";
 import { PreferenceSync } from "@/components/layout/PreferenceSync";
 import { AchievementStrip } from "@/components/onboarding/AchievementStrip";
 import type { AchievementType } from "@/lib/launch/types";
+import type { Profile } from "@/types/app.types";
 import { QuickActionDock } from "@/components/dashboard/QuickActionDock";
 import { DashboardAIAssistant } from "@/components/dashboard/DashboardAIAssistant";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  await requireUser("/dashboard");
-  const profile = await getCurrentUser();
+  const user = await requireUser("/dashboard");
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+
   const adminEmails = (process.env.ADMIN_EMAILS || "")
     .split(",")
     .map((email) => email.trim().toLowerCase())
     .filter(Boolean);
-  const isAdmin = adminEmails.length > 0 && adminEmails.includes((user?.email || "").toLowerCase());
+  const isAdmin = adminEmails.length > 0 && adminEmails.includes((user.email || "").toLowerCase());
+
+  // Parallelize all layout queries in a single round-trip instead of sequential waterfalls
+  const [
+    profileResult,
+    notificationsResult,
+    tagsResult,
+    startupsResult,
+    preferencesResult,
+    achievementsResult,
+    unreadMessagesResult,
+  ] = await Promise.all([
+    supabase.from("profiles").select("*").eq("id", user.id).single(),
+    supabase
+      .from("notifications")
+      .select("id", { count: "exact", head: true })
+      .eq("recipient_id", user.id)
+      .is("read_at", null),
+    supabase
+      .from("profile_tags")
+      .select("tag_id", { count: "exact", head: true })
+      .eq("profile_id", user.id),
+    supabase
+      .from("startups")
+      .select("id", { count: "exact", head: true })
+      .eq("owner_id", user.id),
+    (supabase as any)
+      .from("user_preferences")
+      .select("text_scale, locale, reduced_motion")
+      .eq("profile_id", user.id)
+      .maybeSingle(),
+    (supabase as any)
+      .from("achievements")
+      .select("achievement_type")
+      .eq("profile_id", user.id)
+      .order("awarded_at", { ascending: true }),
+    supabase
+      .from("messages")
+      .select("id, thread_participants!inner(profile_id)", { count: "exact", head: true })
+      .eq("thread_participants.profile_id", user.id)
+      .neq("sender_id", user.id)
+      .is("read_at", null),
+  ]);
+
+  const profile = (profileResult.data as Profile | null) ?? null;
 
   if (profile && !profile.onboarding_completed_at) {
     redirect("/onboarding");
   }
 
-  const unreadNotificationsCount = profile
-    ? (
-        await supabase
-          .from("notifications")
-          .select("id", { count: "exact", head: true })
-          .eq("recipient_id", profile.id)
-          .is("read_at", null)
-      ).count ?? 0
-    : 0;
-
-  const [tagsResult, startupsResult] = profile
-    ? await Promise.all([
-        supabase
-          .from("profile_tags")
-          .select("tag_id", { count: "exact", head: true })
-          .eq("profile_id", profile.id),
-        supabase
-          .from("startups")
-          .select("id", { count: "exact", head: true })
-          .eq("owner_id", profile.id),
-      ])
-    : [{ count: 0 }, { count: 0 }];
+  const unreadNotificationsCount = notificationsResult.count ?? 0;
+  const unreadMessagesCount = unreadMessagesResult.count ?? 0;
+  const storedPreferences = preferencesResult.data;
+  const achievementRows = achievementsResult.data;
 
   const profileCompletion = profile
     ? getProfileCompletion({
@@ -71,25 +93,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
       })
     : null;
 
-  const { data: storedPreferences } = profile
-    ? await (supabase as any)
-        .from("user_preferences")
-        .select("text_scale, locale, reduced_motion")
-        .eq("profile_id", profile.id)
-        .maybeSingle()
-    : { data: null };
-  const { data: achievementRows } = profile
-    ? await (supabase as any)
-        .from("achievements")
-        .select("achievement_type")
-        .eq("profile_id", profile.id)
-        .order("awarded_at", { ascending: true })
-    : { data: [] };
-
   return (
     <QueryProvider>
-      <div className="enterprise-shell relative flex h-screen overflow-hidden bg-background signature-surface">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(820px_340px_at_18%_-10%,rgba(59,130,246,0.15),transparent_60%),radial-gradient(760px_300px_at_92%_0%,rgba(139,92,246,0.12),transparent_68%)]" />
+      <div className="enterprise-shell relative flex h-screen overflow-hidden bg-background text-foreground transition-colors duration-200 font-sans">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(640px_280px_at_50%_-12%,rgba(255,255,255,0.03),transparent_70%)]" />
 
         <NotificationSync
           userId={profile?.id}
@@ -101,16 +108,18 @@ export default async function DashboardLayout({ children }: { children: React.Re
           reducedMotion={storedPreferences?.reduced_motion ?? false}
         />
 
-        <Sidebar profile={profile} isAdmin={isAdmin} />
-        <div className="flex flex-1 flex-col overflow-hidden relative z-10">
-          <Topbar profile={profile} />
+        <Sidebar
+          profile={profile}
+          isAdmin={isAdmin}
+          unreadMessagesCount={unreadMessagesCount}
+          profileCompletion={profileCompletion}
+        />
+        <div className="flex min-w-0 flex-1 flex-col overflow-hidden relative z-10">
+          <Topbar profile={profile} unreadMessagesCount={unreadMessagesCount} />
           <main
             id="dashboard-content"
             className="page-content flex-1 overflow-y-auto overflow-x-hidden hide-scrollbar pb-24 lg:pb-0"
           >
-            {profileCompletion && (
-              <ProfileCompletionBanner completion={profileCompletion} />
-            )}
             <AchievementStrip
               achievements={(achievementRows || []).map(
                 (row: any) => row.achievement_type as AchievementType,
@@ -120,7 +129,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           </main>
         </div>
         <CommandPalette />
-        <MobileBottomNav />
+        <MobileBottomNav unreadMessagesCount={unreadMessagesCount} />
         <QuickActionDock />
         <DashboardAIAssistant billingTier={profile?.billing_tier || "builder"} />
       </div>

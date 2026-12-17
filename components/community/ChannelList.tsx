@@ -104,8 +104,8 @@ export function ChannelList({ channels, currentChannel }: ChannelListProps) {
         {/* Recommended channels section */}
         {searchTerm === "" && recommendedChannels.length > 0 && (
           <div className="mb-6 px-2">
-            <h3 className="text-[10px] font-bold text-violet-400 uppercase tracking-[0.2em] mb-3 flex items-center gap-1.5">
-              <Sparkles className="h-3 w-3 text-violet-400 animate-pulse" /> Recommended
+            <h3 className="text-[10px] font-bold text-violet-600 dark:text-violet-400 uppercase tracking-[0.2em] mb-3 flex items-center gap-1.5">
+              <Sparkles className="h-3 w-3 text-violet-600 dark:text-violet-400 animate-pulse" /> Recommended
             </h3>
             <div className="space-y-1">
               {recommendedChannels.map(channel => (
@@ -310,7 +310,7 @@ export function ChannelList({ channels, currentChannel }: ChannelListProps) {
                   <Button
                     type="submit"
                     disabled={loading || !name.trim()}
-                    className="rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-semibold shadow-lg shadow-blue-600/10 disabled:opacity-50 flex items-center gap-2"
+                    className="rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-lg shadow-blue-600/10 disabled:opacity-50 flex items-center gap-2"
                   >
                     {loading ? (
                       <>

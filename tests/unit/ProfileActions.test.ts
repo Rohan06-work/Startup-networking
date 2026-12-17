@@ -9,6 +9,11 @@ vi.mock("next/cache", () => ({
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
+  createAdminClient: vi.fn().mockResolvedValue({
+    from: vi.fn(() => ({
+      insert: vi.fn().mockResolvedValue({ error: null }),
+    })),
+  }),
   createClient: vi.fn().mockResolvedValue({
     from: vi.fn((table: string) => ({
       select: vi.fn(() => ({

@@ -89,6 +89,8 @@ export async function updateProfile(formData: FormData): Promise<ActionResult<an
     );
 
     revalidatePath(`/founders/${(profile as any)?.username}`);
+    revalidatePath(`/dashboard/founders/${(profile as any)?.username}`);
+    revalidatePath("/dashboard");
     revalidatePath("/dashboard/settings");
     return { data: null, error: null };
   } catch (error: any) {

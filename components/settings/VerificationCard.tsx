@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { BadgeCheck, ShieldQuestion } from "lucide-react";
 import { requestVerification } from "@/lib/actions/trust.actions";
+import { cn } from "@/lib/utils/helpers";
 
 export function VerificationCard({
   status,
@@ -16,37 +17,47 @@ export function VerificationCard({
   const trusted = status === "trusted";
 
   return (
-    <section className="rounded-2xl border border-border/80 bg-card/80 p-6">
-      <div className="flex items-start gap-3">
-        <span className={`rounded-xl p-2 ${trusted ? "bg-emerald-500/10 text-emerald-600" : "bg-blue-500/10 text-blue-600"}`}>
-          {trusted ? <BadgeCheck className="h-5 w-5" /> : <ShieldQuestion className="h-5 w-5" />}
-        </span>
-        <div className="flex-1">
-          <h2 className="font-display text-base font-black text-foreground">Layered verification</h2>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Email, GitHub, website, startup, and profile-completion signals support manual review. Identity documents are never collected.
-          </p>
-          <p className="mt-3 text-sm font-bold text-foreground">
-            Status: <span className="capitalize text-blue-600">{status}</span> · Signal score {score}/100
-          </p>
+    <section className="rounded-2xl border border-border/70 bg-card p-6 text-left">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <span
+            className={cn(
+              "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl",
+              trusted ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400" : "bg-muted text-foreground",
+            )}
+          >
+            {trusted ? <BadgeCheck className="h-4 w-4" /> : <ShieldQuestion className="h-4 w-4" />}
+          </span>
+          <div>
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-semibold text-foreground">Account verification</h2>
+              <span className="rounded-full border border-border px-2 py-0.5 text-[10px] font-medium capitalize text-muted-foreground">
+                {status} · {score}/100
+              </span>
+            </div>
+            <p className="mt-0.5 text-xs text-muted-foreground max-w-xl">
+              Email, GitHub, website, and startup signals support trusted review. Identity documents are never collected.
+            </p>
+          </div>
         </div>
+
+        {!trusted && status !== "pending" && (
+          <button
+            type="button"
+            disabled={pending}
+            onClick={() =>
+              startTransition(async () => {
+                const result = await requestVerification();
+                setMessage(result.error || "Verification review requested");
+              })
+            }
+            className="h-9 rounded-xl border border-border bg-background px-4 text-xs font-semibold text-foreground hover:bg-muted transition-colors shrink-0 disabled:opacity-50"
+          >
+            {pending ? "Checking…" : "Request review"}
+          </button>
+        )}
       </div>
-      {!trusted && status !== "pending" && (
-        <button
-          type="button"
-          disabled={pending}
-          onClick={() =>
-            startTransition(async () => {
-              const result = await requestVerification();
-              setMessage(result.error || "Verification review requested");
-            })
-          }
-          className="mt-5 min-h-11 rounded-xl border border-blue-500/30 bg-blue-500/10 px-5 text-xs font-black text-blue-700 dark:text-blue-300"
-        >
-          {pending ? "Checking signals…" : "Request trusted review"}
-        </button>
-      )}
-      {message && <p role="status" className="mt-3 text-xs font-bold text-muted-foreground">{message}</p>}
+      {message && <p role="status" className="mt-3 text-xs font-medium text-muted-foreground">{message}</p>}
     </section>
   );
 }

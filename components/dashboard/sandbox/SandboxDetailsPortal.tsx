@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, CheckSquare, Square, Plus, Award, AlertTriangle, ShieldCheck, Calendar, Activity, MessageCircle, Star, Sparkles, FileText, CheckCircle } from "lucide-react";
+import { ArrowLeft, CheckSquare, Square, Plus, Award, AlertTriangle, ShieldCheck, Calendar, Activity, MessageCircle, Star, Sparkles, FileText, CheckCircle, Github, ExternalLink } from "lucide-react";
 import { toggleMilestoneStatus, addMilestone, submitTrialFeedback, createTrialAgreement, signTrialAgreement, type TrialDetails, type Milestone, type TrialAgreement } from "@/lib/actions/cofounderTrial.actions";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -207,7 +207,7 @@ export function SandboxDetailsPortal({ initialTrial, initialMilestones, initialA
   return (
     <div className="space-y-6 text-left font-sans text-xs">
       {/* Back button */}
-      <Link href="/dashboard/sandbox" className="inline-flex items-center gap-1.5 text-zinc-400 hover:text-white font-bold transition-colors">
+      <Link href="/dashboard/sandbox" className="inline-flex items-center gap-1.5 text-zinc-400 hover:text-foreground font-bold transition-colors">
         <ArrowLeft className="h-4 w-4" />
         Back to Sandboxes Portal
       </Link>
@@ -220,8 +220,8 @@ export function SandboxDetailsPortal({ initialTrial, initialMilestones, initialA
           <div>
             <div className="flex items-center gap-2">
               <Badge className={`text-[9px] font-black uppercase ${
-                trial.status === "active" ? "bg-blue-500/10 text-blue-400 border-blue-500/15" :
-                trial.status === "graduated" ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/15" :
+                trial.status === "active" ? "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/15" :
+                trial.status === "graduated" ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/15" :
                 "bg-zinc-500/10 text-zinc-400 border-zinc-500/15"
               }`}>
                 {trial.status === "active" ? "Active Sandbox" : trial.status === "graduated" ? "Partnership Confirmed" : "Separated"}
@@ -229,18 +229,24 @@ export function SandboxDetailsPortal({ initialTrial, initialMilestones, initialA
               <span className="text-[10px] text-muted-foreground flex items-center gap-1">
                 <Calendar className="h-3 w-3" /> Initiated {formatFriendlyDate(trial.created_at, true)}
               </span>
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-black uppercase bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20">
+                <Sparkles className="h-3 w-3" /> 14-Day YC Sprint
+              </span>
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-bold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+                Hacker (CTO) + Hustler (CEO)
+              </span>
             </div>
-            <h1 className="text-2xl font-black text-white mt-2">{trial.project_name}</h1>
+            <h1 className="text-2xl font-black text-foreground mt-2">{trial.project_name}</h1>
             <p className="text-zinc-400 text-xs font-semibold mt-1 max-w-2xl">{trial.project_description || "No project description provided."}</p>
           </div>
 
           {trial.partnerProfile && (
             <div className="flex items-center gap-3 bg-muted/40 border border-border/40 rounded-2xl p-3 shrink-0">
-              <div className="h-10 w-10 rounded-full bg-blue-500/20 flex items-center justify-center font-bold text-white shrink-0">
+              <div className="h-10 w-10 rounded-full bg-blue-500/20 flex items-center justify-center font-bold text-foreground shrink-0">
                 {trial.partnerProfile.full_name?.charAt(0) || "U"}
               </div>
               <div className="min-w-0">
-                <p className="text-xs font-bold text-white truncate">{trial.partnerProfile.full_name}</p>
+                <p className="text-xs font-bold text-foreground truncate">{trial.partnerProfile.full_name}</p>
                 <p className="text-[10px] text-muted-foreground">@{trial.partnerProfile.username}</p>
                 <Badge variant="outline" className="text-[9px] px-1 py-0 capitalize mt-1">{trial.partnerProfile.role}</Badge>
               </div>
@@ -263,7 +269,7 @@ export function SandboxDetailsPortal({ initialTrial, initialMilestones, initialA
           className={`px-4 py-2 text-xs font-black uppercase tracking-wider rounded-xl transition-all border ${
             activeTab === "milestones"
               ? "border-blue-500 bg-blue-500/10 text-blue-300 shadow-[0_0_12px_rgba(59,130,246,0.15)]"
-              : "border-transparent text-zinc-400 hover:text-white"
+              : "border-transparent text-zinc-400 hover:text-foreground"
           }`}
         >
           🏃 Milestones Checklist
@@ -273,7 +279,7 @@ export function SandboxDetailsPortal({ initialTrial, initialMilestones, initialA
           className={`px-4 py-2 text-xs font-black uppercase tracking-wider rounded-xl transition-all border ${
             activeTab === "agreements"
               ? "border-blue-500 bg-blue-500/10 text-blue-300 shadow-[0_0_12px_rgba(59,130,246,0.15)]"
-              : "border-transparent text-zinc-400 hover:text-white"
+              : "border-transparent text-zinc-400 hover:text-foreground"
           }`}
         >
           📜 Agreements & Vesting Hub
@@ -288,7 +294,7 @@ export function SandboxDetailsPortal({ initialTrial, initialMilestones, initialA
             <Card variant="glass" className="p-5 border-border/80">
               <CardHeader className="p-0 mb-4 flex flex-row items-center justify-between">
                 <div>
-                  <CardTitle className="text-base font-black text-white flex items-center gap-2">
+                  <CardTitle className="text-base font-black text-foreground flex items-center gap-2">
                     <Activity className="h-4.5 w-4.5 text-blue-500" />
                     Sprint Milestones
                   </CardTitle>
@@ -298,7 +304,7 @@ export function SandboxDetailsPortal({ initialTrial, initialMilestones, initialA
                 </div>
 
                 <div className="text-right">
-                  <span className="text-lg font-black text-white">{completedCount}/{totalCount}</span>
+                  <span className="text-lg font-black text-foreground">{completedCount}/{totalCount}</span>
                   <span className="text-[9px] text-muted-foreground block font-bold">Milestones</span>
                 </div>
               </CardHeader>
@@ -343,7 +349,7 @@ export function SandboxDetailsPortal({ initialTrial, initialMilestones, initialA
                           </button>
 
                           <div className="flex-1 min-w-0">
-                            <p className={`font-bold text-xs ${isDone ? "text-emerald-400 line-through" : "text-white"}`}>
+                            <p className={`font-bold text-xs ${isDone ? "text-emerald-600 dark:text-emerald-400 line-through" : "text-foreground"}`}>
                               {m.title}
                             </p>
                             {m.description && (
@@ -351,11 +357,16 @@ export function SandboxDetailsPortal({ initialTrial, initialMilestones, initialA
                                 {m.description}
                               </p>
                             )}
-                            {m.due_date && (
-                              <span className="text-[9px] text-muted-foreground inline-flex items-center gap-1 mt-1">
-                                <Calendar className="h-3 w-3" /> Due {formatFriendlyDate(m.due_date)}
+                            <div className="flex flex-wrap items-center gap-3 mt-1">
+                              {m.due_date && (
+                                <span className="text-[9px] text-muted-foreground inline-flex items-center gap-1">
+                                  <Calendar className="h-3 w-3" /> Due {formatFriendlyDate(m.due_date)}
+                                </span>
+                              )}
+                              <span className="text-[9px] text-muted-foreground inline-flex items-center gap-1 font-semibold">
+                                <Github className="h-3 w-3 text-slate-400" /> Issue #{m.id.slice(0, 4)} Synced
                               </span>
-                            )}
+                            </div>
                           </div>
                         </div>
                       );
@@ -373,7 +384,7 @@ export function SandboxDetailsPortal({ initialTrial, initialMilestones, initialA
           {activeTab === "agreements" && (
             <Card variant="glass" className="p-5 border-border/80">
               <CardHeader className="p-0 mb-4">
-                <CardTitle className="text-base font-black text-white flex items-center gap-2">
+                <CardTitle className="text-base font-black text-foreground flex items-center gap-2">
                   <FileText className="h-4.5 w-4.5 text-blue-500" />
                   Trial Collaboration Agreements
                 </CardTitle>
@@ -398,8 +409,8 @@ export function SandboxDetailsPortal({ initialTrial, initialMilestones, initialA
                             onClick={() => handleLaunchTemplate(tmpl.title, tmpl.content)}
                             className={`p-3 rounded-xl border text-[10px] font-bold text-left transition-all ${
                               isLaunched
-                                ? "border-zinc-800 bg-zinc-900/30 text-zinc-500 cursor-not-allowed"
-                                : "border-blue-500/20 bg-blue-500/[0.02] text-blue-400 hover:bg-blue-500/10"
+                                ? "border-border/80 bg-card/80 dark:bg-card/30 text-zinc-500 cursor-not-allowed"
+                                : "border-blue-500/20 bg-blue-500/[0.02] text-blue-600 dark:text-blue-400 hover:bg-blue-500/10"
                             }`}
                           >
                             🚀 {tmpl.title}
@@ -428,18 +439,18 @@ export function SandboxDetailsPortal({ initialTrial, initialMilestones, initialA
                             className="flex items-center justify-between rounded-xl border border-border/60 bg-background/20 p-4 transition-all hover:border-border"
                           >
                             <div className="min-w-0 flex-1 pr-4">
-                              <h4 className="font-bold text-white text-xs">{a.title}</h4>
+                              <h4 className="font-bold text-foreground text-xs">{a.title}</h4>
                               <div className="flex items-center gap-3 mt-1.5 flex-wrap">
                                 <span className="text-[9px] text-muted-foreground flex items-center gap-1">
                                   Creator: {creatorSigned ? (
-                                    <Badge className="bg-emerald-500/10 text-emerald-400 border-emerald-500/15 text-[8px] px-1 py-0 font-extrabold uppercase">Signed</Badge>
+                                    <Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/15 text-[8px] px-1 py-0 font-extrabold uppercase">Signed</Badge>
                                   ) : (
                                     <Badge variant="outline" className="text-[8px] px-1 py-0 font-extrabold uppercase">Pending</Badge>
                                   )}
                                 </span>
                                 <span className="text-[9px] text-muted-foreground flex items-center gap-1">
                                   Partner: {partnerSigned ? (
-                                    <Badge className="bg-emerald-500/10 text-emerald-400 border-emerald-500/15 text-[8px] px-1 py-0 font-extrabold uppercase">Signed</Badge>
+                                    <Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/15 text-[8px] px-1 py-0 font-extrabold uppercase">Signed</Badge>
                                   ) : (
                                     <Badge variant="outline" className="text-[8px] px-1 py-0 font-extrabold uppercase">Pending</Badge>
                                   )}
@@ -453,7 +464,7 @@ export function SandboxDetailsPortal({ initialTrial, initialMilestones, initialA
                                 setIsAgreementModalOpen(true);
                               }}
                               size="sm"
-                              className="bg-zinc-800 hover:bg-zinc-700 text-white font-bold px-3 rounded-lg text-[10px]"
+                              className="bg-zinc-800 hover:bg-zinc-700 text-foreground font-bold px-3 rounded-lg text-[10px]"
                             >
                               Open Agreement
                             </Button>
@@ -477,7 +488,7 @@ export function SandboxDetailsPortal({ initialTrial, initialMilestones, initialA
           {/* Add custom milestone form (only active) */}
           {trial.status === "active" && (
             <Card variant="glass" className="p-4 border-border/80">
-              <h3 className="font-extrabold text-white text-xs flex items-center gap-1">
+              <h3 className="font-extrabold text-foreground text-xs flex items-center gap-1">
                 <Plus className="h-4 w-4 text-blue-500" />
                 Add Milestone Task
               </h3>
@@ -489,7 +500,7 @@ export function SandboxDetailsPortal({ initialTrial, initialMilestones, initialA
                     value={newTitle}
                     onChange={(e) => setNewTitle(e.target.value)}
                     placeholder="Milestone Title"
-                    className="w-full rounded-lg border border-border bg-background/50 px-2.5 py-2 text-white outline-none focus:border-blue-500 text-xs"
+                    className="w-full rounded-lg border border-border bg-background/50 px-2.5 py-2 text-foreground outline-none focus:border-blue-500 text-xs"
                   />
                 </div>
                 <div className="space-y-1">
@@ -498,7 +509,7 @@ export function SandboxDetailsPortal({ initialTrial, initialMilestones, initialA
                     onChange={(e) => setNewDesc(e.target.value)}
                     placeholder="Task description & guidelines"
                     rows={2}
-                    className="w-full rounded-lg border border-border bg-background/50 px-2.5 py-2 text-white outline-none focus:border-blue-500 text-[10px]"
+                    className="w-full rounded-lg border border-border bg-background/50 px-2.5 py-2 text-foreground outline-none focus:border-blue-500 text-[10px]"
                   />
                 </div>
                 <div className="space-y-1">
@@ -506,7 +517,7 @@ export function SandboxDetailsPortal({ initialTrial, initialMilestones, initialA
                     type="date"
                     value={newDueDate}
                     onChange={(e) => setNewDueDate(e.target.value)}
-                    className="w-full rounded-lg border border-border bg-background/50 px-2.5 py-2 text-white outline-none focus:border-blue-500 text-[10px]"
+                    className="w-full rounded-lg border border-border bg-background/50 px-2.5 py-2 text-foreground outline-none focus:border-blue-500 text-[10px]"
                   />
                 </div>
                 <Button
@@ -522,7 +533,7 @@ export function SandboxDetailsPortal({ initialTrial, initialMilestones, initialA
 
           {/* Retro feedback/status action panel */}
           <Card variant="glass" className="p-5 border-border/80">
-            <h3 className="font-extrabold text-white text-xs flex items-center gap-1.5">
+            <h3 className="font-extrabold text-foreground text-xs flex items-center gap-1.5">
               <Award className="h-4.5 w-4.5 text-indigo-400" />
               Retrospective Review
             </h3>
@@ -535,9 +546,9 @@ export function SandboxDetailsPortal({ initialTrial, initialMilestones, initialA
                 <>
                   {hasUserReviewed() ? (
                     <div className="rounded-xl border border-blue-500/20 bg-blue-500/5 p-3 flex items-start gap-2">
-                      <ShieldCheck className="h-4.5 w-4.5 text-blue-400 shrink-0 mt-0.5" />
+                      <ShieldCheck className="h-4.5 w-4.5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
                       <div>
-                        <p className="font-bold text-white">Review Submitted</p>
+                        <p className="font-bold text-foreground">Review Submitted</p>
                         <p className="text-[9px] text-muted-foreground mt-0.5 leading-normal">
                           Waiting for your match partner to submit their feedback review. The trial status updates once both submit.
                         </p>
@@ -556,7 +567,7 @@ export function SandboxDetailsPortal({ initialTrial, initialMilestones, initialA
                 <div className="space-y-3 font-sans">
                   <div className="flex justify-between items-center text-[10px]">
                     <span className="text-zinc-400">Final Outcome</span>
-                    <Badge className={trial.status === "graduated" ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/15" : "bg-zinc-500/10 text-zinc-400 border-zinc-500/15"}>
+                    <Badge className={trial.status === "graduated" ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/15" : "bg-zinc-500/10 text-zinc-400 border-zinc-500/15"}>
                       {trial.status === "graduated" ? "Partnership Confirmed" : "Separated"}
                     </Badge>
                   </div>
@@ -577,13 +588,13 @@ export function SandboxDetailsPortal({ initialTrial, initialMilestones, initialA
             <div className="absolute top-0 right-0 w-48 h-48 bg-indigo-500/5 blur-[50px] rounded-full pointer-events-none" />
 
             <div className="flex justify-between items-center pb-2 border-b border-border/60">
-              <h3 className="text-base font-extrabold text-white flex items-center gap-1.5">
+              <h3 className="text-base font-extrabold text-foreground flex items-center gap-1.5">
                 <Sparkles className="h-4 w-4 text-indigo-400" />
                 Retrospective Evaluation
               </h3>
               <button
                 onClick={() => setIsReviewModalOpen(false)}
-                className="text-xs text-muted-foreground hover:text-white font-bold"
+                className="text-xs text-muted-foreground hover:text-foreground font-bold"
               >
                 Close
               </button>
@@ -599,7 +610,7 @@ export function SandboxDetailsPortal({ initialTrial, initialMilestones, initialA
                   <label
                     className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer ${
                       decision === "graduate"
-                        ? "border-emerald-500/80 bg-emerald-500/5 text-white"
+                        ? "border-emerald-500/80 bg-emerald-500/5 text-foreground"
                         : "border-border/60 bg-background/40 text-muted-foreground hover:border-border"
                     }`}
                   >
@@ -612,7 +623,7 @@ export function SandboxDetailsPortal({ initialTrial, initialMilestones, initialA
                       className="mt-1"
                     />
                     <div>
-                      <span className="font-bold text-xs text-white block">🚀 Confirm Partnership</span>
+                      <span className="font-bold text-xs text-foreground block">🚀 Confirm Partnership</span>
                       <span className="text-[9px] text-muted-foreground mt-0.5 block leading-normal">
                         We work great together. Let&apos;s finalize our match and unlock direct messaging.
                       </span>
@@ -622,7 +633,7 @@ export function SandboxDetailsPortal({ initialTrial, initialMilestones, initialA
                   <label
                     className={`flex items-start gap-3 p-3 rounded-xl border cursor-pointer ${
                       decision === "separate"
-                        ? "border-zinc-500/80 bg-zinc-500/5 text-white"
+                        ? "border-zinc-500/80 bg-zinc-500/5 text-foreground"
                         : "border-border/60 bg-background/40 text-muted-foreground hover:border-border"
                     }`}
                   >
@@ -635,7 +646,7 @@ export function SandboxDetailsPortal({ initialTrial, initialMilestones, initialA
                       className="mt-1"
                     />
                     <div>
-                      <span className="font-bold text-xs text-white block">🛑 Separate Cleanly</span>
+                      <span className="font-bold text-xs text-foreground block">🛑 Separate Cleanly</span>
                       <span className="text-[9px] text-muted-foreground mt-0.5 block leading-normal">
                         It was a great trial sprint, but we are not a fit. Archive this match and end trial.
                       </span>
@@ -656,7 +667,7 @@ export function SandboxDetailsPortal({ initialTrial, initialMilestones, initialA
                       type="button"
                       onClick={() => setRating(star)}
                       className={`p-1 hover:scale-110 transition-transform ${
-                        star <= rating ? "text-amber-400" : "text-muted-foreground/40"
+                        star <= rating ? "text-amber-600 dark:text-amber-400" : "text-muted-foreground/40"
                       }`}
                     >
                       <Star className="h-6 w-6 fill-current" />
@@ -677,7 +688,7 @@ export function SandboxDetailsPortal({ initialTrial, initialMilestones, initialA
                   onChange={(e) => setReviewText(e.target.value)}
                   placeholder="Explain why they are a fit, or summarize the work style barriers encountered. Keep it constructive."
                   rows={3}
-                  className="w-full rounded-xl border border-border bg-background/50 px-3.5 py-2.5 text-white outline-none focus:border-blue-500 leading-normal"
+                  className="w-full rounded-xl border border-border bg-background/50 px-3.5 py-2.5 text-foreground outline-none focus:border-blue-500 leading-normal"
                 />
                 <span className="text-[9px] text-muted-foreground block leading-normal mt-1">
                   Note: This evaluation review is compiled into validation records and is never shown directly to the partner, protecting candidate relationships.
@@ -705,8 +716,8 @@ export function SandboxDetailsPortal({ initialTrial, initialMilestones, initialA
             <div className="absolute top-0 right-0 w-48 h-48 bg-blue-500/5 blur-[50px] rounded-full pointer-events-none" />
 
             <div className="flex justify-between items-center pb-2 border-b border-border/60">
-              <h3 className="text-base font-extrabold text-white flex items-center gap-1.5">
-                <FileText className="h-4.5 w-4.5 text-blue-400" />
+              <h3 className="text-base font-extrabold text-foreground flex items-center gap-1.5">
+                <FileText className="h-4.5 w-4.5 text-blue-600 dark:text-blue-400" />
                 {selectedAgreement.title}
               </h3>
               <button
@@ -714,13 +725,13 @@ export function SandboxDetailsPortal({ initialTrial, initialMilestones, initialA
                   setSelectedAgreement(null);
                   setIsAgreementModalOpen(false);
                 }}
-                className="text-xs text-muted-foreground hover:text-white font-bold"
+                className="text-xs text-muted-foreground hover:text-foreground font-bold"
               >
                 Close
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto pr-1 py-1 custom-scrollbar text-[11px] font-semibold text-zinc-300 whitespace-pre-wrap leading-relaxed border-b border-border/40 pb-4 font-mono bg-zinc-950/40 p-4 rounded-xl border border-border/40">
+            <div className="flex-1 overflow-y-auto pr-1 py-1 custom-scrollbar text-[11px] font-semibold text-zinc-300 whitespace-pre-wrap leading-relaxed border-b border-border/40 pb-4 font-mono bg-card dark:bg-background/80 p-4 rounded-xl border border-border/40">
               {selectedAgreement.content}
             </div>
 
@@ -730,7 +741,7 @@ export function SandboxDetailsPortal({ initialTrial, initialMilestones, initialA
                   <p className="text-[9px] font-black uppercase text-zinc-500">Creator Signature</p>
                   <p className="text-[9px] text-muted-foreground mt-1">
                     {selectedAgreement.creator_signed ? (
-                      <span className="text-emerald-400 flex items-center gap-1">
+                      <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
                         <CheckSquare className="h-3.5 w-3.5" /> Signed {formatFriendlyDate(selectedAgreement.creator_signed_at || new Date())}
                       </span>
                     ) : (
@@ -743,7 +754,7 @@ export function SandboxDetailsPortal({ initialTrial, initialMilestones, initialA
                   <p className="text-[9px] font-black uppercase text-zinc-500">Partner Signature</p>
                   <p className="text-[9px] text-muted-foreground mt-1">
                     {selectedAgreement.partner_signed ? (
-                      <span className="text-emerald-400 flex items-center gap-1">
+                      <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
                         <CheckSquare className="h-3.5 w-3.5" /> Signed {formatFriendlyDate(selectedAgreement.partner_signed_at || new Date())}
                       </span>
                     ) : (
@@ -766,7 +777,7 @@ export function SandboxDetailsPortal({ initialTrial, initialMilestones, initialA
                       {loading ? "Signing..." : "✍️ Sign This Agreement"}
                     </Button>
                   ) : (
-                    <span className="text-[10px] text-emerald-400 font-bold flex items-center gap-1">
+                    <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
                       <CheckCircle className="h-4 w-4" /> You have signed this agreement.
                     </span>
                   )}

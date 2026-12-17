@@ -23,7 +23,7 @@ const UTILITY_TASKS: TaskItem[] = [
     description: "Scan PostgreSQL schemas, analyze query indexes, and run VACUUM commands to release space and rebuild stats.",
     icon: Database,
     btnText: "Run DB Optimizer",
-    color: "text-emerald-400 border-emerald-500/20 bg-emerald-500/5 hover:bg-emerald-500/10"
+    color: "text-emerald-600 dark:text-emerald-400 border-emerald-500/20 bg-emerald-500/5 hover:bg-emerald-500/10"
   },
   {
     id: "stripe_sync",
@@ -31,7 +31,7 @@ const UTILITY_TASKS: TaskItem[] = [
     description: "Force queries to Stripe API to reconcile any missing customer accounts, webhook drops, or subscription statuses.",
     icon: RefreshCw,
     btnText: "Sync Billing DB",
-    color: "text-blue-400 border-blue-500/20 bg-blue-500/5 hover:bg-blue-500/10"
+    color: "text-blue-600 dark:text-blue-400 border-blue-500/20 bg-blue-500/5 hover:bg-blue-500/10"
   },
   {
     id: "cache_purge",
@@ -39,7 +39,7 @@ const UTILITY_TASKS: TaskItem[] = [
     description: "Invalidate redundant query keys, empty API rate-limit tables, and reclaim memory allocation headroom.",
     icon: Trash2,
     btnText: "Flush Redis Cache",
-    color: "text-amber-400 border-amber-500/20 bg-amber-500/5 hover:bg-amber-500/10"
+    color: "text-amber-600 dark:text-amber-400 border-amber-500/20 bg-amber-500/5 hover:bg-amber-500/10"
   },
   {
     id: "metric_compile",
@@ -139,7 +139,7 @@ export function AdminTaskOrchestrator() {
       {/* Utilities Control list */}
       <div className="lg:col-span-1 space-y-4">
         <div className="mb-2">
-          <h3 className="text-lg font-bold text-white flex items-center gap-2">
+          <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
             <Settings className="h-5 w-5 text-brand-400" />
             Background Utilities
           </h3>
@@ -167,7 +167,7 @@ export function AdminTaskOrchestrator() {
                     <TaskIcon className="h-5 w-5" />
                   </span>
                   <div>
-                    <h4 className="text-xs font-bold text-white">{task.name}</h4>
+                    <h4 className="text-xs font-bold text-foreground">{task.name}</h4>
                     <p className="text-[10px] text-muted-foreground mt-0.5 leading-relaxed">{task.description}</p>
                   </div>
                 </div>
@@ -191,7 +191,7 @@ export function AdminTaskOrchestrator() {
         <div className="flex items-center justify-between border-b border-border/80 pb-4 mb-4">
           <div className="flex items-center gap-2">
             <Terminal className="h-4.5 w-4.5 text-brand-400 animate-pulse" />
-            <h3 className="text-xs font-bold text-white uppercase tracking-wider">
+            <h3 className="text-xs font-bold text-foreground uppercase tracking-wider">
               System Operations Console Output
             </h3>
           </div>
@@ -203,7 +203,7 @@ export function AdminTaskOrchestrator() {
         </div>
 
         {/* Console Box */}
-        <div className="flex-1 bg-black/95 rounded-xl border border-border/40 p-4.5 font-mono text-[10px] text-emerald-400 overflow-y-auto custom-scrollbar space-y-2 select-text">
+        <div className="flex-1 bg-black/95 rounded-xl border border-border/40 p-4.5 font-mono text-[10px] text-emerald-600 dark:text-emerald-400 overflow-y-auto custom-scrollbar space-y-2 select-text">
           {logs.map((log, index) => {
             if (typeof log !== "string") return null;
             return (
@@ -218,7 +218,7 @@ export function AdminTaskOrchestrator() {
                     ? "text-brand-300 font-bold" 
                     : log.startsWith("✅")
                     ? "text-emerald-300 font-bold"
-                    : "text-emerald-400/90"
+                    : "text-emerald-600 dark:text-emerald-400/90"
                 }`}
               >
                 {log.startsWith("$") ? "" : "  "}{log}

@@ -92,7 +92,7 @@ export function AdminIssuesPanel({ issues: initialIssues }: AdminIssuesPanelProp
           <h2 className="text-xl font-bold text-foreground">System Issues</h2>
           <p className="text-sm text-muted-foreground mt-1">Track and report platform bugs, vulnerabilities, and technical debt.</p>
         </div>
-        <Button onClick={() => setIsReporting(!isReporting)} variant="default" className="bg-rose-600 hover:bg-rose-700 text-white border-rose-500">
+        <Button onClick={() => setIsReporting(!isReporting)} variant="default" className="bg-rose-600 hover:bg-rose-700 text-white border-rose-500 shadow-md">
           <Plus className="h-4 w-4 mr-2" /> Report Issue
         </Button>
       </div>
@@ -145,7 +145,7 @@ export function AdminIssuesPanel({ issues: initialIssues }: AdminIssuesPanelProp
                       onClick={() => setSeverity(sev)}
                       className={`px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider border transition-all ${
                         severity === sev
-                          ? "bg-rose-600 text-white border-rose-600"
+                          ? "bg-rose-600 text-white border-rose-600 shadow-sm"
                           : "bg-background text-muted-foreground border-border hover:bg-muted"
                       }`}
                     >
@@ -157,7 +157,7 @@ export function AdminIssuesPanel({ issues: initialIssues }: AdminIssuesPanelProp
 
               <div className="pt-4 flex justify-end gap-3">
                 <Button type="button" variant="ghost" onClick={() => setIsReporting(false)}>Cancel</Button>
-                <Button type="submit" disabled={submitting} className="bg-rose-600 hover:bg-rose-700 text-white">
+                <Button type="submit" disabled={submitting} className="bg-rose-600 hover:bg-rose-700 text-white shadow-md shadow-rose-600/20">
                   {submitting ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Bug className="h-4 w-4 mr-2" />}
                   Submit Report
                 </Button>

@@ -106,7 +106,7 @@ export function CommandPalette() {
                     className="flex items-center justify-between py-3 cursor-pointer"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="h-8 w-8 rounded-lg overflow-hidden border border-border flex items-center justify-center bg-slate-50 text-slate-400">
+                      <div className="h-8 w-8 rounded-lg overflow-hidden border border-border flex items-center justify-center bg-slate-50 text-muted-foreground">
                         {profile.avatar_url ? (
                           <img src={profile.avatar_url} className="w-full h-full object-cover" alt="" />
                         ) : (

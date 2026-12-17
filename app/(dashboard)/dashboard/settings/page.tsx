@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import Link from "next/link";
+import { ExternalLink, ShieldCheck, Sparkles } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { profileRepository } from "@/src/config/dependencies";
 import { SettingsForm } from "./settings-form";
@@ -15,7 +17,7 @@ import { SecurityLogsCard } from "../../../../components/settings/SecurityLogsCa
 import { getUserSecurityLogs } from "@/lib/actions/security.actions";
 
 
-export const metadata: Metadata = { title: "Settings | StartupSync" };
+export const metadata: Metadata = { title: "Settings" };
 
 interface PageProps {
   searchParams: Promise<{ tab?: string }>;
@@ -41,6 +43,30 @@ export default async function SettingsPage({ searchParams }: PageProps) {
     .select("id", { count: "exact", head: true })
     .eq("addressee_id", profile.id)
     .eq("status", "pending");
+
+  const { count: tagsCount } = await supabase
+    .from("profile_tags")
+    .select("tag_id", { count: "exact", head: true })
+    .eq("profile_id", user.id);
+
+  const { count: startupsCount } = await supabase
+    .from("startups")
+    .select("id", { count: "exact", head: true })
+    .eq("owner_id", user.id);
+
+  const { getProfileCompletion } = await import("@/lib/launch/policies");
+  const profileCompletion = getProfileCompletion({
+    role: profile.role,
+    onboarding_goal: (profile as any).onboarding_goal ?? null,
+    bio: profile.bio,
+    location: profile.location,
+    avatar_url: profile.avatar_url,
+    linkedin_url: profile.linkedin_url,
+    github_url: (profile as any).github_url ?? null,
+    website: profile.website,
+    tagsCount: tagsCount ?? 0,
+    startupCount: startupsCount ?? 0,
+  });
 
   // Conditional Data Fetching based on currentTab
   let allTags: Array<{ id: string; name: string }> = [];
@@ -99,21 +125,43 @@ export default async function SettingsPage({ searchParams }: PageProps) {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:py-8 text-left">
-      <header className="mb-10 premium-glass-card p-8 relative overflow-hidden group">
-        <div className="card-reflection" />
-        <div className="absolute top-0 left-0 w-full h-full bg-gradient-to-r from-blue-500/5 via-indigo-500/5 to-purple-500/5 opacity-50 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
-        <div className="relative z-10">
-          <h1 className="text-3xl font-black text-slate-900 dark:text-white font-display">Account Settings</h1>
-          <p className="mt-2 text-sm font-semibold text-slate-500 dark:text-zinc-400 max-w-xl leading-relaxed">
-            Configure your builder identity, security credentials, and networking parameters.
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8 text-left">
+      <header className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-border/70 pb-6">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground font-display">
+            Settings
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Manage your public identity, matching preferences, API credentials, and account security.
           </p>
         </div>
+
+        {profile?.username && (
+          <Link
+            href={`/dashboard/founders/${profile.username}`}
+            className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-xl border border-border bg-card px-3.5 py-2 text-xs font-semibold text-foreground hover:bg-muted transition-colors"
+          >
+            <span>View public profile</span>
+            <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" />
+          </Link>
+        )}
       </header>
 
-      <SettingsHUDLayout currentTab={currentTab} pendingInvitesCount={pendingInvitesCount ?? 0}>
+      <SettingsHUDLayout 
+        currentTab={currentTab} 
+        pendingInvitesCount={pendingInvitesCount ?? 0}
+        profile={profile}
+        userEmail={user.email ?? null}
+        profileCompletion={profileCompletion}
+      >
         {currentTab === "profile" && (
-          <SettingsForm profile={profile} userEmail={user.email ?? null} allTags={allTags} tab="profile" />
+          <SettingsForm
+            profile={profile}
+            userEmail={user.email ?? null}
+            allTags={allTags}
+            tab="profile"
+            profileCompletion={profileCompletion}
+          />
         )}
 
         {currentTab === "preferences" && launchPreferences && (

@@ -60,10 +60,10 @@ export function AdminAuditLedger() {
 
   const getActionStyle = (action: string) => {
     if (action.includes("giveaway")) {
-      return "bg-emerald-500/10 border-emerald-500/20 text-emerald-400";
+      return "bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400";
     }
     if (action.includes("verification")) {
-      return "bg-blue-500/10 border-blue-500/20 text-blue-400";
+      return "bg-blue-500/10 border-blue-500/20 text-blue-600 dark:text-blue-400";
     }
     if (action.includes("report")) {
       return "bg-rose-500/10 border-rose-500/20 text-rose-400";
@@ -71,7 +71,7 @@ export function AdminAuditLedger() {
     if (action.includes("system_task")) {
       return "bg-purple-500/10 border-purple-500/20 text-purple-400";
     }
-    return "bg-slate-500/10 border-slate-500/20 text-slate-400";
+    return "bg-slate-500/10 border-slate-500/20 text-muted-foreground";
   };
 
   if (loading) {
@@ -87,7 +87,7 @@ export function AdminAuditLedger() {
     <div className="space-y-4 text-left">
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-lg font-bold text-white flex items-center gap-2">
+          <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
             <FileText className="h-5 w-5 text-brand-400" />
             Moderation & Operation Audit Ledger
           </h3>
@@ -181,7 +181,7 @@ export function AdminAuditLedger() {
                             <Terminal className="h-3.5 w-3.5" />
                             Event Metadata Context (JSON Payload)
                           </p>
-                          <pre className="text-[11px] font-mono text-emerald-400 bg-background/95 rounded-lg border border-border/20 p-3 overflow-x-auto leading-relaxed custom-scrollbar max-h-60">
+                          <pre className="text-[11px] font-mono text-emerald-600 dark:text-emerald-400 bg-background/95 rounded-lg border border-border/20 p-3 overflow-x-auto leading-relaxed custom-scrollbar max-h-60">
                             {JSON.stringify(log.metadata || {}, null, 2)}
                           </pre>
                         </div>

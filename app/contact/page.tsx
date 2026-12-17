@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
-import { Mail, MessageSquare, MapPin, Phone, Globe, Sparkles } from "lucide-react";
+import { Mail, MapPin, Phone, Globe, Sparkles } from "lucide-react";
 import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/navigation/footer";
 import { companyContact } from "@/lib/site-contact";
 import { ContactForm } from "@/components/contact/ContactForm";
+import { ScrollReveal } from "@/components/marketing/ScrollReveal";
+import { cn } from "@/lib/utils/helpers";
 
 export const metadata: Metadata = {
   title: "Contact StartupSync",
@@ -14,140 +16,137 @@ export const metadata: Metadata = {
 
 export default function ContactPage() {
   return (
-    <div className="page-shell relative flex min-h-screen flex-col bg-background overflow-hidden">
-      {/* Ambient background decoration */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute top-[-10%] left-[-10%] h-[600px] w-[600px] rounded-full bg-blue-500/10 blur-[130px] animate-float-orb-1 animate-pulse-glow" />
-        <div className="absolute top-[25%] right-[-10%] h-[550px] w-[550px] rounded-full bg-emerald-500/8 blur-[120px] animate-float-orb-2 animate-pulse-glow" />
-        <div className="absolute bottom-[10%] left-[15%] h-[500px] w-[500px] rounded-full bg-amber-500/8 blur-[110px] animate-float-orb-1 animate-pulse-glow" />
-        
-        <div className="absolute inset-0 bg-[linear-gradient(hsl(var(--border)/0.18)_1px,transparent_1px),linear-gradient(90deg,hsl(var(--border)/0.18)_1px,transparent_1px)] bg-[size:36px_36px]" />
-        <div className="absolute inset-x-0 top-0 h-[520px] bg-[linear-gradient(180deg,hsl(var(--primary)/0.12),transparent_72%)]" />
+    <div className="flex min-h-screen flex-col bg-background text-foreground relative overflow-hidden">
+      <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+        <div className="absolute -top-1/2 left-1/4 h-[600px] w-[600px] rounded-full bg-blue-500/10 blur-[130px]" />
+        <div className="absolute top-1/3 right-1/4 h-[500px] w-[500px] rounded-full bg-violet-500/8 blur-[120px]" />
       </div>
-
       <Navbar />
 
-      <main className="flex-1 pt-32 pb-24 relative z-10">
-        <div className="mx-auto max-w-7xl px-6">
+      <main className="flex-1 pt-32 pb-24">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           
-          <div className="max-w-3xl mx-auto text-center mb-16">
-            <span className="mb-6 inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50/80 dark:border-blue-900/40 dark:bg-blue-950/40 px-3 py-1 text-xs font-bold text-blue-700 dark:text-blue-400">
-              <Sparkles className="h-3.5 w-3.5" /> Support Center
-            </span>
-            <h1 className="font-display text-gradient text-5xl md:text-7xl font-black tracking-tight leading-[1.05] mb-5">
-              Get in <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 bg-clip-text text-transparent">touch</span>
-            </h1>
-            <p className="text-xl text-muted-foreground leading-relaxed max-w-2xl mx-auto">
-              Have questions about StartupSync? We're here to help you navigate the ecosystem.
-            </p>
-          </div>
+          <ScrollReveal>
+            <div className="max-w-2xl mx-auto text-center mb-16">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-3.5 py-1.5 text-xs font-black uppercase tracking-widest text-primary mb-6 shadow-sm">
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>SUPPORT & PARTNERSHIPS</span>
+              </span>
+              <h1 className="text-4xl sm:text-6xl font-black tracking-tight text-foreground leading-[1.1]">
+                Get in <span className="bg-gradient-to-r from-blue-600 via-violet-600 to-fuchsia-500 bg-clip-text text-transparent">Touch</span>
+              </h1>
+              <p className="mt-4 text-lg text-muted-foreground font-medium leading-relaxed">
+                Have questions or feedback about StartupSync? Our core team is here to assist you.
+              </p>
+            </div>
+          </ScrollReveal>
 
-          <div className="grid lg:grid-cols-3 gap-8 max-w-6xl mx-auto items-start">
+          <div className="grid lg:grid-cols-3 gap-8 items-start">
             
             {/* Info cards */}
-            <div className="lg:col-span-1 space-y-6">
-              <div className="saas-card p-8 text-left relative overflow-hidden">
-                <div className="absolute -right-6 -bottom-6 h-20 w-20 rounded-full bg-blue-500/5 blur-xl pointer-events-none" />
-                <h3 className="text-lg font-bold text-foreground mb-6 relative z-10">Contact Information</h3>
-                <div className="space-y-6 relative z-10">
+            <ScrollReveal className="lg:col-span-1 space-y-6">
+              <div className="rounded-3xl border border-border/80 bg-card/75 backdrop-blur-xl p-8 text-left shadow-xl hover:-translate-y-0.5 transition-all duration-300 relative overflow-hidden">
+                <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-transparent pointer-events-none" />
+                <h3 className="text-base font-black uppercase tracking-wider text-foreground mb-6 relative">Contact Channels</h3>
+                <div className="space-y-6 relative">
                   <div className="flex items-start gap-4">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-600 dark:text-blue-400">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-blue-500/10 border border-blue-500/20 text-blue-500">
                       <Mail className="h-5 w-5" />
                     </div>
                     <div>
                       <p className="font-bold text-sm text-foreground">Email</p>
-                      <a href={`mailto:${companyContact.email}`} className="mt-0.5 block text-xs font-semibold text-muted-foreground transition-colors hover:text-primary">
+                      <a href={`mailto:${companyContact.email}`} className="mt-0.5 block text-xs font-semibold text-muted-foreground transition-colors hover:text-blue-500">
                         {companyContact.email}
                       </a>
                     </div>
                   </div>
                   <div className="flex items-start gap-4">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-600 dark:text-blue-400">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-violet-500/10 border border-violet-500/20 text-violet-500">
                       <MapPin className="h-5 w-5" />
                     </div>
                     <div>
-                      <p className="font-bold text-sm text-foreground">Office</p>
+                      <p className="font-bold text-sm text-foreground">Headquarters</p>
                       <p className="mt-0.5 text-xs font-semibold text-muted-foreground">{companyContact.office}</p>
                     </div>
                   </div>
                   <div className="flex items-start gap-4">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-blue-500/20 bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-500">
                       <Phone className="h-5 w-5" />
                     </div>
                     <div>
-                      <p className="font-bold text-sm text-foreground">Phone</p>
-                      <a href={`tel:${companyContact.phoneHref}`} className="mt-0.5 block text-xs font-semibold text-muted-foreground transition-colors hover:text-primary">
+                      <p className="font-bold text-sm text-foreground">Phone Support</p>
+                      <a href={`tel:${companyContact.phoneHref}`} className="mt-0.5 block text-xs font-semibold text-muted-foreground transition-colors hover:text-emerald-500">
                         {companyContact.phoneDisplay}
                       </a>
                     </div>
                   </div>
                   <div className="flex items-start gap-4">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 border border-blue-500/20 text-blue-600 dark:text-blue-400">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-500">
                       <Globe className="h-5 w-5" />
                     </div>
                     <div>
-                      <p className="font-bold text-sm text-foreground">Social</p>
+                      <p className="font-bold text-sm text-foreground">Community</p>
                       <p className="text-xs text-muted-foreground font-semibold mt-0.5">@startupsync</p>
                     </div>
                   </div>
                 </div>
               </div>
-            </div>
+            </ScrollReveal>
 
             {/* Form */}
-            <div className="lg:col-span-2">
-              <div className="saas-card p-8 sm:p-10 text-left relative overflow-hidden">
-                <div className="absolute -right-6 -bottom-6 h-24 w-24 rounded-full bg-blue-500/5 blur-xl pointer-events-none" />
-                <ContactForm />
+            <ScrollReveal className="lg:col-span-2">
+              <div className="rounded-3xl border border-border/80 bg-card/75 backdrop-blur-xl p-8 sm:p-10 text-left shadow-xl relative overflow-hidden hover:-translate-y-0.5 transition-all duration-300">
+                <div className="absolute inset-0 bg-gradient-to-bl from-violet-500/5 to-transparent pointer-events-none" />
+                <div className="relative">
+                  <ContactForm />
+                </div>
               </div>
-            </div>
+            </ScrollReveal>
 
           </div>
 
           {/* Additional Contact Info */}
-          <div className="max-w-6xl mx-auto mt-20 grid md:grid-cols-2 gap-8">
+          <ScrollReveal className="mt-16 grid md:grid-cols-2 gap-8">
             {/* Response Times */}
-            <div className="saas-card p-8">
-              <h3 className="font-display text-2xl font-bold mb-6">Expected Response Times</h3>
-              <div className="space-y-4">
-                <div className="flex items-center justify-between p-4 rounded-xl bg-muted/30 border border-border/50">
-                  <span className="font-semibold">General inquiries</span>
-                  <span className="text-sm font-bold text-blue-600 dark:text-blue-400">24-48 hours</span>
+            <div className="rounded-3xl border border-border/80 bg-card/75 backdrop-blur-xl p-8 shadow-xl hover:-translate-y-0.5 transition-all duration-300 relative overflow-hidden">
+              <div className="absolute inset-0 bg-gradient-to-tr from-cyan-500/5 to-transparent pointer-events-none" />
+              <h3 className="text-xl font-black text-foreground mb-6 relative">Expected Response Times</h3>
+              <div className="space-y-4 relative">
+                <div className="flex items-center justify-between p-4 rounded-2xl bg-card/50 border border-border/50">
+                  <span className="font-bold text-sm text-foreground">General Inquiries</span>
+                  <span className="text-xs font-bold text-blue-500">24-48 hours</span>
                 </div>
-                <div className="flex items-center justify-between p-4 rounded-xl bg-muted/30 border border-border/50">
-                  <span className="font-semibold">Technical support</span>
-                  <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">4-8 hours</span>
+                <div className="flex items-center justify-between p-4 rounded-2xl bg-card/50 border border-border/50">
+                  <span className="font-bold text-sm text-foreground">Technical Support</span>
+                  <span className="text-xs font-bold text-emerald-500">4-8 hours</span>
                 </div>
-                <div className="flex items-center justify-between p-4 rounded-xl bg-muted/30 border border-border/50">
-                  <span className="font-semibold">Partnership requests</span>
-                  <span className="text-sm font-bold text-violet-600 dark:text-violet-400">1-2 business days</span>
+                <div className="flex items-center justify-between p-4 rounded-2xl bg-card/50 border border-border/50">
+                  <span className="font-bold text-sm text-foreground">Partnership Requests</span>
+                  <span className="text-xs font-bold text-violet-500">1-2 business days</span>
                 </div>
               </div>
             </div>
 
             {/* Quick Answers */}
-            <div className="saas-card p-8">
-              <h3 className="font-display text-2xl font-bold mb-6">Quick Answers</h3>
-              <div className="space-y-6">
+            <div className="rounded-3xl border border-border/80 bg-card/75 backdrop-blur-xl p-8 shadow-xl hover:-translate-y-0.5 transition-all duration-300 relative overflow-hidden">
+              <div className="absolute inset-0 bg-gradient-to-tl from-rose-500/5 to-transparent pointer-events-none" />
+              <h3 className="text-xl font-black text-foreground mb-6 relative">Quick Answers</h3>
+              <div className="space-y-5 relative">
                 <div>
-                  <h4 className="font-bold mb-1">How do I reset my password?</h4>
-                  <p className="text-sm text-muted-foreground">Use the 'Forgot password' link on the login page.</p>
+                  <h4 className="font-bold text-sm text-foreground mb-1">How do I reset my password?</h4>
+                  <p className="text-xs text-muted-foreground font-medium leading-relaxed">Use the 'Forgot password' link on the login page or email support.</p>
                 </div>
                 <div>
-                  <h4 className="font-bold mb-1">How do I delete my account?</h4>
-                  <p className="text-sm text-muted-foreground">Email us at {companyContact.email} from your registered email.</p>
+                  <h4 className="font-bold text-sm text-foreground mb-1">How do I delete my account?</h4>
+                  <p className="text-xs text-muted-foreground font-medium leading-relaxed">Email us at {companyContact.email} from your registered account email address.</p>
                 </div>
                 <div>
-                  <h4 className="font-bold mb-1">Can I change my username?</h4>
-                  <p className="text-sm text-muted-foreground">Yes, this can be done directly from your Dashboard Settings.</p>
-                </div>
-                <div>
-                  <h4 className="font-bold mb-1">Do you offer refunds?</h4>
-                  <p className="text-sm text-muted-foreground">Yes, we offer full refunds within 14 days of purchase.</p>
+                  <h4 className="font-bold text-sm text-foreground mb-1">Can I update my profile handle?</h4>
+                  <p className="text-xs text-muted-foreground font-medium leading-relaxed">Yes, handles can be revised anytime under Dashboard -&gt; Settings.</p>
                 </div>
               </div>
             </div>
-          </div>
+          </ScrollReveal>
 
         </div>
       </main>

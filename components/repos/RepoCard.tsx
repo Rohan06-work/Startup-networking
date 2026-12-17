@@ -19,11 +19,11 @@ export function RepoCard({ repo }: { repo: RepositoryWithOwner }) {
           <Code2 className="h-6 w-6 text-brand-400" />
         </div>
         <div className="flex gap-2">
-          <a href={repo.github_url} target="_blank" rel="noopener noreferrer" className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-muted-foreground hover:text-white transition-all">
+          <a href={repo.github_url} target="_blank" rel="noopener noreferrer" className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-muted-foreground hover:text-foreground transition-all">
             <Github className="h-4 w-4" />
           </a>
           {repo.demo_url && (
-            <a href={repo.demo_url} target="_blank" rel="noopener noreferrer" className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-muted-foreground hover:text-white transition-all">
+            <a href={repo.demo_url} target="_blank" rel="noopener noreferrer" className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-muted-foreground hover:text-foreground transition-all">
               <Globe className="h-4 w-4" />
             </a>
           )}
@@ -32,7 +32,7 @@ export function RepoCard({ repo }: { repo: RepositoryWithOwner }) {
 
       <div className="flex-1">
         <Link href={`/dashboard/repos/${repo.id}`} className="block">
-          <h3 className="text-xl font-bold text-white mb-2 group-hover:text-brand-400 transition-colors">
+          <h3 className="text-xl font-bold text-foreground mb-2 group-hover:text-brand-400 transition-colors">
             {repo.name}
           </h3>
           <p className="text-sm text-muted-foreground line-clamp-2 mb-4 leading-relaxed">
@@ -68,7 +68,7 @@ export function RepoCard({ repo }: { repo: RepositoryWithOwner }) {
               {repo.owner.username[0]}
             </AvatarFallback>
           </Avatar>
-          <span className="text-[10px] font-bold text-muted-foreground group-hover/author:text-white transition-colors">
+          <span className="text-[10px] font-bold text-muted-foreground group-hover/author:text-foreground transition-colors">
             @{repo.owner.username}
           </span>
         </Link>

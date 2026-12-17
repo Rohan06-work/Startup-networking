@@ -113,7 +113,7 @@ export function GlobalSearch() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setIsOpen(false)}
-              className="absolute inset-0 bg-slate-950/80 backdrop-blur-xl"
+              className="absolute inset-0 bg-card dark:bg-background/80 backdrop-blur-xl"
             />
             
             <motion.div
@@ -126,9 +126,9 @@ export function GlobalSearch() {
               aria-modal="true"
               aria-label="Search the StartupSync ecosystem"
               tabIndex={-1}
-              className="relative w-full max-w-2xl overflow-hidden rounded-[2rem] border border-border/60 bg-background/95 dark:bg-slate-950/80 backdrop-blur-2xl shadow-[0_32px_80px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.05)] outline-none"
+              className="relative w-full max-w-2xl overflow-hidden rounded-[2rem] border border-border/60 bg-background/95 dark:bg-background/80 backdrop-blur-2xl shadow-[0_32px_80px_rgba(0,0,0,0.5),inset_0_1px_0_rgba(255,255,255,0.05)] outline-none"
             >
-              <div className="flex items-center gap-4 border-b border-border/30 bg-muted/20 dark:bg-zinc-900/10 p-6">
+              <div className="flex items-center gap-4 border-b border-border/30 bg-muted/20 dark:bg-card/80 p-6">
                 <Search className="h-6 w-6 text-primary" />
                 <input
                   autoFocus
@@ -191,7 +191,7 @@ export function GlobalSearch() {
                                   className={`w-full flex items-center gap-4 p-4 rounded-2xl border transition-all text-left group ${
                                     isActive
                                       ? "border-primary/40 bg-primary/5 dark:bg-primary/15 shadow-[0_4px_20px_rgba(59,130,246,0.08)]"
-                                      : "border-transparent hover:border-border/40 hover:bg-card/30 dark:hover:bg-zinc-900/20"
+                                      : "border-transparent hover:border-border/40 hover:bg-card/30 dark:hover:bg-card/80 dark:bg-card/20"
                                   }`}
                                 >
                                   <div className={`flex h-10 w-10 items-center justify-center rounded-2xl border transition-all ${
@@ -265,7 +265,7 @@ export function GlobalSearch() {
                           onClick={() => {
                             setQuery(tag);
                           }}
-                          className="cursor-pointer rounded-2xl border bg-card/45 p-4 text-left transition-all hover:border-primary/30 hover:shadow-[0_8px_30px_rgba(0,0,0,0.12)] dark:bg-zinc-900/20"
+                          className="cursor-pointer rounded-2xl border bg-card/45 p-4 text-left transition-all hover:border-primary/30 hover:shadow-[0_8px_30px_rgba(0,0,0,0.12)] dark:bg-card/20"
                         >
                           <p className={`text-sm font-bold ${color.split(' ')[0]}`}>{tag}</p>
                           <p className="text-[11px] text-muted-foreground mt-1 font-medium">{desc}</p>
@@ -276,7 +276,7 @@ export function GlobalSearch() {
                 )}
               </div>
               
-              <div className="flex items-center justify-between border-t border-border/30 bg-muted/20 dark:bg-zinc-900/10 p-4 text-[9px] font-extrabold uppercase tracking-widest text-muted-foreground">
+              <div className="flex items-center justify-between border-t border-border/30 bg-muted/20 dark:bg-card/80 p-4 text-[9px] font-extrabold uppercase tracking-widest text-muted-foreground">
                 <div className="flex gap-4">
                   <span className="flex items-center gap-1"><kbd className="rounded-md border border-border/60 bg-background/80 px-1.5 py-0.5 font-mono text-[9px]">↑↓</kbd> Navigate</span>
                   <span className="flex items-center gap-1"><kbd className="rounded-md border border-border/60 bg-background/80 px-1.5 py-0.5 font-mono text-[9px]">Enter</kbd> Select</span>

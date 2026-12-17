@@ -100,7 +100,7 @@ export function MomentumGraph({ dates }: MomentumGraphProps) {
   // Color mappings based on contribution count
   const getContributionColor = (count: number, isFuture: boolean) => {
     if (isFuture) return "bg-zinc-100/30 dark:bg-zinc-800/10 cursor-not-allowed";
-    if (count === 0) return "bg-zinc-200/60 hover:bg-zinc-300/80 dark:bg-zinc-900/50 dark:hover:bg-zinc-800/80";
+    if (count === 0) return "bg-zinc-200/60 hover:bg-zinc-300/80 dark:bg-card/50 dark:hover:bg-zinc-800/80";
     if (count === 1) return "bg-emerald-500/25 border border-emerald-500/20 hover:bg-emerald-500/35";
     if (count <= 3) return "bg-emerald-500/55 border border-emerald-500/40 hover:bg-emerald-500/70";
     return "bg-emerald-400 dark:bg-emerald-500 border border-emerald-400/80 hover:bg-emerald-300 dark:hover:bg-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.4)] animate-momentum-pulse";
@@ -207,7 +207,7 @@ export function MomentumGraph({ dates }: MomentumGraphProps) {
                 {/* Custom Tooltip */}
                 {!day.isFuture && (
                   <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 hidden group-hover:block z-30 pointer-events-none">
-                    <div className="bg-slate-900 text-white text-[10px] font-bold rounded-lg py-1.5 px-2.5 whitespace-nowrap shadow-lg border border-white/10 relative">
+                    <div className="bg-muted/60 dark:bg-slate-900 text-foreground text-[10px] font-bold rounded-lg py-1.5 px-2.5 whitespace-nowrap shadow-lg border border-white/10 relative">
                       {day.count === 0 ? "No" : day.count} {day.count === 1 ? "update" : "updates"} on {day.date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
                       <div className="absolute top-full left-1/2 -translate-x-1/2 border-4 border-transparent border-t-slate-900" />
                     </div>
@@ -222,7 +222,7 @@ export function MomentumGraph({ dates }: MomentumGraphProps) {
       {/* Legend */}
       <div className="mt-4 flex items-center justify-end gap-1.5 text-[10px] font-black text-muted-foreground uppercase tracking-widest select-none">
         <span>Less</span>
-        <div className="h-2.5 w-2.5 rounded-sm bg-zinc-200 dark:bg-zinc-900/50" />
+        <div className="h-2.5 w-2.5 rounded-sm bg-zinc-200 dark:bg-card/50" />
         <div className="h-2.5 w-2.5 rounded-sm bg-emerald-500/25 border border-emerald-500/20" />
         <div className="h-2.5 w-2.5 rounded-sm bg-emerald-500/55 border border-emerald-500/40" />
         <div className="h-2.5 w-2.5 rounded-sm bg-emerald-400 dark:bg-emerald-500" />

@@ -155,7 +155,7 @@ export default async function NetworkMapPage() {
           <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.03)_1px,transparent_1px)] bg-[size:32px_32px] [mask-image:radial-gradient(ellipse_at_center,black_40%,transparent_80%)] dark:bg-[linear-gradient(rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.02)_1px,transparent_1px)]" />
         </div>
 
-        <div className="relative z-10 grid gap-8 rounded-[1.75rem] border border-white/40 bg-white/50 p-6 sm:p-8 lg:grid-cols-[1fr_auto] lg:items-end dark:border-white/5 dark:bg-black/20">
+        <div className="relative z-10 grid gap-8 rounded-[1.75rem] border border-white/40 bg-white/50 p-6 sm:p-8 xl:grid-cols-[1fr_auto] xl:items-end dark:border-white/5 dark:bg-black/20">
           <div className="relative flex h-full flex-col justify-between">
             <div>
               <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-blue-200/50 bg-blue-100/50 px-3 py-1.5 text-[11px] font-black uppercase tracking-widest text-blue-700 backdrop-blur-md dark:border-blue-500/20 dark:bg-blue-500/10 dark:text-blue-400">
@@ -177,29 +177,29 @@ export default async function NetworkMapPage() {
             </div>
 
             {/* View Toggle */}
-            <div className="mt-8 flex items-center gap-1 self-start rounded-xl border border-slate-200/50 bg-slate-100/85 p-1 shadow-inner backdrop-blur-md shrink-0 dark:border-zinc-800/80 dark:bg-zinc-950/85">
+            <div className="mt-8 flex items-center gap-1 self-start rounded-xl border border-slate-200/50 bg-slate-100/85 p-1 shadow-inner backdrop-blur-md shrink-0 dark:border-border/80 dark:bg-background/80">
               <Link
                 href="/dashboard/connections"
-                className="flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold text-slate-500 transition-all hover:bg-slate-200/50 hover:text-slate-800 dark:text-zinc-400 dark:hover:bg-zinc-900/50 dark:hover:text-zinc-200"
+                className="flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold text-slate-500 transition-all hover:bg-slate-200/50 hover:text-slate-800 dark:text-zinc-400 dark:hover:bg-card/80 dark:bg-card/50 dark:hover:text-zinc-200"
               >
                 <List className="h-4 w-4" />
                 <span>List View</span>
               </Link>
-              <span className="flex cursor-default items-center gap-1.5 rounded-lg border border-slate-200/50 bg-white px-4 py-2 text-xs font-black text-blue-600 shadow-sm dark:border-zinc-800/50 dark:bg-zinc-900 dark:text-blue-400">
+              <span className="flex cursor-default items-center gap-1.5 rounded-lg border border-slate-200/50 bg-white px-4 py-2 text-xs font-black text-blue-600 shadow-sm dark:border-border/50 dark:bg-zinc-900 dark:text-blue-400">
                 <MapIcon className="h-4 w-4" />
                 <span>Ecosystem Map</span>
               </span>
             </div>
           </div>
           
-          <div className="relative z-10 grid grid-cols-3 gap-3 sm:min-w-[400px]">
-            <div className="group relative overflow-hidden rounded-2xl border border-white/40 bg-white/60 p-4 text-center transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-emerald-500/10 dark:border-white/5 dark:bg-zinc-900/40">
+          <div className="relative z-10 grid grid-cols-3 gap-3 w-full xl:w-auto xl:min-w-[360px]">
+            <div className="group relative overflow-hidden rounded-2xl border border-white/40 bg-white/60 p-4 text-center transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-emerald-500/10 dark:border-white/5 dark:bg-card/40">
               <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/5 to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
               <Users className="mx-auto mb-2 h-5 w-5 text-emerald-600 dark:text-emerald-400" />
               <p className="font-display text-2xl font-black text-slate-800 dark:text-zinc-100">{connectedFounderIds.size}</p>
               <p className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-500">Founders</p>
             </div>
-            <div className="group relative overflow-hidden rounded-2xl border border-white/40 bg-white/60 p-4 text-center transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-amber-500/10 dark:border-white/5 dark:bg-zinc-900/40">
+            <div className="group relative overflow-hidden rounded-2xl border border-white/40 bg-white/60 p-4 text-center transition-all hover:-translate-y-1 hover:shadow-xl hover:shadow-amber-500/10 dark:border-white/5 dark:bg-card/40">
               <div className="absolute inset-0 bg-gradient-to-br from-amber-500/5 to-transparent opacity-0 transition-opacity group-hover:opacity-100" />
               <Network className="mx-auto mb-2 h-5 w-5 text-amber-600 dark:text-amber-400" />
               <p className="font-display text-2xl font-black text-slate-800 dark:text-zinc-100">{startupMap.size}</p>

@@ -7,6 +7,7 @@ import { isFeatureEnabled } from "@/lib/launch/feature-flags";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 const planSchema = z.enum(["builder", "founder", "recruiter"]);
+const intervalSchema = z.enum(["monthly", "annual"]).default("monthly");
 
 function stripeClient() {
   return process.env.STRIPE_SECRET_KEY
@@ -14,14 +15,24 @@ function stripeClient() {
     : null;
 }
 
-function priceForPlan(plan: "founder" | "recruiter") {
-  return plan === "founder"
-    ? process.env.STRIPE_PRICE_FOUNDER
+function priceForPlan(plan: "founder" | "recruiter", interval: "monthly" | "annual" = "monthly") {
+  if (plan === "founder") {
+    return interval === "annual"
+      ? process.env.STRIPE_PRICE_FOUNDER_ANNUAL || process.env.STRIPE_PRICE_FOUNDER
+      : process.env.STRIPE_PRICE_FOUNDER;
+  }
+  return interval === "annual"
+    ? process.env.STRIPE_PRICE_RECRUITER_ANNUAL || process.env.STRIPE_PRICE_RECRUITER
     : process.env.STRIPE_PRICE_RECRUITER;
 }
 
-export async function createStripeSession(planId: string) {
+export async function createStripeSession(
+  planId: string,
+  billingInterval: "monthly" | "annual" = "monthly",
+) {
   const plan = planSchema.safeParse(planId);
+  const parsedInterval = intervalSchema.safeParse(billingInterval);
+  const interval = parsedInterval.success ? parsedInterval.data : "monthly";
   if (!plan.success) {
     return { url: null, success: false, error: "Invalid plan selected" };
   }
@@ -38,7 +49,7 @@ export async function createStripeSession(planId: string) {
     return { url: `${SITE_URL}/dashboard`, success: true, error: null };
   }
   const stripe = stripeClient();
-  const priceId = priceForPlan(plan.data);
+  const priceId = priceForPlan(plan.data, interval);
   if (!stripe || !priceId) {
     return { url: null, success: false, error: "Billing is not configured" };
   }

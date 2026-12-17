@@ -26,7 +26,7 @@ const AGENTS_LIST = [
     description: "Audits PostgreSQL table sizing, RLS row-level policies leakage, and index status.",
     role: "@database-reviewer",
     icon: Database,
-    color: "text-blue-400 border-blue-500/20 bg-blue-500/5",
+    color: "text-blue-600 dark:text-blue-400 border-blue-500/20 bg-blue-500/5",
     steps: [
       "Spawning database reviewer sub-agent thread...",
       "Querying pg_catalog index status...",
@@ -56,7 +56,7 @@ const AGENTS_LIST = [
     description: "Monitors Redis volatile cache allocations, system queues, and latency peaks.",
     role: "@loop-operator",
     icon: Wifi,
-    color: "text-amber-400 border-amber-500/20 bg-amber-500/5",
+    color: "text-amber-600 dark:text-amber-400 border-amber-500/20 bg-amber-500/5",
     steps: [
       "Spawning Prometheus log watcher daemon...",
       "Measuring PostgreSQL read/write latency envelopes...",
@@ -244,7 +244,7 @@ export function AdminAgentsPanel() {
   return (
     <div className="space-y-8 text-left">
       <header className="mb-4">
-        <h3 className="text-xl font-extrabold text-white flex items-center gap-2">
+        <h3 className="text-xl font-extrabold text-foreground flex items-center gap-2">
           <Cpu className="h-5 w-5 text-brand-400" />
           AI Automation Agents Console
         </h3>
@@ -256,8 +256,8 @@ export function AdminAgentsPanel() {
       {/* 1. NL Query Center / Data Drawer */}
       <Card variant="glass" className="p-6">
         <CardHeader className="p-0 mb-4">
-          <span className="text-[10px] font-black uppercase tracking-widest text-blue-400">Database Analyst Agent</span>
-          <CardTitle className="mt-1 text-base font-extrabold flex items-center gap-2 text-white">
+          <span className="text-[10px] font-black uppercase tracking-widest text-blue-600 dark:text-blue-400">Database Analyst Agent</span>
+          <CardTitle className="mt-1 text-base font-extrabold flex items-center gap-2 text-foreground">
             <Search className="h-4.5 w-4.5 text-blue-500 animate-pulse" />
             Natural Language Data Drawer
           </CardTitle>
@@ -334,7 +334,7 @@ export function AdminAgentsPanel() {
                       const percentage = (d.value / maxChartValue) * 100;
                       return (
                         <div key={idx} className="space-y-1 text-left">
-                          <div className="flex justify-between text-[9px] font-bold text-white">
+                          <div className="flex justify-between text-[9px] font-bold text-foreground">
                             <span>{d.label}</span>
                             <span>{d.value}</span>
                           </div>
@@ -394,7 +394,7 @@ export function AdminAgentsPanel() {
         {/* Agent Cards */}
         <div className="lg:col-span-1 space-y-3">
           <div className="mb-2">
-            <h4 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-1.5">
+            <h4 className="text-sm font-bold text-foreground uppercase tracking-wider flex items-center gap-1.5">
               <Cpu className="h-4 w-4 text-brand-400" />
               Agent Roster
             </h4>
@@ -420,7 +420,7 @@ export function AdminAgentsPanel() {
                     <AgentIcon className="h-4.5 w-4.5" />
                   </span>
                   <div>
-                    <h4 className="text-xs font-bold text-white leading-normal">{agent.name}</h4>
+                    <h4 className="text-xs font-bold text-foreground leading-normal">{agent.name}</h4>
                     <span className="text-[9px] font-black uppercase tracking-wider text-muted-foreground font-mono">{agent.role}</span>
                     <p className="text-[10px] text-muted-foreground mt-1 leading-relaxed">{agent.description}</p>
                   </div>
@@ -447,7 +447,7 @@ export function AdminAgentsPanel() {
             <div className="flex items-center justify-between border-b border-border/80 pb-3 mb-3">
               <div className="flex items-center gap-1.5">
                 <Terminal className="h-4 w-4 text-brand-400" />
-                <h4 className="text-[10px] font-bold text-white uppercase tracking-wider">
+                <h4 className="text-[10px] font-bold text-foreground uppercase tracking-wider">
                   Autonomous Agent Log Output
                 </h4>
               </div>
@@ -459,13 +459,13 @@ export function AdminAgentsPanel() {
             </div>
 
             {/* Console */}
-            <div className="flex-1 bg-black/95 rounded-xl border border-border/40 p-4 font-mono text-[10px] text-emerald-400 overflow-y-auto custom-scrollbar space-y-1.5">
+            <div className="flex-1 bg-black/95 rounded-xl border border-border/40 p-4 font-mono text-[10px] text-emerald-600 dark:text-emerald-400 overflow-y-auto custom-scrollbar space-y-1.5">
               {consoleLogs.map((log, idx) => (
                 <div key={idx} className={`leading-relaxed whitespace-pre-wrap ${
                   log.startsWith("❌") ? "text-red-400" :
-                  log.startsWith("⚙️") ? "text-blue-400 font-bold" :
+                  log.startsWith("⚙️") ? "text-blue-600 dark:text-blue-400 font-bold" :
                   log.startsWith("$") ? "text-brand-300 font-bold" :
-                  log.startsWith("✅") ? "text-emerald-300 font-bold" : "text-emerald-400/90"
+                  log.startsWith("✅") ? "text-emerald-300 font-bold" : "text-emerald-600 dark:text-emerald-400/90"
                 }`}>
                   {log.startsWith("$") ? "" : "  "}{log}
                 </div>
@@ -493,8 +493,8 @@ export function AdminAgentsPanel() {
           {agentReport && (
             <div className="rounded-2xl border border-border/80 bg-card/85 p-5 backdrop-blur space-y-4 animate-rise-in">
               <div className="flex items-center justify-between border-b border-border/60 pb-3">
-                <h4 className="text-xs font-black uppercase text-white flex items-center gap-1.5">
-                  <Check className="h-4 w-4 text-emerald-400" />
+                <h4 className="text-xs font-black uppercase text-foreground flex items-center gap-1.5">
+                  <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                   Compiled Audit Report: {agentReport.agentName}
                 </h4>
                 <Badge variant="outline" className="text-[9px] font-black uppercase">

@@ -70,7 +70,7 @@ export function MentionAutocomplete({ query, onSelect }: MentionAutocompleteProp
             onClick={() => onSelect(p.username)}
             className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-xs transition-all ${
               idx === activeIndex
-                ? "bg-blue-600 text-white"
+                ? "bg-blue-600 text-white shadow-xs"
                 : "hover:bg-secondary/60 text-foreground"
             }`}
           >

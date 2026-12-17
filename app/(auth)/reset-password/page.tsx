@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils/helpers";
 
 export default function ResetPasswordPage() {
   const [password, setPassword] = useState("");
@@ -60,57 +62,69 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h2 className="text-2xl font-bold tracking-tight">Choose a new password</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Use the reset link from your email, then set a new password here.
-        </p>
+    <div className="relative w-full max-w-md mx-auto z-10">
+      {/* Ambient orbs */}
+      <div className="pointer-events-none absolute -inset-20 overflow-hidden -z-10">
+        <div className="absolute -left-[20%] -top-[20%] h-[70%] w-[70%] rounded-full bg-violet-500/20 blur-[80px]" />
+        <div className="absolute -right-[20%] bottom-[0%] h-[60%] w-[60%] rounded-full bg-blue-500/20 blur-[80px]" />
       </div>
 
-      {!ready && (
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">
-          Open this page from the email reset link so we can verify your recovery session.
+      <div className="rounded-3xl border border-border/80 bg-card/75 backdrop-blur-xl shadow-xl p-8">
+        <div className="mb-8">
+          <h2 className="text-3xl font-display font-black bg-gradient-to-r from-blue-600 via-violet-600 to-fuchsia-500 bg-clip-text text-transparent pb-1">Choose new password</h2>
+          <p className="mt-2 text-sm text-muted-foreground font-medium">
+            Use the reset link from your email, then set a new password here.
+          </p>
         </div>
-      )}
-      {error && <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>}
-      {success && <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700">{success}</div>}
 
-      <form onSubmit={handleSubmit} className="space-y-5">
-        <div className="space-y-1.5">
-          <label htmlFor="password" className="text-sm font-medium">New password</label>
-          <input
-            id="password"
-            type="password"
-            required
-            minLength={8}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="At least 8 characters"
-            className="w-full rounded-xl border bg-background px-4 py-3 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-brand-500"
-          />
-        </div>
-        <div className="space-y-1.5">
-          <label htmlFor="confirm" className="text-sm font-medium">Confirm new password</label>
-          <input
-            id="confirm"
-            type="password"
-            required
-            minLength={8}
-            value={confirm}
-            onChange={(e) => setConfirm(e.target.value)}
-            placeholder="Repeat your new password"
-            className="w-full rounded-xl border bg-background px-4 py-3 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-brand-500"
-          />
-        </div>
-        <button type="submit" disabled={loading || !ready} className="w-full rounded-xl bg-blue-600 py-3 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50 transition-colors">
-          {loading ? "Updating..." : "Update password"}
-        </button>
-      </form>
+        {!ready && (
+          <div className="mb-6 rounded-2xl border border-amber-500/20 bg-amber-500/10 px-4 py-3 text-sm font-medium text-amber-600 dark:text-amber-500">
+            Open this page from the email reset link so we can verify your recovery session.
+          </div>
+        )}
+        {error && <div className="mb-6 rounded-2xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm font-medium text-red-600 dark:text-red-400">{error}</div>}
+        {success && <div className="mb-6 rounded-2xl border border-emerald-500/20 bg-emerald-500/10 px-4 py-3 text-sm font-medium text-emerald-600 dark:text-emerald-400">{success}</div>}
 
-      <p className="text-center text-sm text-muted-foreground">
-        <Link href="/login" className="font-medium text-brand-600 hover:text-brand-700">Back to login</Link>
-      </p>
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <div className="space-y-2">
+            <label htmlFor="password" className="text-sm font-black text-foreground">New password</label>
+            <input
+              id="password"
+              type="password"
+              required
+              minLength={8}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="At least 8 characters"
+              className="w-full rounded-2xl border border-border/50 bg-background/50 px-4 py-3 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-violet-500/50 transition-all"
+            />
+          </div>
+          <div className="space-y-2">
+            <label htmlFor="confirm" className="text-sm font-black text-foreground">Confirm new password</label>
+            <input
+              id="confirm"
+              type="password"
+              required
+              minLength={8}
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+              placeholder="Repeat your new password"
+              className="w-full rounded-2xl border border-border/50 bg-background/50 px-4 py-3 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-violet-500/50 transition-all"
+            />
+          </div>
+          <Button 
+            type="submit" 
+            disabled={loading || !ready} 
+            className="w-full rounded-2xl bg-blue-600 py-6 text-sm font-black text-white hover:bg-blue-700 disabled:opacity-50 transition-all shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40 hover:-translate-y-0.5"
+          >
+            {loading ? "Updating..." : "Update password"}
+          </Button>
+        </form>
+
+        <p className="mt-8 text-center text-sm font-medium text-muted-foreground">
+          <Link href="/login" className="font-black text-blue-600 hover:text-blue-700 transition-colors">Back to login</Link>
+        </p>
+      </div>
     </div>
   );
 }

@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { HelpCircle, ChevronDown, MessageCircle } from "lucide-react";
+import { HelpCircle, ChevronDown, MessageCircle, Search } from "lucide-react";
 import { cn } from "@/lib/utils/helpers";
 
 const FAQS = [
@@ -64,21 +64,33 @@ const categories = [
 ];
 
 export function FaqAccordion() {
-  const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const [activeIndex, setActiveIndex] = useState<number | null>(0);
   const [activeCategory, setActiveCategory] = useState("all");
+  const [query, setQuery] = useState("");
 
-  const filteredFaqs =
-    activeCategory === "all" ? FAQS : FAQS.filter((f) => f.category === activeCategory);
+  const filteredFaqs = useMemo(() => {
+    const normalized = query.trim().toLowerCase();
+    return FAQS.filter((f) => {
+      const catMatch = activeCategory === "all" || f.category === activeCategory;
+      const textMatch =
+        !normalized ||
+        f.question.toLowerCase().includes(normalized) ||
+        f.answer.toLowerCase().includes(normalized);
+      return catMatch && textMatch;
+    });
+  }, [activeCategory, query]);
 
   return (
-    <section className="py-20 relative text-left" aria-labelledby="faq-heading">
-      {/* Subtle section background */}
+    <section
+      id="faq"
+      className="py-20 relative text-left scroll-mt-24"
+      aria-labelledby="faq-heading"
+    >
       <div className="absolute inset-0 bg-gradient-to-b from-indigo-50/40 via-transparent to-transparent dark:from-indigo-950/15 pointer-events-none" />
       <div className="absolute top-0 inset-x-0 h-px bg-gradient-to-r from-transparent via-indigo-400/20 to-transparent" />
 
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 relative z-10">
-        {/* Header */}
-        <div className="text-center mb-12">
+        <div className="text-center mb-10">
           <span className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-indigo-500/20 bg-indigo-500/10 px-3.5 py-1.5 text-xs font-black text-indigo-600 dark:text-indigo-400 uppercase tracking-widest font-display">
             <HelpCircle className="h-3.5 w-3.5" /> F.A.Q.
           </span>
@@ -93,25 +105,44 @@ export function FaqAccordion() {
           </p>
         </div>
 
-        {/* Category filter pills */}
-        <div className="flex flex-wrap items-center justify-center gap-2 mb-8">
-          {categories.map((cat) => (
-            <button
-              key={cat.key}
-              onClick={() => {
-                setActiveCategory(cat.key);
-                setActiveIndex(null);
+        {/* Search + Category filter pills */}
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-8">
+          <div className="flex flex-wrap items-center gap-2">
+            {categories.map((cat) => (
+              <button
+                key={cat.key}
+                type="button"
+                onClick={() => {
+                  setActiveCategory(cat.key);
+                  setActiveIndex(null);
+                }}
+                aria-pressed={activeCategory === cat.key}
+                className={cn(
+                  "rounded-full px-4 py-1.5 text-xs font-bold transition-all duration-200 border",
+                  activeCategory === cat.key
+                    ? "bg-indigo-600 text-white border-indigo-600 shadow-sm shadow-indigo-500/20"
+                    : "border-border/70 text-muted-foreground bg-card/70 hover:border-indigo-400/40 hover:text-indigo-600 dark:hover:text-indigo-400",
+                )}
+              >
+                {cat.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="relative sm:w-64">
+            <Search className="h-3.5 w-3.5 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="search"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setActiveIndex(0);
               }}
-              className={cn(
-                "rounded-full px-4 py-1.5 text-xs font-bold transition-all duration-200 border",
-                activeCategory === cat.key
-                  ? "bg-indigo-600 text-white border-indigo-600 shadow-sm shadow-indigo-500/20"
-                  : "border-border/70 text-muted-foreground bg-card/70 hover:border-indigo-400/40 hover:text-indigo-600 dark:hover:text-indigo-400"
-              )}
-            >
-              {cat.label}
-            </button>
-          ))}
+              placeholder="Filter questions..."
+              aria-label="Filter frequently asked questions"
+              className="w-full rounded-full border border-border/80 bg-card/80 pl-8 pr-3.5 py-1.5 text-xs font-semibold text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/40"
+            />
+          </div>
         </div>
 
         {/* FAQ items */}
@@ -131,10 +162,11 @@ export function FaqAccordion() {
                     "rounded-2xl border transition-all duration-300 overflow-hidden",
                     isOpen
                       ? "border-indigo-500/30 bg-indigo-500/[0.02] shadow-[0_12px_30px_-20px_rgba(99,102,241,0.15)]"
-                      : "border-border/80 bg-card/75 hover:border-indigo-500/20 hover:shadow-sm"
+                      : "border-border/80 bg-card/75 hover:border-indigo-500/20 hover:shadow-sm",
                   )}
                 >
                   <button
+                    type="button"
                     onClick={() => setActiveIndex(isOpen ? null : idx)}
                     className="w-full px-6 py-5 flex items-start justify-between gap-4 text-left focus:outline-none group"
                     aria-expanded={isOpen}
@@ -145,7 +177,7 @@ export function FaqAccordion() {
                     <ChevronDown
                       className={cn(
                         "h-4 w-4 text-muted-foreground transition-transform duration-300 shrink-0 mt-0.5",
-                        isOpen && "transform rotate-180 text-indigo-500"
+                        isOpen && "transform rotate-180 text-indigo-500",
                       )}
                     />
                   </button>
@@ -168,9 +200,24 @@ export function FaqAccordion() {
               );
             })}
           </AnimatePresence>
+
+          {filteredFaqs.length === 0 && (
+            <div className="rounded-2xl border border-dashed border-border/70 bg-card/50 p-6 text-center text-xs font-semibold text-muted-foreground">
+              No questions matched &ldquo;{query}&rdquo;.{" "}
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  setActiveCategory("all");
+                }}
+                className="text-indigo-600 dark:text-indigo-400 font-bold underline"
+              >
+                Reset filters
+              </button>
+            </div>
+          )}
         </div>
 
-        {/* Bottom CTA */}
         <div className="mt-10 flex items-center justify-center gap-3 rounded-2xl border border-border/60 bg-card/60 p-6">
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-600 dark:text-indigo-400">
             <MessageCircle className="h-5 w-5" />

@@ -155,7 +155,7 @@ export default async function JobDetailPage({ params }: JobDetailPageProps) {
                   </div>
 
                   <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
-                    {renderApplyModal("group relative inline-flex min-h-12 items-center justify-center gap-2 overflow-hidden rounded-xl bg-cyan-600 px-6 py-3 text-sm font-black text-white shadow-lg shadow-cyan-600/20 transition-all hover:-translate-y-0.5 hover:bg-cyan-500")}
+                    {renderApplyModal("group relative inline-flex min-h-12 items-center justify-center gap-2 overflow-hidden rounded-xl bg-cyan-600 px-6 py-3 text-sm font-black text-foreground shadow-lg shadow-cyan-600/20 transition-all hover:-translate-y-0.5 hover:bg-cyan-500")}
                     <Button asChild variant="outline" className="h-12 rounded-xl px-5">
                       <Link href={`/startups/${job.startup?.id}`}>
                         View startup <ArrowRight className="ml-2 h-4 w-4" />
@@ -232,7 +232,7 @@ export default async function JobDetailPage({ params }: JobDetailPageProps) {
                   ))}
                 </div>
                 <div className="mt-5">
-                  {renderApplyModal("group relative flex min-h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-cyan-600 px-5 py-3 text-sm font-black text-white shadow-lg shadow-cyan-600/20 transition-all hover:-translate-y-0.5 hover:bg-cyan-500")}
+                  {renderApplyModal("group relative flex min-h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-xl bg-cyan-600 px-5 py-3 text-sm font-black text-foreground shadow-lg shadow-cyan-600/20 transition-all hover:-translate-y-0.5 hover:bg-cyan-500")}
                 </div>
               </section>
 

@@ -318,7 +318,7 @@ export default function AutopilotDashboard() {
               </div>
 
               {/* Submit preferences */}
-              <Button type="submit" disabled={saving} className="w-full rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold h-11 mt-2">
+              <Button type="submit" disabled={saving} className="w-full rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold h-11 mt-2">
                 {saving ? "Saving Preferences..." : "Save Preferences"}
               </Button>
             </form>
@@ -351,14 +351,14 @@ export default function AutopilotDashboard() {
               <Button 
                 onClick={handleSimulate} 
                 disabled={runningSim || !preferences?.is_enabled}
-                className="rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold flex items-center gap-2 shadow-sm"
+                className="rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold flex items-center gap-2 shadow-sm"
               >
                 <Play className="h-4 w-4" /> {runningSim ? "Running..." : "Trigger AI Application Loop"}
               </Button>
             </div>
 
             {/* Sim Logs Display */}
-            <div className="p-4 rounded-xl bg-black/40 border border-border/20 font-mono text-xs text-green-400 min-h-[160px] max-h-[220px] overflow-y-auto space-y-1.5 shadow-inner">
+            <div className="p-4 rounded-xl bg-muted/60 dark:bg-black/60 border border-border font-mono text-xs text-emerald-700 dark:text-emerald-400 min-h-[160px] max-h-[220px] overflow-y-auto space-y-1.5 shadow-inner">
               {simLogs.length === 0 ? (
                 <div className="text-muted-foreground text-center pt-10 font-sans">
                   <Zap className="h-8 w-8 text-muted-foreground mx-auto mb-2 opacity-55 animate-pulse" />
@@ -410,7 +410,7 @@ export default function AutopilotDashboard() {
                       {!isConnectionScout && (
                         <div className="p-4 rounded-xl bg-white/5 border border-border/20">
                           <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1.5 flex items-center gap-1.5">
-                            <FileText className="h-3.5 w-3.5 text-blue-400" />
+                            <FileText className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
                             Dynamically Tailored Resume bullet point
                           </h4>
                           <p className="text-sm text-foreground/90 italic">

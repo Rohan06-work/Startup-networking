@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useMemo, type ReactNode } from "react";
+import React, { useState, useEffect, useRef, useMemo, useCallback, type ReactNode } from "react";
 
 export interface VirtualizedListProps<T> {
   items: T[];
@@ -23,14 +23,28 @@ export function VirtualizedList<T>({
 }: VirtualizedListProps<T>) {
   const [scrollTop, setScrollTop] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
+  const rafRef = useRef<number | null>(null);
+  const latestScrollTopRef = useRef(0);
 
-  const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
-    setScrollTop(e.currentTarget.scrollTop);
-  };
+  useEffect(() => {
+    return () => {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    };
+  }, []);
+
+  const handleScroll = useCallback((e: React.UIEvent<HTMLDivElement>) => {
+    latestScrollTopRef.current = e.currentTarget.scrollTop;
+    if (rafRef.current !== null) return;
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = null;
+      setScrollTop(latestScrollTopRef.current);
+    });
+  }, []);
 
   const totalHeight = items.length * itemHeight;
 
   const { startIndex, endIndex } = useMemo(() => {
+    if (items.length === 0) return { startIndex: 0, endIndex: -1 };
     const start = Math.max(0, Math.floor(scrollTop / itemHeight) - overscan);
     const visibleCount = Math.ceil(containerHeight / itemHeight);
     const end = Math.min(items.length - 1, start + visibleCount + overscan * 2);
@@ -38,6 +52,7 @@ export function VirtualizedList<T>({
   }, [scrollTop, itemHeight, containerHeight, overscan, items.length]);
 
   const visibleItems = useMemo(() => {
+    if (endIndex < startIndex) return null;
     return items.slice(startIndex, endIndex + 1).map((item, sliceIdx) => {
       const actualIndex = startIndex + sliceIdx;
       const key = getKey ? getKey(item, actualIndex) : (item as any)?.id ?? actualIndex;
@@ -69,7 +84,7 @@ export function VirtualizedList<T>({
         height: `${containerHeight}px`,
         overflowY: "auto",
         position: "relative",
-        willChange: "transform",
+        contain: "strict",
       }}
       className={className}
     >

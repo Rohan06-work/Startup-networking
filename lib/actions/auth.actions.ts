@@ -22,38 +22,49 @@ export async function signUp(formData: FormData): Promise<ActionResult<null>> {
     return { data: null, error: parsed.error.errors[0].message };
   }
 
-  const supabase = await createClient();
+  try {
+    const supabase = await createClient();
 
-  // Check username uniqueness
-  const { data: existing } = await supabase
-    .from("profiles")
-    .select("id")
-    .eq("username", parsed.data.username)
-    .maybeSingle();
+    // Check username uniqueness
+    const { data: existing } = await supabase
+      .from("profiles")
+      .select("id")
+      .eq("username", parsed.data.username)
+      .maybeSingle();
 
-  if (existing) {
-    return { data: null, error: "Username is already taken" };
-  }
+    if (existing) {
+      return { data: null, error: "Username is already taken" };
+    }
 
-  const { data, error } = await supabase.auth.signUp({
-    email: parsed.data.email,
-    password: parsed.data.password,
-    options: {
-      data: {
-        full_name: parsed.data.full_name,
-        username: parsed.data.username,
-        role: parsed.data.role,
+    const { data, error } = await supabase.auth.signUp({
+      email: parsed.data.email,
+      password: parsed.data.password,
+      options: {
+        data: {
+          full_name: parsed.data.full_name,
+          username: parsed.data.username,
+          role: parsed.data.role,
+        },
       },
-    },
-  });
+    });
 
-  if (error) return { data: null, error: error.message };
+    if (error) return { data: null, error: error.message };
 
-  if (data?.user) {
-    await logSecurityEvent(data.user.id, "Account Created", "User successfully registered a new account");
+    if (data?.user) {
+      await logSecurityEvent(
+        data.user.id,
+        "Account Created",
+        "User successfully registered a new account",
+      );
+    }
+
+    return { data: null, error: null };
+  } catch (err) {
+    return {
+      data: null,
+      error: err instanceof Error ? err.message : "Unable to create account right now.",
+    };
   }
-
-  return { data: null, error: null };
 }
 
 export async function signIn(formData: FormData): Promise<ActionResult<null> | never> {
@@ -67,16 +78,29 @@ export async function signIn(formData: FormData): Promise<ActionResult<null> | n
     return { data: null, error: parsed.error.errors[0].message };
   }
 
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email: parsed.data.email,
-    password: parsed.data.password,
-  });
+  let signedInUserId: string | null = null;
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: parsed.data.email,
+      password: parsed.data.password,
+    });
 
-  if (error) return { data: null, error: error.message };
+    if (error) return { data: null, error: error.message };
+    signedInUserId = data?.user?.id ?? null;
+  } catch (err) {
+    return {
+      data: null,
+      error: err instanceof Error ? err.message : "Unable to sign in right now.",
+    };
+  }
 
-  if (data?.user) {
-    await logSecurityEvent(data.user.id, "Sign In Successful", "User logged in with email and password");
+  if (signedInUserId) {
+    await logSecurityEvent(
+      signedInUserId,
+      "Sign In Successful",
+      "User logged in with email and password",
+    );
   }
 
   const next = formData.get("next");
@@ -89,39 +113,50 @@ export async function signIn(formData: FormData): Promise<ActionResult<null> | n
   redirect(redirectPath);
 }
 
-export async function signInWithGoogle(_formData?: FormData): Promise<void> {
-  await signInWithOAuthProvider("google", _formData);
+export async function signInWithGoogle(
+  formData?: FormData,
+): Promise<{ url: string | null; error: string | null }> {
+  return signInWithOAuthProvider("google", formData);
 }
 
-export async function signInWithGitHub(_formData?: FormData): Promise<void> {
-  await signInWithOAuthProvider("github", _formData);
+export async function signInWithGitHub(
+  formData?: FormData,
+): Promise<{ url: string | null; error: string | null }> {
+  return signInWithOAuthProvider("github", formData);
 }
 
 async function signInWithOAuthProvider(
   provider: "google" | "github",
-  _formData?: FormData
-): Promise<void> {
-  const next = _formData?.get("next");
-  const redirectPath =
-    typeof next === "string" && next.startsWith("/") && !next.startsWith("//")
-      ? next
-      : "/dashboard";
+  formData?: FormData,
+): Promise<{ url: string | null; error: string | null }> {
+  try {
+    const next = formData?.get("next");
+    const redirectPath =
+      typeof next === "string" && next.startsWith("/") && !next.startsWith("//")
+        ? next
+        : "/dashboard";
 
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.signInWithOAuth({
-    provider,
-    options: {
-      redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/callback?next=${encodeURIComponent(
-        redirectPath
-      )}`,
-    },
-  });
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+    const supabase = await createClient();
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider,
+      options: {
+        redirectTo: `${siteUrl}/auth/callback?next=${encodeURIComponent(redirectPath)}`,
+        skipBrowserRedirect: true,
+      },
+    });
 
-  if (error) {
-    console.error(`${provider} Sign In Error:`, error.message);
-    return;
+    if (error) {
+      console.error(`${provider} Sign In Error:`, error.message);
+      return { url: null, error: error.message };
+    }
+
+    return { url: data?.url ?? null, error: data?.url ? null : "OAuth URL could not be generated." };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : `Failed to initiate ${provider} sign in.`;
+    console.error(`${provider} Sign In Error:`, message);
+    return { url: null, error: message };
   }
-  if (data.url) redirect(data.url);
 }
 
 export async function signOut() {
@@ -133,13 +168,17 @@ export async function signOut() {
 
 export async function getSession() {
   const supabase = await createClient();
-  const { data: { session } } = await supabase.auth.getSession();
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
   return session;
 }
 
 export async function getCurrentUser() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   if (!user) return null;
 
   return profileRepository.getProfileById(user.id);

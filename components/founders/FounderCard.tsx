@@ -62,12 +62,12 @@ export function FounderCard({ founder, className, matchScore, matchReasons }: Fo
         whileHover={{ y: -5 }}
         transition={{ duration: 0.25, ease: "easeOut" }}
         className={cn(
-          "group relative flex flex-col justify-between overflow-hidden rounded-2xl border bg-white/40 p-6 backdrop-blur-xl transition-all duration-300 dark:bg-zinc-900/40",
+          "group relative flex flex-col justify-between overflow-hidden rounded-2xl border bg-white/40 p-6 backdrop-blur-xl transition-all duration-300 dark:bg-card/40",
           normalizedScore && normalizedScore >= 85 
             ? "border-emerald-500/10 dark:border-emerald-500/5 shadow-[0_4px_20px_-10px_rgba(16,185,129,0.05)]" 
             : normalizedScore && normalizedScore >= 70
             ? "border-indigo-500/10 dark:border-indigo-500/5 shadow-[0_4px_20px_-10px_rgba(99,102,241,0.05)]"
-            : "border-slate-200/80 dark:border-zinc-800/80",
+            : "border-slate-200/80 dark:border-border/80",
           theme?.border,
           theme?.glow,
           className
@@ -137,6 +137,14 @@ export function FounderCard({ founder, className, matchScore, matchReasons }: Fo
             <p className="text-xs font-semibold text-muted-foreground mt-0.5">@{founder.username}</p>
           </Link>
 
+          {/* Reputation XP Pill */}
+          {founder.reputation_score !== undefined && founder.reputation_score !== null && (
+            <div className="mt-2 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[10px] font-black tracking-wider border border-amber-500/20">
+              <Award className="h-3 w-3 text-amber-500" />
+              <span>{founder.reputation_score} XP</span>
+            </div>
+          )}
+
           {/* Location */}
           {founder.location && (
             <div className="mt-2 flex items-center gap-1 text-[11px] font-bold text-slate-500/80 dark:text-zinc-400/80">
@@ -189,7 +197,7 @@ export function FounderCard({ founder, className, matchScore, matchReasons }: Fo
                 <Badge 
                   key={t.id} 
                   variant="outline" 
-                  className="text-[9px] bg-slate-50/50 hover:bg-slate-100/50 dark:bg-zinc-950/20 dark:hover:bg-zinc-950/50 dark:border-zinc-800/80 px-2 py-0.5 font-bold transition-all duration-200"
+                  className="text-[9px] bg-slate-50/50 hover:bg-slate-100/50 dark:bg-background/80 dark:hover:bg-zinc-900/60 dark:border-border/80 px-2 py-0.5 font-bold transition-all duration-200"
                 >
                   {t.name}
                 </Badge>
@@ -204,7 +212,7 @@ export function FounderCard({ founder, className, matchScore, matchReasons }: Fo
         </div>
 
         {/* Card Footer Actions */}
-        <div className="relative z-10 mt-6 pt-4 border-t border-slate-150 dark:border-zinc-800/80 flex items-center justify-between w-full">
+        <div className="relative z-10 mt-6 pt-4 border-t border-slate-150 dark:border-border/80 flex items-center justify-between w-full">
           {founder.open_to_connect ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
               <Handshake className="h-3 w-3" />
@@ -236,7 +244,7 @@ export function FounderCard({ founder, className, matchScore, matchReasons }: Fo
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setShowSynergy(false)}
-              className="absolute inset-0 bg-slate-950/60 backdrop-blur-md"
+              className="absolute inset-0 bg-black/40 dark:bg-black/70 backdrop-blur-sm"
             />
 
             {/* Content Drawer */}
@@ -245,7 +253,7 @@ export function FounderCard({ founder, className, matchScore, matchReasons }: Fo
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 15 }}
               transition={{ type: "spring", duration: 0.4 }}
-              className="relative w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white/95 p-6 shadow-2xl backdrop-blur-xl dark:border-zinc-800 dark:bg-zinc-950/95"
+              className="relative w-full max-w-md overflow-hidden rounded-2xl border border-slate-200 bg-white/95 p-6 shadow-2xl backdrop-blur-xl dark:border-zinc-800 dark:bg-background/80"
             >
               {/* Top Accent Gradient Bar */}
               <div className={cn(
@@ -256,7 +264,7 @@ export function FounderCard({ founder, className, matchScore, matchReasons }: Fo
               {/* Close Button */}
               <button
                 onClick={() => setShowSynergy(false)}
-                className="absolute right-4 top-4 rounded-full p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:text-zinc-500 dark:hover:bg-zinc-900 dark:hover:text-zinc-300 transition-colors"
+                className="absolute right-4 top-4 rounded-full p-1.5 text-muted-foreground hover:bg-slate-100 hover:text-slate-600 dark:text-zinc-500 dark:hover:bg-card/80 dark:bg-zinc-900 dark:hover:text-zinc-300 transition-colors"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -277,7 +285,7 @@ export function FounderCard({ founder, className, matchScore, matchReasons }: Fo
               </div>
 
               {/* Score Showcase */}
-              <div className="mb-6 flex items-center justify-between rounded-xl bg-slate-50/50 dark:bg-zinc-900/50 p-4 border border-slate-150 dark:border-zinc-800/80">
+              <div className="mb-6 flex items-center justify-between rounded-xl bg-slate-50/50 dark:bg-card/50 p-4 border border-slate-150 dark:border-border/80">
                 <div className="flex items-center gap-3">
                   <Avatar
                     src={founder.avatar_url}
@@ -311,7 +319,7 @@ export function FounderCard({ founder, className, matchScore, matchReasons }: Fo
                 </p>
                 
                 {/* Visual Alignment Meters */}
-                <div className="space-y-3 p-3.5 rounded-xl bg-slate-50/50 dark:bg-zinc-900/40 border border-slate-100 dark:border-zinc-800/80 mb-4">
+                <div className="space-y-3 p-3.5 rounded-xl bg-slate-50/50 dark:bg-card/40 border border-slate-100 dark:border-border/80 mb-4">
                   <div className="space-y-1">
                     <div className="flex justify-between text-[11px] font-black uppercase text-slate-600 dark:text-zinc-400 font-display">
                       <span>Skills Compatibility</span>
@@ -364,7 +372,7 @@ export function FounderCard({ founder, className, matchScore, matchReasons }: Fo
                     ))
                   ) : (
                     <div className="flex gap-2.5 items-start text-xs text-slate-500">
-                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-100 text-muted-foreground">
                         •
                       </span>
                       <span>General ecosystem presence and industry overlap.</span>
@@ -377,14 +385,14 @@ export function FounderCard({ founder, className, matchScore, matchReasons }: Fo
               <div className="mt-8 flex gap-3">
                 <button
                   onClick={() => setShowSynergy(false)}
-                  className="w-1/2 rounded-xl border border-slate-200 dark:border-zinc-800 py-3 text-xs font-bold text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-zinc-900 transition-colors"
+                  className="w-1/2 rounded-xl border border-slate-200 dark:border-zinc-800 py-3 text-xs font-bold text-slate-700 dark:text-zinc-300 hover:bg-slate-50 dark:hover:bg-card/80 dark:bg-zinc-900 transition-colors"
                 >
                   Dismiss
                 </button>
                 <Link
                   href={`/dashboard/founders/${founder.username}`}
                   onClick={() => setShowSynergy(false)}
-                  className="w-1/2 rounded-xl bg-indigo-600 hover:bg-indigo-700 py-3 text-xs font-black uppercase tracking-wider text-white text-center shadow-md shadow-indigo-600/10 hover:shadow-indigo-600/20 transition-all duration-200 flex items-center justify-center gap-1"
+                  className="w-1/2 rounded-xl bg-indigo-600 hover:bg-indigo-700 py-3 text-xs font-black uppercase tracking-wider text-white text-center shadow-md shadow-indigo-600/20 hover:shadow-indigo-600/30 transition-all duration-200 flex items-center justify-center gap-1"
                 >
                   View Profile
                   <ChevronRight className="h-3.5 w-3.5" />

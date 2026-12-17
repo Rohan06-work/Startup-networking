@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { updateLaunchPreferences } from "@/lib/actions/preferences.actions";
 import { Bell, Eye, Languages, ShieldCheck, Trophy } from "lucide-react";
+import { cn } from "@/lib/utils/helpers";
 
 interface LaunchPreferences {
   text_scale: "sm" | "md" | "lg";
@@ -37,13 +38,13 @@ export function LaunchPreferencesForm({
   );
 
   return (
-    <form action={formAction} className="space-y-6">
+    <form action={formAction} className="space-y-6 pb-12 text-left">
       <PreferenceSection
-        icon={<Languages className="h-5 w-5" />}
-        title="Accessibility & language"
-        description="Tune text size and motion without changing your account data."
+        icon={<Languages className="h-4 w-4" />}
+        title="Interface & accessibility"
+        description="Tune text scale and motion density without changing account records."
       >
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Text size">
             <select name="text_scale" defaultValue={preferences.text_scale} className={fieldClass}>
               <option value="sm">Compact</option>
@@ -56,14 +57,21 @@ export function LaunchPreferencesForm({
               <option value="en">English</option>
             </select>
           </Field>
-          <Toggle name="reduced_motion" label="Reduce animation" defaultChecked={preferences.reduced_motion} />
+        </div>
+        <div className="mt-4">
+          <SwitchRow
+            name="reduced_motion"
+            label="Reduce motion"
+            hint="Minimize entrance and hover transitions across the platform"
+            defaultChecked={preferences.reduced_motion}
+          />
         </div>
       </PreferenceSection>
 
       <PreferenceSection
-        icon={<Eye className="h-5 w-5" />}
-        title="Privacy controls"
-        description="Database policies enforce profile and post audiences; contact controls shape public presentation."
+        icon={<Eye className="h-4 w-4" />}
+        title="Privacy & public visibility"
+        description="Control who can view your profile, job intent, and contact links."
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Profile visibility">
@@ -82,55 +90,62 @@ export function LaunchPreferencesForm({
             </select>
           </Field>
         </div>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <Toggle name="show_email" label="Show email" defaultChecked={preferences.show_email} />
-          <Toggle name="show_linkedin" label="Show LinkedIn" defaultChecked={preferences.show_linkedin} />
-          <Toggle name="show_twitter" label="Show X/Twitter" defaultChecked={preferences.show_twitter} />
-          <Toggle name="show_github" label="Show GitHub" defaultChecked={preferences.show_github} />
-          <Toggle name="show_website" label="Show website" defaultChecked={preferences.show_website} />
+        <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+          <SwitchRow name="show_email" label="Show email" defaultChecked={preferences.show_email} />
+          <SwitchRow name="show_linkedin" label="Show LinkedIn" defaultChecked={preferences.show_linkedin} />
+          <SwitchRow name="show_twitter" label="Show X / Twitter" defaultChecked={preferences.show_twitter} />
+          <SwitchRow name="show_github" label="Show GitHub" defaultChecked={preferences.show_github} />
+          <SwitchRow name="show_website" label="Show website" defaultChecked={preferences.show_website} />
         </div>
       </PreferenceSection>
 
       <PreferenceSection
-        icon={<Bell className="h-5 w-5" />}
-        title="Notification preferences"
-        description="Security, billing, and account notices are always delivered."
+        icon={<Bell className="h-4 w-4" />}
+        title="Notification channels"
+        description="Choose which activity alerts appear in your feed. Security notices always deliver."
       >
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <Toggle name="messages" label="Messages" defaultChecked={preferences.messages} />
-          <Toggle name="connections" label="Connections" defaultChecked={preferences.connections} />
-          <Toggle name="jobs" label="Jobs" defaultChecked={preferences.jobs} />
-          <Toggle name="events" label="Events" defaultChecked={preferences.events} />
-          <Toggle name="matches" label="Matches" defaultChecked={preferences.matches} />
-          <Toggle name="product_updates" label="Product updates" defaultChecked={preferences.product_updates} />
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          <SwitchRow name="messages" label="Direct messages" defaultChecked={preferences.messages} />
+          <SwitchRow name="connections" label="Connection requests" defaultChecked={preferences.connections} />
+          <SwitchRow name="jobs" label="Job & bounty alerts" defaultChecked={preferences.jobs} />
+          <SwitchRow name="events" label="Ecosystem events" defaultChecked={preferences.events} />
+          <SwitchRow name="matches" label="Synergy matches" defaultChecked={preferences.matches} />
+          <SwitchRow name="product_updates" label="Product updates" defaultChecked={preferences.product_updates} />
         </div>
       </PreferenceSection>
 
       <PreferenceSection
-        icon={<Trophy className="h-5 w-5" />}
-        title="Healthy recognition"
-        description="Leaderboards are optional and use constructive, time-bounded activity."
+        icon={<Trophy className="h-4 w-4" />}
+        title="Recognition"
+        description="Leaderboards are strictly opt-in and highlight recent shipping cadence."
       >
-        <Toggle
+        <SwitchRow
           name="leaderboard_opt_in"
-          label="Include me in leaderboards"
+          label="Include me in public leaderboards"
           defaultChecked={preferences.leaderboard_opt_in}
         />
       </PreferenceSection>
 
-      {state.error && <p role="alert" className="text-sm font-bold text-red-500">{state.error}</p>}
-      {state.success && (
-        <p role="status" className="flex items-center gap-2 text-sm font-bold text-emerald-600">
-          <ShieldCheck className="h-4 w-4" /> Preferences saved
-        </p>
-      )}
-      <button
-        type="submit"
-        disabled={pending}
-        className="min-h-11 rounded-xl bg-blue-600 px-6 text-sm font-black text-white hover:bg-blue-700 disabled:opacity-50"
-      >
-        {pending ? "Saving…" : "Save privacy & preferences"}
-      </button>
+      <div className="sticky bottom-4 z-20 rounded-2xl border border-border/80 bg-card/95 backdrop-blur-md px-5 py-3 shadow-lg flex items-center justify-between gap-3">
+        <div className="text-xs">
+          {state.error && <span role="alert" className="font-medium text-red-500">{state.error}</span>}
+          {state.success && (
+            <span role="status" className="inline-flex items-center gap-1.5 font-medium text-emerald-600 dark:text-emerald-400">
+              <ShieldCheck className="h-4 w-4" /> Preferences saved
+            </span>
+          )}
+          {!state.error && !state.success && (
+            <span className="text-muted-foreground">Privacy and notification settings</span>
+          )}
+        </div>
+        <button
+          type="submit"
+          disabled={pending}
+          className="rounded-xl bg-foreground text-background dark:bg-white dark:text-black px-5 py-2 text-xs font-semibold hover:opacity-90 disabled:opacity-50 transition-opacity cursor-pointer"
+        >
+          {pending ? "Saving…" : "Save preferences"}
+        </button>
+      </div>
     </form>
   );
 }
@@ -147,12 +162,14 @@ function PreferenceSection({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-border/80 bg-card/80 p-6">
+    <section className="rounded-2xl border border-border/70 bg-card p-6">
       <div className="flex items-start gap-3">
-        <span className="rounded-xl bg-blue-500/10 p-2 text-blue-600">{icon}</span>
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
+          {icon}
+        </span>
         <div>
-          <h2 className="font-display text-base font-black text-foreground">{title}</h2>
-          <p className="mt-1 text-xs text-muted-foreground">{description}</p>
+          <h2 className="text-sm font-semibold text-foreground">{title}</h2>
+          <p className="mt-0.5 text-xs text-muted-foreground">{description}</p>
         </div>
       </div>
       <div className="mt-5">{children}</div>
@@ -162,34 +179,54 @@ function PreferenceSection({
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <label className="space-y-1.5 text-xs font-black uppercase tracking-wider text-muted-foreground">
+    <label className="block space-y-1.5 text-xs font-medium text-muted-foreground">
       <span>{label}</span>
       {children}
     </label>
   );
 }
 
-function Toggle({
+function SwitchRow({
   name,
   label,
+  hint,
   defaultChecked,
 }: {
   name: string;
   label: string;
+  hint?: string;
   defaultChecked: boolean;
 }) {
+  const [checked, setChecked] = useState(defaultChecked);
+
   return (
-    <label className="flex min-h-11 items-center gap-3 rounded-xl border border-border/70 bg-background/50 px-3 py-2 text-sm font-bold text-foreground">
-      <input
-        type="checkbox"
-        name={name}
-        defaultChecked={defaultChecked}
-        className="h-4 w-4 accent-blue-600"
-      />
-      {label}
-    </label>
+    <div className="flex items-center justify-between gap-3 rounded-xl border border-border/60 bg-background/60 px-3.5 py-2.5">
+      <div className="min-w-0">
+        <p className="text-xs font-medium text-foreground">{label}</p>
+        {hint && <p className="text-[11px] text-muted-foreground mt-0.5">{hint}</p>}
+      </div>
+      <input type="checkbox" name={name} checked={checked} onChange={() => {}} className="sr-only" tabIndex={-1} aria-hidden="true" />
+      <button
+        type="button"
+        role="switch"
+        aria-checked={checked}
+        aria-label={label}
+        onClick={() => setChecked((prev) => !prev)}
+        className={cn(
+          "relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors",
+          checked ? "bg-primary" : "bg-muted",
+        )}
+      >
+        <span
+          className={cn(
+            "pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow-sm transition-transform",
+            checked ? "translate-x-4" : "translate-x-0",
+          )}
+        />
+      </button>
+    </div>
   );
 }
 
 const fieldClass =
-  "mt-1 min-h-11 w-full rounded-xl border border-border bg-background px-3 text-sm font-semibold text-foreground";
+  "mt-1 h-10 w-full rounded-xl border border-border bg-background px-3 text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-primary/25 focus:border-primary";

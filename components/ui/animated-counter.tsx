@@ -23,11 +23,16 @@ export function AnimatedCounter({
   trend,
   className,
 }: AnimatedCounterProps) {
-  const [displayValue, setDisplayValue] = useState(0);
+  const [displayValue, setDisplayValue] = useState(value);
   const elementRef = useRef<HTMLDivElement>(null);
   const hasAnimated = useRef(false);
 
   useEffect(() => {
+    setDisplayValue(value);
+  }, [value]);
+
+  useEffect(() => {
+    if (value === 0) return;
     const observer = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
@@ -94,7 +99,7 @@ export function AnimatedCounter({
 
   return (
     <div ref={elementRef} className={cn("inline-flex items-center gap-1.5 font-display", className)}>
-      <span className="animate-counter-up opacity-0 fill-mode-forwards">
+      <span className="animate-counter-up tabular-nums">
         {formatValue(displayValue)}
       </span>
       {trend && (

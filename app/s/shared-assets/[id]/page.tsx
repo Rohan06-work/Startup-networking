@@ -26,7 +26,7 @@ function parseMarkdown(md: string) {
   html = html.replace(/\*(.*?)\*/g, '<em class="italic text-muted-foreground">$1</em>');
 
   // Code block
-  html = html.replace(/```([\s\S]*?)```/gm, '<pre class="bg-zinc-950 text-zinc-150 p-4 rounded-xl font-mono text-xs my-4 overflow-x-auto border border-white/5">$1</pre>');
+  html = html.replace(/```([\s\S]*?)```/gm, '<pre class="bg-card dark:bg-zinc-950 text-zinc-150 p-4 rounded-xl font-mono text-xs my-4 overflow-x-auto border border-white/5">$1</pre>');
   html = html.replace(/`([^`]+)`/g, '<code class="bg-zinc-100 dark:bg-zinc-900 px-1.5 py-0.5 rounded font-mono text-xs text-blue-600 dark:text-blue-400 border border-black/5 dark:border-white/5">$1</code>');
 
   // Bullet points

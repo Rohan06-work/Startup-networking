@@ -96,7 +96,6 @@ export function useRealtimePresence(
         });
 
       channel.subscribe(async (status: string) => {
-        console.log(`Presence channel subscription status: ${status} for channel: ${channelKey}`);
         if (status === "SUBSCRIBED" && active) {
           await channel.track({
             id: user.id,

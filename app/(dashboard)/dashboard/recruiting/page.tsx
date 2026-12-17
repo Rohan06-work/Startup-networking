@@ -32,7 +32,7 @@ export default async function RecruitingPage({
   if (!startups || startups.length === 0) {
     return (
       <div className="flex h-full w-full items-center justify-center p-8">
-        <div className="max-w-md rounded-3xl border border-white/40 bg-white/30 p-10 text-center backdrop-blur-2xl dark:border-zinc-800/50 dark:bg-zinc-900/30">
+        <div className="max-w-md rounded-3xl border border-white/40 bg-white/30 p-10 text-center backdrop-blur-2xl dark:border-border/50 dark:bg-card/30">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
             <AlertCircle className="h-8 w-8" />
           </div>
@@ -97,27 +97,41 @@ export default async function RecruitingPage({
 
   return (
     <div className="w-full px-4 py-6 sm:px-6 lg:px-8 2xl:mx-auto 2xl:max-w-[1520px] animate-rise-in text-left">
-      {/* Kicker Header */}
-      <div className="mb-8 rounded-3xl border border-white/50 bg-white/40 dark:border-zinc-800/50 dark:bg-zinc-900/40 p-6 sm:p-8 md:p-10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] backdrop-blur-2xl relative overflow-hidden group">
-        <div className="absolute top-0 left-0 w-full h-1/2 bg-gradient-to-b from-indigo-500/5 to-transparent dark:from-indigo-500/10 opacity-50 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
+      {/* ── Breadcrumbs ─────────────────────────── */}
+      <nav className="flex items-center gap-2 text-xs font-semibold text-muted-foreground mb-4">
+        <Link href="/dashboard" className="hover:text-foreground transition-colors">
+          Dashboard
+        </Link>
+        <span className="text-muted-foreground/40">/</span>
+        <span className="text-foreground font-bold">Recruiting &amp; Evaluation Center</span>
+      </nav>
+
+      {/* ── Kicker Header (Techstars / YC Committee Style) ── */}
+      <div className="mb-8 rounded-3xl border border-border/80 bg-card/85 p-6 sm:p-8 shadow-soft backdrop-blur-xl relative overflow-hidden group">
+        <div className="absolute top-0 right-0 w-96 h-96 bg-gradient-to-bl from-indigo-500/10 via-purple-500/5 to-transparent blur-3xl pointer-events-none -z-10" />
         
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between relative z-10">
           <div>
-            <span className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-indigo-500/20 bg-indigo-500/10 px-3 py-1 text-[10px] uppercase tracking-widest font-black text-indigo-700 dark:text-indigo-400">
-              <Target className="h-3.5 w-3.5 text-indigo-500" />
-              Founder Hiring Room
-            </span>
-            <h1 className="font-display font-black text-slate-900 dark:text-white text-3xl tracking-tight sm:text-4xl">
-              Hiring & Sourcing Center
+            <div className="flex flex-wrap gap-2 items-center mb-3">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-500/20 bg-indigo-500/10 px-3 py-1 text-[10px] uppercase tracking-widest font-black text-indigo-700 dark:text-indigo-400">
+                <Target className="h-3.5 w-3.5 text-indigo-500" />
+                Founder Selection Committee
+              </span>
+              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-muted-foreground bg-muted/40 px-2.5 py-0.5 rounded-full">
+                {activeJobs.length} active open role{activeJobs.length === 1 ? "" : "s"}
+              </span>
+            </div>
+            <h1 className="font-display font-black text-foreground text-3xl tracking-tight sm:text-4xl">
+              Applicant Review &amp; Evaluation
             </h1>
-            <p className="mt-2 text-sm text-slate-500 dark:text-zinc-400 font-semibold max-w-xl leading-relaxed">
-              Track candidate pipelines, shortlist direct applicants, compile AI insights, and launch tailored outreach.
+            <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground font-medium max-w-xl leading-relaxed">
+              Screen talent, score technical proof-of-work, review custom questionnaire responses, and fast-track top candidates.
             </p>
           </div>
           <div className="flex items-center gap-3 shrink-0">
             <Link 
               href="/dashboard/jobs/new" 
-              className="flex h-12 items-center gap-2 rounded-xl bg-slate-900 dark:bg-white px-6 font-black text-white dark:text-slate-900 transition-all hover:scale-105"
+              className="flex h-10 items-center gap-2 rounded-full bg-primary hover:bg-primary/90 px-5 text-xs font-bold text-primary-foreground shadow-xs transition-all hover:scale-102"
             >
               <Plus className="h-4 w-4" /> Post New Role
             </Link>
@@ -126,32 +140,32 @@ export default async function RecruitingPage({
       </div>
 
       {/* Tabs Menu */}
-      <div className="flex border-b border-slate-200/50 dark:border-zinc-800/50 mb-8 gap-2">
+      <div className="flex border-b border-border/80 mb-8 gap-2">
         <Link
           href="/dashboard/recruiting?tab=pipeline"
           className={cn(
-            "px-5 py-3 border-b-2 text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2",
+            "px-4 py-3 border-b-2 text-xs font-bold transition-all flex items-center gap-2",
             activeTab === "pipeline"
-              ? "border-indigo-600 text-indigo-600 dark:text-indigo-400"
-              : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-zinc-300"
+              ? "border-primary text-primary"
+              : "border-transparent text-muted-foreground hover:text-foreground"
           )}
         >
           <Layers className="h-4 w-4" />
-          Hiring Kanban
+          Hiring Kanban Pipeline
         </Link>
         <Link
           href="/dashboard/recruiting?tab=applications"
           className={cn(
-            "px-5 py-3 border-b-2 text-xs font-black uppercase tracking-wider transition-all flex items-center gap-2",
+            "px-4 py-3 border-b-2 text-xs font-bold transition-all flex items-center gap-2",
             activeTab === "applications"
-              ? "border-indigo-600 text-indigo-600 dark:text-indigo-400"
-              : "border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-zinc-300"
+              ? "border-primary text-primary"
+              : "border-transparent text-muted-foreground hover:text-foreground"
           )}
         >
           <ClipboardList className="h-4 w-4" />
           Direct Applications
           {pendingApplications.length > 0 && (
-            <span className="bg-indigo-600 text-white rounded-full text-[9px] px-2 py-0.5 font-black animate-pulse">
+            <span className="bg-primary text-primary-foreground rounded-full text-[10px] px-2 py-0.5 font-black">
               {pendingApplications.length}
             </span>
           )}

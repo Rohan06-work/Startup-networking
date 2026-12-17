@@ -94,7 +94,7 @@ export function AdminAnalyticsPanel() {
     if (value >= 50) return "bg-emerald-500/50 text-emerald-100 font-bold";
     if (value >= 25) return "bg-emerald-500/20 text-emerald-500 font-semibold";
     if (value > 0) return "bg-emerald-500/10 text-emerald-600/80";
-    return "bg-zinc-900/40 text-muted-foreground";
+    return "bg-card/80 dark:bg-card/40 text-muted-foreground";
   };
 
   if (loading) {
@@ -114,7 +114,7 @@ export function AdminAnalyticsPanel() {
       {/* 1. Header controls & Timeframe */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h3 className="text-xl font-extrabold text-white flex items-center gap-2">
+          <h3 className="text-xl font-extrabold text-foreground flex items-center gap-2">
             <BarChart3 className="h-5 w-5 text-brand-400" />
             Ecosystem Metrics & Cohort Intelligence
           </h3>
@@ -150,7 +150,7 @@ export function AdminAnalyticsPanel() {
       <Card variant="glass" className="p-5 flex flex-col justify-between">
         <CardHeader className="p-0 mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <span className="text-[10px] font-black uppercase tracking-[0.15em] text-blue-400">Signup Analysis</span>
+            <span className="text-[10px] font-black uppercase tracking-[0.15em] text-blue-600 dark:text-blue-400">Signup Analysis</span>
             <CardTitle className="mt-1 font-display text-lg font-black flex items-center gap-2">
               <TrendingUp className="h-4.5 w-4.5 text-blue-500" />
               Signups Curve vs. Previous Period
@@ -159,7 +159,7 @@ export function AdminAnalyticsPanel() {
           <div className="flex gap-4 text-xs font-black">
             <div className="flex items-center gap-1.5">
               <span className="h-3 w-3 rounded bg-blue-500 inline-block" />
-              <span className="text-white">Current Period ({totalSignups})</span>
+              <span className="text-foreground">Current Period ({totalSignups})</span>
             </div>
             <div className="flex items-center gap-1.5">
               <span className="h-3 w-3 rounded bg-zinc-600 inline-block opacity-50" />
@@ -221,12 +221,12 @@ export function AdminAnalyticsPanel() {
                   return (
                     <div key={step.step} className="space-y-1">
                       <div className="flex items-center justify-between text-xs font-bold">
-                        <span className="text-white flex items-center gap-1.5">
+                        <span className="text-foreground flex items-center gap-1.5">
                           <Badge variant="outline" className="text-[9px] px-1 py-0">{idx + 1}</Badge>
                           {step.step}
                         </span>
                         <div className="text-[11px] font-extrabold flex items-center gap-2">
-                          <span className="text-white">{step.count}</span>
+                          <span className="text-foreground">{step.count}</span>
                           <span className="text-muted-foreground">({step.percentage}%)</span>
                         </div>
                       </div>
@@ -258,7 +258,7 @@ export function AdminAnalyticsPanel() {
         {/* Cohort Retention Matrix Heatmap */}
         <Card variant="glass" className="p-5 flex flex-col justify-between">
           <CardHeader className="p-0 mb-4">
-            <span className="text-[10px] font-black uppercase tracking-[0.15em] text-emerald-400">Cohort Retention Matrix</span>
+            <span className="text-[10px] font-black uppercase tracking-[0.15em] text-emerald-600 dark:text-emerald-400">Cohort Retention Matrix</span>
             <CardTitle className="mt-1 font-display text-lg font-black flex items-center gap-2">
               <Calendar className="h-4.5 w-4.5 text-emerald-500" />
               Weekly User Engagement Cohorts
@@ -279,7 +279,7 @@ export function AdminAnalyticsPanel() {
                 <tbody className="font-sans">
                   {cohorts.map((cohort, index) => (
                     <tr key={index} className="hover:bg-muted/10 transition-colors">
-                      <td className="py-2.5 font-bold text-white whitespace-nowrap text-[11px]">
+                      <td className="py-2.5 font-bold text-foreground whitespace-nowrap text-[11px]">
                         {cohort.cohortName}
                       </td>
                       <td className="py-2.5 text-center font-bold text-zinc-300">
@@ -311,14 +311,14 @@ export function AdminAnalyticsPanel() {
         <Card variant="glass" className="md:col-span-2 p-5 flex flex-col justify-between">
           <CardHeader className="p-0 mb-4 flex flex-row items-center justify-between">
             <div>
-              <span className="text-[10px] font-black uppercase tracking-[0.15em] text-emerald-400">MRR Velocity</span>
+              <span className="text-[10px] font-black uppercase tracking-[0.15em] text-emerald-600 dark:text-emerald-400">MRR Velocity</span>
               <CardTitle className="mt-1 font-display text-lg font-black flex items-center gap-2">
                 <CreditCard className="h-4.5 w-4.5 text-emerald-500" />
                 Monthly Recurring Revenue (Cumulative)
               </CardTitle>
             </div>
             <div className="text-right">
-              <span className="text-2xl font-black text-emerald-400">${currentMrr}</span>
+              <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400">${currentMrr}</span>
               <span className="text-[9px] uppercase tracking-wider text-muted-foreground block font-bold">Current MRR</span>
             </div>
           </CardHeader>
@@ -350,7 +350,7 @@ export function AdminAnalyticsPanel() {
         {/* Subscriber Donut */}
         <Card variant="glass" className="p-5 flex flex-col justify-between">
           <CardHeader className="p-0 mb-4">
-            <span className="text-[10px] font-black uppercase tracking-[0.15em] text-blue-400">Subscriber Split</span>
+            <span className="text-[10px] font-black uppercase tracking-[0.15em] text-blue-600 dark:text-blue-400">Subscriber Split</span>
             <CardTitle className="mt-1 font-display text-lg font-black flex items-center gap-2">
               <Users className="h-4.5 w-4.5 text-blue-500" />
               Paying Subscriptions
@@ -439,7 +439,7 @@ export function AdminAnalyticsPanel() {
                       <tr key={user.id} className="hover:bg-muted/15 transition-colors">
                         <td className="py-3">
                           <div className="flex flex-col">
-                            <span className="font-bold text-white text-xs">{user.full_name}</span>
+                            <span className="font-bold text-foreground text-xs">{user.full_name}</span>
                             <span className="text-[10px] text-muted-foreground">@{user.username}</span>
                           </div>
                         </td>
@@ -456,7 +456,7 @@ export function AdminAnalyticsPanel() {
                           </div>
                         </td>
                         <td className="py-3 text-right">
-                          <span className="font-extrabold text-blue-400 bg-blue-500/10 px-2.5 py-0.5 rounded-full border border-blue-500/15">
+                          <span className="font-extrabold text-blue-600 dark:text-blue-400 bg-blue-500/10 px-2.5 py-0.5 rounded-full border border-blue-500/15">
                             {user.activityCount}
                           </span>
                         </td>

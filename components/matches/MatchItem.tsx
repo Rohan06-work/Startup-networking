@@ -25,6 +25,13 @@ interface MatchItemProps {
       full_name: string | null;
       avatar_url: string | null;
       bio: string | null;
+      founder_score?: {
+        github_commits_count?: number;
+        linear_tickets_completed?: number;
+        stripe_revenue_usd?: number;
+        revenue_growth_rate?: number;
+        score?: number;
+      } | null;
       tags?: Array<{ tag: { name: string } }>;
     } | null;
     target_startup?: {
@@ -107,7 +114,7 @@ export function MatchItem({ match, currentUserTags = [], onActionComplete }: Mat
 
   return (
     <>
-      <div className="group premium-glass-card rounded-[2rem] p-6 relative overflow-hidden border border-white/10 dark:border-zinc-800/50 hover:border-blue-500/30 transition-all duration-500 text-left bg-white/40 dark:bg-zinc-900/40 hover:bg-white/60 dark:hover:bg-zinc-900/60 hover:shadow-2xl hover:shadow-blue-500/10 backdrop-blur-3xl animate-card-in">
+      <div className="group premium-glass-card rounded-[2rem] p-6 relative overflow-hidden border border-white/10 dark:border-border/50 hover:border-blue-500/30 transition-all duration-500 text-left bg-white/40 dark:bg-card/40 hover:bg-white/60 dark:hover:bg-card/80 dark:bg-card/60 hover:shadow-2xl hover:shadow-blue-500/10 backdrop-blur-3xl animate-card-in">
         <div className="absolute top-0 right-0 w-64 h-64 bg-blue-500/5 blur-[60px] rounded-full pointer-events-none group-hover:bg-blue-500/10 transition-colors duration-500" />
         
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 relative z-10">
@@ -157,6 +164,31 @@ export function MatchItem({ match, currentUserTags = [], onActionComplete }: Mat
                   </span>
                 ))}
               </div>
+
+              {/* Verified Telemetry Proof Strip (real DB signals only) */}
+              {isProfile && match.target_profile?.founder_score && (
+                (match.target_profile.founder_score.github_commits_count || 0) > 0 ||
+                (match.target_profile.founder_score.linear_tickets_completed || 0) > 0 ||
+                (match.target_profile.founder_score.stripe_revenue_usd || 0) > 0
+              ) && (
+                <div className="flex flex-wrap items-center gap-3 pt-2">
+                  {(match.target_profile.founder_score.github_commits_count || 0) > 0 && (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-mono font-bold text-blue-600 dark:text-blue-400 bg-blue-500/10 border border-blue-500/20 px-2 py-0.5 rounded-md">
+                      <span className="font-extrabold">PoE GitHub:</span> {match.target_profile.founder_score.github_commits_count} commits/mo
+                    </span>
+                  )}
+                  {(match.target_profile.founder_score.linear_tickets_completed || 0) > 0 && (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-mono font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-md">
+                      <span className="font-extrabold">PoE Linear:</span> {match.target_profile.founder_score.linear_tickets_completed} shipped
+                    </span>
+                  )}
+                  {(match.target_profile.founder_score.stripe_revenue_usd || 0) > 0 && (
+                    <span className="inline-flex items-center gap-1 text-[11px] font-mono font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-md">
+                      <span className="font-extrabold">Verified MRR:</span> ${(match.target_profile.founder_score.stripe_revenue_usd! / 1000).toFixed(1)}k
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
@@ -167,7 +199,7 @@ export function MatchItem({ match, currentUserTags = [], onActionComplete }: Mat
               size="icon"
               onClick={handleDismiss}
               loading={isDismissing}
-              className="h-12 w-12 rounded-xl text-slate-500 hover:text-slate-800 dark:hover:text-white"
+              className="h-12 w-12 rounded-xl text-slate-500 hover:text-slate-800 dark:hover:text-foreground"
             >
               <X className="h-5 w-5" />
             </Button>
@@ -182,6 +214,13 @@ export function MatchItem({ match, currentUserTags = [], onActionComplete }: Mat
               <Sparkles className="h-4 w-4 mr-2" />
               1-Click Intro
             </Button>
+            {isProfile && (
+              <Link href="/dashboard/sandbox">
+                <Button variant="outline" className="h-12 px-4 rounded-xl text-xs font-bold text-indigo-600 dark:text-indigo-400 border-indigo-500/25 hover:bg-indigo-500/10">
+                  Trial Sandbox
+                </Button>
+              </Link>
+            )}
             
             {isProfile && match.target_profile?.username && (
               <Link href={`/dashboard/founders/${match.target_profile.username}`}>
@@ -200,24 +239,31 @@ export function MatchItem({ match, currentUserTags = [], onActionComplete }: Mat
           </div>
         </div>
 
-        {/* Skill Gap Analysis Section */}
-        {targetTags.length > 0 && (
+        {/* Why You Match & Skill Gap Breakdown */}
+        {(targetTags.length > 0 || (match.reasons && match.reasons.length > 0)) && (
           <div className="mt-5 pt-4 border-t border-border/40">
-            <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-2">Skill Alignment & Gaps</p>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">
+                Why You Match • Shared &amp; Complementary Signals
+              </p>
+              <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400">
+                {skillGap.matched.length} shared · {skillGap.bonus.length} complementary
+              </span>
+            </div>
             <div className="flex flex-wrap gap-1.5">
               {skillGap.matched.map((tag) => (
                 <Badge key={tag} variant="success" size="sm">
-                  ✓ {tag}
-                </Badge>
-              ))}
-              {skillGap.missing.slice(0, 5).map((tag) => (
-                <Badge key={tag} variant="destructive" size="sm">
-                  - {tag} (Needed)
+                  ✓ {tag} (Shared)
                 </Badge>
               ))}
               {skillGap.bonus.slice(0, 4).map((tag) => (
                 <Badge key={tag} variant="secondary" size="sm">
-                  ★ {tag} (Bonus)
+                  + {tag} (Complementary)
+                </Badge>
+              ))}
+              {skillGap.missing.slice(0, 4).map((tag) => (
+                <Badge key={tag} variant="outline" size="sm">
+                  • {tag} (Their Focus)
                 </Badge>
               ))}
             </div>
@@ -238,7 +284,7 @@ export function MatchItem({ match, currentUserTags = [], onActionComplete }: Mat
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-slate-900/60 backdrop-blur-md"
+              className="absolute inset-0 bg-muted/60 dark:bg-card/80 backdrop-blur-md"
               onClick={() => setIsModalOpen(false)}
             />
 
@@ -260,7 +306,7 @@ export function MatchItem({ match, currentUserTags = [], onActionComplete }: Mat
                 </div>
                 <button 
                   onClick={() => setIsModalOpen(false)}
-                  className="rounded-full p-2 bg-slate-100 dark:bg-zinc-900 text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors"
+                  className="rounded-full p-2 bg-slate-100 dark:bg-zinc-900 text-slate-500 hover:text-slate-900 dark:hover:text-foreground transition-colors"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -273,12 +319,12 @@ export function MatchItem({ match, currentUserTags = [], onActionComplete }: Mat
                     onChange={(e) => setDraftMessage(e.target.value)}
                     rows={6}
                     disabled={isDrafting || isConnecting}
-                    className="w-full rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900/50 p-5 text-sm font-medium text-slate-700 dark:text-zinc-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all disabled:opacity-60 resize-none leading-relaxed"
+                    className="w-full rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-card/50 p-5 text-sm font-medium text-slate-700 dark:text-zinc-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all disabled:opacity-60 resize-none leading-relaxed"
                     placeholder="Generating highly contextual pitch based on your proof-of-work..."
                   />
                   
                   {isDrafting && (
-                    <div className="absolute inset-0 bg-white/50 dark:bg-zinc-950/50 backdrop-blur-sm flex items-center justify-center rounded-2xl">
+                    <div className="absolute inset-0 bg-white/50 dark:bg-background/80 backdrop-blur-sm flex items-center justify-center rounded-2xl">
                       <div className="flex items-center gap-3 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 px-4 py-2.5 rounded-xl shadow-lg">
                         <Loader2 className="h-5 w-5 animate-spin text-blue-600" />
                         <span className="text-xs font-black text-slate-700 dark:text-zinc-300 tracking-wide uppercase">Analyzing Synergy...</span>
@@ -307,7 +353,7 @@ export function MatchItem({ match, currentUserTags = [], onActionComplete }: Mat
                   variant="gradient"
                   onClick={handleSendOutreach}
                   disabled={isConnecting || isDrafting || !draftMessage.trim()}
-                  className="flex items-center gap-2 rounded-xl text-white px-8 py-3 text-sm font-bold shadow-[0_8px_20px_-6px_rgba(37,99,235,0.5)]"
+                  className="flex items-center gap-2 rounded-xl text-foreground px-8 py-3 text-sm font-bold shadow-[0_8px_20px_-6px_rgba(37,99,235,0.5)]"
                 >
                   {isConnecting ? (
                     <>Sending...</>

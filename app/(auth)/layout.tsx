@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Zap } from "lucide-react";
 import { redirectIfAuthenticated } from "@/lib/supabase/guards";
+import { FounderVector, WarmBridge } from "@/components/ui/SynapseGlyphs";
 
 export default async function AuthLayout({
   children,
@@ -10,63 +11,73 @@ export default async function AuthLayout({
   await redirectIfAuthenticated("/dashboard");
 
   return (
-    <div className="page-shell enterprise-shell flex min-h-screen relative overflow-hidden bg-slate-950/10">
-      {/* Background Mesh elements */}
-      <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-blue-500/10 blur-[120px] rounded-full pointer-events-none animate-pulse-subtle" />
-      <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-violet-500/10 blur-[120px] rounded-full pointer-events-none animate-pulse-subtle" />
+    <div className="page-shell flex min-h-screen relative overflow-hidden bg-card dark:bg-background text-foreground font-sans">
+      {/* Background Kinetic Glows */}
+      <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-blue-600/15 blur-[140px] rounded-full pointer-events-none" />
+      <div className="absolute bottom-[-10%] right-[-10%] w-[50%] h-[50%] bg-emerald-500/10 blur-[140px] rounded-full pointer-events-none" />
 
-      {/* Left panel — branding */}
-      <div className="relative hidden overflow-hidden border-r border-border/40 bg-slate-950/[0.02] dark:bg-slate-950/[0.01] lg:flex lg:w-1/2">
-        <div className="absolute top-1/4 left-1/4 h-80 w-80 rounded-full bg-blue-500/5 blur-[100px] pointer-events-none" />
-        <div className="absolute bottom-1/4 right-1/4 h-96 w-96 rounded-full bg-indigo-500/5 blur-[120px] pointer-events-none" />
+      {/* 55% Left Panel — Kinetic Particle Web & Global Startup Hubs */}
+      <div className="relative hidden overflow-hidden border-r border-border/60 bg-card dark:bg-background lg:flex lg:w-[55%] flex-col justify-between p-12 select-none">
+        {/* Background Grid Pattern */}
+        <div className="absolute inset-0 bg-[radial-gradient(#3B82F6_1px,transparent_1px)] [background-size:28px_28px] opacity-15" />
 
-        <div className="relative z-10 flex flex-col justify-between p-12 w-full">
-          <Link href="/" className="flex items-center gap-2.5 self-start group">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 shadow-lg shadow-blue-500/20 transition-all duration-300 group-hover:rotate-12">
-              <Zap className="h-5 w-5 text-white" />
-            </div>
-            <span className="text-2xl font-black font-display text-gradient">StartupSync</span>
-          </Link>
+        <Link href="/" className="flex items-center gap-3 self-start z-10 group">
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 shadow-xl shadow-blue-500/25 transition-transform group-hover:scale-105">
+            <Zap className="h-6 w-6 text-foreground" />
+          </div>
+          <div>
+            <span className="text-2xl font-black tracking-tight text-foreground">StartupSync</span>
+            <span className="block text-[10px] uppercase font-bold tracking-widest text-emerald-600 dark:text-emerald-400">Kinetic Synapse OS</span>
+          </div>
+        </Link>
 
-          <div className="max-w-lg text-left my-auto">
-            <span className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50/80 dark:border-blue-900/40 dark:bg-blue-950/40 px-3.5 py-1 text-xs font-bold text-blue-700 dark:text-blue-400 uppercase tracking-widest font-display">
-              India's Founder Network
+        {/* Global Hub Particle Conduit Visualizer */}
+        <div className="relative z-10 my-auto py-8">
+          <div className="mb-6 flex items-center gap-3">
+            <WarmBridge className="w-10 h-6" />
+            <span className="rounded-full border border-blue-500/30 bg-blue-500/10 px-3 py-1 text-xs font-extrabold uppercase tracking-widest text-blue-600 dark:text-blue-400">
+              Synapse Network Nodes
             </span>
-            <h2 className="font-display text-5xl font-black leading-tight tracking-tight text-slate-950 dark:text-white sm:text-6xl">
-              Meet the people your startup needs <span className="text-indigo-600 dark:text-indigo-400">next</span>.
-            </h2>
-            <p className="mt-5 text-base font-semibold text-muted-foreground leading-relaxed">
-              Discover startups, connect with active builders, and build real-world relationships with absolute context.
-            </p>
-            <div className="mt-8 grid gap-3 text-sm font-semibold">
-              {[
-                { label: "Verified Founder Profiles", desc: "No noise, only vetted operators build-in-public." },
-                { label: "Equity-Transparent Discovery", desc: "Browse startups with high-clarity equity distributions." },
-                { label: "Context-First Hiring Moves", desc: "Apply with personalized builder milestones instantly." }
-              ].map((item) => (
-                <div key={item.label} className="group rounded-2xl border border-border/80 bg-card/60 px-5 py-4 backdrop-blur-xl transition-all duration-300 hover:scale-[1.01] hover:border-blue-500/25 hover:bg-blue-500/[0.01]">
-                  <p className="text-sm font-bold text-slate-900 dark:text-white transition-colors group-hover:text-blue-500">{item.label}</p>
-                  <p className="text-xs text-muted-foreground font-semibold mt-1">{item.desc}</p>
-                </div>
-              ))}
-            </div>
           </div>
 
-          <p className="text-xs text-muted-foreground/60 font-semibold self-start">
-            © {new Date().getFullYear()} StartupSync. Built for active builders.
-          </p>
+          <h2 className="font-black text-5xl tracking-tight text-foreground leading-tight">
+            Connect with tier-1 <span className="bg-gradient-to-r from-blue-400 via-emerald-400 to-purple-400 bg-clip-text text-transparent">founders & investors</span> across global hubs.
+          </h2>
+
+          <div className="mt-8 grid grid-cols-2 gap-4">
+            {[
+              { hub: "San Francisco", stats: "AI & Infrastructure Builders", color: "#3B82F6" },
+              { hub: "Bengaluru", stats: "SaaS & Engineering Teams", color: "#10B981" },
+              { hub: "London", stats: "Fintech & Seed Founders", color: "#8B5CF6" },
+              { hub: "Berlin", stats: "Product & Open Source", color: "#F59E0B" },
+            ].map((node) => (
+              <div key={node.hub} className="synapse-glass rounded-2xl p-4 border border-white/10 flex items-center gap-3">
+                <FounderVector className="w-8 h-8" />
+                <div>
+                  <div className="text-sm font-extrabold text-foreground">{node.hub}</div>
+                  <div className="text-xs text-muted-foreground font-medium">{node.stats}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="relative z-10 text-xs text-slate-500 font-semibold flex items-center justify-between border-t border-slate-900 pt-6">
+          <span>© {new Date().getFullYear()} StartupSync • Sovereign Execution Engine</span>
+          <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-emerald-400 animate-ping" />
+            Global Mesh Online
+          </span>
         </div>
       </div>
 
-      {/* Right panel — form container */}
-      <div className="flex w-full items-center justify-center px-4 py-12 lg:w-1/2 relative z-10">
-        <div className="w-full max-w-lg rounded-[2.5rem] border border-border bg-card/75 p-6 sm:p-8 shadow-[0_24px_70px_-48px_rgba(0,0,0,0.3)] backdrop-blur-2xl transition-all duration-500 hover:border-blue-500/25 relative overflow-hidden">
-          <div className="absolute top-0 right-0 w-24 h-24 bg-blue-500/5 blur-2xl rounded-full pointer-events-none" />
-          <div className="relative z-10">
-            {children}
-          </div>
+      {/* 45% Right Panel — Form Gateway */}
+      <div className="flex w-full items-center justify-center px-6 py-12 lg:w-[45%] relative z-10">
+        <div className="w-full max-w-md rounded-synapse border border-border/80 bg-muted/60 dark:bg-card/90 p-8 shadow-2xl backdrop-blur-2xl relative overflow-hidden">
+          <div className="relative z-10">{children}</div>
         </div>
       </div>
     </div>
   );
 }
+

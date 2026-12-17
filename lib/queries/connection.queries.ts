@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { createCachedQuery, handleQueryError } from "@/lib/supabase/query-utils";
 
 export interface ConnectionInfo {
   connectionId: string;
@@ -16,7 +17,7 @@ export interface ConnectionInfo {
   };
 }
 
-export async function getUserConnections(userId: string): Promise<ConnectionInfo[]> {
+export const getUserConnections = createCachedQuery(async (userId: string): Promise<ConnectionInfo[]> => {
   const supabase = await createClient();
 
   const { data, error } = await supabase
@@ -32,7 +33,7 @@ export async function getUserConnections(userId: string): Promise<ConnectionInfo
     .order("created_at", { ascending: false });
 
   if (error) {
-    console.error("Error fetching connections:", error);
+    console.error("[Query Error] fetch connections:", error);
     return [];
   }
 
@@ -49,4 +50,4 @@ export async function getUserConnections(userId: string): Promise<ConnectionInfo
         profile: otherUser,
       };
     });
-}
+});

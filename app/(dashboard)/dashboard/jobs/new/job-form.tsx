@@ -282,7 +282,7 @@ export function JobFormClient({ startups }: Props) {
             <h3 className="font-display font-black text-xl border-b border-white/10 pb-2 flex items-center gap-2">
               <HelpCircle className="h-5 w-5 text-indigo-400" /> Custom Questionnaire
             </h3>
-            <p className="text-sm text-slate-400">Ask specific questions to candidates during the application flow. Keep it brief to maximize conversions.</p>
+            <p className="text-sm text-muted-foreground">Ask specific questions to candidates during the application flow. Keep it brief to maximize conversions.</p>
             
             <div className="space-y-3">
               {questions.map((q, i) => (
@@ -296,7 +296,7 @@ export function JobFormClient({ startups }: Props) {
                   <button
                     type="button"
                     onClick={() => removeQuestion(i)}
-                    className="shrink-0 p-3.5 rounded-xl border border-white/10 text-slate-400 hover:text-red-400 hover:bg-red-400/10 transition-colors"
+                    className="shrink-0 p-3.5 rounded-xl border border-white/10 text-muted-foreground hover:text-red-400 hover:bg-red-400/10 transition-colors"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -372,7 +372,7 @@ export function JobFormClient({ startups }: Props) {
                 className="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 hover:border-blue-500/30 transition-all text-left group"
               >
                 <span className="text-xs font-bold text-slate-700 dark:text-zinc-200 group-hover:text-blue-500">{t.name}</span>
-                <Zap className="h-3.5 w-3.5 text-slate-400 group-hover:text-blue-500" />
+                <Zap className="h-3.5 w-3.5 text-muted-foreground group-hover:text-blue-500" />
               </button>
             ))}
           </div>
@@ -383,4 +383,4 @@ export function JobFormClient({ startups }: Props) {
   );
 }
 
-const inputCls = "w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-white/50 dark:bg-zinc-950/50 px-4 py-3.5 text-sm font-medium placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 hover:border-indigo-500/30 transition-all backdrop-blur-sm";
+const inputCls = "w-full rounded-xl border border-slate-200 dark:border-zinc-800 bg-white/50 dark:bg-background/80 px-4 py-3.5 text-sm font-medium placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-indigo-500/50 hover:border-indigo-500/30 transition-all backdrop-blur-sm";

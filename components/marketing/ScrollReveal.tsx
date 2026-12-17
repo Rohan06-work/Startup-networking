@@ -21,30 +21,31 @@ interface ScrollRevealProps {
   stagger?: boolean;
 }
 
+// GPU-only opacity + transform transitions (avoids expensive per-frame CSS blur rasterization)
 const variantMap: Record<AnimationVariant, Variants> = {
   "slide-up": {
-    hidden: { opacity: 0, y: 50, scale: 0.97, filter: "blur(6px)" },
-    visible: { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" },
+    hidden: { opacity: 0, y: 24, scale: 0.985 },
+    visible: { opacity: 1, y: 0, scale: 1 },
   },
   "slide-left": {
-    hidden: { opacity: 0, x: 60, scale: 0.97, filter: "blur(4px)" },
-    visible: { opacity: 1, x: 0, scale: 1, filter: "blur(0px)" },
+    hidden: { opacity: 0, x: 28, scale: 0.985 },
+    visible: { opacity: 1, x: 0, scale: 1 },
   },
   "slide-right": {
-    hidden: { opacity: 0, x: -60, scale: 0.97, filter: "blur(4px)" },
-    visible: { opacity: 1, x: 0, scale: 1, filter: "blur(0px)" },
+    hidden: { opacity: 0, x: -28, scale: 0.985 },
+    visible: { opacity: 1, x: 0, scale: 1 },
   },
   "scale-in": {
-    hidden: { opacity: 0, scale: 0.88, filter: "blur(8px)", y: 20 },
-    visible: { opacity: 1, scale: 1, filter: "blur(0px)", y: 0 },
+    hidden: { opacity: 0, scale: 0.95, y: 12 },
+    visible: { opacity: 1, scale: 1, y: 0 },
   },
   "blur-in": {
-    hidden: { opacity: 0, filter: "blur(12px)", scale: 0.95, y: 15 },
-    visible: { opacity: 1, filter: "blur(0px)", scale: 1, y: 0 },
+    hidden: { opacity: 0, scale: 0.97, y: 10 },
+    visible: { opacity: 1, scale: 1, y: 0 },
   },
   "fade-in": {
-    hidden: { opacity: 0, y: 10, filter: "blur(3px)" },
-    visible: { opacity: 1, y: 0, filter: "blur(0px)" },
+    hidden: { opacity: 0, y: 8 },
+    visible: { opacity: 1, y: 0 },
   },
 };
 
@@ -52,7 +53,7 @@ export function ScrollReveal({
   children,
   variant = "slide-up",
   delay = 0,
-  duration = 0.9,
+  duration = 0.32,
   className,
   once = true,
   stagger = false,
@@ -61,15 +62,15 @@ export function ScrollReveal({
     <motion.div
       initial="hidden"
       whileInView="visible"
-      viewport={{ once, margin: "-80px" }}
+      viewport={{ once, amount: "some" }}
       variants={variantMap[variant]}
       transition={{
         duration,
         delay,
         ease: [0.16, 1, 0.3, 1],
-        ...(stagger && { staggerChildren: 0.12, delayChildren: delay }),
+        ...(stagger && { staggerChildren: 0.06, delayChildren: delay }),
       }}
-      className={className}
+      className={className ? `relative ${className}` : "relative"}
     >
       {children}
     </motion.div>
@@ -87,7 +88,7 @@ interface FadeInProps {
 export function FadeIn({
   children,
   delay = 0,
-  duration = 0.9,
+  duration = 0.45,
   className,
   once = true,
 }: FadeInProps) {

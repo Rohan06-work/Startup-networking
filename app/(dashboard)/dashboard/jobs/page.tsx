@@ -25,7 +25,7 @@ import { getCurrentUser } from "@/lib/actions/auth.actions";
 import { platformIntelligenceService, profileRepository } from "@/src/config/dependencies";
 import { JobsDashboardClient } from "@/components/jobs/JobsDashboardClient";
 
-export const metadata: Metadata = { title: "Explore Roles | StartupSync" };
+export const metadata: Metadata = { title: "Explore Roles" };
 
 interface Props {
   searchParams: Promise<{
@@ -37,6 +37,8 @@ interface Props {
     equity_min?: string;
     stage?: string;
     skills?: string;
+    runway?: string;
+    notice_period?: string;
     sort_by?: string;
     page?: string;
   }>;
@@ -44,9 +46,10 @@ interface Props {
 
 function formatCompactCurrency(value: number | null) {
   if (!value) return "Open";
-  return new Intl.NumberFormat("en-US", {
-    currency: "USD",
-    maximumFractionDigits: 0,
+  const isInrScale = value >= 500_000;
+  return new Intl.NumberFormat(isInrScale ? "en-IN" : "en-US", {
+    currency: isInrScale ? "INR" : "USD",
+    maximumFractionDigits: 1,
     notation: "compact",
     style: "currency",
   }).format(value);
@@ -155,7 +158,7 @@ export default async function JobsPage({ searchParams }: Props) {
   return (
     <div className="w-full px-4 py-6 sm:px-6 lg:px-8 2xl:mx-auto 2xl:max-w-[1520px] animate-rise-in text-left">
       {/* Premium Command Center Header */}
-      <div className="mb-10 rounded-3xl border border-white/50 bg-white/40 p-6 sm:p-8 md:p-10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] backdrop-blur-2xl dark:border-zinc-800/50 dark:bg-zinc-900/40 relative overflow-hidden group">
+      <div className="mb-10 premium-glass-card p-6 sm:p-8 md:p-10 relative group">
         {/* Inner Glow */}
         <div className="absolute top-0 left-0 w-full h-1/2 bg-gradient-to-b from-indigo-500/5 to-transparent dark:from-indigo-500/10 opacity-50 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
         
@@ -185,7 +188,7 @@ export default async function JobsPage({ searchParams }: Props) {
 
       {/* Ecosystem Telemetry Tickers */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
-        <div className="rounded-2xl border border-white/40 dark:border-zinc-800/50 bg-white/40 dark:bg-zinc-900/40 p-4 backdrop-blur-2xl">
+        <div className="premium-glass-card p-4">
           <p className="text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-zinc-400 mb-1">
             Active Roles
           </p>
@@ -224,7 +227,7 @@ export default async function JobsPage({ searchParams }: Props) {
 
       {/* Cutshort++ Hiring Intelligence Cockpit */}
       <section className="mb-10 grid gap-6 xl:grid-cols-[1.35fr_0.85fr]">
-        <div className="relative overflow-hidden rounded-3xl border border-white/40 bg-white/30 p-6 sm:p-8 backdrop-blur-2xl shadow-sm dark:border-zinc-800/50 dark:bg-zinc-900/30 transition-all hover:bg-white/40 dark:hover:bg-zinc-900/50">
+        <div className="relative overflow-hidden rounded-3xl border border-white/40 bg-white/30 p-6 sm:p-8 backdrop-blur-2xl shadow-sm dark:border-border/50 dark:bg-card/30 transition-all hover:bg-white/40 dark:hover:bg-card/80 dark:bg-card/50">
           <div className="absolute -right-20 -top-20 h-80 w-80 rounded-full bg-gradient-to-bl from-blue-500/10 to-indigo-500/10 blur-[80px] pointer-events-none" />
           <div className="relative z-10 flex flex-col gap-6">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
@@ -237,7 +240,7 @@ export default async function JobsPage({ searchParams }: Props) {
                   Priority talent pipeline
                 </h2>
                 <p className="mt-2 max-w-2xl text-sm font-semibold leading-relaxed text-slate-500 dark:text-zinc-400">
-                  The best of Cutshort, tuned for StartupSync: shortlist first, explain every fit, protect candidate attention, and keep founders out of manual screening loops.
+                  Shortlist high-fit builders first, explain every match signal cleanly, protect candidate attention, and keep founders out of manual screening loops.
                 </p>
               </div>
               <Link
@@ -256,7 +259,7 @@ export default async function JobsPage({ searchParams }: Props) {
                 { label: "Remote fit", value: `${remoteShare}%`, detail: `${roleCount} active roles indexed`, icon: Laptop, tone: "text-violet-600 dark:text-violet-400", bg: "bg-violet-500/10" },
                 { label: "Median comp", value: formatCompactCurrency(medianSalary), detail: "Transparent role quality", icon: DollarSign, tone: "text-emerald-600 dark:text-emerald-400", bg: "bg-emerald-500/10" },
               ].map((metric) => (
-                <div key={metric.label} className="rounded-2xl border border-slate-200/50 bg-white/50 p-5 dark:border-zinc-800/50 dark:bg-zinc-900/50 backdrop-blur-md transition-transform hover:scale-105">
+                <div key={metric.label} className="rounded-2xl border border-slate-200/50 bg-white/50 p-5 dark:border-border/50 dark:bg-card/50 backdrop-blur-md transition-transform hover:scale-105">
                   <div className="flex items-center justify-between gap-3 mb-2">
                     <p className="text-[9px] font-black uppercase tracking-widest text-slate-500 dark:text-zinc-400">{metric.label}</p>
                     <div className={`p-1.5 rounded-lg ${metric.bg}`}>
@@ -287,7 +290,7 @@ export default async function JobsPage({ searchParams }: Props) {
                   icon: Workflow,
                 },
               ].map((feature) => (
-                <div key={feature.title} className="rounded-2xl border border-slate-200/50 bg-white/50 p-5 dark:border-zinc-800/50 dark:bg-zinc-900/50 backdrop-blur-md">
+                <div key={feature.title} className="rounded-2xl border border-slate-200/50 bg-white/50 p-5 dark:border-border/50 dark:bg-card/50 backdrop-blur-md">
                   <div className="rounded-xl bg-blue-500/10 p-2.5 w-fit mb-3">
                     <feature.icon className="h-5 w-5 text-blue-600 dark:text-blue-400" />
                   </div>
@@ -300,7 +303,7 @@ export default async function JobsPage({ searchParams }: Props) {
         </div>
 
         <aside className="space-y-6">
-          <div className="rounded-3xl border border-white/40 bg-white/30 p-6 sm:p-8 backdrop-blur-2xl shadow-sm dark:border-zinc-800/50 dark:bg-zinc-900/30">
+          <div className="rounded-3xl border border-white/40 bg-white/30 p-6 sm:p-8 backdrop-blur-2xl shadow-sm dark:border-border/50 dark:bg-card/30">
             <div className="flex items-center gap-3">
               <div className="h-6 w-1 rounded-full bg-indigo-500" />
               <h2 className="font-display text-lg font-black text-slate-900 dark:text-white">Talent Signals</h2>
@@ -322,7 +325,7 @@ export default async function JobsPage({ searchParams }: Props) {
             </div>
           </div>
 
-          <div className="rounded-3xl border border-white/40 bg-white/30 p-6 sm:p-8 backdrop-blur-2xl shadow-sm dark:border-zinc-800/50 dark:bg-zinc-900/30">
+          <div className="rounded-3xl border border-white/40 bg-white/30 p-6 sm:p-8 backdrop-blur-2xl shadow-sm dark:border-border/50 dark:bg-card/30">
             <div className="flex items-center gap-3">
               <div className="h-6 w-1 rounded-full bg-emerald-500" />
               <h2 className="font-display text-lg font-black text-slate-900 dark:text-white">Recruiter Workflow</h2>
@@ -344,7 +347,7 @@ export default async function JobsPage({ searchParams }: Props) {
         </aside>
       </section>
 
-      <div className="mt-8 pt-6 border-t border-slate-200/50 dark:border-zinc-800/60">
+      <div className="mt-8 pt-6 border-t border-slate-200/50 dark:border-border/60">
         <JobsDashboardClient
           initialJobs={rankedJobs}
           allTags={allTags}

@@ -411,3 +411,181 @@ export async function updateIssueStatus(
   revalidatePath("/dashboard/admin");
   return { data: { issueId, status }, error: null };
 }
+
+export async function upsertFeatureFlag(
+  key: string,
+  description: string,
+  enabled: boolean,
+): Promise<ActionResult<{ key: string; enabled: boolean }>> {
+  const cleanKey = key
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+  if (!cleanKey) {
+    return { data: null, error: "Feature flag key is required (letters, numbers, underscores)." };
+  }
+
+  const { error } = await assertAdmin();
+  if (error) return { data: null, error };
+
+  const adminClient = (await createAdminClient()) as any;
+  const { error: upsertError } = await adminClient
+    .from("feature_flags")
+    .upsert(
+      {
+        key: cleanKey,
+        description: description.trim().slice(0, 300) || null,
+        enabled,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "key" },
+    );
+
+  if (upsertError) return { data: null, error: upsertError.message };
+
+  revalidatePath("/dashboard/admin");
+  return { data: { key: cleanKey, enabled }, error: null };
+}
+
+export async function setBountyStatus(
+  bountyId: string,
+  status: "open" | "closed" | "completed",
+): Promise<ActionResult<{ bountyId: string; status: string }>> {
+  const { error } = await assertAdmin();
+  if (error) return { data: null, error };
+
+  const adminClient = (await createAdminClient()) as any;
+  const { error: updateError } = await adminClient
+    .from("bounties")
+    .update({ status, updated_at: new Date().toISOString() })
+    .eq("id", bountyId);
+
+  if (updateError) return { data: null, error: updateError.message };
+
+  revalidatePath("/dashboard/admin");
+  revalidatePath("/dashboard/bounties");
+  revalidatePath("/dashboard/challenges");
+  revalidatePath("/");
+  return { data: { bountyId, status }, error: null };
+}
+
+export async function setPartnershipStatus(
+  partnershipId: string,
+  status: "pending" | "in_discussion" | "accepted" | "declined" | "completed",
+): Promise<ActionResult<{ partnershipId: string; status: string }>> {
+  const { error } = await assertAdmin();
+  if (error) return { data: null, error };
+
+  const adminClient = (await createAdminClient()) as any;
+  const { error: updateError } = await adminClient
+    .from("startup_partnerships")
+    .update({ status, updated_at: new Date().toISOString() })
+    .eq("id", partnershipId);
+
+  if (updateError) return { data: null, error: updateError.message };
+
+  revalidatePath("/dashboard/admin");
+  revalidatePath("/dashboard/partnerships");
+  return { data: { partnershipId, status }, error: null };
+}
+
+export async function setCofounderTrialStatus(
+  trialId: string,
+  status: string,
+): Promise<ActionResult<{ trialId: string; status: string }>> {
+  const { error } = await assertAdmin();
+  if (error) return { data: null, error };
+
+  const adminClient = (await createAdminClient()) as any;
+  const { error: updateError } = await adminClient
+    .from("cofounder_trials")
+    .update({ status })
+    .eq("id", trialId);
+
+  if (updateError) return { data: null, error: updateError.message };
+
+  revalidatePath("/dashboard/admin");
+  revalidatePath("/dashboard/sandbox");
+  return { data: { trialId, status }, error: null };
+}
+
+export async function setPlatformReviewPublished(
+  reviewId: string,
+  isPublished: boolean,
+): Promise<ActionResult<{ reviewId: string; isPublished: boolean }>> {
+  const { error } = await assertAdmin();
+  if (error) return { data: null, error };
+
+  const adminClient = (await createAdminClient()) as any;
+  const { error: updateError } = await adminClient
+    .from("platform_reviews")
+    .update({ is_published: isPublished, updated_at: new Date().toISOString() })
+    .eq("id", reviewId);
+
+  if (updateError) return { data: null, error: updateError.message };
+
+  revalidatePath("/dashboard/admin");
+  revalidatePath("/");
+  return { data: { reviewId, isPublished }, error: null };
+}
+
+export async function deletePlatformReview(
+  reviewId: string,
+): Promise<ActionResult<{ reviewId: string }>> {
+  const { error } = await assertAdmin();
+  if (error) return { data: null, error };
+
+  const adminClient = (await createAdminClient()) as any;
+  const { error: deleteError } = await adminClient
+    .from("platform_reviews")
+    .delete()
+    .eq("id", reviewId);
+
+  if (deleteError) return { data: null, error: deleteError.message };
+
+  revalidatePath("/dashboard/admin");
+  revalidatePath("/");
+  return { data: { reviewId }, error: null };
+}
+
+export async function setEventStatus(
+  eventId: string,
+  status: "draft" | "published" | "cancelled" | "completed",
+): Promise<ActionResult<{ eventId: string; status: string }>> {
+  const { error } = await assertAdmin();
+  if (error) return { data: null, error };
+
+  const adminClient = (await createAdminClient()) as any;
+  const { error: updateError } = await adminClient
+    .from("events")
+    .update({ status, updated_at: new Date().toISOString() })
+    .eq("id", eventId);
+
+  if (updateError) return { data: null, error: updateError.message };
+
+  revalidatePath("/dashboard/admin");
+  revalidatePath("/dashboard/events");
+  revalidatePath("/events");
+  return { data: { eventId, status }, error: null };
+}
+
+export async function deleteLaunchEntry(
+  launchId: string,
+): Promise<ActionResult<{ launchId: string }>> {
+  const { error } = await assertAdmin();
+  if (error) return { data: null, error };
+
+  const adminClient = (await createAdminClient()) as any;
+  const { error: deleteError } = await adminClient
+    .from("launches")
+    .delete()
+    .eq("id", launchId);
+
+  if (deleteError) return { data: null, error: deleteError.message };
+
+  revalidatePath("/dashboard/admin");
+  revalidatePath("/dashboard/launches");
+  revalidatePath("/");
+  return { data: { launchId }, error: null };
+}

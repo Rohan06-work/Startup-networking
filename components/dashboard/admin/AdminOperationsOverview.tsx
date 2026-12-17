@@ -117,14 +117,15 @@ export function AdminOperationsOverview() {
   ];
 
   const workspaces = [
+    { label: "Ventures, Bounties & Trials", href: "/dashboard/admin?tab=ecosystem", icon: Users, detail: "Manage all startups, jobs, bounties, partnerships, and trial sandboxes" },
+    { label: "Reviews, Events & Launches", href: "/dashboard/admin?tab=community", icon: BookOpen, detail: "Moderate organic landing reviews, community events, and launches" },
+    { label: "Users, Flags & Trust", href: "/dashboard/admin?tab=control", icon: Sliders, detail: "Register feature flags, inspect users, review verifications" },
     { label: "AI Agents Console", href: "/dashboard/admin?tab=agents", icon: Cpu, detail: "NL database queries, Poseidon, Aegis, Prometheus" },
     { label: "Analytics HUD", href: "/dashboard/admin?tab=analytics", icon: BarChart3, detail: "Signups, events, billing split, active users" },
     { label: "Live monitor", href: "/dashboard/admin?tab=monitor", icon: Activity, detail: "Telemetry, incident triage, AI diagnostics" },
     { label: "Billing HUD", href: "/dashboard/admin?tab=billing", icon: CreditCard, detail: "Subscription state, customer IDs, gifted access" },
     { label: "Orchestrator", href: "/dashboard/admin?tab=orchestrator", icon: Terminal, detail: "Run audited platform maintenance tasks" },
     { label: "Audit ledger", href: "/dashboard/admin?tab=audit", icon: FileText, detail: "Trace admin actions and system task history" },
-    { label: "Controls", href: "/dashboard/admin?tab=control", icon: Sliders, detail: "Flags, review queues, moderation decisions" },
-    { label: "Blog publisher", href: "/dashboard/admin?tab=blogs", icon: BookOpen, detail: "Manage editorial publishing workflow" },
   ];
 
   return (

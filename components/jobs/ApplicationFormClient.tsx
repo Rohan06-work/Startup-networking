@@ -114,14 +114,14 @@ export function ApplicationFormClient({ jobId, questionnaire }: ApplicationFormC
 
   /* ── Render Mode Tabs ────────────────────────────────────────────── */
   const ModeSelector = () => (
-    <div className="flex gap-1.5 p-1 rounded-2xl bg-slate-500/5 border border-slate-200/50 dark:border-zinc-800/50 mb-6">
+    <div className="flex gap-1.5 p-1 rounded-2xl bg-slate-500/5 border border-slate-200/50 dark:border-border/50 mb-6">
       <button
         type="button"
         onClick={() => setApplyMode("autopilot")}
         className={`flex-1 flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-black uppercase tracking-wider transition-all ${
           applyMode === "autopilot"
             ? "bg-gradient-to-r from-indigo-600 to-violet-600 text-white shadow-lg shadow-indigo-500/10"
-            : "text-slate-500 dark:text-zinc-450 hover:text-slate-900 dark:hover:text-white"
+            : "text-slate-500 dark:text-zinc-450 hover:text-slate-900 dark:hover:text-foreground"
         }`}
       >
         <Sparkles className={`h-4 w-4 ${applyMode === "autopilot" ? "fill-white/10" : ""}`} />
@@ -133,7 +133,7 @@ export function ApplicationFormClient({ jobId, questionnaire }: ApplicationFormC
         className={`flex-1 flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-black uppercase tracking-wider transition-all ${
           applyMode === "manual"
             ? "bg-slate-500/10 text-slate-900 dark:text-white border border-slate-200 dark:border-zinc-850"
-            : "text-slate-500 dark:text-zinc-450 hover:text-slate-900 dark:hover:text-white"
+            : "text-slate-500 dark:text-zinc-450 hover:text-slate-900 dark:hover:text-foreground"
         }`}
       >
         <User2 className="h-4 w-4" />
@@ -142,36 +142,67 @@ export function ApplicationFormClient({ jobId, questionnaire }: ApplicationFormC
     </div>
   );
 
-  /* ── Step Indicator for Manual Flow ────────────────────────────── */
-  const StepBar = () => (
-    <div className="flex items-center gap-2 mb-6">
-      {STEPS.map((label, i) => (
-        <div key={label} className="flex items-center gap-2 flex-1 last:flex-none">
-          <button
-            type="button"
-            onClick={() => i < step && setStep(i)}
-            className="flex flex-col items-center gap-1"
-          >
-            <div className={`h-7 w-7 rounded-full border-2 flex items-center justify-center text-xs font-black transition-all ${
-              i < step
-                ? "border-emerald-500 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                : i === step
-                ? "border-indigo-500 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400"
-                : "border-slate-200 dark:border-zinc-800 bg-slate-500/5 text-slate-400 dark:text-zinc-500"
-            }`}>
-              {i < step ? <CheckCircle2 className="h-4 w-4" /> : i + 1}
-            </div>
-            <span className={`hidden sm:block text-[10px] font-bold whitespace-nowrap transition-colors ${
-              i === step ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-zinc-550"
-            }`}>{label}</span>
-          </button>
-          {i < STEPS.length - 1 && (
-            <div className={`h-px flex-1 transition-colors ${i < step ? "bg-emerald-500/30" : "bg-slate-200 dark:bg-zinc-800"}`} />
-          )}
+  /* ── Step Indicator for Manual Flow (YC Startup School Style) ─── */
+  const StepBar = () => {
+    const progressPercent = Math.round(((step + 1) / STEPS.length) * 100);
+
+    return (
+      <div className="mb-6 space-y-3">
+        <div className="flex items-center justify-between text-xs font-semibold">
+          <div className="flex items-center gap-2">
+            <span className="text-[10px] font-black uppercase tracking-wider text-primary bg-primary/10 px-2.5 py-0.5 rounded-md">
+              Step {step + 1} of {STEPS.length}
+            </span>
+            <span className="text-foreground font-bold">{STEPS[step]}</span>
+          </div>
+          <div className="flex items-center gap-2 text-[10px] text-muted-foreground font-medium">
+            <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-bold">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              Draft saved
+            </span>
+            <span>•</span>
+            <span className="tabular-nums font-mono font-bold text-foreground">{progressPercent}%</span>
+          </div>
         </div>
-      ))}
-    </div>
-  );
+
+        {/* Progress Track */}
+        <div className="h-1.5 w-full rounded-full bg-muted/60 overflow-hidden border border-border/40">
+          <motion.div
+            className="h-full rounded-full bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600"
+            initial={{ width: 0 }}
+            animate={{ width: `${progressPercent}%` }}
+            transition={{ duration: 0.25 }}
+          />
+        </div>
+
+        {/* Linear Stepper Pills */}
+        <div className="flex items-center gap-2 pt-1 overflow-x-auto hide-scrollbar">
+          {STEPS.map((label, i) => (
+            <button
+              key={label}
+              type="button"
+              onClick={() => i < step && setStep(i)}
+              disabled={i > step}
+              className={`flex items-center gap-1.5 px-3 py-1 rounded-lg text-[11px] font-bold transition-all whitespace-nowrap ${
+                i === step
+                  ? "bg-primary text-primary-foreground shadow-2xs"
+                  : i < step
+                  ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20"
+                  : "bg-muted/40 text-muted-foreground/60 cursor-not-allowed"
+              }`}
+            >
+              {i < step ? (
+                <CheckCircle2 className="h-3 w-3" />
+              ) : (
+                <span className="text-[9px] font-mono">{i + 1}.</span>
+              )}
+              <span>{label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  };
 
   /* ── Success State ─────────────────────────────────────────────────── */
   if (success) {
@@ -198,7 +229,7 @@ export function ApplicationFormClient({ jobId, questionnaire }: ApplicationFormC
               : "Your application is submitted. The founder will review and reply."}
           </p>
         </div>
-        <div className="mt-2 w-full rounded-2xl border border-slate-200/50 dark:border-zinc-800/50 bg-slate-500/[0.02] dark:bg-zinc-900/10 p-4 text-xs font-semibold text-slate-500 dark:text-zinc-400 space-y-1.5 text-left">
+        <div className="mt-2 w-full rounded-2xl border border-slate-200/50 dark:border-border/50 bg-slate-500/[0.02] dark:bg-card/80 p-4 text-xs font-semibold text-slate-500 dark:text-zinc-400 space-y-1.5 text-left">
           <p className="flex items-center gap-2">
             <CheckCircle2 className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
             {applyMode === "autopilot" ? "AI Tailored Pitch submitted" : "Cover pitch submitted"}
@@ -298,15 +329,15 @@ export function ApplicationFormClient({ jobId, questionnaire }: ApplicationFormC
                     placeholder="Why are you excited about this role? What will you bring in the first 90 days?"
                     value={coverLetter}
                     onChange={(e) => setCoverLetter(e.target.value)}
-                    className="w-full rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-500/[0.01] dark:bg-zinc-900/20 px-4 py-3.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 resize-none transition-all leading-relaxed"
+                    className="w-full rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-500/[0.01] dark:bg-card/20 px-4 py-3.5 text-sm text-slate-900 dark:text-white placeholder:text-muted-foreground dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 resize-none transition-all leading-relaxed"
                   />
 
                   <div className="space-y-1">
-                    <div className="flex justify-between text-[11px] text-slate-400 dark:text-zinc-550 font-semibold">
+                    <div className="flex justify-between text-[11px] text-muted-foreground dark:text-zinc-550 font-semibold">
                       <span>{charCount} characters</span>
                       <span>Target 300+</span>
                     </div>
-                    <div className="h-1.5 w-full rounded-full bg-slate-100 dark:bg-zinc-800 overflow-hidden border border-slate-200/40 dark:border-zinc-800/40">
+                    <div className="h-1.5 w-full rounded-full bg-slate-100 dark:bg-zinc-800 overflow-hidden border border-slate-200/40 dark:border-border/60">
                       <motion.div
                         className={`h-full rounded-full ${qualityColor}`}
                         initial={{ width: 0 }}
@@ -346,14 +377,14 @@ export function ApplicationFormClient({ jobId, questionnaire }: ApplicationFormC
                   <div key={label} className="space-y-1.5">
                     <label className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
                       <Icon className="h-4 w-4 text-indigo-500" />
-                      {label} <span className="text-slate-400 dark:text-zinc-550 font-normal text-xs">(optional)</span>
+                      {label} <span className="text-muted-foreground dark:text-zinc-550 font-normal text-xs">(optional)</span>
                     </label>
                     <input
                       type="url"
                       value={value}
                       onChange={(e) => onChange(e.target.value)}
                       placeholder={placeholder}
-                      className="w-full rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-500/[0.01] dark:bg-zinc-900/20 px-4 py-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-450 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 transition-all"
+                      className="w-full rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-500/[0.01] dark:bg-card/20 px-4 py-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-450 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 transition-all"
                     />
                   </div>
                 ))}
@@ -362,7 +393,7 @@ export function ApplicationFormClient({ jobId, questionnaire }: ApplicationFormC
                   <button
                     type="button"
                     onClick={() => setStep(0)}
-                    className="flex items-center gap-2 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white/40 dark:bg-zinc-900/40 hover:bg-slate-100 dark:hover:bg-zinc-850 px-5 py-3.5 text-sm font-bold text-slate-600 dark:text-zinc-400 transition-all"
+                    className="flex items-center gap-2 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white/40 dark:bg-card/40 hover:bg-slate-100 dark:hover:bg-zinc-850 px-5 py-3.5 text-sm font-bold text-slate-600 dark:text-zinc-400 transition-all"
                   >
                     <ArrowLeft className="h-4 w-4" />
                   </button>
@@ -399,7 +430,7 @@ export function ApplicationFormClient({ jobId, questionnaire }: ApplicationFormC
                         onChange={(e) => setAnswers({ ...answers, [q.id]: e.target.value })}
                         rows={3}
                         required
-                        className="w-full rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-500/[0.01] dark:bg-zinc-900/20 px-4 py-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-450 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 resize-none transition-all leading-relaxed"
+                        className="w-full rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-500/[0.01] dark:bg-card/20 px-4 py-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-450 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 resize-none transition-all leading-relaxed"
                       />
                     </div>
                   ))}
@@ -409,7 +440,7 @@ export function ApplicationFormClient({ jobId, questionnaire }: ApplicationFormC
                   <button
                     type="button"
                     onClick={() => setStep(1)}
-                    className="flex items-center gap-2 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white/40 dark:bg-zinc-900/40 hover:bg-slate-100 dark:hover:bg-zinc-850 px-5 py-3.5 text-sm font-bold text-slate-600 dark:text-zinc-400 transition-all"
+                    className="flex items-center gap-2 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white/40 dark:bg-card/40 hover:bg-slate-100 dark:hover:bg-zinc-850 px-5 py-3.5 text-sm font-bold text-slate-600 dark:text-zinc-400 transition-all"
                   >
                     <ArrowLeft className="h-4 w-4" />
                   </button>
@@ -438,7 +469,7 @@ export function ApplicationFormClient({ jobId, questionnaire }: ApplicationFormC
                 <div className="space-y-1.5">
                   <label className="flex items-center gap-2 text-sm font-bold text-slate-900 dark:text-white">
                     <Calendar className="h-4 w-4 text-indigo-500" />
-                    When can you start? <span className="text-slate-400 dark:text-zinc-550 font-normal text-xs">(optional)</span>
+                    When can you start? <span className="text-muted-foreground dark:text-zinc-550 font-normal text-xs">(optional)</span>
                   </label>
                   <div className="flex flex-wrap gap-2 mb-2">
                     {["Immediately", "2 weeks", "1 month", "3 months+"].map((opt) => (
@@ -449,7 +480,7 @@ export function ApplicationFormClient({ jobId, questionnaire }: ApplicationFormC
                         className={`rounded-xl px-4 py-2 text-sm font-semibold border transition-all ${
                           availability === opt
                             ? "border-indigo-550 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400"
-                            : "border-slate-200 dark:border-zinc-800 bg-white/40 dark:bg-zinc-900/40 text-slate-500 hover:text-slate-900 dark:hover:text-white"
+                            : "border-slate-200 dark:border-zinc-800 bg-white/40 dark:bg-card/40 text-slate-500 hover:text-slate-900 dark:hover:text-foreground"
                         }`}
                       >
                         {opt}
@@ -461,7 +492,7 @@ export function ApplicationFormClient({ jobId, questionnaire }: ApplicationFormC
                     value={availability}
                     onChange={(e) => setAvailability(e.target.value)}
                     placeholder="Or type custom availability details..."
-                    className="w-full rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-500/[0.01] dark:bg-zinc-900/20 px-4 py-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-450 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 transition-all"
+                    className="w-full rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-500/[0.01] dark:bg-card/20 px-4 py-3 text-sm text-slate-900 dark:text-white placeholder:text-slate-450 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 transition-all"
                   />
                 </div>
 
@@ -469,7 +500,7 @@ export function ApplicationFormClient({ jobId, questionnaire }: ApplicationFormC
                   <button
                     type="button"
                     onClick={() => setStep(hasQuestions ? 2 : 1)}
-                    className="flex items-center gap-2 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white/40 dark:bg-zinc-900/40 hover:bg-slate-100 dark:hover:bg-zinc-850 px-5 py-3.5 text-sm font-bold text-slate-600 dark:text-zinc-400 transition-all"
+                    className="flex items-center gap-2 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-white/40 dark:bg-card/40 hover:bg-slate-100 dark:hover:bg-zinc-850 px-5 py-3.5 text-sm font-bold text-slate-600 dark:text-zinc-400 transition-all"
                   >
                     <ArrowLeft className="h-4 w-4" />
                   </button>

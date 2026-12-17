@@ -103,12 +103,9 @@ export function SynergyWidget({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, ease: "easeOut" }}
       className={cn(
-        "rounded-2xl border border-slate-200/80 bg-white/80 p-6 backdrop-blur-md dark:border-zinc-800/80 dark:bg-zinc-900/60 shadow-lg relative overflow-hidden"
+        "rounded-2xl border border-border bg-card p-6 relative overflow-hidden"
       )}
-      style={{ boxShadow: `0 20px 40px -15px ${colors.glow}` }}
     >
-      {/* Glow Effects */}
-      <div className="absolute top-0 right-0 w-36 h-36 bg-gradient-to-br from-indigo-500/10 to-transparent blur-3xl rounded-full pointer-events-none" />
 
       {/* Header */}
       <div className="flex items-center gap-3.5 mb-6 relative z-10">

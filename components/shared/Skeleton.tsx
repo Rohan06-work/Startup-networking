@@ -1,19 +1,7 @@
 import { cn } from "@/lib/utils/helpers";
+import { Skeleton } from "@/components/ui/skeleton";
 
-interface SkeletonProps {
-  className?: string;
-}
-
-export function Skeleton({ className }: SkeletonProps) {
-  return (
-    <div
-      className={cn(
-        "animate-pulse rounded-xl bg-gradient-to-r from-muted/50 via-muted/80 to-muted/50",
-        className
-      )}
-    />
-  );
-}
+export { Skeleton };
 
 export function StartupCardSkeleton() {
   return (

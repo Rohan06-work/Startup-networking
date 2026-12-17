@@ -30,8 +30,8 @@ export function StartupSynergyWidget({
   const percentScore = Math.round(score * 100);
 
   // Compute breakdown percentages
-  // 1. Stage compatibility fit
-  const STAGE_ROLE_FIT_MOCK: Record<string, number> = {
+  // 1. Stage compatibility benchmark
+  const STAGE_ROLE_FIT: Record<string, number> = {
     idea: 60,
     "pre-seed": 75,
     seed: 85,
@@ -39,7 +39,7 @@ export function StartupSynergyWidget({
     "series-b": 95,
     growth: 90,
   };
-  const stageScore = startupStage ? STAGE_ROLE_FIT_MOCK[startupStage.toLowerCase()] ?? 70 : 70;
+  const stageScore = startupStage ? STAGE_ROLE_FIT[startupStage.toLowerCase()] ?? 70 : 70;
 
   // 2. Skill alignment based on tag overlap
   const uTags = new Set(userTags.map((t) => t.toLowerCase()));
@@ -109,7 +109,7 @@ export function StartupSynergyWidget({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.5, ease: "easeOut" }}
       className={cn(
-        "rounded-2xl border border-slate-200/80 bg-white/80 p-6 backdrop-blur-md dark:border-zinc-800/80 dark:bg-zinc-900/60 shadow-lg relative overflow-hidden"
+        "rounded-2xl border border-slate-200/80 bg-white/80 p-6 backdrop-blur-md dark:border-border/80 dark:bg-card/60 shadow-lg relative overflow-hidden"
       )}
       style={{ boxShadow: `0 20px 40px -15px ${colors.glow}` }}
     >

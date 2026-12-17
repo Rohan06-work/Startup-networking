@@ -9,8 +9,20 @@ import { recordProductEvent } from "@/lib/actions/analytics.actions";
 export const runtime = "nodejs";
 
 function tierForPrice(priceId?: string | null): BillingTier {
-  if (priceId && priceId === process.env.STRIPE_PRICE_RECRUITER) return "recruiter";
-  if (priceId && priceId === process.env.STRIPE_PRICE_FOUNDER) return "founder";
+  if (
+    priceId &&
+    (priceId === process.env.STRIPE_PRICE_RECRUITER ||
+      priceId === process.env.STRIPE_PRICE_RECRUITER_ANNUAL)
+  ) {
+    return "recruiter";
+  }
+  if (
+    priceId &&
+    (priceId === process.env.STRIPE_PRICE_FOUNDER ||
+      priceId === process.env.STRIPE_PRICE_FOUNDER_ANNUAL)
+  ) {
+    return "founder";
+  }
   return "builder";
 }
 
@@ -42,7 +54,7 @@ async function updateSubscription(
   return { profileId: profile?.id as string | undefined, tier };
 }
 
-export async function processStripeEvent(event: Stripe.Event) {
+async function processStripeEvent(event: Stripe.Event) {
   const admin = (await createAdminClient()) as any;
 
   if (event.type === "checkout.session.completed") {

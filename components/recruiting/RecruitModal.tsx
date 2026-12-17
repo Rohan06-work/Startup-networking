@@ -85,7 +85,7 @@ export function RecruitModal({ isOpen, onClose, candidateId, candidateName, star
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 dark:bg-black/60 backdrop-blur-xs p-4 text-left">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 text-left">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}

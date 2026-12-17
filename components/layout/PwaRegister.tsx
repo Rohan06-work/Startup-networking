@@ -50,7 +50,7 @@ export function PwaRegister() {
       <p className="mt-1 text-xs text-muted-foreground">Reload to use the newest version.</p>
       <button
         type="button"
-        className="mt-3 min-h-11 rounded-xl bg-blue-600 px-4 text-xs font-black text-white"
+        className="mt-3 min-h-11 rounded-xl bg-blue-600 hover:bg-blue-700 px-4 text-xs font-black text-white transition-colors"
         onClick={() => {
           waitingWorker.postMessage({ type: "SKIP_WAITING" });
           window.location.reload();

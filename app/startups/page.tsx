@@ -20,7 +20,7 @@ export default async function StartupsPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const params = await searchParams;
-  const query = typeof params.q === "string" ? params.q : "";
+  const query = typeof params.q === "string" ? params.q : typeof params.query === "string" ? params.query : "";
   const industryParam = typeof params.industry === "string" ? params.industry : "";
   const stageParam = typeof params.stage === "string" ? params.stage : "";
 
@@ -110,32 +110,32 @@ export default async function StartupsPage({
             </div>
             <Link
               href={currentUser ? "/dashboard/startups/new" : "/login?next=/dashboard/startups/new"}
-              className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-slate-900 px-5 text-sm font-black text-white shadow-lg shadow-slate-900/10 transition-all hover:-translate-y-0.5 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:bg-white dark:text-slate-900 dark:hover:bg-zinc-200"
+              className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-full bg-blue-600 px-6 text-xs font-black uppercase tracking-wider text-white shadow-lg shadow-blue-500/25 transition-all hover:bg-blue-700 hover:scale-[1.02] active:scale-[0.98]"
             >
               <Plus className="h-4 w-4" /> Launch a startup
             </Link>
           </div>
 
-          {/* ── Search & Filters ─────────────────────────────────────────── */}
-          <form action="/startups" className="flex flex-col lg:flex-row gap-4 mb-12">
+          {/* ── Search & Filters (StartupSync Pill Styling) ─────────────────── */}
+          <form action="/startups" className="flex flex-col lg:flex-row gap-3 mb-12">
             <div className="relative flex-1 group">
-              <Search className="absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400 transition-colors group-focus-within:text-blue-500" />
+              <Search className="absolute left-5 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground transition-colors group-focus-within:text-blue-500" />
               <Input
                 name="q"
                 defaultValue={query}
-                className="h-16 rounded-2xl pl-14 text-lg border-white/50 bg-white/60 dark:bg-zinc-900/40 dark:border-zinc-800/50 text-slate-900 dark:text-white placeholder:text-slate-500 focus-visible:ring-blue-500/50 backdrop-blur-xl shadow-[0_8px_30px_rgb(0,0,0,0.04)] font-semibold"
+                className="h-14 rounded-full pl-12 text-base border-slate-200/80 bg-white dark:bg-card/80 dark:border-zinc-800 text-slate-900 dark:text-white placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-blue-500/40 shadow-sm font-semibold"
                 placeholder="Search startups by name, keyword, or industry..."
               />
             </div>
             
-            <div className="flex flex-wrap sm:flex-nowrap gap-3 items-center">
+            <div className="flex flex-wrap sm:flex-nowrap gap-2.5 items-center">
               {/* Industry Filter Dropdown */}
               <div className="relative group min-w-[160px] flex-1 sm:flex-none">
                 <select
                   name="industry"
                   defaultValue={industryParam}
                   aria-label="Filter by industry"
-                  className="w-full h-16 rounded-2xl border border-white/50 dark:border-zinc-800/50 bg-white/40 dark:bg-zinc-900/40 px-5 text-sm font-bold text-slate-800 dark:text-white shadow-sm backdrop-blur-md focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500/40 appearance-none cursor-pointer pr-10"
+                  className="w-full h-14 rounded-full border border-slate-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-5 py-0 leading-normal text-xs font-bold text-slate-800 dark:text-white shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500/40 appearance-none [-webkit-appearance:none] [-moz-appearance:none] bg-none cursor-pointer pr-10"
                 >
                   <option value="" className="dark:bg-zinc-950">All Industries</option>
                   <option value="AI & SaaS" className="dark:bg-zinc-950">AI & SaaS</option>
@@ -146,7 +146,7 @@ export default async function StartupsPage({
                   <option value="Web3 & Crypto" className="dark:bg-zinc-950">Web3 & Crypto</option>
                   <option value="Edtech" className="dark:bg-zinc-950">Edtech</option>
                 </select>
-                <ChevronDown className="absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                <ChevronDown className="absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground pointer-events-none" />
               </div>
 
               {/* Stage Filter Dropdown */}
@@ -155,7 +155,7 @@ export default async function StartupsPage({
                   name="stage"
                   defaultValue={stageParam}
                   aria-label="Filter by stage"
-                  className="w-full h-16 rounded-2xl border border-white/50 dark:border-zinc-800/50 bg-white/40 dark:bg-zinc-900/40 px-5 text-sm font-bold text-slate-800 dark:text-white shadow-sm backdrop-blur-md focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500/40 appearance-none cursor-pointer pr-10"
+                  className="w-full h-14 rounded-full border border-slate-200/80 dark:border-zinc-800 bg-white dark:bg-zinc-900 px-5 py-0 leading-normal text-xs font-bold text-slate-800 dark:text-white shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500/40 appearance-none [-webkit-appearance:none] [-moz-appearance:none] bg-none cursor-pointer pr-10"
                 >
                   <option value="" className="dark:bg-zinc-950">All Stages</option>
                   <option value="idea" className="dark:bg-zinc-950">Idea</option>
@@ -165,14 +165,14 @@ export default async function StartupsPage({
                   <option value="series-b" className="dark:bg-zinc-950">Series B</option>
                   <option value="growth" className="dark:bg-zinc-950">Growth</option>
                 </select>
-                <ChevronDown className="absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 pointer-events-none" />
+                <ChevronDown className="absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground pointer-events-none" />
               </div>
 
               {/* Clear filters trigger if any filter is set */}
               {(query || industryParam || stageParam) && (
                 <Link
                   href="/startups"
-                  className="flex h-16 items-center justify-center rounded-2xl border border-red-500/20 bg-red-500/5 px-5 text-xs font-bold text-red-500 hover:bg-red-500/10 transition-colors shadow-sm"
+                  className="flex h-14 items-center justify-center rounded-full border border-red-500/20 bg-red-500/5 px-5 text-xs font-bold text-red-500 hover:bg-red-500/10 transition-colors shadow-sm"
                   title="Clear all filters"
                 >
                   Reset
@@ -181,7 +181,7 @@ export default async function StartupsPage({
 
               <button
                 type="submit"
-                className="flex h-16 items-center gap-2 whitespace-nowrap rounded-2xl bg-blue-600 hover:bg-blue-700 px-8 text-sm font-black text-white shadow-md shadow-blue-500/20 transition-all hover:-translate-y-0.5 active:scale-95 flex-1 sm:flex-none justify-center"
+                className="flex h-14 items-center gap-2 whitespace-nowrap rounded-full bg-blue-600 hover:bg-blue-700 px-8 text-xs font-black uppercase tracking-wider text-white shadow-md shadow-blue-500/20 transition-all hover:scale-[1.02] active:scale-95 flex-1 sm:flex-none justify-center"
               >
                 Search
               </button>
@@ -204,13 +204,13 @@ export default async function StartupsPage({
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {rankedStartups.map((startup, idx) => (
               <Link key={startup.id} href={`/startups/${startup.id}`} className="block h-full group">
-                <div className="relative h-full rounded-3xl border border-white/40 bg-white/30 p-7 backdrop-blur-2xl shadow-sm dark:border-zinc-800/50 dark:bg-zinc-900/30 transition-all duration-500 hover:-translate-y-2 hover:border-blue-500/40 hover:shadow-xl hover:shadow-blue-500/10 dark:hover:bg-zinc-900/50 flex flex-col overflow-hidden">
+                <div className="relative h-full rounded-3xl border border-white/40 bg-white/30 p-7 backdrop-blur-2xl shadow-sm dark:border-border/50 dark:bg-card/30 transition-all duration-500 hover:-translate-y-2 hover:border-blue-500/40 hover:shadow-xl hover:shadow-blue-500/10 dark:hover:bg-card/80 dark:bg-card/50 flex flex-col overflow-hidden">
                   {/* Hover glow */}
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-blue-500/5 via-transparent to-indigo-500/5 dark:from-blue-500/10 dark:via-transparent dark:to-indigo-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
 
                   {/* Top row */}
                   <div className="relative z-10 flex items-start justify-between mb-6">
-                    <div className="h-14 w-14 rounded-2xl border-2 border-white/60 bg-white shadow-sm dark:border-zinc-800/80 dark:bg-zinc-950 flex items-center justify-center transition-all duration-300 group-hover:scale-110">
+                    <div className="h-14 w-14 rounded-2xl border-2 border-white/60 bg-white shadow-sm dark:border-border/80 dark:bg-zinc-950 flex items-center justify-center transition-all duration-300 group-hover:scale-110">
                       <Rocket className="h-6 w-6 text-blue-600 dark:text-blue-400" />
                     </div>
                     {startup.matchScore && startup.matchScore > 0 ? (
@@ -234,7 +234,7 @@ export default async function StartupsPage({
 
                   {/* Content */}
                   <div className="relative z-10 flex-1">
-                    <h3 className="font-display text-xl font-black text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors mb-1">
+                    <h3 className="font-display text-xl font-black text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-600 dark:text-blue-400 transition-colors mb-1">
                       {startup.name}
                     </h3>
                     <p className="text-[10px] font-black uppercase tracking-widest text-indigo-600 dark:text-indigo-400 mb-3">
@@ -246,7 +246,7 @@ export default async function StartupsPage({
                   </div>
 
                   {/* Footer */}
-                  <div className="relative z-10 mt-6 pt-5 border-t border-slate-200/50 dark:border-zinc-800/50">
+                  <div className="relative z-10 mt-6 pt-5 border-t border-slate-200/50 dark:border-border/50">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-4 text-xs font-bold text-slate-500 dark:text-zinc-400">
                         <span className="flex items-center gap-1.5">
@@ -259,10 +259,10 @@ export default async function StartupsPage({
                         </span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="rounded-lg border border-slate-200/50 dark:border-zinc-800/50 bg-white/50 dark:bg-zinc-900/50 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                        <span className="rounded-lg border border-slate-200/50 dark:border-border/50 bg-white/50 dark:bg-card/50 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">
                           {startup.stage}
                         </span>
-                        <ArrowRight className="h-4 w-4 text-slate-400 group-hover:text-blue-500 group-hover:translate-x-1 transition-all" />
+                        <ArrowRight className="h-4 w-4 text-muted-foreground group-hover:text-blue-500 group-hover:translate-x-1 transition-all" />
                       </div>
                     </div>
                   </div>

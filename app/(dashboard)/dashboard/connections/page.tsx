@@ -21,7 +21,7 @@ export default async function ConnectionsPage() {
   return (
     <div className="w-full px-4 py-6 sm:px-6 lg:px-8 2xl:mx-auto 2xl:max-w-[1520px] animate-rise-in text-left">
       {/* Premium Header Command Center */}
-      <div className="mb-8 rounded-2xl border border-indigo-500/10 bg-gradient-to-br from-indigo-500/[0.03] via-transparent to-purple-500/[0.03] p-6 backdrop-blur-xl sm:p-8 relative overflow-hidden shadow-lg dark:border-zinc-800/80 dark:from-indigo-950/[0.05] dark:to-purple-950/[0.05]">
+      <div className="mb-8 rounded-2xl border border-indigo-500/10 bg-gradient-to-br from-indigo-500/[0.03] via-transparent to-purple-500/[0.03] p-6 backdrop-blur-xl sm:p-8 relative overflow-hidden shadow-lg dark:border-border/80 dark:from-indigo-950/[0.05] dark:to-purple-950/[0.05]">
         {/* Decorative background glows */}
         <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/10 blur-[90px] rounded-full pointer-events-none" />
         <div className="absolute -left-10 -bottom-10 w-60 h-60 bg-purple-500/5 blur-[70px] rounded-full pointer-events-none" />
@@ -41,14 +41,14 @@ export default async function ConnectionsPage() {
           </div>
 
           {/* View Toggle */}
-          <div className="flex items-center gap-1 p-1 bg-slate-100/85 dark:bg-zinc-950/85 border border-slate-200/50 dark:border-zinc-800/80 rounded-xl self-start lg:self-center shrink-0 shadow-sm backdrop-blur-md">
-            <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-zinc-900 text-blue-600 dark:text-blue-400 border border-slate-200/10 dark:border-zinc-800/10 shadow-sm cursor-default">
+          <div className="flex items-center gap-1 p-1 bg-slate-100/85 dark:bg-background/80 border border-slate-200/50 dark:border-border/80 rounded-xl self-start lg:self-center shrink-0 shadow-sm backdrop-blur-md">
+            <span className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-white dark:bg-zinc-900 text-blue-600 dark:text-blue-400 border border-slate-200/10 dark:border-border/60 shadow-sm cursor-default">
               <List className="h-3.5 w-3.5" />
               <span>List View</span>
             </span>
             <Link
               href="/dashboard/network-map"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200 hover:bg-slate-100/50 dark:hover:bg-zinc-900/50 transition-all"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-500 dark:text-zinc-400 hover:text-slate-800 dark:hover:text-zinc-200 hover:bg-slate-100/50 dark:hover:bg-card/80 dark:bg-card/50 transition-all"
             >
               <Map className="h-3.5 w-3.5" />
               <span>Ecosystem Map</span>

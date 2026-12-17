@@ -25,7 +25,7 @@ export function MatchList({ initialMatches, currentUserTags }: MatchListProps) {
       {/* View Switcher Toggle */}
       {items.length > 0 && (
         <div className="flex justify-end">
-          <div className="inline-flex p-1 bg-slate-100/80 dark:bg-zinc-900/60 border border-slate-200/50 dark:border-zinc-800/60 rounded-xl backdrop-blur-md shadow-sm">
+          <div className="inline-flex p-1 bg-slate-100/80 dark:bg-card/60 border border-slate-200/50 dark:border-border/60 rounded-xl backdrop-blur-md shadow-sm">
             <button
               onClick={() => setViewMode("deck")}
               className={cn(
@@ -82,7 +82,7 @@ export function MatchList({ initialMatches, currentUserTags }: MatchListProps) {
           </div>
         )
       ) : (
-        <div className="premium-glass-card rounded-[2rem] p-10 text-center bg-white/40 dark:bg-zinc-900/40 border border-border/80 dark:border-white/5">
+        <div className="premium-glass-card rounded-[2rem] p-10 text-center bg-white/40 dark:bg-card/40 border border-border/80 dark:border-white/5">
           <div className="h-10 w-10 rounded-xl bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-white/5 flex items-center justify-center mx-auto mb-4 animate-glow-breathe">
             <Compass className="h-5 w-5 text-zinc-500" />
           </div>

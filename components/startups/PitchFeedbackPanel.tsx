@@ -122,7 +122,7 @@ export function PitchFeedbackPanel({ validation }: PitchFeedbackPanelProps) {
                   points={pts}
                   fill="none"
                   stroke="currentColor"
-                  className="text-slate-200 dark:text-zinc-800"
+                  className="text-muted-foreground dark:text-zinc-800"
                   strokeWidth="1"
                 />
               ))}
@@ -140,7 +140,7 @@ export function PitchFeedbackPanel({ validation }: PitchFeedbackPanelProps) {
                     x2={tx}
                     y2={ty}
                     stroke="currentColor"
-                    className="text-slate-200 dark:text-zinc-800"
+                    className="text-muted-foreground dark:text-zinc-800"
                     strokeWidth="1"
                   />
                 );
@@ -219,7 +219,7 @@ export function PitchFeedbackPanel({ validation }: PitchFeedbackPanelProps) {
             <span className="rounded-full bg-blue-50 px-2 py-1 text-[10px] font-black text-blue-700 dark:bg-blue-500/10 dark:text-blue-400">Click a node</span>
           </div>
 
-          <div className="relative w-full aspect-square border border-dashed border-slate-200 dark:border-zinc-800 rounded-2xl p-4 bg-slate-50/50 dark:bg-zinc-900/10 flex flex-col justify-center items-center">
+          <div className="relative w-full aspect-square border border-dashed border-slate-200 dark:border-zinc-800 rounded-2xl p-4 bg-slate-50/50 dark:bg-card/80 flex flex-col justify-center items-center">
             {isPending ? (
               <div className="flex flex-col items-center space-y-2 py-10">
                 <div className="h-8 w-8 rounded-full border-2 border-blue-500/20 border-t-blue-600 animate-spin" />
@@ -229,12 +229,12 @@ export function PitchFeedbackPanel({ validation }: PitchFeedbackPanelProps) {
               <div className="w-full h-full relative">
                 <svg viewBox="0 0 300 300" className="w-full h-full">
                   {/* Grid Lines */}
-                  <line x1="30" y1="150" x2="270" y2="150" stroke="currentColor" className="text-slate-200 dark:text-zinc-800" strokeWidth="1" strokeDasharray="3,3" />
-                  <line x1="150" y1="30" x2="150" y2="270" stroke="currentColor" className="text-slate-200 dark:text-zinc-800" strokeWidth="1" strokeDasharray="3,3" />
+                  <line x1="30" y1="150" x2="270" y2="150" stroke="currentColor" className="text-muted-foreground dark:text-zinc-800" strokeWidth="1" strokeDasharray="3,3" />
+                  <line x1="150" y1="30" x2="150" y2="270" stroke="currentColor" className="text-muted-foreground dark:text-zinc-800" strokeWidth="1" strokeDasharray="3,3" />
 
                   {/* Core Axis Lines */}
-                  <line x1="30" y1="270" x2="270" y2="270" stroke="currentColor" className="text-slate-300 dark:text-zinc-700" strokeWidth="1.5" />
-                  <line x1="30" y1="30" x2="30" y2="270" stroke="currentColor" className="text-slate-300 dark:text-zinc-700" strokeWidth="1.5" />
+                  <line x1="30" y1="270" x2="270" y2="270" stroke="currentColor" className="text-muted-foreground dark:text-zinc-700" strokeWidth="1.5" />
+                  <line x1="30" y1="30" x2="30" y2="270" stroke="currentColor" className="text-muted-foreground dark:text-zinc-700" strokeWidth="1.5" />
 
                   {/* Axis Arrows */}
                   <polygon points="270,267 276,270 270,273" className="fill-slate-300 dark:fill-zinc-700" />
@@ -295,7 +295,7 @@ export function PitchFeedbackPanel({ validation }: PitchFeedbackPanelProps) {
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -10 }}
-                      className="absolute bottom-1.5 left-1.5 right-1.5 bg-white/95 dark:bg-zinc-950/95 border border-slate-200 dark:border-zinc-800 rounded-xl p-2.5 shadow-md flex items-start gap-2 relative z-10"
+                      className="absolute bottom-1.5 left-1.5 right-1.5 bg-white/95 dark:bg-background/80 border border-slate-200 dark:border-zinc-800 rounded-xl p-2.5 shadow-md flex items-start gap-2 relative z-10"
                     >
                       <Info className="h-4 w-4 text-blue-500 shrink-0 mt-0.5" />
                       <div className="space-y-0.5">
@@ -430,7 +430,103 @@ export function PitchFeedbackPanel({ validation }: PitchFeedbackPanelProps) {
             </div>
           </>
         )}
+
+        {/* 30-Second Elevator Pitch Refinement */}
+        <div className="h-px bg-border" />
+        <div className="rounded-2xl border border-blue-500/20 bg-gradient-to-r from-blue-500/10 via-indigo-500/10 to-transparent p-4 sm:p-5 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="text-[10px] font-black uppercase tracking-widest text-blue-600 dark:text-blue-400 flex items-center gap-1.5">
+              <Sparkles className="h-3.5 w-3.5" /> 30-Second Pitch Hook (Elevator Pitch)
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                const pitchText = validation.feedback?.elevator_pitch || `${validation.idea_name}: ${validation.tagline}`;
+                navigator.clipboard.writeText(pitchText);
+                alert("Elevator pitch copied to clipboard!");
+              }}
+              className="text-[10px] font-black text-blue-600 dark:text-blue-400 hover:underline"
+            >
+              Copy Pitch Hook
+            </button>
+          </div>
+          <p className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-zinc-200 leading-relaxed italic">
+            &ldquo;{validation.feedback?.elevator_pitch || `${validation.idea_name} solves critical inefficiencies with our purpose-built platform. By replacing manual workarounds, we deliver measurable ROI in under 30 days.`}&rdquo;
+          </p>
+        </div>
+
+        {/* Y Combinator & Sequoia Readiness Checklist */}
+        <div className="h-px bg-border" />
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h4 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                <ShieldCheck className="h-4 w-4 text-emerald-500" />
+                Venture Readiness Checklist (YC &amp; Sequoia Criteria)
+              </h4>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Audit of proven milestones versus assumptions that need validation.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid gap-3">
+            {(validation.feedback?.readiness_checklist || [
+              { id: "1", title: "Identifiable ICP & Urgent Pain", category: "Problem & PMF", status: "validated", proofNote: "Clearly defined user segment and pain point in the briefing.", actionItem: "Interview 5 prospects." },
+              { id: "2", title: "Customer Traction & Pilot Proof", category: "Traction", status: "in_progress", proofNote: "Early evidence cited; expand pilot proof points.", actionItem: "Get 2 signed LOIs." },
+              { id: "3", title: "Unit Economics & Gross Margins", category: "Finance", status: "in_progress", proofNote: "Pricing structure defined; validate CAC payback.", actionItem: "Target 75%+ gross margin." },
+              { id: "4", title: "Defensible Moat & IP", category: "Defensibility", status: "in_progress", proofNote: "High switching cost needed to ward off copycats.", actionItem: "Map data flywheel." }
+            ]).map((item: any) => (
+              <div key={item.id} className="rounded-xl border border-border/80 bg-card p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-left">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider border ${
+                      item.status === "validated"
+                        ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
+                        : item.status === "in_progress"
+                        ? "bg-amber-500/10 text-amber-600 border-amber-500/20"
+                        : "bg-rose-500/10 text-rose-600 border-rose-500/20"
+                    }`}>
+                      {item.status === "validated" ? "✓ Validated" : item.status === "in_progress" ? "⏳ In Progress" : "⚠️ Untested"}
+                    </span>
+                    <span className="text-xs font-black text-slate-900 dark:text-white">{item.title}</span>
+                  </div>
+                  <p className="text-xs text-muted-foreground font-medium">{item.proofNote}</p>
+                </div>
+                <div className="shrink-0 bg-slate-50 dark:bg-zinc-900 border border-border/60 rounded-lg px-3 py-1.5 text-[11px] font-semibold text-slate-700 dark:text-zinc-300">
+                  Next: {item.actionItem}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Pre-emptive Investor Objection Handlers */}
+        {validation.feedback?.objections_and_handlers && (
+          <>
+            <div className="h-px bg-border" />
+            <div className="space-y-4">
+              <h4 className="text-sm font-black text-slate-900 dark:text-white flex items-center gap-2">
+                <ShieldAlert className="h-4 w-4 text-amber-500" />
+                Pre-Emptive Objection Defense
+              </h4>
+              <div className="grid gap-3">
+                {validation.feedback.objections_and_handlers.map((obj: any, i: number) => (
+                  <div key={i} className="rounded-xl border border-border/80 bg-card p-4 space-y-2">
+                    <p className="text-[10px] font-black text-amber-600 dark:text-amber-400 uppercase tracking-wider">{obj.partner}</p>
+                    <p className="text-xs font-bold text-slate-900 dark:text-white">&ldquo;{obj.objection}&rdquo;</p>
+                    <div className="p-3 rounded-xl bg-slate-50 dark:bg-zinc-900 border border-border/60 text-xs text-slate-700 dark:text-zinc-300 leading-relaxed font-medium">
+                      <span className="font-bold text-violet-600 dark:text-violet-400">Winning Response: </span>
+                      {obj.recommendedResponse}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
 }
+

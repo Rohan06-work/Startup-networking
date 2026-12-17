@@ -32,7 +32,63 @@ export interface SyndicateMember {
   praiseSignals: string[];
   /** Domain this agent "owns" for follow-ups */
   domain: "pmf" | "finance" | "tech" | "gtm" | "risk";
+  /** Voice synthesis configuration for realistic committee readout */
+  voiceProfile?: {
+    pitch: number;
+    rate: number;
+    preferredVoiceNames: string[];
+    gender: "female" | "male";
+  };
 }
+
+export interface PitchPreset {
+  id: string;
+  name: string;
+  tagline: string;
+  industry: string;
+  stage: "Idea" | "Pre-Seed" | "Seed" | "Series A";
+  targetRaise: string;
+  description: string;
+}
+
+export const PITCH_PRESETS: PitchPreset[] = [
+  {
+    id: "tracepilot",
+    name: "TracePilot",
+    tagline: "Autonomous regression detection & root-cause analysis for engineering teams",
+    industry: "Developer Tools",
+    stage: "Seed",
+    targetRaise: "$1,500,000 SAFE",
+    description: "TracePilot helps platform engineering teams at B2B SaaS companies find production regressions. We sell a $499 per month workflow to 50-500 person engineering organizations through design partners and developer communities. Our first pilot with 12 design partners reduced triage time by 35% with 80% 90-day retention and $340 blended CAC.",
+  },
+  {
+    id: "pulsehealth",
+    name: "PulseHealth AI",
+    tagline: "Real-time clinical notes & prior-authorization automation for physician networks",
+    industry: "Healthtech",
+    stage: "Pre-Seed",
+    targetRaise: "$800,000 SAFE",
+    description: "PulseHealth AI automates ambulatory clinical documentation and electronic prior-authorization for independent specialty clinics. Clinicians currently spend 2.5 hours per night on EHR charting; PulseHealth captures ambient audio during visits and drafts structured SOAP notes with 98% billing code accuracy. We have 6 signed clinic LOIs representing $72K in contracted annual volume.",
+  },
+  {
+    id: "shieldpay",
+    name: "ShieldPay Protocol",
+    tagline: "Multi-rail payment fraud prevention & chargeback defense engine",
+    industry: "Fintech",
+    stage: "Seed",
+    targetRaise: "$2,000,000 SAFE",
+    description: "ShieldPay is an in-line fraud risk decisioning API for high-velocity digital merchants and neo-banks. We intercept payment webhooks in under 18 milliseconds, evaluating device reputation and ledger telemetry to slash chargeback rates by 62%. Currently processing $1.8M GMV monthly across 14 mid-market merchants with a 78% gross margin.",
+  },
+  {
+    id: "hypernode",
+    name: "HyperNode",
+    tagline: "Decentralized GPU orchestration & serverless model inference mesh",
+    industry: "AI & SaaS",
+    stage: "Series A",
+    targetRaise: "$4,000,000 Equity",
+    description: "HyperNode pools under-utilized enterprise and tier-3 datacenter H100/A100 GPUs into an elastic serverless inference grid. We offer 40% lower cost-per-token than centralized hyperscalers with sub-50ms TTFT (Time To First Token) and 99.99% availability SLAs. Scaling at 28% MoM with $38K MRR across 210 paying engineering teams.",
+  },
+];
 
 export interface AgentQuestion {
   id: string;
@@ -70,9 +126,15 @@ export const SYNDICATE_MEMBERS: SyndicateMember[] = [
     role: "General Partner",
     focus: "PMF & Scaling",
     avatar: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=150&q=80",
-    tone: "Strategic, demanding, focuses on clear user acquisition channels and market size.",
+    tone: "Strategic, demanding, focuses on clear user acquisition channels, cohort retention, and market expansion.",
     bgClass: "border-blue-500/25 bg-blue-500/10 text-blue-400",
     domain: "pmf",
+    voiceProfile: {
+      pitch: 1.05,
+      rate: 1.0,
+      preferredVoiceNames: ["Samantha", "Karen", "Victoria", "Google UK English Female", "en-US-Standard-C"],
+      gender: "female",
+    },
     catchphrases: [
       "Let me be direct with you —",
       "Before we go further, I need clarity on something fundamental:",
@@ -80,8 +142,8 @@ export const SYNDICATE_MEMBERS: SyndicateMember[] = [
       "This is the question that separates ideas from businesses:",
       "I've heard this pitch pattern before. Here's what always breaks it:",
     ],
-    triggerKeywords: ["customer", "user", "market", "pmf", "traction", "retention", "churn", "growth"],
-    praiseSignals: ["interviewed", "spoke to", "signed up", "paid", "retention rate", "nps", "waiting list"],
+    triggerKeywords: ["customer", "user", "market", "pmf", "traction", "retention", "churn", "growth", "cohort", "activation", "nps", "onboarding"],
+    praiseSignals: ["interviewed", "spoke to", "signed up", "paid", "retention rate", "nps", "waiting list", "cohort retention", "organic expansion", "daily active"],
     questionPool: [
       {
         id: "elena_q1",
@@ -125,6 +187,18 @@ export const SYNDICATE_MEMBERS: SyndicateMember[] = [
         tags: ["growth", "retention", "pmf"],
         severity: 1,
       },
+      {
+        id: "elena_q8",
+        text: "What is the specific 'aha moment' in user onboarding where a trial user converts into an indispensable daily active user? What percentage reach it?",
+        tags: ["pmf", "activation", "onboarding"],
+        severity: 2,
+      },
+      {
+        id: "elena_q9",
+        text: "Are your existing customers expanding their usage organically—buying more seats, tier upgrades, or additional API capacity—or do you have to upsell them manually?",
+        tags: ["growth", "retention", "expansion"],
+        severity: 3,
+      },
     ],
   },
   {
@@ -133,9 +207,15 @@ export const SYNDICATE_MEMBERS: SyndicateMember[] = [
     role: "Managing Director",
     focus: "Capital Efficiency",
     avatar: "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=150&q=80",
-    tone: "Analytical, numbers-obsessed, tracks margins, runway, pricing model, and CAC/LTV.",
+    tone: "Analytical, numbers-obsessed, tracks margins, runway, pricing power, unit economics, and payback periods.",
     bgClass: "border-emerald-500/25 bg-emerald-500/10 text-emerald-400",
     domain: "finance",
+    voiceProfile: {
+      pitch: 0.9,
+      rate: 0.95,
+      preferredVoiceNames: ["Daniel", "Oliver", "Google UK English Male", "en-US-Standard-D"],
+      gender: "male",
+    },
     catchphrases: [
       "Show me the math.",
       "I'll need a specific number for this, not a range —",
@@ -143,8 +223,8 @@ export const SYNDICATE_MEMBERS: SyndicateMember[] = [
       "Walk me through the model — dollar by dollar.",
       "Every startup says this. Show me why yours is different on the spreadsheet.",
     ],
-    triggerKeywords: ["revenue", "pricing", "saas", "subscription", "margin", "cac", "ltv", "mrr", "arr", "burn", "runway", "raise", "funding"],
-    praiseSignals: ["gross margin", "ltv", "cac", "payback period", "mrr", "arr", "unit economics", "profitable"],
+    triggerKeywords: ["revenue", "pricing", "saas", "subscription", "margin", "cac", "ltv", "mrr", "arr", "burn", "runway", "raise", "funding", "economics", "payback"],
+    praiseSignals: ["gross margin", "ltv", "cac", "payback period", "mrr", "arr", "unit economics", "profitable", "net retention", "burn multiple"],
     questionPool: [
       {
         id: "marcus_q1",
@@ -188,6 +268,18 @@ export const SYNDICATE_MEMBERS: SyndicateMember[] = [
         tags: ["revenue", "mrr", "churn", "customer"],
         severity: 3,
       },
+      {
+        id: "marcus_q8",
+        text: "What is your Net Revenue Retention (NRR)? In high-performing software, 120%+ NRR means the business grows even if you add zero new logos. Where do you stand?",
+        tags: ["revenue", "nrr", "expansion"],
+        severity: 3,
+      },
+      {
+        id: "marcus_q9",
+        text: "What is your current burn multiple—net burn divided by net new ARR added? How capital-efficient is every dollar you spend on growth?",
+        tags: ["burn", "efficiency", "arr"],
+        severity: 2,
+      },
     ],
   },
   {
@@ -196,9 +288,15 @@ export const SYNDICATE_MEMBERS: SyndicateMember[] = [
     role: "Technical Partner",
     focus: "Defensibility & Tech",
     avatar: "https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=150&q=80",
-    tone: "Academic, technically rigorous, questions database scaling, unique IP, and model dependencies.",
+    tone: "Academic, technically rigorous, questions database scaling, unique IP, infrastructure costs, and model dependencies.",
     bgClass: "border-purple-500/25 bg-purple-500/10 text-purple-400",
     domain: "tech",
+    voiceProfile: {
+      pitch: 1.1,
+      rate: 1.02,
+      preferredVoiceNames: ["Moira", "Fiona", "Google US English Female", "en-US-Standard-E"],
+      gender: "female",
+    },
     catchphrases: [
       "From a technical standpoint, this raises a concern —",
       "The architecture question no one asks early enough is:",
@@ -206,8 +304,8 @@ export const SYNDICATE_MEMBERS: SyndicateMember[] = [
       "What you're describing is technically feasible, but the defensibility problem is:",
       "Let's stress-test the technical assumption here:",
     ],
-    triggerKeywords: ["ai", "llm", "model", "api", "database", "architecture", "scale", "infrastructure", "proprietary", "algorithm", "data", "latency"],
-    praiseSignals: ["proprietary", "fine-tuned", "training data", "ip", "patent", "switching cost", "data flywheel", "network effect"],
+    triggerKeywords: ["ai", "llm", "model", "api", "database", "architecture", "scale", "infrastructure", "proprietary", "algorithm", "data", "latency", "vector", "gpu", "pipeline"],
+    praiseSignals: ["proprietary", "fine-tuned", "training data", "ip", "patent", "switching cost", "data flywheel", "network effect", "sub-millisecond", "benchmarks"],
     questionPool: [
       {
         id: "evelyn_q1",
@@ -251,6 +349,18 @@ export const SYNDICATE_MEMBERS: SyndicateMember[] = [
         tags: ["data", "security", "compliance"],
         severity: 2,
       },
+      {
+        id: "evelyn_q8",
+        text: "What is your inference cost per query or workflow run versus your price charged? How do you prevent customer compute bills from destroying your unit margins?",
+        tags: ["ai", "infrastructure", "margin"],
+        severity: 3,
+      },
+      {
+        id: "evelyn_q9",
+        text: "What makes your switching cost insurmountable once a customer integrates? Are you embedded in the database, API layer, or core operating system?",
+        tags: ["defensibility", "switching_cost", "architecture"],
+        severity: 2,
+      },
     ],
   },
   {
@@ -259,9 +369,15 @@ export const SYNDICATE_MEMBERS: SyndicateMember[] = [
     role: "GTM Growth Partner",
     focus: "Distribution & Growth",
     avatar: "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=150&q=80",
-    tone: "Energetic, sales-oriented, questions enterprise sales cycles, virality loops, and marketing.",
+    tone: "Energetic, sales-oriented, questions enterprise sales cycles, virality loops, pipeline velocity, and acquisition channels.",
     bgClass: "border-pink-500/25 bg-pink-500/10 text-pink-400",
     domain: "gtm",
+    voiceProfile: {
+      pitch: 1.0,
+      rate: 1.08,
+      preferredVoiceNames: ["Alex", "Fred", "Google US English Male", "en-US-Standard-B"],
+      gender: "male",
+    },
     catchphrases: [
       "Here's the distribution problem I see —",
       "The product sounds solid. Sales is where this dies. Explain:",
@@ -269,8 +385,8 @@ export const SYNDICATE_MEMBERS: SyndicateMember[] = [
       "Channel strategy is everything. Tell me exactly:",
       "I need to know the demand generation engine, not the dream:",
     ],
-    triggerKeywords: ["sales", "marketing", "channel", "outbound", "inbound", "seo", "ads", "growth", "acquisition", "enterprise", "community", "viral", "referral"],
-    praiseSignals: ["conversion rate", "cpl", "pipeline", "demo", "sales cycle", "closed", "annual contract", "partnership", "evangelist"],
+    triggerKeywords: ["sales", "marketing", "channel", "outbound", "inbound", "seo", "ads", "growth", "acquisition", "enterprise", "community", "viral", "referral", "pipeline", "quota"],
+    praiseSignals: ["conversion rate", "cpl", "pipeline", "demo", "sales cycle", "closed", "annual contract", "partnership", "evangelist", "reply rate", "champion"],
     questionPool: [
       {
         id: "jared_q1",
@@ -314,6 +430,12 @@ export const SYNDICATE_MEMBERS: SyndicateMember[] = [
         tags: ["viral", "growth", "referral"],
         severity: 3,
       },
+      {
+        id: "jared_q8",
+        text: "Who inside the customer company is your internal champion, and who actually holds the corporate credit card or budget authority? How do you empower your champion to sell for you?",
+        tags: ["sales", "enterprise", "champion"],
+        severity: 2,
+      },
     ],
   },
   {
@@ -322,9 +444,15 @@ export const SYNDICATE_MEMBERS: SyndicateMember[] = [
     role: "Skeptical Investor",
     focus: "Risk & Blindspots",
     avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=150&q=80",
-    tone: "Blunt, cynical, looks for fatal business model flaws, direct competitor threats, and execution traps.",
+    tone: "Blunt, cynical, looks for fatal business model flaws, direct competitor threats, regulatory exposures, and execution traps.",
     bgClass: "border-amber-500/25 bg-amber-500/10 text-amber-400",
     domain: "risk",
+    voiceProfile: {
+      pitch: 0.8,
+      rate: 0.92,
+      preferredVoiceNames: ["Tom", "Bruce", "Google UK English Male", "en-US-Standard-J"],
+      gender: "male",
+    },
     catchphrases: [
       "I'll say what the others are too polite to say:",
       "This is where most founders lie to themselves —",
@@ -332,8 +460,8 @@ export const SYNDICATE_MEMBERS: SyndicateMember[] = [
       "The real question you're avoiding is:",
       "I'm not trying to be difficult. I'm trying to save you two years. So:",
     ],
-    triggerKeywords: ["competitor", "risk", "regulation", "compliance", "incumbent", "copied", "moat", "legal", "gdpr", "fda", "barrier"],
-    praiseSignals: ["regulation", "barrier to entry", "switching cost", "exclusive", "proprietary", "partnership", "10x better", "patent"],
+    triggerKeywords: ["competitor", "risk", "regulation", "compliance", "incumbent", "copied", "moat", "legal", "gdpr", "fda", "barrier", "liability", "lawsuit"],
+    praiseSignals: ["regulation", "barrier to entry", "switching cost", "exclusive", "proprietary", "partnership", "10x better", "patent", "structural barrier"],
     questionPool: [
       {
         id: "silas_q1",
@@ -377,6 +505,13 @@ export const SYNDICATE_MEMBERS: SyndicateMember[] = [
         tags: ["market", "scale", "niche"],
         severity: 2,
       },
+      {
+        id: "silas_q8",
+        text: "What is your co-founder equity split and vesting schedule? 65% of early startups die from co-founder disputes before Series A. What is your conflict resolution mechanism?",
+        tags: ["team", "risk", "execution"],
+        severity: 3,
+      },
     ],
   },
 ];
+

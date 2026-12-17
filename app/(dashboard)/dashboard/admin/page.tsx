@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
-import Link from "next/link";
-import { Shield, Activity, CreditCard, Sliders, BookOpen, Terminal, FileText, LayoutDashboard, BarChart3, Cpu, Inbox } from "lucide-react";
+import { BookOpen } from "lucide-react";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { AdminLiveMonitor } from "../../../../components/dashboard/AdminLiveMonitor";
 import { AdminSubscriptionManager } from "../../../../components/dashboard/AdminSubscriptionManager";
@@ -14,6 +13,9 @@ import { AdminAgentsPanel } from "../../../../components/dashboard/admin/AdminAg
 import { AdminSecurityPanel } from "../../../../components/dashboard/admin/AdminSecurityPanel";
 import { AdminIssuesPanel } from "../../../../components/dashboard/admin/AdminIssuesPanel";
 import { AdminContactInbox, type ContactMessage } from "../../../../components/dashboard/admin/AdminContactInbox";
+import { AdminShell } from "../../../../components/dashboard/admin/AdminShell";
+import { AdminEcosystemManager } from "../../../../components/dashboard/admin/AdminEcosystemManager";
+import { AdminCommunityManager } from "../../../../components/dashboard/admin/AdminCommunityManager";
 
 export default async function AdminPage({
   searchParams,
@@ -43,11 +45,12 @@ export default async function AdminPage({
     .filter(Boolean);
   const currentEmail = normalizeEmail(user.email || "");
   const isAdmin = adminEmails.length > 0 && adminEmails.includes(currentEmail);
+
   if (!isAdmin) {
     return (
       <div className="mx-auto max-w-2xl px-6 py-16">
         <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-6">
-          <h1 className="text-2xl font-bold text-white">Admin Access Required</h1>
+          <h1 className="text-2xl font-bold text-foreground">Admin Access Required</h1>
           <p className="text-sm text-muted-foreground mt-3">
             Your account is not in <code>ADMIN_EMAILS</code>. Add your email to enable admin monitoring.
           </p>
@@ -63,7 +66,27 @@ export default async function AdminPage({
   const userQuery = typeof params.user_query === "string" ? params.user_query : "";
   const editUserId = typeof params.edit_user_id === "string" ? params.edit_user_id : "";
 
-  // Conditional Data Ingestion
+  // Lightweight global badge counts for the admin shell sidebar
+  const [
+    pendingStartupsCountRes,
+    openReportsCountRes,
+    pendingVerificationCountRes,
+    openIssuesCountRes,
+    unreadContactsCountRes,
+  ] = await Promise.all([
+    adminClient.from("startups").select("id", { count: "exact", head: true }).eq("is_published", false),
+    adminClient.from("moderation_reports").select("id", { count: "exact", head: true }).in("status", ["open", "reviewing"]),
+    adminClient.from("verification_reviews").select("id", { count: "exact", head: true }).eq("status", "pending"),
+    adminClient.from("system_issues").select("id", { count: "exact", head: true }).eq("status", "open"),
+    adminClient.from("contact_messages").select("id", { count: "exact", head: true }).eq("status", "new"),
+  ]);
+
+  const pendingBacklog =
+    (pendingStartupsCountRes.count ?? 0) +
+    (openReportsCountRes.count ?? 0) +
+    (pendingVerificationCountRes.count ?? 0);
+
+  // Conditional Data Ingestion per active Admin Section
   let searchedUsers: any[] = [];
   let editingUserProfile: any = null;
   let featureFlags: any[] = [];
@@ -75,6 +98,18 @@ export default async function AdminPage({
   let dbBlogs: any[] = [];
   let systemIssues: any[] = [];
   let contactMessages: ContactMessage[] = [];
+
+  // Ecosystem Manager datasets
+  let allStartups: any[] = [];
+  let allJobs: any[] = [];
+  let allBounties: any[] = [];
+  let allPartnerships: any[] = [];
+  let allTrials: any[] = [];
+
+  // Community Manager datasets
+  let allReviews: any[] = [];
+  let allEvents: any[] = [];
+  let allLaunches: any[] = [];
 
   if (currentTab === "billing") {
     if (userQuery) {
@@ -103,12 +138,12 @@ export default async function AdminPage({
       openReportsRes,
       recentUsersRes,
     ] = await Promise.all([
-      supabase.from("feature_flags").select("*").order("key"),
-      supabase.from("startups").select("id, name, is_published, created_at").eq("is_published", false).order("created_at", { ascending: false }).limit(8),
-      supabase.from("jobs").select("id, title, status, created_at").eq("status", "draft").order("created_at", { ascending: false }).limit(8),
-      adminClient.from("verification_reviews").select("id, profile_id, status, evidence, created_at, profile:profiles(full_name, username)").eq("status", "pending").order("created_at", { ascending: true }).limit(10),
-      adminClient.from("moderation_reports").select("id, target_type, target_id, reason, details, status, created_at, reporter:profiles(full_name, username)").in("status", ["open", "reviewing"]).order("created_at", { ascending: true }).limit(10),
-      supabase.from("profiles").select("id, username, full_name, role, open_to_connect, billing_tier, created_at").order("created_at", { ascending: false }).limit(10),
+      adminClient.from("feature_flags").select("*").order("key"),
+      adminClient.from("startups").select("id, name, is_published, created_at").eq("is_published", false).order("created_at", { ascending: false }).limit(12),
+      adminClient.from("jobs").select("id, title, status, created_at").eq("status", "draft").order("created_at", { ascending: false }).limit(12),
+      adminClient.from("verification_reviews").select("id, profile_id, status, evidence, created_at, profile:profiles(full_name, username)").eq("status", "pending").order("created_at", { ascending: true }).limit(15),
+      adminClient.from("moderation_reports").select("id, target_type, target_id, reason, details, status, created_at, reporter:profiles(full_name, username)").in("status", ["open", "reviewing"]).order("created_at", { ascending: true }).limit(15),
+      adminClient.from("profiles").select("id, username, full_name, role, open_to_connect, billing_tier, created_at").order("created_at", { ascending: false }).limit(50),
     ]);
 
     featureFlags = flagsRes.data || [];
@@ -117,6 +152,62 @@ export default async function AdminPage({
     pendingVerification = pendingVerificationRes.data || [];
     openReports = openReportsRes.data || [];
     recentUsers = recentUsersRes.data || [];
+  } else if (currentTab === "ecosystem") {
+    const [startupsRes, jobsRes, bountiesRes, partnershipsRes, trialsRes] = await Promise.all([
+      adminClient
+        .from("startups")
+        .select("id, name, stage, industry, is_published, created_at")
+        .order("created_at", { ascending: false })
+        .limit(60),
+      adminClient
+        .from("jobs")
+        .select("id, title, status, created_at, startup:startups(name)")
+        .order("created_at", { ascending: false })
+        .limit(60),
+      adminClient
+        .from("bounties")
+        .select("id, title, reward_amount, reward_currency, track, status, created_at, startup:startups(name)")
+        .order("created_at", { ascending: false })
+        .limit(60),
+      adminClient
+        .from("startup_partnerships")
+        .select("id, title, collaboration_type, status, created_at, initiator_startup:startups!initiator_startup_id(name), partner_startup:startups!partner_startup_id(name)")
+        .order("created_at", { ascending: false })
+        .limit(60),
+      adminClient
+        .from("cofounder_trials")
+        .select("id, project_name, project_description, status, created_at")
+        .order("created_at", { ascending: false })
+        .limit(60),
+    ]);
+
+    allStartups = startupsRes.data || [];
+    allJobs = jobsRes.data || [];
+    allBounties = bountiesRes.data || [];
+    allPartnerships = partnershipsRes.data || [];
+    allTrials = trialsRes.data || [];
+  } else if (currentTab === "community") {
+    const [reviewsRes, eventsRes, launchesRes] = await Promise.all([
+      adminClient
+        .from("platform_reviews")
+        .select("id, rating, quote, metric_label, company_name, is_published, created_at, author:profiles(full_name, username)")
+        .order("created_at", { ascending: false })
+        .limit(60),
+      adminClient
+        .from("events")
+        .select("id, title, format, event_type, status, starts_at")
+        .order("starts_at", { ascending: false })
+        .limit(60),
+      adminClient
+        .from("launches")
+        .select("id, title, tagline, votes_count, created_at, startup:startups(name)")
+        .order("created_at", { ascending: false })
+        .limit(60),
+    ]);
+
+    allReviews = reviewsRes.data || [];
+    allEvents = eventsRes.data || [];
+    allLaunches = launchesRes.data || [];
   } else if (currentTab === "blogs") {
     try {
       const { data } = await supabase
@@ -129,7 +220,7 @@ export default async function AdminPage({
     }
   } else if (currentTab === "issues") {
     try {
-      const { data } = await supabase
+      const { data } = await adminClient
         .from("system_issues")
         .select("*")
         .order("created_at", { ascending: false });
@@ -150,183 +241,88 @@ export default async function AdminPage({
     }
   }
 
-  // Active Tab Style helper
-  const getTabStyle = (tab: string) => {
-    return currentTab === tab
-      ? "bg-blue-600 text-white shadow-md shadow-blue-600/15"
-      : "text-muted-foreground hover:text-foreground hover:bg-white/5";
-  };
-
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:py-8">
-      <header className="mb-8 text-left">
-        <p className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-bold uppercase tracking-widest text-primary">
-          <Shield className="h-3.5 w-3.5" /> Platform Administration
-        </p>
-        <h1 className="mt-3 text-3xl font-black tracking-tight text-foreground sm:text-4xl">Platform Control Center</h1>
-        <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-          Monitor platform health, manage operational queues, control billing access, review trust workflows, and audit administrator actions from one command surface.
-        </p>
-      </header>
+    <AdminShell
+      currentTab={currentTab}
+      counts={{
+        pendingBacklog: pendingBacklog > 0 ? pendingBacklog : undefined,
+        openIssues: (openIssuesCountRes.count ?? 0) > 0 ? openIssuesCountRes.count ?? 0 : undefined,
+        unreadContacts: (unreadContactsCountRes.count ?? 0) > 0 ? unreadContactsCountRes.count ?? 0 : undefined,
+      }}
+    >
+      {currentTab === "overview" && <AdminOperationsOverview />}
 
-      <nav className="mb-8 flex gap-1.5 overflow-x-auto border border-border/60 bg-muted/20 p-1.5 rounded-2xl max-w-max">
-        <Link 
-          href="/dashboard/admin?tab=overview" 
-          className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-black transition-all ${getTabStyle("overview")}`}
-        >
-          <LayoutDashboard className="h-4 w-4" />
-          Overview
-        </Link>
-        <Link 
-          href="/dashboard/admin?tab=analytics" 
-          className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-black transition-all ${getTabStyle("analytics")}`}
-        >
-          <BarChart3 className="h-4 w-4" />
-          Analytics
-        </Link>
-        <Link 
-          href="/dashboard/admin?tab=agents" 
-          className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-black transition-all ${getTabStyle("agents")}`}
-        >
-          <Cpu className="h-4 w-4" />
-          AI Agents
-        </Link>
-        <Link 
-          href="/dashboard/admin?tab=monitor" 
-          className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-black transition-all ${getTabStyle("monitor")}`}
-        >
-          <Activity className="h-4 w-4" />
-          Live Monitor
-        </Link>
-        <Link 
-          href="/dashboard/admin?tab=billing" 
-          className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-black transition-all ${getTabStyle("billing")}`}
-        >
-          <CreditCard className="h-4 w-4" />
-          Billing
-        </Link>
-        <Link 
-          href="/dashboard/admin?tab=orchestrator" 
-          className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-black transition-all ${getTabStyle("orchestrator")}`}
-        >
-          <Terminal className="h-4 w-4" />
-          Orchestrator
-        </Link>
-        <Link 
-          href="/dashboard/admin?tab=audit" 
-          className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-black transition-all ${getTabStyle("audit")}`}
-        >
-          <FileText className="h-4 w-4" />
-          Audit Ledger
-        </Link>
-        <Link 
-          href="/dashboard/admin?tab=control" 
-          className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-black transition-all ${getTabStyle("control")}`}
-        >
-          <Sliders className="h-4 w-4" />
-          Controls
-        </Link>
-        <Link 
-          href="/dashboard/admin?tab=security" 
-          className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-black transition-all ${getTabStyle("security")}`}
-        >
-          <Shield className="h-4 w-4" />
-          Security Guard
-        </Link>
-        <Link 
-          href="/dashboard/admin?tab=blogs" 
-          className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-black transition-all ${getTabStyle("blogs")}`}
-        >
-          <BookOpen className="h-4 w-4" />
-          Publisher
-        </Link>
-        <Link 
-          href="/dashboard/admin?tab=issues" 
-          className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-black transition-all ${getTabStyle("issues")}`}
-        >
-          <Shield className="h-4 w-4" />
-          Issues
-        </Link>
-        <Link
-          href="/dashboard/admin?tab=contact"
-          className={`flex shrink-0 items-center gap-2 rounded-xl px-4 py-2 text-xs font-black transition-all ${getTabStyle("contact")}`}
-        >
-          <Inbox className="h-4 w-4" />
-          Contact Inbox
-        </Link>
-      </nav>
+      {currentTab === "analytics" && <AdminAnalyticsPanel />}
 
-      <main className="space-y-6">
-        {currentTab === "overview" && (
-          <AdminOperationsOverview />
-        )}
+      {currentTab === "agents" && <AdminAgentsPanel />}
 
-        {currentTab === "analytics" && (
-          <AdminAnalyticsPanel />
-        )}
+      {currentTab === "monitor" && <AdminLiveMonitor />}
 
-        {currentTab === "agents" && (
-          <AdminAgentsPanel />
-        )}
+      {currentTab === "billing" && (
+        <AdminSubscriptionManager
+          initialUserQuery={userQuery}
+          initialSearchedUsers={searchedUsers}
+          initialEditingUser={editingUserProfile}
+        />
+      )}
 
-        {currentTab === "monitor" && (
-          <AdminLiveMonitor />
-        )}
+      {currentTab === "orchestrator" && <AdminTaskOrchestrator />}
 
-        {currentTab === "billing" && (
-          <AdminSubscriptionManager
-            initialUserQuery={userQuery}
-            initialSearchedUsers={searchedUsers}
-            initialEditingUser={editingUserProfile}
-          />
-        )}
+      {currentTab === "audit" && <AdminAuditLedger />}
 
-        {currentTab === "orchestrator" && (
-          <AdminTaskOrchestrator />
-        )}
+      {currentTab === "control" && (
+        <AdminControlCenter
+          featureFlags={featureFlags}
+          pendingStartups={pendingStartups}
+          draftJobs={draftJobs}
+          pendingVerification={pendingVerification}
+          openReports={openReports}
+          recentUsers={recentUsers}
+        />
+      )}
 
-        {currentTab === "audit" && (
-          <AdminAuditLedger />
-        )}
+      {currentTab === "ecosystem" && (
+        <AdminEcosystemManager
+          startups={allStartups}
+          jobs={allJobs}
+          bounties={allBounties}
+          partnerships={allPartnerships}
+          trials={allTrials}
+        />
+      )}
 
-        {currentTab === "control" && (
-          <AdminControlCenter
-            featureFlags={featureFlags}
-            pendingStartups={pendingStartups}
-            draftJobs={draftJobs}
-            pendingVerification={pendingVerification}
-            openReports={openReports}
-            recentUsers={recentUsers}
-          />
-        )}
+      {currentTab === "community" && (
+        <AdminCommunityManager
+          reviews={allReviews}
+          events={allEvents}
+          launches={allLaunches}
+        />
+      )}
 
-        {currentTab === "security" && (
-          <AdminSecurityPanel />
-        )}
+      {currentTab === "security" && <AdminSecurityPanel />}
 
-        {currentTab === "blogs" && (
-          <section className="animate-rise-in rounded-lg border border-border/80 bg-card/90 p-6">
-            <div className="mb-6 text-left">
-              <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
-                <BookOpen className="h-5 w-5 text-primary" />
-                Blog Control Panel
-              </h2>
-              <p className="text-xs text-muted-foreground mt-1">
-                Post, update, and manage your dynamic platform blogs manually or using the AI Drafting Assistant.
-              </p>
-            </div>
-            <AdminBlogManager initialBlogs={dbBlogs} />
-          </section>
-        )}
+      {currentTab === "blogs" && (
+        <section className="rounded-2xl border border-border/80 bg-card p-6">
+          <div className="mb-6 text-left">
+            <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
+              <BookOpen className="h-5 w-5 text-primary" />
+              Blog Control Panel
+            </h2>
+            <p className="text-xs text-muted-foreground mt-1">
+              Post, update, and manage your dynamic platform blogs manually or using the AI Drafting Assistant.
+            </p>
+          </div>
+          <AdminBlogManager initialBlogs={dbBlogs} />
+        </section>
+      )}
 
-        {currentTab === "issues" && (
-          <section className="animate-rise-in rounded-lg border border-border/80 bg-card/90 p-6">
-            <AdminIssuesPanel issues={systemIssues} />
-          </section>
-        )}
+      {currentTab === "issues" && (
+        <section className="rounded-2xl border border-border/80 bg-card p-6">
+          <AdminIssuesPanel issues={systemIssues} />
+        </section>
+      )}
 
-        {currentTab === "contact" && <AdminContactInbox messages={contactMessages} />}
-      </main>
-    </div>
+      {currentTab === "contact" && <AdminContactInbox messages={contactMessages} />}
+    </AdminShell>
   );
 }

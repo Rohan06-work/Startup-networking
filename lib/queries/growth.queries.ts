@@ -61,7 +61,7 @@ export async function getLeaderboards() {
   const [{ data: founders }, { data: launches }, { data: streaks }] = await Promise.all([
     supabase
       .from("founder_scores")
-      .select("score, launches_count, build_streak_days, profile:profiles!inner(id, username, full_name, avatar_url, leaderboard_opt_in)")
+      .select("score, launches_count, build_streak_days, github_commits_count, linear_tickets_completed, stripe_revenue_usd, revenue_growth_rate, profile:profiles!inner(id, username, full_name, avatar_url, leaderboard_opt_in, role)")
       .eq("profile.leaderboard_opt_in", true)
       .order("score", { ascending: false })
       .limit(20),
@@ -74,7 +74,7 @@ export async function getLeaderboards() {
       .limit(20),
     supabase
       .from("founder_scores")
-      .select("build_streak_days, profile:profiles!inner(id, username, full_name, avatar_url, leaderboard_opt_in)")
+      .select("build_streak_days, score, github_commits_count, linear_tickets_completed, profile:profiles!inner(id, username, full_name, avatar_url, leaderboard_opt_in)")
       .eq("profile.leaderboard_opt_in", true)
       .order("build_streak_days", { ascending: false })
       .limit(20),
@@ -107,7 +107,29 @@ export async function getMyMatches(profileId: string, page = 1, limit = 20) {
     .eq("profile_id", profileId)
     .order("score", { ascending: false })
     .range(from, to);
-  return (data as any[]) || [];
+
+  const matches = (data as any[]) || [];
+
+  // Fetch founder scores for target profiles to attach proof telemetry
+  if (matches.length > 0) {
+    const targetIds = matches.map((m) => m.target_profile?.id).filter(Boolean);
+    if (targetIds.length > 0) {
+      const { data: scoresData } = await supabase
+        .from("founder_scores")
+        .select("profile_id, score, build_streak_days, github_commits_count, linear_tickets_completed, stripe_revenue_usd, revenue_growth_rate")
+        .in("profile_id", targetIds);
+
+      const scoreMap = new Map((scoresData || []).map((s: any) => [s.profile_id, s]));
+      
+      matches.forEach((m) => {
+        if (m.target_profile) {
+          m.target_profile.founder_score = scoreMap.get(m.target_profile.id) || null;
+        }
+      });
+    }
+  }
+
+  return matches;
 }
 
 export async function getCircles() {

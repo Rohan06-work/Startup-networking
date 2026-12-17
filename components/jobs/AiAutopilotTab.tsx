@@ -149,7 +149,7 @@ export function AiAutopilotTab({ jobId, onParsed }: AiAutopilotTabProps) {
             className={`group relative overflow-hidden rounded-3xl border-2 border-dashed p-10 text-center cursor-pointer transition-all duration-300 ${
               dragActive
                 ? "border-indigo-500 bg-indigo-500/10 shadow-lg shadow-indigo-500/10 scale-[1.01]"
-                : "border-slate-200 dark:border-zinc-800 bg-slate-500/[0.01] dark:bg-zinc-900/10 hover:border-indigo-500/40 hover:bg-slate-500/[0.03] dark:hover:bg-zinc-900/20"
+                : "border-slate-200 dark:border-zinc-800 bg-slate-500/[0.01] dark:bg-card/80 hover:border-indigo-500/40 hover:bg-slate-500/[0.03] dark:hover:bg-card/80 dark:bg-card/20"
             }`}
           >
             <input
@@ -164,7 +164,7 @@ export function AiAutopilotTab({ jobId, onParsed }: AiAutopilotTabProps) {
             <div className="pointer-events-none absolute -left-20 -bottom-20 h-40 w-40 rounded-full bg-violet-500/5 dark:bg-violet-500/10 blur-[60px]" />
 
             <div className="relative z-10 flex flex-col items-center justify-center gap-4">
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-slate-200 dark:border-zinc-850 bg-white dark:bg-zinc-900/50 text-slate-400 group-hover:border-indigo-500/40 group-hover:text-indigo-500 group-hover:scale-105 transition-all duration-300">
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-slate-200 dark:border-zinc-850 bg-white dark:bg-card/50 text-muted-foreground group-hover:border-indigo-500/40 group-hover:text-indigo-500 group-hover:scale-105 transition-all duration-300">
                 <UploadCloud className="h-7 w-7" />
               </div>
               <div>
@@ -186,7 +186,7 @@ export function AiAutopilotTab({ jobId, onParsed }: AiAutopilotTabProps) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="rounded-3xl border border-slate-200 dark:border-zinc-800 bg-slate-500/[0.01] dark:bg-zinc-900/10 p-8 relative overflow-hidden"
+            className="rounded-3xl border border-slate-200 dark:border-zinc-800 bg-slate-500/[0.01] dark:bg-card/80 p-8 relative overflow-hidden"
           >
             {/* Scanner line overlay */}
             <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-transparent via-indigo-500 to-transparent shadow-[0_0_15px_rgba(99,102,241,0.5)] animate-[scan_2s_ease-in-out_infinite]" />
@@ -222,7 +222,7 @@ export function AiAutopilotTab({ jobId, onParsed }: AiAutopilotTabProps) {
                   <span>Extracting Skills & Experience</span>
                   <span>{Math.round(progress)}%</span>
                 </div>
-                <div className="h-2 w-full rounded-full bg-slate-500/10 overflow-hidden border border-slate-200/50 dark:border-zinc-800/50">
+                <div className="h-2 w-full rounded-full bg-slate-500/10 overflow-hidden border border-slate-200/50 dark:border-border/50">
                   <motion.div
                     className="h-full rounded-full bg-gradient-to-r from-indigo-600 to-violet-600 shadow-[0_0_8px_rgba(99,102,241,0.3)]"
                     initial={{ width: 0 }}
@@ -242,13 +242,13 @@ export function AiAutopilotTab({ jobId, onParsed }: AiAutopilotTabProps) {
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
-            className="rounded-3xl border border-slate-200 dark:border-zinc-800 bg-slate-500/[0.01] dark:bg-zinc-900/10 p-6 space-y-5 relative overflow-hidden"
+            className="rounded-3xl border border-slate-200 dark:border-zinc-800 bg-slate-500/[0.01] dark:bg-card/80 p-6 space-y-5 relative overflow-hidden"
           >
             {/* Ambient success glows */}
             <div className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-emerald-500/10 blur-[40px]" />
             <div className="pointer-events-none absolute -left-10 -bottom-10 h-32 w-32 rounded-full bg-indigo-500/10 blur-[40px]" />
 
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-zinc-800/50">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-border/50">
               <div className="flex items-center gap-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400">
                   <CheckCircle2 className="h-5 w-5" />
@@ -260,7 +260,7 @@ export function AiAutopilotTab({ jobId, onParsed }: AiAutopilotTabProps) {
               </div>
               <button
                 onClick={resetUploader}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 dark:border-zinc-800 bg-white/30 dark:bg-zinc-900/30 text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 dark:border-zinc-800 bg-white/30 dark:bg-card/30 text-muted-foreground hover:text-slate-900 dark:hover:text-foreground transition-all"
                 title="Upload different file"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
@@ -269,13 +269,13 @@ export function AiAutopilotTab({ jobId, onParsed }: AiAutopilotTabProps) {
 
             {/* Structured Stats Grid */}
             <div className="grid grid-cols-2 gap-4">
-              <div className="rounded-2xl border border-slate-200/60 dark:border-zinc-800/60 bg-slate-500/[0.02] p-4 text-center">
+              <div className="rounded-2xl border border-slate-200/60 dark:border-border/60 bg-slate-500/[0.02] p-4 text-center">
                 <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">Synergy Score</p>
                 <p className="mt-1 text-2xl font-black text-emerald-600 dark:text-emerald-400 drop-shadow-[0_0_6px_rgba(52,211,153,0.2)]">
                   96% Match
                 </p>
               </div>
-              <div className="rounded-2xl border border-slate-200/60 dark:border-zinc-800/60 bg-slate-500/[0.02] p-4 text-center">
+              <div className="rounded-2xl border border-slate-200/60 dark:border-border/60 bg-slate-500/[0.02] p-4 text-center">
                 <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">Parsed Experience</p>
                 <p className="mt-1 text-2xl font-black text-indigo-600 dark:text-indigo-400">
                   6 Items
@@ -285,7 +285,7 @@ export function AiAutopilotTab({ jobId, onParsed }: AiAutopilotTabProps) {
 
             {/* Skills extracted list */}
             <div className="space-y-2">
-              <p className="text-xs font-black uppercase tracking-wider text-slate-400 dark:text-zinc-500">Extracted Skills</p>
+              <p className="text-xs font-black uppercase tracking-wider text-muted-foreground dark:text-zinc-500">Extracted Skills</p>
               <div className="flex flex-wrap gap-2">
                 {["React 19", "Next.js", "TypeScript", "TailwindCSS", "Node.js", "PostgreSQL", "Supabase"].map((skill) => (
                   <span

@@ -99,7 +99,7 @@ export function ChannelMessageBubble({
                 </button>
                 <button
                   onClick={handleEditSubmit}
-                  className="px-2.5 py-1 rounded-md text-[10px] font-bold bg-blue-600 text-white hover:bg-blue-700 transition-all"
+                  className="px-2.5 py-1 rounded-md text-[10px] font-bold bg-blue-600 text-white hover:bg-blue-700 transition-all shadow-xs"
                 >
                   Save
                 </button>

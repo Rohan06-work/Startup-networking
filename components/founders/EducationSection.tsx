@@ -61,7 +61,7 @@ export function EducationSection({
   };
 
   return (
-    <div className="rounded-[2rem] border border-slate-200/80 dark:border-zinc-800/80 bg-white/70 dark:bg-zinc-900/40 p-6 backdrop-blur-2xl text-left shadow-sm space-y-4 relative overflow-hidden">
+    <div className="rounded-[2rem] border border-slate-200/80 dark:border-border/80 bg-white/70 dark:bg-card/40 p-6 backdrop-blur-2xl text-left shadow-sm space-y-4 relative overflow-hidden">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2.5">
@@ -72,7 +72,7 @@ export function EducationSection({
             <h3 className="font-display text-sm font-bold text-slate-900 dark:text-white">
               Education & Qualifications
             </h3>
-            <p className="text-[10px] font-semibold text-slate-400 dark:text-zinc-500">
+            <p className="text-[10px] font-semibold text-muted-foreground dark:text-zinc-500">
               Academic background, degrees & university achievements
             </p>
           </div>
@@ -92,10 +92,10 @@ export function EducationSection({
       {/* List */}
       {educationList.length === 0 ? (
         <div className="py-8 text-center border border-dashed border-slate-200 dark:border-zinc-800 rounded-2xl p-4">
-          <GraduationCap className="mx-auto h-8 w-8 text-slate-300 dark:text-zinc-600 mb-2" />
+          <GraduationCap className="mx-auto h-8 w-8 text-muted-foreground dark:text-zinc-600 mb-2" />
           <p className="text-xs font-bold text-slate-600 dark:text-zinc-400">No education listed yet</p>
           {isOwnProfile && (
-            <p className="text-[10px] text-slate-400 dark:text-zinc-500 mt-1">
+            <p className="text-[10px] text-muted-foreground dark:text-zinc-500 mt-1">
               Add your university or degree to showcase your credibility.
             </p>
           )}
@@ -105,7 +105,7 @@ export function EducationSection({
           {educationList.map((edu) => (
             <div
               key={edu.id}
-              className="relative pl-10 group/edu rounded-2xl p-3 hover:bg-slate-50/60 dark:hover:bg-zinc-900/40 transition-all"
+              className="relative pl-10 group/edu rounded-2xl p-3 hover:bg-slate-50/60 dark:hover:bg-card/80 dark:bg-card/40 transition-all"
             >
               {/* Timeline marker icon */}
               <div className="absolute left-2 top-3 h-5 w-5 rounded-full bg-blue-100 dark:bg-blue-900/40 border-2 border-blue-500 text-blue-600 dark:text-blue-400 flex items-center justify-center text-[9px] font-bold">
@@ -120,13 +120,13 @@ export function EducationSection({
                   <p className="text-xs font-semibold text-blue-600 dark:text-blue-400 mt-0.5">
                     {edu.degree} {edu.field_of_study ? `in ${edu.field_of_study}` : ""}
                   </p>
-                  <p className="text-[10px] text-slate-400 dark:text-zinc-500 font-medium flex items-center gap-1 mt-1">
+                  <p className="text-[10px] text-muted-foreground dark:text-zinc-500 font-medium flex items-center gap-1 mt-1">
                     <Calendar className="h-3 w-3" />
                     <span>{edu.start_year || "Start"} – {edu.end_year || "Present"}</span>
                     {edu.grade && <span className="ml-2 font-bold text-slate-700 dark:text-zinc-300">Grade: {edu.grade}</span>}
                   </p>
                   {edu.description && (
-                    <p className="text-xs text-slate-600 dark:text-zinc-400 mt-2 leading-relaxed whitespace-pre-line bg-slate-50 dark:bg-zinc-900/60 p-2.5 rounded-xl border border-slate-100 dark:border-zinc-800/60">
+                    <p className="text-xs text-slate-600 dark:text-zinc-400 mt-2 leading-relaxed whitespace-pre-line bg-slate-50 dark:bg-card/60 p-2.5 rounded-xl border border-slate-100 dark:border-border/60">
                       {edu.description}
                     </p>
                   )}
@@ -136,14 +136,14 @@ export function EducationSection({
                   <div className="flex items-center gap-1 opacity-0 group-hover/edu:opacity-100 transition-opacity">
                     <button
                       onClick={() => handleEdit(edu)}
-                      className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-800 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-300 transition-all"
+                      className="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-800 text-muted-foreground hover:text-slate-700 dark:hover:text-zinc-300 transition-all"
                       title="Edit entry"
                     >
                       <Edit2 className="h-3.5 w-3.5" />
                     </button>
                     <button
                       onClick={() => handleDelete(edu.id)}
-                      className="p-1.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30 text-slate-400 hover:text-red-500 transition-all"
+                      className="p-1.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-950/30 text-muted-foreground hover:text-red-500 transition-all"
                       title="Delete entry"
                     >
                       <Trash2 className="h-3.5 w-3.5" />

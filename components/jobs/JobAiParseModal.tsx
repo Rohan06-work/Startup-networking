@@ -44,9 +44,9 @@ export function JobAiParseModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md p-4 animate-in fade-in duration-200">
-      <div className="w-full max-w-xl rounded-3xl border border-slate-200/80 dark:border-zinc-800 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200 text-left">
+      <div className="w-full max-w-xl rounded-3xl border border-slate-200/80 dark:border-zinc-800 bg-white/95 dark:bg-background/80 backdrop-blur-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200 text-left">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-200/60 dark:border-zinc-800/60 px-6 py-4">
+        <div className="flex items-center justify-between border-b border-slate-200/60 dark:border-border/60 px-6 py-4">
           <div className="flex items-center gap-2.5">
             <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white flex items-center justify-center shadow-md">
               <Sparkles className="h-5 w-5 animate-pulse" />
@@ -55,14 +55,14 @@ export function JobAiParseModal({
               <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <span>AI Job Description Auto-Fill</span>
               </h3>
-              <p className="text-xs text-slate-400 dark:text-zinc-500">
+              <p className="text-xs text-muted-foreground dark:text-zinc-500">
                 Paste any raw job posting text or internal spec to auto-populate all form fields
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="h-8 w-8 rounded-xl flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-zinc-800 hover:text-slate-600 dark:hover:text-zinc-300 transition-all"
+            className="h-8 w-8 rounded-xl flex items-center justify-center text-muted-foreground hover:bg-slate-100 dark:hover:bg-zinc-800 hover:text-slate-600 dark:hover:text-zinc-300 transition-all"
           >
             <X className="h-4 w-4" />
           </button>
@@ -80,12 +80,12 @@ export function JobAiParseModal({
               value={rawText}
               onChange={(e) => setRawText(e.target.value)}
               rows={8}
-              className="w-full text-xs font-medium p-3.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50/50 dark:bg-zinc-900/50 text-slate-900 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-indigo-500/40 resize-none leading-relaxed"
+              className="w-full text-xs font-medium p-3.5 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50/50 dark:bg-card/50 text-slate-900 dark:text-zinc-100 outline-none focus:ring-2 focus:ring-indigo-500/40 resize-none leading-relaxed"
             />
           </div>
 
-          <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-zinc-800/60">
-            <span className="text-[10px] text-slate-400 dark:text-zinc-500 flex items-center gap-1 font-semibold">
+          <div className="flex items-center justify-between pt-2 border-t border-slate-100 dark:border-border/60">
+            <span className="text-[10px] text-muted-foreground dark:text-zinc-500 flex items-center gap-1 font-semibold">
               <Wand2 className="h-3 w-3 text-purple-500" />
               Powered by Gemini AI Parser
             </span>

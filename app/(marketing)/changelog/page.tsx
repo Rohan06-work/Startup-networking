@@ -1,4 +1,4 @@
-import { Sparkles, Zap, ShieldCheck, LayoutTemplate, Rocket, Code2 } from "lucide-react";
+import { Sparkles, Zap, ShieldCheck, LayoutTemplate, Rocket, Code2, ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
@@ -187,102 +187,98 @@ const updates = [
 
 export default function ChangelogPage() {
   return (
-    <div className="relative min-h-screen overflow-hidden bg-background">
-      {/* Background Effects */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -top-[10%] -left-[10%] h-[500px] w-[500px] rounded-full bg-primary/10 blur-[120px]" />
-        <div className="absolute top-[20%] -right-[10%] h-[400px] w-[400px] rounded-full bg-brand-500/10 blur-[100px]" />
-      </div>
-
-      <section className="relative pt-32 pb-20 lg:pt-40 lg:pb-32">
-        <div className="mx-auto max-w-4xl px-6">
-          <div className="text-center mb-20 animate-fade-in">
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-brand-500/30 bg-brand-500/10 px-4 py-1.5 text-sm font-bold uppercase tracking-widest text-brand-400 shadow-[0_0_15px_rgba(var(--brand-500),0.2)]">
-              <Sparkles className="h-4 w-4" /> Product Updates
+    <div className="flex min-h-screen flex-col bg-white dark:bg-zinc-950 text-slate-900 dark:text-white">
+      <main className="flex-1 pt-32 pb-24">
+        <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
+          
+          {/* Header */}
+          <div className="text-center max-w-2xl mx-auto mb-16">
+            <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 dark:border-blue-900/50 bg-blue-50 dark:bg-blue-950/40 px-4 py-1.5 text-xs font-bold text-blue-600 dark:text-blue-400 mb-6 shadow-sm">
+              <Sparkles className="h-4 w-4" />
+              <span>PRODUCT UPDATES & CHANGELOG</span>
             </div>
-            <h1 className="font-[family-name:var(--font-display)] text-5xl font-bold tracking-tight sm:text-6xl lg:text-7xl">
-              Building the <span className="brand-gradient">Future</span>
+            
+            <h1 className="text-4xl sm:text-6xl font-black tracking-tight text-slate-900 dark:text-white leading-[1.1]">
+              Building the <span className="text-blue-600 dark:text-blue-400">Future</span>
             </h1>
-            <p className="mt-6 text-xl text-muted-foreground max-w-2xl mx-auto">
-              Track the evolution of the ecosystem. Discover new tools, enhanced features, and platform upgrades.
+            
+            <p className="mt-5 text-lg text-slate-600 dark:text-zinc-400 font-medium leading-relaxed">
+              Track the evolution of the StartupSync ecosystem. Discover new tools, enhanced features, and platform upgrades.
             </p>
           </div>
 
-          <div className="space-y-12">
-            {updates.map((update, i) => (
+          <div className="space-y-10">
+            {updates.map((update) => (
               <div 
                 key={update.version} 
-                className="group relative rounded-[2rem] border border-white/10 bg-card/40 p-8 md:p-10 shadow-[0_24px_70px_-48px_rgba(15,23,42,0.35)] backdrop-blur-xl transition-all hover:bg-card/60 animate-fade-in"
-                style={{ animationDelay: `${i * 0.15}s` }}
+                className="rounded-3xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-8 sm:p-10 shadow-sm hover:shadow-xl transition-all relative overflow-hidden group"
               >
-                {/* Decorative glow */}
-                <div className="absolute -inset-0.5 rounded-[2rem] bg-gradient-to-br from-brand-500/20 to-primary/0 opacity-0 transition-opacity group-hover:opacity-100 pointer-events-none blur" />
-                
-                <div className="relative z-10">
-                  <div className="flex flex-col md:flex-row md:items-start justify-between gap-6 mb-8">
-                    <div className="flex items-center gap-5">
-                      <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-brand-500/10 text-brand-400 border border-brand-500/20 shadow-[0_0_20px_rgba(var(--brand-500),0.15)] group-hover:scale-110 transition-transform duration-500">
-                        <update.icon className="h-8 w-8" />
-                      </div>
-                      <div>
-                        <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-2">{update.title}</h2>
-                        <div className="flex flex-wrap items-center gap-3">
-                          <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">{update.badge}</span>
-                          <span className="text-sm font-semibold text-muted-foreground">{update.version} • {update.date}</span>
-                        </div>
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-5 mb-6">
+                  <div className="flex items-start gap-4">
+                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-900/50 shadow-sm group-hover:scale-105 transition-transform">
+                      <update.icon className="h-7 w-7" />
+                    </div>
+                    <div>
+                      <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mb-2 leading-snug">
+                        {update.title}
+                      </h2>
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <span className="rounded-full bg-blue-600 text-white px-3 py-0.5 text-xs font-bold shadow-xs">
+                          {update.badge}
+                        </span>
+                        <span className="text-xs font-bold text-slate-500 dark:text-zinc-400">
+                          {update.version} • {update.date}
+                        </span>
                       </div>
                     </div>
                   </div>
+                </div>
 
-                  <div>
-                    <p className="text-foreground/90 text-lg leading-relaxed mb-8">
-                      {update.description}
-                    </p>
-                    
-                    <div className="grid md:grid-cols-2 gap-8">
-                      <div className="space-y-4">
-                        <h4 className="text-sm font-bold uppercase tracking-widest text-muted-foreground flex items-center gap-2">
-                          <Code2 className="h-4 w-4" /> What's New
-                        </h4>
-                        <ul className="space-y-3">
-                          {update.highlights.map((highlight, idx) => (
-                            <li key={idx} className="flex items-start gap-3">
-                              <span className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-500/20">
-                                <span className="h-2 w-2 rounded-full bg-brand-500" />
-                              </span>
-                              <span className="text-foreground/80 leading-snug">{highlight}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                      
-                      {update.howTo && (
-                        <div className="rounded-3xl bg-background/50 p-6 border border-white/5 h-fit shadow-inner">
-                          <h4 className="text-sm font-bold uppercase tracking-widest text-brand-400 flex items-center gap-2 mb-3">
-                            <Rocket className="h-4 w-4" /> How to use it
-                          </h4>
-                          <p className="text-sm text-muted-foreground leading-relaxed">
-                            {update.howTo}
-                          </p>
-                        </div>
-                      )}
-                    </div>
+                <p className="text-slate-600 dark:text-zinc-300 text-base leading-relaxed mb-8 font-medium">
+                  {update.description}
+                </p>
+                
+                <div className="grid md:grid-cols-2 gap-8 pt-6 border-t border-slate-100 dark:border-zinc-800">
+                  <div className="space-y-3">
+                    <h4 className="text-xs font-black uppercase tracking-widest text-slate-500 dark:text-zinc-400 flex items-center gap-2">
+                      <Code2 className="h-4 w-4 text-blue-600 dark:text-blue-400" /> What's New
+                    </h4>
+                    <ul className="space-y-2.5">
+                      {update.highlights.map((highlight, idx) => (
+                        <li key={idx} className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-700 dark:text-zinc-300 font-medium leading-relaxed">
+                          <span className="mt-1.5 flex h-2 w-2 shrink-0 rounded-full bg-blue-600" />
+                          <span>{highlight}</span>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
+                  
+                  {update.howTo && (
+                    <div className="rounded-2xl bg-slate-50 dark:bg-card/60 p-6 border border-slate-200 dark:border-zinc-800 h-fit">
+                      <h4 className="text-xs font-black uppercase tracking-widest text-blue-600 dark:text-blue-400 flex items-center gap-2 mb-2">
+                        <Rocket className="h-4 w-4" /> How to use it
+                      </h4>
+                      <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-400 leading-relaxed font-medium">
+                        {update.howTo}
+                      </p>
+                    </div>
+                  )}
                 </div>
               </div>
             ))}
           </div>
           
-          <div className="mt-20 text-center">
+          <div className="mt-16 text-center">
             <Link href="/dashboard">
-              <Button size="lg" className="rounded-full h-14 px-10 text-lg font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-[0_0_30px_rgba(var(--brand-500),0.3)] hover:shadow-[0_0_40px_rgba(var(--brand-500),0.5)] transition-all">
-                Experience the Updates
+              <Button size="lg" className="rounded-full h-12 px-8 text-sm font-bold bg-blue-600 hover:bg-blue-700 text-white shadow-lg shadow-blue-500/25 transition-all">
+                Explore Dashboard
+                <ArrowRight className="h-4 w-4 ml-2" />
               </Button>
             </Link>
           </div>
           
         </div>
-      </section>
+      </main>
     </div>
   );
 }

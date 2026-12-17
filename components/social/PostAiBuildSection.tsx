@@ -60,7 +60,7 @@ export function PostAiBuildSection({ post }: PostAiBuildSectionProps) {
           {post.ai_use_case && (
             <div className="flex flex-col gap-0.5 mt-1.5">
               <span className="text-[9px] uppercase tracking-wider text-blue-600/70 dark:text-blue-400/70 font-black">Use Case</span>
-              <div className="border border-blue-500/10 dark:border-blue-400/10 bg-white/40 dark:bg-zinc-900/40 p-3 rounded-xl">
+              <div className="border border-blue-500/10 dark:border-blue-400/10 bg-white/40 dark:bg-card/40 p-3 rounded-xl">
                 <span className="text-slate-700 dark:text-zinc-300 leading-relaxed font-semibold text-[13px]">{post.ai_use_case}</span>
               </div>
             </div>
@@ -74,20 +74,20 @@ export function PostAiBuildSection({ post }: PostAiBuildSectionProps) {
                 <button
                   type="button"
                   onClick={() => setShowPreview(!showPreview)}
-                  className="flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white/70 dark:bg-zinc-900/70 px-3.5 py-2 text-xs font-bold text-slate-800 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 hover:scale-[1.03] active:scale-[0.98] transition-all"
+                  className="flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white/70 dark:bg-card/70 px-3.5 py-2 text-xs font-bold text-slate-800 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 hover:scale-[1.03] active:scale-[0.98] transition-all"
                 >
                   {showPreview ? "Hide Preview" : "Show Preview"}
                 </button>
               </>
             )}
             {post.ai_repo_url && (
-              <a href={post.ai_repo_url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white/70 dark:bg-zinc-900/70 px-3.5 py-2 text-xs font-bold text-slate-800 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 hover:scale-[1.03] active:scale-[0.98] transition-all">
+              <a href={post.ai_repo_url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-zinc-800 bg-white/70 dark:bg-card/70 px-3.5 py-2 text-xs font-bold text-slate-800 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 hover:scale-[1.03] active:scale-[0.98] transition-all">
                 GitHub Repo <ExternalLink className="h-3.5 w-3.5" />
                 {githubStats && (
                   <span className="ml-1.5 flex items-center gap-1 border-l border-slate-300 dark:border-zinc-700 pl-1.5 text-[10px] text-zinc-500 dark:text-zinc-400 font-semibold">
                     <Star className="h-3 w-3 text-amber-500 fill-amber-500/10" /> {githubStats.stars}
                     <GitFork className="h-3 w-3 text-blue-500 ml-0.5" /> {githubStats.forks}
-                    {githubStats.language && <span className="ml-1 rounded bg-slate-100 dark:bg-zinc-850 px-1 py-0.2">{githubStats.language}</span>}
+                    {githubStats.language && <span className="ml-1 rounded bg-slate-100 dark:bg-zinc-850 px-1.5 py-0.5">{githubStats.language}</span>}
                   </span>
                 )}
               </a>
@@ -95,7 +95,7 @@ export function PostAiBuildSection({ post }: PostAiBuildSectionProps) {
           </div>
 
           {showPreview && post.ai_demo_url && (
-            <div className="mt-3 relative aspect-video w-full overflow-hidden rounded-xl border border-slate-200 dark:border-zinc-800/80 bg-slate-50 dark:bg-zinc-950/20">
+            <div className="mt-3 relative aspect-video w-full overflow-hidden rounded-xl border border-slate-200 dark:border-border/80 bg-slate-50 dark:bg-background/80">
               <img
                 src={`https://api.microlink.io/?url=${encodeURIComponent(post.ai_demo_url)}&screenshot=true&embed=screenshot.url`}
                 alt="Live Demo Preview"

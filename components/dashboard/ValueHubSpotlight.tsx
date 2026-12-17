@@ -137,7 +137,7 @@ export function ValueHubSpotlight({ compact = false }: ValueHubSpotlightProps) {
                 key={item.id}
                 whileHover={{ y: -3 }}
                 onClick={() => setSelectedItem(item)}
-                className="group cursor-pointer rounded-2xl border border-white/50 dark:border-zinc-800/80 bg-white/60 dark:bg-zinc-950/60 p-4 shadow-sm hover:shadow-xl hover:border-indigo-500/40 transition-all duration-300 flex flex-col justify-between"
+                className="group cursor-pointer rounded-2xl border border-white/50 dark:border-border/80 bg-white/60 dark:bg-background/80 p-4 shadow-sm hover:shadow-xl hover:border-indigo-500/40 transition-all duration-300 flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-2.5">
@@ -155,7 +155,7 @@ export function ValueHubSpotlight({ compact = false }: ValueHubSpotlightProps) {
                   </p>
                 </div>
 
-                <div className="mt-3.5 pt-2.5 border-t border-slate-100 dark:border-zinc-800/60 flex items-center justify-between text-[11px] font-bold text-indigo-600 dark:text-indigo-400 group-hover:underline">
+                <div className="mt-3.5 pt-2.5 border-t border-slate-100 dark:border-border/60 flex items-center justify-between text-[11px] font-bold text-indigo-600 dark:text-indigo-400 group-hover:underline">
                   <span>{item.actionText}</span>
                   <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </div>
@@ -177,7 +177,7 @@ export function ValueHubSpotlight({ compact = false }: ValueHubSpotlightProps) {
             >
               <button
                 onClick={() => setSelectedItem(null)}
-                className="absolute top-4 right-4 p-2 rounded-full border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
+                className="absolute top-4 right-4 p-2 rounded-full border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 text-muted-foreground hover:text-slate-900 dark:hover:text-foreground transition-colors"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -194,12 +194,12 @@ export function ValueHubSpotlight({ compact = false }: ValueHubSpotlightProps) {
               </p>
 
               <div className="mt-5 space-y-2.5">
-                <h4 className="text-xs font-black uppercase tracking-widest text-slate-400 dark:text-zinc-500 flex items-center gap-1.5">
+                <h4 className="text-xs font-black uppercase tracking-widest text-muted-foreground dark:text-zinc-500 flex items-center gap-1.5">
                   <CheckCircle2 className="h-4 w-4 text-emerald-500" /> Key Execution Steps
                 </h4>
                 <div className="space-y-2">
                   {selectedItem.steps.map((step, idx) => (
-                    <div key={idx} className="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-100 dark:border-zinc-800/80 bg-slate-50/60 dark:bg-zinc-900/40 text-xs font-semibold text-slate-700 dark:text-zinc-300">
+                    <div key={idx} className="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-100 dark:border-border/80 bg-slate-50/60 dark:bg-card/40 text-xs font-semibold text-slate-700 dark:text-zinc-300">
                       <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-indigo-500/10 text-indigo-600 font-bold text-[10px]">
                         {idx + 1}
                       </span>
@@ -212,7 +212,7 @@ export function ValueHubSpotlight({ compact = false }: ValueHubSpotlightProps) {
               <div className="mt-6 pt-4 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-end gap-3">
                 <button
                   onClick={() => setSelectedItem(null)}
-                  className="px-4 py-2 rounded-xl text-xs font-bold text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors"
+                  className="px-4 py-2 rounded-xl text-xs font-bold text-slate-500 hover:text-slate-900 dark:hover:text-foreground transition-colors"
                 >
                   Close
                 </button>

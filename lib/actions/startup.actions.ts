@@ -73,6 +73,7 @@ export async function createStartup(formData: FormData): Promise<ActionResult<{ 
     );
   }
 
+  revalidatePath("/");
   revalidatePath("/dashboard/feed");
   revalidatePath("/dashboard/startups");
   revalidatePath("/startups");
@@ -138,9 +139,11 @@ export async function updateStartup(
     }
   }
 
+  revalidatePath("/");
   revalidatePath(`/dashboard/startups/${existing.id}`);
   revalidatePath(`/startups/${existing.id}`);
   revalidatePath("/dashboard/feed");
+  revalidatePath("/startups");
   return { data: { id: existing.id, slug: existing.slug }, error: null };
 }
 

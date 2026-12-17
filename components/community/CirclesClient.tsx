@@ -18,7 +18,8 @@ import {
   ShieldCheck, 
   LogOut,
   Rocket,
-  MapPin
+  MapPin,
+  Radio
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
@@ -241,6 +242,14 @@ export function CirclesClient({ circles, joinedCircleIds, userId, userProfile }:
             >
               <Plus className="h-4.5 w-4.5" /> Create a Niche Circle
             </Button>
+            <Link href="/dashboard/community">
+              <Button
+                variant="outline"
+                className="rounded-xl border-border/80 bg-background/60 px-5 py-5 text-sm font-bold text-foreground hover:bg-background shadow-xs flex items-center gap-2 transition-all"
+              >
+                <Radio className="h-4 w-4 text-emerald-500" /> Live Chat Channels
+              </Button>
+            </Link>
           </div>
         </div>
       </div>
@@ -255,7 +264,7 @@ export function CirclesClient({ circles, joinedCircleIds, userId, userProfile }:
             placeholder="Search circles by name or keyword..."
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white/50 dark:bg-zinc-900/50 pl-11 pr-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/60 focus:border-blue-500/50 focus:outline-none focus:ring-4 focus:ring-blue-500/10 transition-all"
+            className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white/50 dark:bg-card/50 pl-11 pr-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/60 focus:border-blue-500/50 focus:outline-none focus:ring-4 focus:ring-blue-500/10 transition-all"
           />
         </div>
 
@@ -266,7 +275,7 @@ export function CirclesClient({ circles, joinedCircleIds, userId, userProfile }:
             className={`rounded-xl px-4 py-2 text-xs font-bold transition-all duration-200 active:scale-95 border ${
               !showMyCircles 
                 ? "border-blue-600/20 bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-[0_6px_16px_rgba(37,99,235,0.2)]" 
-                : "border-zinc-200 dark:border-zinc-800/80 bg-white/50 dark:bg-zinc-900/50 text-muted-foreground hover:text-foreground hover:bg-white dark:hover:bg-zinc-900 hover:border-zinc-300 dark:hover:border-zinc-700"
+                : "border-zinc-200 dark:border-border/80 bg-white/50 dark:bg-zinc-900/60 text-muted-foreground hover:text-foreground hover:bg-white dark:hover:bg-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700"
             }`}
           >
             All Circles
@@ -276,7 +285,7 @@ export function CirclesClient({ circles, joinedCircleIds, userId, userProfile }:
             className={`rounded-xl px-4 py-2 text-xs font-bold transition-all duration-200 active:scale-95 border ${
               showMyCircles 
                 ? "border-blue-600/20 bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-[0_6px_16px_rgba(37,99,235,0.2)]" 
-                : "border-zinc-200 dark:border-zinc-800/80 bg-white/50 dark:bg-zinc-900/50 text-muted-foreground hover:text-foreground hover:bg-white dark:hover:bg-zinc-900 hover:border-zinc-300 dark:hover:border-zinc-700"
+                : "border-zinc-200 dark:border-border/80 bg-white/50 dark:bg-zinc-900/60 text-muted-foreground hover:text-foreground hover:bg-white dark:hover:bg-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700"
             }`}
           >
             My Circles
@@ -293,7 +302,7 @@ export function CirclesClient({ circles, joinedCircleIds, userId, userProfile }:
             className={`shrink-0 rounded-full border px-4 py-1.5 text-xs font-bold capitalize transition-all duration-200 active:scale-95 ${
               selectedCategory === cat
                 ? "border-blue-600/20 bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-[0_6px_16px_rgba(37,99,235,0.2)]"
-                : "border-zinc-200 dark:border-zinc-800/80 bg-white/50 dark:bg-zinc-900/50 text-muted-foreground hover:text-foreground hover:bg-white dark:hover:bg-zinc-900 hover:border-zinc-300 dark:hover:border-zinc-700"
+                : "border-zinc-200 dark:border-border/80 bg-white/50 dark:bg-zinc-900/60 text-muted-foreground hover:text-foreground hover:bg-white dark:hover:bg-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700"
             }`}
           >
             {cat === "all" ? "🌐 Explore All niches" : cat}
@@ -347,7 +356,7 @@ export function CirclesClient({ circles, joinedCircleIds, userId, userProfile }:
                   </div>
 
                   <Link href={`/dashboard/communities/${circle.slug}`}>
-                    <h3 className="mt-4 text-xl font-bold text-foreground hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer transition-colors">
+                    <h3 className="mt-4 text-xl font-bold text-foreground hover:text-blue-600 dark:hover:text-blue-600 dark:text-blue-400 cursor-pointer transition-colors">
                       {circle.name}
                     </h3>
                   </Link>
@@ -402,7 +411,7 @@ export function CirclesClient({ circles, joinedCircleIds, userId, userProfile }:
                         )}
                       </Button>
                       <Link href={`/dashboard/communities/${circle.slug}`}>
-                        <Button size="sm" className="h-8.5 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-500 flex items-center gap-1 px-3">
+                        <Button size="sm" className="h-8.5 rounded-xl text-xs font-bold bg-blue-600 text-white hover:bg-blue-500 flex items-center gap-1 px-3 shadow-xs">
                           Hub <ArrowRight className="h-3.5 w-3.5" />
                         </Button>
                       </Link>
@@ -488,7 +497,7 @@ export function CirclesClient({ circles, joinedCircleIds, userId, userProfile }:
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="e.g. YC W26 Prep, SaaS India Swaps"
-                    className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white/50 dark:bg-zinc-900/50 px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/60 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 transition-all"
+                    className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white/50 dark:bg-card/50 px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/60 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 transition-all"
                   />
                 </div>
 
@@ -502,7 +511,7 @@ export function CirclesClient({ circles, joinedCircleIds, userId, userProfile }:
                     onChange={(e) => setDescription(e.target.value)}
                     placeholder="Explain the goal and momentum swap playbooks of this circle..."
                     rows={3}
-                    className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white/50 dark:bg-zinc-900/50 px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/60 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 transition-all resize-none"
+                    className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white/50 dark:bg-card/50 px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground/60 focus:border-blue-500 focus:outline-none focus:ring-4 focus:ring-blue-500/10 transition-all resize-none"
                   />
                 </div>
 
@@ -532,7 +541,7 @@ export function CirclesClient({ circles, joinedCircleIds, userId, userProfile }:
                         type="checkbox"
                         checked={isPrivate}
                         onChange={(e) => setIsPrivate(e.target.checked)}
-                        className="h-4 w-4 rounded border-zinc-300 dark:border-zinc-700 bg-white/50 dark:bg-zinc-900/50 text-blue-600 focus:ring-blue-600/10 focus:ring-offset-0"
+                        className="h-4 w-4 rounded border-zinc-300 dark:border-zinc-700 bg-white/50 dark:bg-card/50 text-blue-600 focus:ring-blue-600/10 focus:ring-offset-0"
                       />
                       <span className="text-sm font-bold text-foreground">Private Circle</span>
                     </label>
@@ -590,7 +599,7 @@ export function CirclesClient({ circles, joinedCircleIds, userId, userProfile }:
                 initial={{ opacity: 0, scale: 0.95, y: 15 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95, y: 15 }}
-                className="relative w-full max-w-md overflow-hidden rounded-[2.5rem] border border-violet-500/20 dark:border-violet-500/30 bg-white/95 dark:bg-zinc-950/95 p-8 shadow-[0_24px_60px_-15px_rgba(139,92,246,0.3)] backdrop-blur-2xl text-foreground"
+                className="relative w-full max-w-md overflow-hidden rounded-[2.5rem] border border-violet-500/20 dark:border-violet-500/30 bg-white/95 dark:bg-background/80 p-8 shadow-[0_24px_60px_-15px_rgba(139,92,246,0.3)] backdrop-blur-2xl text-foreground"
               >
                 <div className="flex items-center justify-between mb-6">
                   <h3 className="text-xl font-black tracking-tight text-foreground flex items-center gap-2">
@@ -643,7 +652,7 @@ export function CirclesClient({ circles, joinedCircleIds, userId, userProfile }:
 
                 <div className="space-y-4">
                   {/* Category Fit */}
-                  <div className="flex flex-col gap-2 p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-900/40 border border-zinc-100 dark:border-zinc-800/60">
+                  <div className="flex flex-col gap-2 p-3.5 rounded-xl bg-zinc-50 dark:bg-card/40 border border-zinc-100 dark:border-border/60">
                     <div className="flex items-center justify-between text-xs font-bold text-foreground">
                       <span className="flex items-center gap-1.5"><Globe className="h-3.5 w-3.5 text-blue-500" /> Niche & Tag Similarity</span>
                       <span className="text-blue-500">{matchDetails.breakdown.niche}/50</span>
@@ -662,7 +671,7 @@ export function CirclesClient({ circles, joinedCircleIds, userId, userProfile }:
                   </div>
 
                   {/* Stage Fit */}
-                  <div className="flex flex-col gap-2 p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-900/40 border border-zinc-100 dark:border-zinc-800/60">
+                  <div className="flex flex-col gap-2 p-3.5 rounded-xl bg-zinc-50 dark:bg-card/40 border border-zinc-100 dark:border-border/60">
                     <div className="flex items-center justify-between text-xs font-bold text-foreground">
                       <span className="flex items-center gap-1.5"><Rocket className="h-3.5 w-3.5 text-emerald-500" /> Stage Compatibility</span>
                       <span className="text-emerald-500">{matchDetails.breakdown.stage}/30</span>
@@ -681,7 +690,7 @@ export function CirclesClient({ circles, joinedCircleIds, userId, userProfile }:
                   </div>
 
                   {/* Location Fit */}
-                  <div className="flex flex-col gap-2 p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-900/40 border border-zinc-100 dark:border-zinc-800/60">
+                  <div className="flex flex-col gap-2 p-3.5 rounded-xl bg-zinc-50 dark:bg-card/40 border border-zinc-100 dark:border-border/60">
                     <div className="flex items-center justify-between text-xs font-bold text-foreground">
                       <span className="flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-orange-500" /> Location Synergies</span>
                       <span className="text-orange-500">{matchDetails.breakdown.location}/20</span>

@@ -23,7 +23,7 @@ export function PaywallModal({
   return (
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 dark:bg-black/75 backdrop-blur-xs p-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -36,11 +36,11 @@ export function PaywallModal({
             initial={{ opacity: 0, scale: 0.95, y: 15 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 15 }}
-            className="relative w-full max-w-md overflow-hidden rounded-[2rem] border border-white/10 bg-zinc-955 p-8 text-center text-white shadow-2xl z-10"
+            className="relative w-full max-w-md overflow-hidden rounded-[2rem] border border-border/80 dark:border-white/10 bg-card dark:bg-zinc-950 p-8 text-center text-foreground shadow-2xl z-10"
           >
             <button
               onClick={() => onOpenChange(false)}
-              className="absolute top-5 right-5 p-2 rounded-lg hover:bg-white/5 text-zinc-400 hover:text-white transition-all"
+              className="absolute top-5 right-5 p-2 rounded-lg hover:bg-muted dark:hover:bg-white/5 text-muted-foreground hover:text-foreground transition-all"
             >
               <X className="h-4.5 w-4.5" />
             </button>
@@ -56,7 +56,7 @@ export function PaywallModal({
               </div>
 
               {featureRequested && (
-                <span className="mb-3 inline-flex items-center gap-1 rounded-full border border-blue-500/30 bg-blue-500/10 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-blue-400">
+                <span className="mb-3 inline-flex items-center gap-1 rounded-full border border-blue-500/30 bg-blue-500/10 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-blue-600 dark:text-blue-400">
                   <Sparkles className="h-3 w-3" /> {featureRequested}
                 </span>
               )}
@@ -65,38 +65,38 @@ export function PaywallModal({
                 {title}
               </h3>
               
-              <p className="text-zinc-400 text-xs font-semibold mb-6 leading-relaxed max-w-sm">
+              <p className="text-muted-foreground text-xs font-semibold mb-6 leading-relaxed max-w-sm">
                 {description}
               </p>
 
               <div className="w-full space-y-3 mb-8 text-left">
                 <div className="flex items-start gap-3">
                   <div className="h-5 w-5 rounded-full bg-emerald-500/10 flex items-center justify-center shrink-0 mt-0.5">
-                    <Check className="h-3 w-3 text-emerald-400" />
+                    <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
                   </div>
                   <div>
-                    <p className="text-sm font-bold text-zinc-200">Unlimited Messaging & Intro pitches</p>
-                    <p className="text-xs text-zinc-400">No limits on building high-trust partnerships.</p>
+                    <p className="text-sm font-bold text-foreground dark:text-zinc-200">Unlimited Messaging & Intro pitches</p>
+                    <p className="text-xs text-muted-foreground dark:text-zinc-400">No limits on building high-trust partnerships.</p>
                   </div>
                 </div>
                 
                 <div className="flex items-start gap-3">
                   <div className="h-5 w-5 rounded-full bg-emerald-500/10 flex items-center justify-center shrink-0 mt-0.5">
-                    <Check className="h-3 w-3 text-emerald-400" />
+                    <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
                   </div>
                   <div>
-                    <p className="text-sm font-bold text-zinc-200">Full Access to AI Co-founder Tools</p>
-                    <p className="text-xs text-zinc-400">Unlimited candidate compatibility searches & pitches.</p>
+                    <p className="text-sm font-bold text-foreground dark:text-zinc-200">Full Access to AI Co-founder Tools</p>
+                    <p className="text-xs text-muted-foreground dark:text-zinc-400">Unlimited candidate compatibility searches & pitches.</p>
                   </div>
                 </div>
 
                 <div className="flex items-start gap-3">
                   <div className="h-5 w-5 rounded-full bg-emerald-500/10 flex items-center justify-center shrink-0 mt-0.5">
-                    <Check className="h-3 w-3 text-emerald-400" />
+                    <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
                   </div>
                   <div>
-                    <p className="text-sm font-bold text-zinc-200">Unlimited Active Job Listings</p>
-                    <p className="text-xs text-zinc-400">Publish roles and find candidate blueprints directly.</p>
+                    <p className="text-sm font-bold text-foreground dark:text-zinc-200">Unlimited Active Job Listings</p>
+                    <p className="text-xs text-muted-foreground dark:text-zinc-400">Publish roles and find candidate blueprints directly.</p>
                   </div>
                 </div>
               </div>
@@ -109,7 +109,7 @@ export function PaywallModal({
                 </Link>
                 
                 <Link href="/pricing" className="w-full">
-                  <Button variant="ghost" className="w-full h-12 rounded-xl border border-white/5 bg-white/[0.02] hover:bg-white/[0.06] text-zinc-300 hover:text-white font-bold">
+                  <Button variant="ghost" className="w-full h-12 rounded-xl border border-border/80 dark:border-white/5 bg-muted/40 dark:bg-white/[0.02] hover:bg-muted dark:hover:bg-white/[0.06] text-foreground dark:text-zinc-300 font-bold">
                     View All Plans
                   </Button>
                 </Link>

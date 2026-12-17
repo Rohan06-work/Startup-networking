@@ -14,6 +14,12 @@ export interface ProfileSignal {
   linkedin_url?: string | null;
   twitter_handle?: string | null;
   tags?: string[];
+  skills?: string[] | null;
+  lookingFor?: string[];
+  industry?: string | null;
+  preferredTopics?: string[];
+  preferredPostTypes?: string[];
+  likedTokens?: string[];
   preferredSalaryMin?: number | null;
   remotePreference?: RemotePreference;
   lastActiveAt?: Date | null;
@@ -53,8 +59,10 @@ export interface FeedRankingPost {
   likes_count: number;
   comments_count: number;
   reposts_count?: number;
+  views_count?: number;
   created_at: string;
   tags?: string[];
+  ai_stack_tags?: string[];
   author_id?: string;
 }
 
@@ -345,13 +353,22 @@ export class PlatformIntelligenceService {
     now = new Date(),
     baselineEngagementVelocity?: number,
   ): IntelligenceScore[] {
-    const profileTokens = signalTokens(profile.bio, profile.tags);
+    const profileTokens = signalTokens(
+      [profile.bio, profile.industry, ...(profile.lookingFor || [])].filter(Boolean).join(" "),
+      [...(profile.tags || []), ...(profile.skills || []), ...(profile.likedTokens || [])],
+    );
+    const preferredTopicSet = new Set(
+      (profile.preferredTopics || []).map((t) => t.trim().replace(/^#+/, "").toLowerCase()).filter(Boolean),
+    );
+    const preferredTypeSet = new Set(profile.preferredPostTypes || []);
+
     const postSignals = posts.map((post) => {
       const ageHours = Math.max(0.1, (now.getTime() - new Date(post.created_at).getTime()) / 36e5);
       const rawEngagement =
         post.likes_count * 1.2 +
         post.comments_count * 2.5 +
-        (post.reposts_count || 0) * 3.2;
+        (post.reposts_count || 0) * 3.2 +
+        Math.log1p(Math.max(0, post.views_count || 0)) * 0.45;
       return {
         post,
         ageHours,
@@ -378,19 +395,45 @@ export class PlatformIntelligenceService {
           : 0;
 
       const contentQuality = clamp(tokenize(post.content).length / 18, 0, 1);
-      const personalization = jaccard(profileTokens, signalTokens(post.content, post.tags));
-      const typeBoost = post.type === "launch" || post.type === "ai_build" || post.type === "hiring" ? 0.12 : 0;
+      const combinedPostTags = [...(post.tags || []), ...(post.ai_stack_tags || [])];
+      const postTokenSet = signalTokens(post.content, combinedPostTags);
+      const personalization = jaccard(profileTokens, postTokenSet);
 
-      const score = 0.36 * recency + 0.2 * engagement + 0.18 * contentQuality + 0.22 * personalization + typeBoost + trendingBoost;
+      let matchedTopic: string | null = null;
+      let topicMatches = 0;
+      for (const topic of preferredTopicSet) {
+        if (postTokenSet.has(topic) || post.content.toLowerCase().includes(`#${topic}`) || post.content.toLowerCase().includes(topic)) {
+          topicMatches += 1;
+          if (!matchedTopic) matchedTopic = `#${topic}`;
+        }
+      }
+      const topicBoost = preferredTopicSet.size > 0 ? Math.min(0.16, topicMatches * 0.08) : 0;
+
+      const typeBoost =
+        preferredTypeSet.has(post.type)
+          ? 0.14
+          : post.type === "launch" || post.type === "ai_build" || post.type === "hiring"
+          ? 0.1
+          : 0;
+
+      const score =
+        0.34 * recency +
+        0.2 * engagement +
+        0.16 * contentQuality +
+        0.2 * personalization +
+        typeBoost +
+        topicBoost +
+        trendingBoost;
 
       return {
         id: post.id,
         score: roundScore(score),
         author_id: post.author_id,
         reasons: compactReasons([
+          matchedTopic ? `Matches topic ${matchedTopic}` : "",
           recency >= 0.8 ? "Fresh activity" : "",
           trendingBoost > 0 ? "Trending in network" : (engagement >= 0.5 ? "High network engagement" : ""),
-          personalization >= 0.18 ? "Relevant to your interests" : "",
+          personalization >= 0.15 ? "Relevant to your interests" : "",
           typeBoost > 0 ? `${post.type.replace("_", " ")} signal` : "",
         ]),
       };

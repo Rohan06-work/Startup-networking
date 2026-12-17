@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { MessageSquare, X, Send, Sparkles, RefreshCw, AlertTriangle } from "lucide-react";
+import { X, Send, Sparkles, RefreshCw, AlertTriangle } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 
@@ -77,14 +77,15 @@ export function DashboardAIAssistant({ billingTier = "builder" }: { billingTier?
   };
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 font-sans">
+    <div className="fixed bottom-24 right-4 lg:bottom-6 lg:right-6 z-50 font-sans">
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            initial={{ opacity: 0, y: 50, scale: 0.95 }}
+            initial={{ opacity: 0, y: 24, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 50, scale: 0.95 }}
-            className="mb-4 h-[500px] w-[380px] rounded-2xl border border-border/80 bg-card/90 shadow-2xl backdrop-blur-md flex flex-col overflow-hidden"
+            exit={{ opacity: 0, y: 24, scale: 0.96 }}
+            transition={{ duration: 0.18, ease: "easeOut" }}
+            className="mb-4 h-[460px] max-h-[70vh] w-[calc(100vw-2rem)] sm:w-[380px] rounded-2xl border border-border/80 bg-card/95 shadow-2xl backdrop-blur-md flex flex-col overflow-hidden"
           >
             {/* Header */}
             <div className="bg-primary/10 border-b border-border/80 px-4 py-3 flex items-center justify-between">
@@ -99,12 +100,29 @@ export function DashboardAIAssistant({ billingTier = "builder" }: { billingTier?
                   </span>
                 </div>
               </div>
-              <button
-                onClick={() => setIsOpen(false)}
-                className="text-muted-foreground hover:text-foreground transition-colors"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              <div className="flex items-center gap-2">
+                {messages.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMessages([]);
+                      setError(null);
+                    }}
+                    aria-label="Clear conversation"
+                    className="rounded-lg px-2 py-1 text-[10px] font-bold text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                  >
+                    Clear
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setIsOpen(false)}
+                  aria-label="Close AI assistant"
+                  className="text-muted-foreground hover:text-foreground transition-colors p-1 rounded-lg hover:bg-muted"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
             </div>
 
             {/* Message Area */}
@@ -186,10 +204,14 @@ export function DashboardAIAssistant({ billingTier = "builder" }: { billingTier?
       </AnimatePresence>
 
       <button
+        type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="h-12 w-12 rounded-full bg-primary hover:bg-primary/95 text-primary-foreground shadow-2xl flex items-center justify-center transition-all hover:scale-105 active:scale-95 border border-primary/20"
+        aria-label={isOpen ? "Close SyncHub AI Assistant" : "Open SyncHub AI Assistant"}
+        aria-expanded={isOpen}
+        className="inline-flex h-11 items-center gap-2 rounded-full border border-border/80 bg-card/95 px-4 text-xs font-semibold text-foreground shadow-lg backdrop-blur-xl transition-colors hover:border-primary/40 hover:bg-card"
       >
-        <MessageSquare className="h-5 w-5" />
+        <Sparkles className="h-4 w-4 text-primary" />
+        <span className="hidden sm:inline">{isOpen ? "Close AI" : "Ask SyncHub"}</span>
       </button>
     </div>
   );

@@ -314,8 +314,8 @@ export function AiMatchmaker() {
                   <div className="relative group/tooltip flex items-center gap-1 rounded-full bg-blue-500/10 border border-blue-500/20 px-3 py-1 text-xs font-black text-blue-600 dark:text-blue-400 cursor-help select-none">
                     💡 {match.synergyScore}% Synergy
                     
-                    <div className="absolute right-0 bottom-full mb-2 w-52 bg-zinc-950/95 text-white text-[10px] rounded-xl p-3 shadow-2xl border border-zinc-800 opacity-0 pointer-events-none group-hover/tooltip:opacity-100 transition-opacity duration-200 z-50 text-left leading-relaxed font-semibold">
-                      <p className="font-black text-blue-400 flex items-center gap-1">
+                    <div className="absolute right-0 bottom-full mb-2 w-52 bg-card dark:bg-background/80 text-foreground text-[10px] rounded-xl p-3 shadow-2xl border border-border/80 opacity-0 pointer-events-none group-hover/tooltip:opacity-100 transition-opacity duration-200 z-50 text-left leading-relaxed font-semibold">
+                      <p className="font-black text-blue-600 dark:text-blue-400 flex items-center gap-1">
                         Synergy Parameters
                       </p>
                       <p className="text-zinc-400 mt-1 border-t border-zinc-900 pt-1">
@@ -438,7 +438,7 @@ export function AiMatchmaker() {
                       "inline-flex h-9 items-center justify-center gap-1.5 rounded-xl px-4 text-xs font-black shadow-sm transition-all",
                       connectState === "sent"
                         ? "bg-emerald-500/10 border border-emerald-500/20 text-emerald-600"
-                        : "bg-blue-600 hover:bg-blue-700 text-white hover:scale-[1.02]"
+                        : "bg-blue-600 hover:bg-blue-700 text-white font-bold hover:scale-[1.02]"
                     )}
                   >
                     {connectState === "sending" ? (

@@ -2,7 +2,27 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { analyzePitchLocally } from "@/lib/ai/local-pitch-coach";
+import { analyzePitchLocally, polishPitchDescription } from "@/lib/ai/local-pitch-coach";
+
+export async function polishPitchAction(formData: FormData): Promise<{ data: string | null; error: string | null }> {
+  const ideaName = (formData.get("idea_name") as string) || "Startup";
+  const tagline = (formData.get("tagline") as string) || "";
+  const industry = (formData.get("industry") as string) || "AI & SaaS";
+  const description = (formData.get("description") as string) || "";
+
+  if (!description && !tagline) {
+    return { data: null, error: "Please provide an idea name or brief description to polish." };
+  }
+
+  const polished = polishPitchDescription({
+    ideaName,
+    tagline,
+    industry,
+    description: description || tagline,
+  });
+
+  return { data: polished, error: null };
+}
 
 export async function getPitchValidations() {
   const supabase = await createClient();

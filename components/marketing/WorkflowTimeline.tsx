@@ -26,7 +26,7 @@ export function WorkflowTimeline({ items }: WorkflowTimelineProps) {
   const lineHeight = useTransform(scrollYProgress, [0, 1], ["0%", "100%"]);
 
   return (
-    <div ref={containerRef} className="relative grid gap-16 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
+    <div ref={containerRef} className="relative grid gap-16 lg:grid-cols-[0.9fr_1.1fr] lg:items-center" style={{ position: "relative" }}>
       <div>
         <span className="mb-3.5 inline-flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3.5 py-1.5 text-xs font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-widest font-display shadow-sm">
           Operating Loop
@@ -61,7 +61,7 @@ export function WorkflowTimeline({ items }: WorkflowTimelineProps) {
           {items.map((item, idx) => (
             <div key={item.step} className="group relative flex gap-6 sm:gap-8 items-start pl-8">
               {/* Step bubble */}
-              <div className="absolute -left-3.5 top-0 flex h-7 w-7 items-center justify-center rounded-full bg-slate-900 dark:bg-zinc-950 border-2 border-indigo-500 text-indigo-500 font-display text-[10px] font-black group-hover:scale-110 group-hover:border-indigo-400 group-hover:text-indigo-400 transition-all duration-300 z-20 shadow-md">
+              <div className="absolute -left-3.5 top-0 flex h-7 w-7 items-center justify-center rounded-full bg-muted/60 dark:bg-slate-900 dark:bg-zinc-950 border-2 border-indigo-500 text-indigo-500 font-display text-[10px] font-black group-hover:scale-110 group-hover:border-indigo-400 group-hover:text-indigo-400 transition-all duration-300 z-20 shadow-md">
                 {item.step}
                 {/* Micro outer pulsing ring */}
                 <div className="absolute inset-0 rounded-full border border-indigo-500/30 scale-125 opacity-0 group-hover:opacity-100 group-hover:scale-150 transition-all duration-500" />

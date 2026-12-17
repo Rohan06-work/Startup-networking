@@ -5,8 +5,9 @@ import {
   evaluateInvestorAnswer,
   getOpeningInvestorQuestion,
   analyzeAnswerQuality,
+  polishPitchDescription,
 } from "@/lib/ai/local-pitch-coach";
-import { SYNDICATE_MEMBERS } from "@/lib/data/pitch-simulator.data";
+import { SYNDICATE_MEMBERS, PITCH_PRESETS } from "@/lib/data/pitch-simulator.data";
 import type { CoachingSession } from "@/lib/data/pitch-simulator.data";
 
 const pitch = {
@@ -143,5 +144,37 @@ describe("local pitch coach", () => {
     expect(competitors).toHaveLength(4);
     expect(competitors.at(-1)?.name).toBe("TracePilot");
     expect(competitors.every(({ x, y }) => x >= 0 && x <= 100 && y >= 0 && y <= 100)).toBe(true);
+  });
+
+  it("polishes vague pitches into high-conviction institutional investor narratives", () => {
+    const polished = polishPitchDescription({
+      ideaName: "QuickAI",
+      tagline: "AI for work",
+      industry: "Enterprise AI",
+      description: "We are making a tool that helps workers do tasks faster with AI.",
+    });
+
+    expect(typeof polished).toBe("string");
+    expect(polished.length).toBeGreaterThan(60);
+    expect(polished).toContain("QuickAI");
+    expect(polished).toMatch(/automated|platform|workflow|pilot/i);
+  });
+
+  it("provides comprehensive readiness checklist and objection handlers in local analysis", () => {
+    const analysis = analyzePitchLocally(pitch);
+
+    expect(analysis.feedback.readiness_checklist).toBeDefined();
+    expect(analysis.feedback.readiness_checklist?.length).toBeGreaterThanOrEqual(4);
+    expect(analysis.feedback.objections_and_handlers).toBeDefined();
+    expect(analysis.feedback.objections_and_handlers?.length).toBeGreaterThanOrEqual(3);
+    expect(analysis.feedback.elevator_pitch).toBeTruthy();
+  });
+
+  it("contains curated, diverse pitch presets with full venture attributes", () => {
+    expect(PITCH_PRESETS.length).toBeGreaterThanOrEqual(4);
+    const tracePilot = PITCH_PRESETS.find((p) => p.name === "TracePilot");
+    expect(tracePilot).toBeDefined();
+    expect(tracePilot?.stage).toBe("Seed");
+    expect(tracePilot?.description).toContain("TracePilot");
   });
 });

@@ -37,7 +37,7 @@ export function CreateEventForm() {
       <input name="meeting_url" type="url" placeholder="Meeting URL (optional)" className={fieldClass} />
       <input name="location" placeholder="Location (optional)" className={`${fieldClass} sm:col-span-2`} />
       <input type="hidden" name="status" value="published" />
-      <button className="min-h-11 rounded-xl bg-blue-600 px-5 text-sm font-black text-white sm:col-span-2">
+      <button className="min-h-11 rounded-xl bg-blue-600 px-5 text-sm font-black text-white sm:col-span-2 shadow-sm hover:bg-blue-700 transition-colors">
         Publish event
       </button>
     </form>

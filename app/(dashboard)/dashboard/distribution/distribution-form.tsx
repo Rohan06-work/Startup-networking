@@ -24,7 +24,7 @@ export function DistributionForm({ startups }: { startups: StartupOption[] }) {
   return (
     <form
       action={formAction}
-      className="mt-6 space-y-5 rounded-[2rem] border border-white/20 dark:border-white/10 bg-white/40 dark:bg-zinc-900/40 p-6 backdrop-blur-xl shadow-xl text-left"
+      className="mt-6 space-y-5 rounded-[2rem] border border-white/20 dark:border-white/10 bg-white/40 dark:bg-card/40 p-6 backdrop-blur-xl shadow-xl text-left"
     >
       <div className="flex items-center gap-2 border-b border-white/10 pb-3 mb-4">
         <Send className="h-4.5 w-4.5 text-blue-500" />
@@ -73,7 +73,7 @@ export function DistributionForm({ startups }: { startups: StartupOption[] }) {
 
         <div className="space-y-1.5">
           <label className="text-[10px] font-black uppercase text-muted-foreground flex items-center gap-1.5 px-1">
-            <Building2 className="h-3.5 w-3.5 text-amber-555" /> Target Startup
+            <Building2 className="h-3.5 w-3.5 text-amber-500" /> Target Startup
           </label>
           <select name="startup_id" className={inputCls} defaultValue="">
             <option value="" className="dark:bg-zinc-900">No startup selected</option>

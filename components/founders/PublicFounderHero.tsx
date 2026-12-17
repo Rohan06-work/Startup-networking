@@ -37,7 +37,7 @@ export function PublicFounderHero({
   return (
     <section
       onMouseMove={handleMouseMove}
-      className="glow-card-container mb-10 rounded-3xl border border-white/40 bg-white/30 p-6 sm:p-8 md:p-10 shadow-[0_8px_30px_rgb(0,0,0,0.02)] backdrop-blur-2xl dark:border-zinc-800/40 dark:bg-zinc-900/30 relative overflow-hidden group transition-all duration-300"
+      className="glow-card-container mb-10 rounded-3xl border border-white/40 bg-white/30 p-6 sm:p-8 md:p-10 shadow-[0_8px_30px_rgb(0,0,0,0.02)] backdrop-blur-2xl dark:border-border/60 dark:bg-card/30 relative overflow-hidden group transition-all duration-300"
     >
       <div className="glow-card-bg" />
       
@@ -88,7 +88,7 @@ export function PublicFounderHero({
                 title={`${displayName} on StartupSync`}
                 path={`/founders/${profile.id}`}
                 label="Share founder profile"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white/50 text-slate-550 shadow-sm transition-all hover:scale-105 hover:border-indigo-500/30 hover:bg-indigo-500/5 hover:text-indigo-650 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-zinc-800 dark:bg-zinc-900/50 dark:text-zinc-400 dark:hover:bg-indigo-500/10 dark:hover:text-indigo-400"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white/50 text-slate-550 shadow-sm transition-all hover:scale-105 hover:border-indigo-500/30 hover:bg-indigo-500/5 hover:text-indigo-650 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:border-zinc-800 dark:bg-card/50 dark:text-zinc-400 dark:hover:bg-indigo-500/10 dark:hover:text-indigo-400"
               />
             </div>
           </div>
@@ -140,8 +140,14 @@ function BadgesList({ profile, score }: { profile: any; score: number }) {
         </Badge>
       )}
       {profile.role && (
-        <Badge variant="default" className="rounded-lg px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider bg-slate-900 dark:bg-white text-white dark:text-slate-900 border-0">
+        <Badge variant="default" className="rounded-lg px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider bg-muted/70 dark:bg-zinc-800 text-foreground dark:text-zinc-200 border-0">
           {profile.role}
+        </Badge>
+      )}
+      {profile.reputation_score !== undefined && profile.reputation_score > 0 && (
+        <Badge variant="outline" className="rounded-lg px-2.5 py-0.5 text-[9px] font-black uppercase tracking-wider border-indigo-500/30 text-indigo-600 bg-indigo-500/10 dark:text-indigo-400">
+          <Award className="h-3 w-3 mr-1 inline" />
+          {profile.reputation_score} XP
         </Badge>
       )}
       {profile.open_to_connect && (
@@ -195,7 +201,7 @@ function SocialLinks({ profile }: { profile: any }) {
           target="_blank"
           rel="noopener noreferrer"
           aria-label={label}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white/50 text-slate-550 transition-all hover:scale-105 hover:border-indigo-500/30 hover:bg-indigo-500/5 hover:text-indigo-650 dark:border-zinc-800 dark:bg-zinc-900/50 dark:text-zinc-400 dark:hover:bg-indigo-500/10 dark:hover:text-indigo-400 shadow-sm"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white/50 text-slate-550 transition-all hover:scale-105 hover:border-indigo-500/30 hover:bg-indigo-500/5 hover:text-indigo-650 dark:border-zinc-800 dark:bg-card/50 dark:text-zinc-400 dark:hover:bg-indigo-500/10 dark:hover:text-indigo-400 shadow-sm"
         >
           <Icon className="h-4 w-4" />
         </a>
@@ -224,7 +230,7 @@ function MetricCard({ icon: Icon, label, value, tone }: { icon: any; label: stri
   };
   
   return (
-    <div className="rounded-2xl border border-slate-200/50 bg-white/50 p-3.5 dark:border-zinc-800/50 dark:bg-zinc-900/50 backdrop-blur-md shadow-sm transition-all duration-300 hover:scale-[1.03] hover:border-indigo-500/15">
+    <div className="rounded-2xl border border-slate-200/50 bg-white/50 p-3.5 dark:border-border/50 dark:bg-card/50 backdrop-blur-md shadow-sm transition-all duration-300 hover:scale-[1.03] hover:border-indigo-500/15">
       <div className={`inline-flex p-2 rounded-xl border mb-2 ${tones[tone]}`}>
         <Icon className="h-4 w-4" />
       </div>

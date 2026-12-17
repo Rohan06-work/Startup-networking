@@ -25,6 +25,11 @@ import { getJobsByStartup } from "@/lib/queries/job.queries";
 import { StartupFollowButton } from "@/components/startups/StartupFollowButton";
 import { StartupSynergyWidget } from "@/components/startups/StartupSynergyWidget";
 import { ShareButton } from "@/components/shared/ShareButton";
+import { StartupPartnershipModal } from "@/components/startups/StartupPartnershipModal";
+import { StartupPartnershipSection } from "@/components/startups/StartupPartnershipSection";
+import { StartupProgressFeed } from "@/components/startups/StartupProgressFeed";
+import { getStartupPartnerships } from "@/lib/actions/partnership.actions";
+import { Handshake, Play } from "lucide-react";
 
 interface StartupDetailPageProps {
   params: Promise<{ id: string }>;
@@ -84,6 +89,18 @@ export default async function StartupDetailPage({ params }: StartupDetailPagePro
 
   const milestones = await launchRepository.getMilestones(startup.id);
 
+  let myStartups: any[] = [];
+  if (user) {
+    const { data: userStartups } = await supabase
+      .from("startups")
+      .select("id, name, slug, logo_url")
+      .eq("owner_id", user.id);
+    myStartups = userStartups || [];
+  }
+
+  const isOwner = Boolean(user && startup.owner_id === user.id);
+  const partnerships = await getStartupPartnerships(startup.id);
+
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 dark:bg-[#0A0A0A] selection:bg-blue-500/30">
       <Navbar />
@@ -100,7 +117,7 @@ export default async function StartupDetailPage({ params }: StartupDetailPagePro
           <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
             <Link
               href="/startups"
-              className="inline-flex items-center gap-2 rounded-xl border border-blue-500/10 bg-white/40 px-4 py-2 text-[11px] font-black uppercase tracking-widest text-slate-500 transition-all hover:border-blue-500/30 hover:bg-white/60 hover:text-blue-600 dark:bg-zinc-900/40 dark:text-zinc-400 dark:hover:bg-zinc-900/60 dark:hover:text-blue-400 backdrop-blur-md"
+              className="inline-flex items-center gap-2 rounded-xl border border-blue-500/10 bg-white/40 px-4 py-2 text-[11px] font-black uppercase tracking-widest text-slate-500 transition-all hover:border-blue-500/30 hover:bg-white/60 hover:text-blue-600 dark:bg-card/40 dark:text-zinc-400 dark:hover:bg-card/80 dark:bg-card/60 dark:hover:text-blue-600 dark:text-blue-400 backdrop-blur-md"
             >
               <ArrowRight className="h-3.5 w-3.5 rotate-180" />
               Startup directory
@@ -109,18 +126,18 @@ export default async function StartupDetailPage({ params }: StartupDetailPagePro
               title={`${startup.name} on StartupSync`}
               path={`/startups/${startup.id}`}
               label="Share startup"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200/50 bg-white/50 text-slate-500 shadow-sm transition-all hover:scale-105 hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-zinc-800/50 dark:bg-zinc-900/50 dark:text-zinc-400 dark:hover:text-blue-400"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200/50 bg-white/50 text-slate-500 shadow-sm transition-all hover:scale-105 hover:text-blue-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 dark:border-border/50 dark:bg-card/50 dark:text-zinc-400 dark:hover:text-blue-600 dark:text-blue-400"
             />
           </div>
 
           {/* Hero Profile Card */}
-          <section className="mb-10 rounded-3xl border border-white/50 bg-white/40 p-6 sm:p-8 md:p-10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] backdrop-blur-2xl dark:border-zinc-800/50 dark:bg-zinc-900/40 relative overflow-hidden group">
+          <section className="mb-10 rounded-3xl border border-white/50 bg-white/40 p-6 sm:p-8 md:p-10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] backdrop-blur-2xl dark:border-border/50 dark:bg-card/40 relative overflow-hidden group">
             {/* Inner Glow */}
             <div className="absolute top-0 left-0 w-full h-1/2 bg-gradient-to-b from-blue-500/5 to-transparent dark:from-blue-500/10 opacity-50 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none" />
             
             <div className="grid gap-8 lg:grid-cols-[1fr_300px] lg:items-center relative z-10">
               <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
-                <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-2xl border-4 border-white/60 bg-white shadow-xl dark:border-zinc-800/80 dark:bg-zinc-950 sm:h-36 sm:w-36 group-hover:scale-[1.02] transition-transform duration-500">
+                <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-2xl border-4 border-white/60 bg-white shadow-xl dark:border-border/80 dark:bg-zinc-950 sm:h-36 sm:w-36 group-hover:scale-[1.02] transition-transform duration-500">
                   {startup.logo_url ? (
                     <Image
                       src={cleanImageSrc(startup.logo_url)}
@@ -171,18 +188,25 @@ export default async function StartupDetailPage({ params }: StartupDetailPagePro
                       </Button>
                     )}
                     {startup.website && (
-                      <Button asChild variant="outline" className="rounded-xl border-slate-200/60 bg-white/50 text-slate-600 hover:bg-slate-100 dark:border-zinc-800/60 dark:bg-zinc-900/50 dark:text-zinc-300">
+                      <Button asChild variant="outline" className="rounded-xl border-slate-200/60 bg-white/50 text-slate-600 hover:bg-slate-100 dark:border-border/60 dark:bg-card/50 dark:text-zinc-300">
                         <a href={startup.website} target="_blank" rel="noopener noreferrer">
                           Visit website <ExternalLink className="ml-2 h-4 w-4" />
                         </a>
                       </Button>
                     )}
                     {startup.owner && (
-                      <Button asChild variant="ghost" className="rounded-xl text-slate-600 hover:bg-blue-50 hover:text-blue-600 dark:text-zinc-400 dark:hover:bg-blue-500/10 dark:hover:text-blue-400">
+                      <Button asChild variant="ghost" className="rounded-xl text-slate-600 hover:bg-blue-50 hover:text-blue-600 dark:text-zinc-400 dark:hover:bg-blue-500/10 dark:hover:text-blue-600 dark:text-blue-400">
                         <Link href={`/dashboard/founders/${startup.owner.username}`}>
                           Founder profile <ArrowRight className="ml-2 h-4 w-4" />
                         </Link>
                       </Button>
+                    )}
+                    {!isOwner && (
+                      <StartupPartnershipModal
+                        targetStartupId={startup.id}
+                        targetStartupName={startup.name}
+                        myStartups={myStartups}
+                      />
                     )}
                   </div>
                 </div>
@@ -207,6 +231,26 @@ export default async function StartupDetailPage({ params }: StartupDetailPagePro
                 </p>
               </section>
 
+              {/* Build in Public & Progress Changelog */}
+              <section className={sectionClass}>
+                <StartupProgressFeed
+                  startupId={startup.id}
+                  startupName={startup.name}
+                  isOwner={isOwner}
+                />
+              </section>
+
+              {/* Startup-to-Startup Partnerships & Collaboration Network */}
+              <section className={sectionClass}>
+                <StartupPartnershipSection
+                  startupId={startup.id}
+                  startupName={startup.name}
+                  isOwner={isOwner}
+                  myStartups={myStartups}
+                  initialPartnerships={partnerships}
+                />
+              </section>
+
               <section className={sectionClass}>
                 <SectionHeader eyebrow="Momentum" title="Building in Public" />
                 {milestones.length > 0 ? (
@@ -219,7 +263,7 @@ export default async function StartupDetailPage({ params }: StartupDetailPagePro
                           ? "border-blue-500/30 bg-blue-50 dark:bg-blue-500/10" 
                           : "border-slate-200 bg-white dark:border-zinc-700 dark:bg-zinc-900"
                       )}>
-                        <TrendingUp className={cn("h-4 w-4", idx === 0 ? "text-blue-600 dark:text-blue-400" : "text-slate-400")} />
+                        <TrendingUp className={cn("h-4 w-4", idx === 0 ? "text-blue-600 dark:text-blue-400" : "text-muted-foreground")} />
                       </span>
                       <div>
                         <p className="text-[10px] font-black uppercase tracking-widest text-blue-600 dark:text-blue-400">{formatDate(item.achieved_at || item.created_at)}</p>
@@ -230,8 +274,8 @@ export default async function StartupDetailPage({ params }: StartupDetailPagePro
                   ))}
                   </div>
                 ) : (
-                  <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-slate-50/50 px-5 py-8 text-center dark:border-zinc-800 dark:bg-zinc-900/20">
-                    <TrendingUp className="mx-auto h-7 w-7 text-slate-400" />
+                  <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-slate-50/50 px-5 py-8 text-center dark:border-zinc-800 dark:bg-card/20">
+                    <TrendingUp className="mx-auto h-7 w-7 text-muted-foreground" />
                     <p className="mt-3 text-sm font-bold text-slate-600 dark:text-zinc-300">No milestones shared yet</p>
                     <p className="mt-1 text-xs font-medium text-slate-500 dark:text-zinc-400">Follow this venture to catch its next update.</p>
                   </div>
@@ -243,9 +287,9 @@ export default async function StartupDetailPage({ params }: StartupDetailPagePro
                 {startup.owner ? (
                   <Link
                     href={`/dashboard/founders/${startup.owner.username}`}
-                    className="mt-6 flex items-center gap-5 rounded-2xl border border-slate-200/50 bg-white/40 p-5 transition-all hover:border-blue-500/30 hover:bg-blue-500/5 hover:shadow-md dark:border-zinc-800/50 dark:bg-zinc-900/40"
+                    className="mt-6 flex items-center gap-5 rounded-2xl border border-slate-200/50 bg-white/40 p-5 transition-all hover:border-blue-500/30 hover:bg-blue-500/5 hover:shadow-md dark:border-border/50 dark:bg-card/40"
                   >
-                    <div className="relative h-14 w-14 overflow-hidden rounded-xl border-2 border-white/60 bg-white shadow-sm dark:border-zinc-800/80 dark:bg-zinc-950">
+                    <div className="relative h-14 w-14 overflow-hidden rounded-xl border-2 border-white/60 bg-white shadow-sm dark:border-border/80 dark:bg-zinc-950">
                       {startup.owner.avatar_url ? (
                         <Image
                           src={startup.owner.avatar_url}
@@ -264,7 +308,7 @@ export default async function StartupDetailPage({ params }: StartupDetailPagePro
                       <p className="font-display text-lg font-black text-slate-900 dark:text-white">{startup.owner.full_name || startup.owner.username}</p>
                       <p className="text-sm font-semibold text-slate-500 dark:text-zinc-400">Founder</p>
                     </div>
-                    <ArrowRight className="h-4 w-4 text-slate-400" />
+                    <ArrowRight className="h-4 w-4 text-muted-foreground" />
                   </Link>
                 ) : (
                   <p className="mt-5 text-sm font-semibold text-slate-500">No founder profile linked yet.</p>
@@ -273,6 +317,24 @@ export default async function StartupDetailPage({ params }: StartupDetailPagePro
             </div>
 
             <aside className="space-y-6 lg:sticky lg:top-28 lg:self-start">
+              {startup.website && (
+                <section className={sideClass}>
+                  <SectionHeader eyebrow="Product" title="Live Sandbox" compact />
+                  <div className="mt-4 rounded-2xl border border-blue-500/20 bg-blue-500/5 p-4 text-center">
+                    <p className="text-xs text-muted-foreground mb-3">
+                      Experience the live production application and test the product workflow.
+                    </p>
+                    <Button asChild size="sm" className="w-full rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-xs shadow-md shadow-blue-500/20">
+                      <a href={startup.website} target="_blank" rel="noopener noreferrer">
+                        <Play className="h-3.5 w-3.5 mr-1.5 fill-current" />
+                        Launch Live App
+                        <ExternalLink className="h-3.5 w-3.5 ml-1.5" />
+                      </a>
+                    </Button>
+                  </div>
+                </section>
+              )}
+
               {user ? (
                 matchResult && currentUserProfile && (
                   <StartupSynergyWidget
@@ -304,22 +366,22 @@ export default async function StartupDetailPage({ params }: StartupDetailPagePro
                       <Link
                         key={job.id}
                         href={`/dashboard/jobs/${job.id}`}
-                        className="group block rounded-2xl border border-slate-200/50 bg-white/40 p-4 transition-all hover:border-emerald-500/30 hover:bg-emerald-500/5 hover:shadow-md dark:border-zinc-800/50 dark:bg-zinc-900/40"
+                        className="group block rounded-2xl border border-slate-200/50 bg-white/40 p-4 transition-all hover:border-emerald-500/30 hover:bg-emerald-500/5 hover:shadow-md dark:border-border/50 dark:bg-card/40"
                       >
-                        <p className="font-display font-black text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">{job.title}</p>
+                        <p className="font-display font-black text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-600 dark:text-emerald-400 transition-colors">{job.title}</p>
                         <p className="mt-1 text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-zinc-400">
                           {job.type} / {job.is_remote ? "Remote" : job.location || "Onsite"}
                         </p>
                       </Link>
                     ))
                   ) : (
-                    <div className="flex flex-col items-center justify-center py-6 rounded-2xl border border-dashed border-slate-300 dark:border-zinc-800 bg-slate-50/50 dark:bg-zinc-900/20">
+                    <div className="flex flex-col items-center justify-center py-6 rounded-2xl border border-dashed border-slate-300 dark:border-zinc-800 bg-slate-50/50 dark:bg-card/20">
                       <p className="text-sm font-bold text-slate-500">No open roles currently listed.</p>
                     </div>
                   )}
                 </div>
                 {jobs.length > 0 && (
-                  <Button asChild variant="outline" className="mt-5 w-full rounded-xl border-slate-200/80 bg-white/50 text-slate-700 hover:bg-slate-100 dark:border-zinc-800/80 dark:bg-zinc-900/50 dark:text-zinc-300 font-bold">
+                  <Button asChild variant="outline" className="mt-5 w-full rounded-xl border-slate-200/80 bg-white/50 text-slate-700 hover:bg-slate-100 dark:border-border/80 dark:bg-card/50 dark:text-zinc-300 font-bold">
                     <Link href="/jobs">Explore jobs</Link>
                   </Button>
                 )}
@@ -330,7 +392,7 @@ export default async function StartupDetailPage({ params }: StartupDetailPagePro
                 <div className="mt-5 flex flex-wrap gap-2">
                   {startup.tags?.length ? (
                     startup.tags.map((t: any) => (
-                      <Badge key={t.id} variant="outline" className="rounded-lg px-2.5 py-1 text-[10px] font-bold border-slate-200 dark:border-zinc-800 bg-white/50 dark:bg-zinc-900/50">
+                      <Badge key={t.id} variant="outline" className="rounded-lg px-2.5 py-1 text-[10px] font-bold border-slate-200 dark:border-zinc-800 bg-white/50 dark:bg-card/50">
                         {t.name}
                       </Badge>
                     ))
@@ -348,8 +410,8 @@ export default async function StartupDetailPage({ params }: StartupDetailPagePro
   );
 }
 
-const sectionClass = "rounded-3xl border border-white/40 bg-white/30 p-6 sm:p-8 backdrop-blur-2xl shadow-sm dark:border-zinc-800/50 dark:bg-zinc-900/30 transition-all hover:bg-white/40 dark:hover:bg-zinc-900/50";
-const sideClass = "rounded-3xl border border-white/40 bg-white/30 p-6 backdrop-blur-2xl shadow-sm dark:border-zinc-800/50 dark:bg-zinc-900/30";
+const sectionClass = "rounded-3xl border border-white/40 bg-white/30 p-6 sm:p-8 backdrop-blur-2xl shadow-sm dark:border-border/50 dark:bg-card/30 transition-all hover:bg-white/40 dark:hover:bg-card/80 dark:bg-card/50";
+const sideClass = "rounded-3xl border border-white/40 bg-white/30 p-6 backdrop-blur-2xl shadow-sm dark:border-border/50 dark:bg-card/30";
 
 function SectionHeader({ eyebrow, title, compact = false }: { eyebrow: string; title: string; compact?: boolean }) {
   return (
@@ -374,7 +436,7 @@ function Metric({ icon: Icon, label, value, tone }: { icon: any; label: string; 
   };
   
   return (
-    <div className="rounded-2xl border border-slate-200/50 bg-white/50 p-3.5 dark:border-zinc-800/50 dark:bg-zinc-900/50 backdrop-blur-md shadow-sm transition-transform hover:scale-105">
+    <div className="rounded-2xl border border-slate-200/50 bg-white/50 p-3.5 dark:border-border/50 dark:bg-card/50 backdrop-blur-md shadow-sm transition-transform hover:scale-105">
       <div className={cn("inline-flex p-2 rounded-xl border mb-2", tones[tone])}>
         <Icon className="h-4 w-4" />
       </div>

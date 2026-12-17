@@ -181,10 +181,10 @@ export function UserBlogManager({ initialBlogs, userId, autoCreate = false }: Us
     <div className="space-y-6">
       {/* Header */}
       <header className="mb-4">
-        <p className="inline-flex items-center gap-2 rounded-full border border-blue-500/20 bg-blue-500/10 px-3 py-1 text-xs font-bold uppercase tracking-widest text-blue-400">
+        <p className="inline-flex items-center gap-2 rounded-full border border-blue-500/20 bg-blue-500/10 px-3 py-1 text-xs font-bold uppercase tracking-widest text-blue-600 dark:text-blue-400">
           <BookOpen className="h-3.5 w-3.5" /> Blog Dashboard
         </p>
-        <h1 className="mt-3 text-4xl font-bold text-white">Manage Your Articles</h1>
+        <h1 className="mt-3 text-4xl font-bold text-foreground">Manage Your Articles</h1>
         <p className="text-muted-foreground mt-2">
           Compose, edit, and track real-time view counts of your startup posts.
         </p>
@@ -248,7 +248,7 @@ export function UserBlogManager({ initialBlogs, userId, autoCreate = false }: Us
               </p>
               <button
                 onClick={() => setActiveTab("create")}
-                className="mt-6 inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-white hover:bg-primary/95 transition-all"
+                className="mt-6 inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-foreground hover:bg-primary/95 transition-all"
               >
                 <PlusCircle className="h-4.5 w-4.5" /> Write Your First Post
               </button>
@@ -313,7 +313,7 @@ export function UserBlogManager({ initialBlogs, userId, autoCreate = false }: Us
       {activeTab === "create" && (
         <form onSubmit={handleSubmit} className="space-y-6 rounded-2xl border border-border/80 bg-card/85 p-6 shadow-soft text-left">
           <div className="flex items-center justify-between border-b border-border/20 pb-4">
-            <h3 className="text-xl font-bold text-white flex items-center gap-2">
+            <h3 className="text-xl font-bold text-foreground flex items-center gap-2">
               <PlusCircle className="h-5.5 w-5.5 text-primary" />
               {editId ? "Edit Article Details" : "Compose New Article"}
             </h3>
@@ -340,7 +340,7 @@ export function UserBlogManager({ initialBlogs, userId, autoCreate = false }: Us
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <div className="md:col-span-2 space-y-2">
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-400">Title *</label>
+              <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Title *</label>
               <input 
                 type="text"
                 required
@@ -352,7 +352,7 @@ export function UserBlogManager({ initialBlogs, userId, autoCreate = false }: Us
             </div>
             
             <div className="space-y-2">
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-400">Category *</label>
+              <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Category *</label>
               <select 
                 value={category}
                 onChange={e => setCategory(e.target.value)}
@@ -366,7 +366,7 @@ export function UserBlogManager({ initialBlogs, userId, autoCreate = false }: Us
           </div>
 
           <div className="space-y-2">
-            <label className="text-xs font-bold uppercase tracking-wider text-slate-400">Excerpt / Short Summary *</label>
+            <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Excerpt / Short Summary *</label>
             <input 
               type="text"
               required
@@ -379,7 +379,7 @@ export function UserBlogManager({ initialBlogs, userId, autoCreate = false }: Us
 
           <div className="space-y-2">
             <div className="flex justify-between items-center">
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-400">Body Content *</label>
+              <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Body Content *</label>
               <span className="text-[10px] text-muted-foreground flex items-center gap-1">
                 <Clock className="h-3.5 w-3.5" /> Read Time: {getReadTime()}
               </span>
@@ -410,7 +410,7 @@ export function UserBlogManager({ initialBlogs, userId, autoCreate = false }: Us
             <button 
               type="submit"
               disabled={isPending}
-              className="flex-1 rounded-xl bg-primary py-3 text-sm font-semibold text-white hover:bg-primary/95 transition-all flex items-center justify-center gap-2 disabled:opacity-50 shadow-lg shadow-blue-500/10"
+              className="flex-1 rounded-xl bg-primary py-3 text-sm font-semibold text-white hover:bg-primary/95 transition-all flex items-center justify-center gap-2 disabled:opacity-50 shadow-lg shadow-blue-500/10 cursor-pointer"
             >
               {isPending ? (
                 <>

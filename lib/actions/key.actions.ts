@@ -102,17 +102,24 @@ export async function saveUserKeys(formData: FormData): Promise<ActionResult<Use
 }
 
 
-export async function getEffectiveGeminiApiKey(userId: string): Promise<string | null> {
+export async function getEffectiveGeminiApiKey(userId?: string): Promise<string | null> {
   if (process.env.GEMINI_API_KEY) return process.env.GEMINI_API_KEY;
 
   try {
     const supabase = await createClient();
+    let effectiveId = userId;
+    if (!effectiveId) {
+      const { data: { user } } = await supabase.auth.getUser();
+      effectiveId = user?.id;
+    }
+    if (!effectiveId) return null;
+
     const queryBuilder = (supabase as any).from("user_api_keys");
     if (!queryBuilder || typeof queryBuilder.select !== "function") return null;
 
     const { data } = await queryBuilder
       .select("gemini_api_key")
-      .eq("user_id", userId)
+      .eq("user_id", effectiveId)
       .maybeSingle();
 
     return data?.gemini_api_key || null;
@@ -122,17 +129,24 @@ export async function getEffectiveGeminiApiKey(userId: string): Promise<string |
   }
 }
 
-export async function getEffectiveOpenAiApiKey(userId: string): Promise<string | null> {
+export async function getEffectiveOpenAiApiKey(userId?: string): Promise<string | null> {
   if (process.env.OPENAI_API_KEY) return process.env.OPENAI_API_KEY;
 
   try {
     const supabase = await createClient();
+    let effectiveId = userId;
+    if (!effectiveId) {
+      const { data: { user } } = await supabase.auth.getUser();
+      effectiveId = user?.id;
+    }
+    if (!effectiveId) return null;
+
     const queryBuilder = (supabase as any).from("user_api_keys");
     if (!queryBuilder || typeof queryBuilder.select !== "function") return null;
 
     const { data } = await queryBuilder
       .select("openai_api_key")
-      .eq("user_id", userId)
+      .eq("user_id", effectiveId)
       .maybeSingle();
 
     return data?.openai_api_key || null;

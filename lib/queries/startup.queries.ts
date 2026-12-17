@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { createCachedQuery, handleQueryError } from "@/lib/supabase/query-utils";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database.types";
 import type { QueryData } from "@supabase/supabase-js";
@@ -37,9 +38,9 @@ function normalizeStartup(startup: StartupRow): StartupWithOwner {
   } as unknown as StartupWithOwner;
 }
 
-export async function getStartups(
+export const getStartups = createCachedQuery(async (
   filters: FilterParams = {}
-): Promise<PaginatedResult<StartupWithOwner>> {
+): Promise<PaginatedResult<StartupWithOwner>> => {
   const supabase = await createClient();
   const { search, industry, stage, page = 1, limit = 20 } = filters;
   const from = (page - 1) * limit;
@@ -58,18 +59,18 @@ export async function getStartups(
   if (stage) query = query.eq("stage", stage);
 
   const { data, error, count } = await query;
-  if (error) throw new Error(error.message);
+  if (error) handleQueryError(error, "fetch startups");
 
   return {
     data: (data || []).map(normalizeStartup),
     count: count ?? 0,
     hasMore: from + limit < (count ?? 0),
   };
-}
+});
 
-export async function getStartupBySlug(
+export const getStartupBySlug = createCachedQuery(async (
   slug: string
-): Promise<StartupWithOwner | null> {
+): Promise<StartupWithOwner | null> => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("startups")
@@ -77,13 +78,14 @@ export async function getStartupBySlug(
     .eq("slug", slug)
     .single();
 
-  if (error || !data) return null;
+  if (error && error.code !== "PGRST116") handleQueryError(error, "fetch startup by slug");
+  if (!data) return null;
   return normalizeStartup(data);
-}
+});
 
-export async function getStartupById(
+export const getStartupById = createCachedQuery(async (
   id: string
-): Promise<StartupWithOwner | null> {
+): Promise<StartupWithOwner | null> => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("startups")
@@ -91,30 +93,33 @@ export async function getStartupById(
     .eq("id", id)
     .single();
 
-  if (error || !data) return null;
+  if (error && error.code !== "PGRST116") handleQueryError(error, "fetch startup by id");
+  if (!data) return null;
   return normalizeStartup(data);
-}
+});
 
-export async function getStartupsByOwner(ownerId: string) {
+export const getStartupsByOwner = createCachedQuery(async (ownerId: string) => {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("startups")
     .select("id, slug, name, logo_url, stage, is_published, created_at")
     .eq("owner_id", ownerId)
     .order("created_at", { ascending: false });
+  if (error) handleQueryError(error, "fetch startups by owner");
   return data ?? [];
-}
+});
 
-export async function checkSlugAvailability(
+export const checkSlugAvailability = createCachedQuery(async (
   slug: string,
   excludeId?: string
-): Promise<boolean> {
+): Promise<boolean> => {
   const supabase = await createClient();
   let query = supabase
     .from("startups")
     .select("id")
     .eq("slug", slug);
   if (excludeId) query = query.neq("id", excludeId);
-  const { data } = await query.maybeSingle();
+  const { data, error } = await query.maybeSingle();
+  if (error && error.code !== "PGRST116") handleQueryError(error, "check slug availability");
   return !data;
-}
+});

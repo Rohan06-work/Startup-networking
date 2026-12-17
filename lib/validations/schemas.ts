@@ -60,6 +60,7 @@ export const applicationSchema = z.object({
 });
 
 export const profileSchema = z.object({
+  role: z.enum(["founder", "investor", "candidate"]).optional(),
   full_name: z.string().min(2).max(80).optional(),
   username: z
     .string()

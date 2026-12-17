@@ -115,7 +115,7 @@ export function AdminSubscriptionManager({
         <div className="lg:col-span-2 rounded-2xl border border-border/80 bg-card/85 p-6 backdrop-blur text-left flex flex-col justify-between h-[560px]">
           <div className="w-full">
             <div className="mb-5">
-              <h3 className="text-lg font-bold text-white flex items-center gap-2">
+              <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
                 <Search className="h-5 w-5 text-brand-400" />
                 Search Account Database
               </h3>
@@ -157,14 +157,14 @@ export function AdminSubscriptionManager({
                   }`}
                 >
                   <div className="max-w-[70%] min-w-0">
-                    <p className="text-xs font-bold text-white truncate flex items-center gap-1.5">
+                    <p className="text-xs font-bold text-foreground truncate flex items-center gap-1.5">
                       {u.full_name || u.username}
                       <span className={`inline-flex items-center rounded-full px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider ${
                         u.billing_tier === "recruiter"
                           ? "bg-purple-500/10 border border-purple-500/20 text-purple-400"
                           : u.billing_tier === "founder"
-                          ? "bg-blue-500/10 border border-blue-500/20 text-blue-400"
-                          : "bg-slate-500/10 border border-slate-500/20 text-slate-400"
+                          ? "bg-blue-500/10 border border-blue-500/20 text-blue-600 dark:text-blue-400"
+                          : "bg-slate-500/10 border border-slate-500/20 text-muted-foreground"
                       }`}>
                         {u.billing_tier || "builder"}
                       </span>
@@ -210,8 +210,8 @@ export function AdminSubscriptionManager({
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <h4 className="text-sm font-bold text-white truncate">{editingUser.full_name || editingUser.username}</h4>
-                      <span className="inline-flex items-center gap-0.5 rounded border border-emerald-500/25 bg-emerald-500/10 px-1 py-0.2 text-[8px] font-black text-emerald-400 uppercase tracking-widest">
+                      <h4 className="text-sm font-bold text-foreground truncate">{editingUser.full_name || editingUser.username}</h4>
+                      <span className="inline-flex items-center gap-0.5 rounded border border-emerald-500/25 bg-emerald-500/10 px-1.5 py-0.5 text-[8px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-widest">
                         <ShieldCheck className="h-2.5 w-2.5" /> Verified
                       </span>
                     </div>
@@ -228,7 +228,7 @@ export function AdminSubscriptionManager({
                   <div className="rounded-xl border border-border/40 bg-background/35 p-3">
                     <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest">AI Queries Used</p>
                     <div className="flex items-baseline gap-1 mt-1">
-                      <span className="text-lg font-black text-white">4</span>
+                      <span className="text-lg font-black text-foreground">4</span>
                       <span className="text-[10px] text-muted-foreground">/ 10 max</span>
                     </div>
                     <div className="w-full bg-border/40 h-1 rounded-full mt-2">
@@ -238,18 +238,18 @@ export function AdminSubscriptionManager({
                   <div className="rounded-xl border border-border/40 bg-background/35 p-3">
                     <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest">Pitch Runs</p>
                     <div className="flex items-baseline gap-1 mt-1">
-                      <span className="text-lg font-black text-emerald-400">3</span>
-                      <span className="text-[10px] text-emerald-400">Runs</span>
+                      <span className="text-lg font-black text-emerald-600 dark:text-emerald-400">3</span>
+                      <span className="text-[10px] text-emerald-600 dark:text-emerald-400">Runs</span>
                     </div>
                     <span className="text-[8px] text-emerald-500/80 block mt-1.5 font-bold">100% Score rating</span>
                   </div>
                   <div className="rounded-xl border border-border/40 bg-background/35 p-3">
                     <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest">Network Score</p>
                     <div className="flex items-baseline gap-1 mt-1">
-                      <span className="text-lg font-black text-blue-400">92</span>
+                      <span className="text-lg font-black text-blue-600 dark:text-blue-400">92</span>
                       <span className="text-[10px] text-muted-foreground">percentile</span>
                     </div>
-                    <span className="text-[8px] text-blue-400 block mt-1.5 font-bold">Top 8% networker</span>
+                    <span className="text-[8px] text-blue-600 dark:text-blue-400 block mt-1.5 font-bold">Top 8% networker</span>
                   </div>
                 </div>
 
@@ -265,7 +265,7 @@ export function AdminSubscriptionManager({
                       onClick={() => applyPreset("founder", "gifted", 3)}
                       className="text-left rounded-xl border border-blue-500/20 bg-blue-500/5 hover:bg-blue-500/10 p-2.5 transition-colors cursor-pointer"
                     >
-                      <p className="text-[10px] font-bold text-blue-400">Founder 3Mo</p>
+                      <p className="text-[10px] font-bold text-blue-600 dark:text-blue-400">Founder 3Mo</p>
                       <p className="text-[8px] text-muted-foreground mt-0.5">Gift 90d Access</p>
                     </button>
                     <button
@@ -281,7 +281,7 @@ export function AdminSubscriptionManager({
                       onClick={() => applyPreset("founder", "lifetime", "lifetime")}
                       className="text-left rounded-xl border border-emerald-500/20 bg-emerald-500/5 hover:bg-emerald-500/10 p-2.5 transition-colors cursor-pointer"
                     >
-                      <p className="text-[10px] font-bold text-emerald-400">Founder Lftm</p>
+                      <p className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">Founder Lftm</p>
                       <p className="text-[8px] text-muted-foreground mt-0.5">No expiry</p>
                     </button>
                     <button
@@ -355,11 +355,11 @@ export function AdminSubscriptionManager({
                 {message && (
                   <div className={`p-3 rounded-xl border text-[11px] flex items-start gap-2 ${
                     message.type === "success" 
-                      ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-400" 
+                      ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400" 
                       : "bg-red-500/10 border-red-500/30 text-red-400"
                   }`}>
                     {message.type === "success" ? (
-                      <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-emerald-400" />
+                      <CheckCircle2 className="h-4 w-4 shrink-0 mt-0.5 text-emerald-600 dark:text-emerald-400" />
                     ) : (
                       <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-red-400" />
                     )}
@@ -393,7 +393,7 @@ export function AdminSubscriptionManager({
           ) : (
             <div className="text-center py-36 text-muted-foreground border border-dashed border-border/80 rounded-2xl bg-background/25 flex flex-col items-center justify-center">
               <CreditCard className="h-10 w-10 text-muted-foreground/30 mb-3" />
-              <p className="text-xs font-bold text-white">Interactive Profile Override HUD</p>
+              <p className="text-xs font-bold text-foreground">Interactive Profile Override HUD</p>
               <p className="text-[10px] text-muted-foreground/80 mt-1 max-w-[240px] leading-relaxed mx-auto">
                 Search and load any developer or recruiter profile on the left to override Stripe identifiers and execute subscription giveaways.
               </p>

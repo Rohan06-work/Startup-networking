@@ -43,7 +43,6 @@ export function useRealtimeMessages(
             filter: `thread_id=eq.${threadId}`,
           },
           (payload) => {
-            console.log("Realtime message event received:", payload.eventType, payload.new);
             if (payload.eventType === "INSERT" && active) {
               onNewMessage(payload.new as Message);
             } else if (payload.eventType === "UPDATE" && active) {
@@ -55,16 +54,13 @@ export function useRealtimeMessages(
           "broadcast",
           { event: "read_receipt" },
           ({ payload }) => {
-            console.log("Realtime read receipt broadcast received from:", payload.readerId);
             if (active) {
               onReadReceipt(payload.readerId);
             }
           }
         );
 
-      channel.subscribe((status) => {
-        console.log(`Realtime messages subscription status: ${status} for thread: ${threadId}`);
-      });
+      channel.subscribe();
 
       channelRef.current = channel;
     };

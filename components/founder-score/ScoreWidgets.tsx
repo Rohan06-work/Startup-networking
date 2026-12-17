@@ -45,7 +45,7 @@ export function getTier(score: number): TierConfig {
     return {
       label: "Builder",
       color: "text-cyan-650 dark:text-cyan-400",
-      ring: "stroke-cyan-650 dark:stroke-cyan-455",
+      ring: "stroke-cyan-600 dark:stroke-cyan-400",
       glow: "shadow-[0_0_40px_rgba(6,182,212,0.25)] dark:shadow-[0_0_60px_rgba(34,211,238,0.25)]",
       bg: "from-cyan-500/15 to-blue-500/5",
       borderColor: "border-cyan-500/20 dark:border-cyan-400/20",
@@ -57,7 +57,7 @@ export function getTier(score: number): TierConfig {
     return {
       label: "Hustler",
       color: "text-emerald-650 dark:text-emerald-400",
-      ring: "stroke-emerald-650 dark:stroke-emerald-455",
+      ring: "stroke-emerald-600 dark:stroke-emerald-400",
       glow: "shadow-[0_0_40px_rgba(16,185,129,0.25)] dark:shadow-[0_0_50px_rgba(52,211,153,0.25)]",
       bg: "from-emerald-500/15 to-teal-500/5",
       borderColor: "border-emerald-500/20 dark:border-emerald-400/20",
@@ -68,7 +68,7 @@ export function getTier(score: number): TierConfig {
   return {
     label: "Seed",
     color: "text-slate-500 dark:text-slate-400",
-    ring: "stroke-slate-500 dark:stroke-slate-455",
+    ring: "stroke-slate-500 dark:stroke-slate-400",
     glow: "shadow-none",
     bg: "from-slate-500/10 to-slate-600/5",
     borderColor: "border-slate-500/15 dark:border-slate-500/15",
@@ -160,22 +160,22 @@ export function BreakdownCard({
     blue: {
       text: "text-blue-650 dark:text-blue-400",
       border: "border-blue-500/10 dark:border-blue-900/30",
-      fill: "bg-blue-600 dark:bg-blue-450",
+      fill: "bg-blue-600 dark:bg-blue-400",
     },
     violet: {
       text: "text-violet-650 dark:text-violet-400",
       border: "border-violet-500/10 dark:border-violet-900/30",
-      fill: "bg-violet-600 dark:bg-violet-455",
+      fill: "bg-violet-600 dark:bg-violet-400",
     },
     amber: {
       text: "text-amber-650 dark:text-amber-400",
       border: "border-amber-500/10 dark:border-amber-900/30",
-      fill: "bg-amber-600 dark:bg-amber-450",
+      fill: "bg-amber-600 dark:bg-amber-400",
     },
     emerald: {
       text: "text-emerald-650 dark:text-emerald-400",
       border: "border-emerald-500/10 dark:border-emerald-900/30",
-      fill: "bg-emerald-600 dark:bg-emerald-450",
+      fill: "bg-emerald-600 dark:bg-emerald-400",
     },
     orange: {
       text: "text-orange-650 dark:text-orange-400",
@@ -188,7 +188,7 @@ export function BreakdownCard({
     <div
       className={cn(
         "relative overflow-hidden rounded-3xl border p-5 transition-all duration-500",
-        "bg-white/40 dark:bg-zinc-900/30 hover:-translate-y-1 hover:border-blue-500/20 hover:shadow-[0_16px_36px_-24px_rgba(37,99,235,0.12)] flex flex-col justify-between h-full border-border/60"
+        "bg-white/40 dark:bg-card/30 hover:-translate-y-1 hover:border-blue-500/20 hover:shadow-[0_16px_36px_-24px_rgba(37,99,235,0.12)] flex flex-col justify-between h-full border-border/60"
       )}
     >
       <div className="flex items-start justify-between gap-3">
@@ -241,7 +241,7 @@ export function QuickAction({
       href={href}
       className={cn(
         "group flex items-center justify-between gap-4 rounded-2xl border border-border/80 p-5 transition-all duration-300 hover:-translate-y-0.5",
-        "bg-white/40 dark:bg-zinc-900/30 hover:bg-white/60 dark:hover:bg-zinc-900/60 hover:border-blue-500/25"
+        "bg-white/40 dark:bg-card/30 hover:bg-white/60 dark:hover:bg-card/80 dark:bg-card/60 hover:border-blue-500/25"
       )}
     >
       <div className="flex items-center gap-4 text-left">
@@ -249,7 +249,7 @@ export function QuickAction({
           <Icon className="h-5 w-5" />
         </div>
         <div>
-          <p className="text-sm font-black text-slate-850 dark:text-zinc-150 group-hover:text-blue-650 dark:group-hover:text-blue-400 transition-colors">{label}</p>
+          <p className="text-sm font-black text-slate-850 dark:text-zinc-150 group-hover:text-blue-650 dark:group-hover:text-blue-600 dark:text-blue-400 transition-colors">{label}</p>
           <p className="text-xs font-semibold text-muted-foreground mt-0.5">{sub}</p>
         </div>
       </div>

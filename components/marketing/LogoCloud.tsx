@@ -1,41 +1,41 @@
 "use client";
 
-import { motion } from "framer-motion";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/client";
+import type { FeaturedStartupItem } from "@/lib/queries/landing-queries";
 
-interface Company {
-  name: string;
-  color: string;
-  textColor: string;
+interface LogoCloudProps {
+  startups?: FeaturedStartupItem[];
 }
 
-const companies: Company[] = [
-  { name: "Y Combinator", color: "from-orange-500/15 to-orange-600/10", textColor: "text-orange-600 dark:text-orange-400" },
-  { name: "Stanford", color: "from-red-500/15 to-red-600/10", textColor: "text-red-600 dark:text-red-400" },
-  { name: "MIT", color: "from-red-700/15 to-red-800/10", textColor: "text-red-700 dark:text-red-500" },
-  { name: "Google", color: "from-blue-500/15 to-blue-600/10", textColor: "text-blue-600 dark:text-blue-400" },
-  { name: "Stripe", color: "from-violet-500/15 to-violet-600/10", textColor: "text-violet-600 dark:text-violet-400" },
-  { name: "Microsoft", color: "from-sky-500/15 to-sky-600/10", textColor: "text-sky-600 dark:text-sky-400" },
-  { name: "Harvard", color: "from-rose-600/15 to-rose-700/10", textColor: "text-rose-700 dark:text-rose-500" },
-  { name: "Meta", color: "from-blue-600/15 to-blue-700/10", textColor: "text-blue-700 dark:text-blue-500" },
-  { name: "Amazon", color: "from-amber-500/15 to-amber-600/10", textColor: "text-amber-600 dark:text-amber-400" },
-  { name: "Shopify", color: "from-emerald-500/15 to-emerald-600/10", textColor: "text-emerald-600 dark:text-emerald-400" },
-  { name: "Airbnb", color: "from-pink-500/15 to-pink-600/10", textColor: "text-pink-600 dark:text-pink-400" },
-  { name: "Tesla", color: "from-red-500/15 to-red-600/10", textColor: "text-red-600 dark:text-red-400" },
-  { name: "Sequoia", color: "from-indigo-500/15 to-indigo-600/10", textColor: "text-indigo-600 dark:text-indigo-400" },
-  { name: "a16z", color: "from-slate-500/15 to-slate-600/10", textColor: "text-slate-600 dark:text-slate-400" },
-  { name: "OpenAI", color: "from-teal-500/15 to-teal-600/10", textColor: "text-teal-600 dark:text-teal-400" },
-  { name: "Figma", color: "from-fuchsia-500/15 to-fuchsia-600/10", textColor: "text-fuchsia-600 dark:text-fuchsia-400" },
-];
-
-function CompanyChip({ company }: { company: Company }) {
+function StartupChip({ startup }: { startup: FeaturedStartupItem }) {
+  const initial = startup.name.trim().charAt(0).toUpperCase() || "S";
   return (
-    <span className={`group relative mx-2 inline-flex items-center gap-2.5 rounded-2xl border border-white/10 bg-gradient-to-br ${company.color} px-5 py-2.5 text-sm font-bold backdrop-blur-md transition-all duration-300 hover:scale-[1.07] hover:shadow-md dark:border-white/[0.06] cursor-default select-none`}>
-      {/* Colored initial dot */}
-      <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] font-black uppercase bg-white/20 dark:bg-white/10 ${company.textColor}`}>
-        {company.name.charAt(0)}
+    <Link
+      href={`/startups/${startup.slug || startup.id}`}
+      className="group relative mx-2 inline-flex shrink-0 items-center gap-2.5 rounded-xl border border-border/80 bg-card/85 px-4 py-2 text-sm font-semibold backdrop-blur-md transition-colors duration-150 hover:border-blue-500/40 hover:bg-card"
+    >
+      {startup.logoUrl ? (
+        <img
+          src={startup.logoUrl}
+          alt={startup.name}
+          className="h-5 w-5 shrink-0 rounded-full object-cover border border-border/60"
+        />
+      ) : (
+        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-blue-500/15 text-[10px] font-bold uppercase text-blue-600 dark:text-blue-400">
+          {initial}
+        </span>
+      )}
+      <span className="whitespace-nowrap text-foreground font-semibold text-sm">
+        {startup.name}
       </span>
-      <span className={`whitespace-nowrap ${company.textColor} font-semibold text-sm`}>{company.name}</span>
-    </span>
+      {startup.stage && (
+        <span className="rounded-md bg-muted px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+          {startup.stage}
+        </span>
+      )}
+    </Link>
   );
 }
 
@@ -43,63 +43,139 @@ function MarqueeTrack({
   items,
   reverse = false,
 }: {
-  items: Company[];
+  items: FeaturedStartupItem[];
   reverse?: boolean;
 }) {
-  const doubled = [...items, ...items];
+  // Ensure one half-track is always wide enough for a seamless -50% loop, even with 1–3 startups
+  const halfTrack = useMemo(() => {
+    if (items.length === 0) return [];
+    const minItemsPerHalf = 10;
+    const repeated: FeaturedStartupItem[] = [];
+    while (repeated.length < Math.max(minItemsPerHalf, items.length)) {
+      repeated.push(...items);
+    }
+    return repeated;
+  }, [items]);
+
+  const loopDurationSeconds = Math.max(22, halfTrack.length * 3.5);
 
   return (
-    <div className="flex w-max hover:[animation-play-state:paused]">
+    <div className="group/marquee relative w-full overflow-hidden">
       <div
-        className={`flex ${
+        style={{ animationDuration: `${loopDurationSeconds}s` }}
+        className={`flex w-max group-hover/marquee:[animation-play-state:paused] ${
           reverse ? "animate-marquee-right" : "animate-marquee-left"
         }`}
       >
-        {doubled.map((company, i) => (
-          <CompanyChip key={`${company.name}-${i}`} company={company} />
-        ))}
+        <div className="flex shrink-0 items-center">
+          {halfTrack.map((startup, i) => (
+            <StartupChip key={`a-${startup.id}-${i}`} startup={startup} />
+          ))}
+        </div>
+        <div className="flex shrink-0 items-center" aria-hidden="true">
+          {halfTrack.map((startup, i) => (
+            <StartupChip key={`b-${startup.id}-${i}`} startup={startup} />
+          ))}
+        </div>
       </div>
     </div>
   );
 }
 
-export function LogoCloud() {
-  const firstHalf = companies.slice(0, Math.ceil(companies.length / 2));
-  const secondHalf = companies.slice(Math.ceil(companies.length / 2));
+export function LogoCloud({ startups = [] }: LogoCloudProps) {
+  const [liveStartups, setLiveStartups] = useState<FeaturedStartupItem[]>(startups);
+
+  useEffect(() => {
+    setLiveStartups((prev) => {
+      if (startups.length === 0) return prev;
+      const byId = new Map(prev.map((item) => [item.id, item]));
+      for (const item of startups) {
+        byId.set(item.id, item);
+      }
+      return Array.from(byId.values()).sort(
+        (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+      );
+    });
+  }, [startups]);
+
+  const refreshRegisteredStartups = useCallback(async () => {
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase
+        .from("startups")
+        .select("id, name, slug, tagline, stage, industry, team_size, website, logo_url, created_at")
+        .eq("is_published", true)
+        .order("created_at", { ascending: false })
+        .limit(30);
+
+      if (error || !data) return;
+
+      const mapped: FeaturedStartupItem[] = data.map((s: any) => ({
+        id: s.id,
+        name: s.name,
+        slug: s.slug || "",
+        tagline: s.tagline ?? null,
+        stage: s.stage ?? null,
+        industry: s.industry ?? null,
+        teamSize: s.team_size ?? null,
+        website: s.website ?? null,
+        logoUrl: s.logo_url ?? null,
+        createdAt: s.created_at,
+      }));
+
+      setLiveStartups(mapped);
+    } catch {
+      // Keep existing list on transient client network errors
+    }
+  }, []);
+
+  useEffect(() => {
+    const supabase = createClient();
+    refreshRegisteredStartups();
+
+    const channel = supabase
+      .channel("logo-cloud-live-startups")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "startups" },
+        () => {
+          refreshRegisteredStartups();
+        },
+      )
+      .subscribe();
+
+    const interval = window.setInterval(refreshRegisteredStartups, 20000);
+
+    return () => {
+      window.clearInterval(interval);
+      supabase.removeChannel(channel);
+    };
+  }, [refreshRegisteredStartups]);
+
+  if (liveStartups.length === 0) {
+    return null;
+  }
 
   return (
-    <section className="w-full py-16 overflow-hidden" aria-label="Trusted organizations">
-      <motion.div
-        initial={{ opacity: 0, y: 12 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true }}
-        transition={{ duration: 0.5 }}
-        className="mb-8 flex flex-col items-center gap-2 text-center"
-      >
-        <p className="text-xs font-black uppercase tracking-widest text-muted-foreground">
-          Trusted by builders from world-class organizations
-        </p>
-        <div className="flex items-center gap-2">
-          <span className="h-px w-12 bg-gradient-to-r from-transparent to-border" />
-          <span className="inline-block h-1.5 w-1.5 rounded-full bg-blue-500/60" />
-          <span className="h-px w-12 bg-gradient-to-l from-transparent to-border" />
+    <section
+      className="w-full py-12 overflow-hidden"
+      aria-label="Registered startups on StartupSync"
+    >
+      <div className="mb-6 flex flex-col items-center gap-2 text-center px-4">
+        <div className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+          <span>Registered Ventures Building on StartupSync</span>
+          <span className="rounded-full border border-border bg-muted/60 px-2 py-0.5 text-[10px] font-semibold tabular-nums text-foreground">
+            {liveStartups.length}
+          </span>
         </div>
-      </motion.div>
+      </div>
 
-      <div className="relative space-y-3">
-        {/* Gradient edge masks */}
-        <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-24 bg-gradient-to-r from-background to-transparent sm:w-48" />
-        <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-24 bg-gradient-to-l from-background to-transparent sm:w-48" />
+      <div className="relative">
+        <div className="pointer-events-none absolute inset-y-0 left-0 z-10 w-16 bg-gradient-to-r from-background to-transparent sm:w-32" />
+        <div className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-gradient-to-l from-background to-transparent sm:w-32" />
 
-        {/* Track 1 — scrolls left */}
-        <div className="relative overflow-hidden">
-          <MarqueeTrack items={[...firstHalf, ...secondHalf]} />
-        </div>
-
-        {/* Track 2 — scrolls right (reversed) */}
-        <div className="relative overflow-hidden">
-          <MarqueeTrack items={[...secondHalf, ...firstHalf]} reverse />
-        </div>
+        <MarqueeTrack items={liveStartups} />
       </div>
     </section>
   );

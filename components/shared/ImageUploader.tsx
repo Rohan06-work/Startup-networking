@@ -145,7 +145,7 @@ export function ImageUploader({
         onDrop={handleDrop}
         onClick={triggerFileInput}
         className={cn(
-          "relative border-2 border-dashed rounded-2xl flex flex-col items-center justify-center cursor-pointer overflow-hidden transition-all select-none bg-slate-50/50 hover:bg-slate-100/50 dark:bg-zinc-950/20 dark:hover:bg-zinc-950/40",
+          "relative border-2 border-dashed rounded-2xl flex flex-col items-center justify-center cursor-pointer overflow-hidden transition-all select-none bg-slate-50/50 hover:bg-slate-100/50 dark:bg-background/80 dark:hover:bg-card dark:bg-background/80",
           isSquare ? "h-36 w-36" : "h-44 w-full",
           isDragActive 
             ? "border-indigo-500 bg-indigo-500/5" 
@@ -164,7 +164,7 @@ export function ImageUploader({
         {loading ? (
           <div className="flex flex-col items-center justify-center gap-2">
             <Loader2 className="h-6 w-6 animate-spin text-indigo-500" />
-            <span className="text-[10px] font-bold text-slate-400 dark:text-zinc-500">Processing...</span>
+            <span className="text-[10px] font-bold text-muted-foreground dark:text-zinc-500">Processing...</span>
           </div>
         ) : value ? (
           <>
@@ -175,7 +175,7 @@ export function ImageUploader({
               className="h-full w-full object-cover"
             />
             {/* Hover overlay with Clear Action */}
-            <div className="absolute inset-0 bg-slate-950/40 opacity-0 hover:opacity-100 transition-opacity flex items-center justify-center">
+            <div className="absolute inset-0 bg-card dark:bg-background/80 opacity-0 hover:opacity-100 transition-opacity flex items-center justify-center">
               <button
                 type="button"
                 onClick={handleClear}
@@ -194,7 +194,7 @@ export function ImageUploader({
             <span className="text-[11px] font-bold text-slate-700 dark:text-zinc-300">
               Drag file or Click
             </span>
-            <span className="text-[9px] font-medium text-slate-400 dark:text-zinc-500 mt-1 max-w-[120px] leading-tight">
+            <span className="text-[9px] font-medium text-muted-foreground dark:text-zinc-500 mt-1 max-w-[120px] leading-tight">
               {isSquare ? "1:1 Aspect Ratio (Square)" : "3:1 Aspect Ratio (Wide Banner)"}
             </span>
           </div>

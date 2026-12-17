@@ -54,13 +54,45 @@ export async function recordProductEvent(
 
 export async function trackProfileView(targetProfileId: string) {
   const target = z.string().uuid().safeParse(targetProfileId);
-  if (!target.success) return;
+  if (!target.success) return { tracked: false };
+
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (user?.id === target.data) return;
+  if (user?.id === target.data) return { tracked: false };
+
+  const admin = (await createAdminClient()) as any;
+  const dedupeCutoff = new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString();
+
+  // Deduplicate authenticated views within a 6-hour window so page reloads do not inflate counts.
+  if (user?.id) {
+    const { data: existing } = await admin
+      .from("profile_views")
+      .select("id")
+      .eq("profile_id", target.data)
+      .eq("viewer_id", user.id)
+      .gte("viewed_at", dedupeCutoff)
+      .limit(1);
+
+    if (existing && existing.length > 0) {
+      return { tracked: false };
+    }
+  }
+
+  const { error: viewError } = await admin.from("profile_views").insert({
+    profile_id: target.data,
+    viewer_id: user?.id ?? null,
+    viewed_at: new Date().toISOString(),
+  });
+
+  if (viewError) {
+    console.error("Profile view insert failed", { code: viewError.code });
+    return { tracked: false };
+  }
+
   await recordProductEvent(user?.id ?? null, "profile_viewed", {
     target_profile_id: target.data,
   });
+  return { tracked: true };
 }

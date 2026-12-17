@@ -36,7 +36,7 @@ export function PostPoECards({ poeType, poeParams }: PostPoECardsProps) {
                 <h4 className="text-xs font-black text-slate-800 dark:text-zinc-200">Main Branch Telemetry</h4>
                 <p className="text-[10px] text-muted-foreground font-semibold mt-0.5">Synced commits: <span className="text-violet-600 dark:text-violet-400 font-extrabold">+{poeParams[0] || 0}</span> (Total in repo: {poeParams[1] || 0})</p>
               </div>
-              <div className="bg-white/40 dark:bg-zinc-900/40 border border-violet-500/10 p-3 rounded-xl space-y-1.5">
+              <div className="bg-white/40 dark:bg-card/40 border border-violet-500/10 p-3 rounded-xl space-y-1.5">
                 <div className="flex items-center gap-2 text-[10.5px] font-bold text-slate-700 dark:text-zinc-300">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                   <span>shipped: optimized DB indexes and query pipeline (+$20 Reputation)</span>
@@ -63,15 +63,15 @@ export function PostPoECards({ poeType, poeParams }: PostPoECardsProps) {
             <span className="text-[10px] font-black text-emerald-600 dark:text-emerald-400 uppercase tracking-widest bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/10">Verified Pay</span>
           </div>
           <div className="grid grid-cols-3 gap-3">
-            <div className="bg-white/40 dark:bg-zinc-900/40 p-3 rounded-xl text-center border border-emerald-500/10">
+            <div className="bg-white/40 dark:bg-card/40 p-3 rounded-xl text-center border border-emerald-500/10">
               <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider">Milestone</p>
               <p className="text-sm font-black text-emerald-600 dark:text-emerald-400 mt-1">+{poeParams[0] || 0} USD</p>
             </div>
-            <div className="bg-white/40 dark:bg-zinc-900/40 p-3 rounded-xl text-center border border-emerald-500/10">
+            <div className="bg-white/40 dark:bg-card/40 p-3 rounded-xl text-center border border-emerald-500/10">
               <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider">Growth Rate</p>
               <p className="text-sm font-black text-emerald-600 dark:text-emerald-400 mt-1">+{poeParams[1] || 0}%</p>
             </div>
-            <div className="bg-white/40 dark:bg-zinc-900/40 p-3 rounded-xl text-center border border-emerald-500/10">
+            <div className="bg-white/40 dark:bg-card/40 p-3 rounded-xl text-center border border-emerald-500/10">
               <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-wider">Total LTV</p>
               <p className="text-sm font-black text-emerald-600 dark:text-emerald-400 mt-1">${poeParams[2] || 0} USD</p>
             </div>
@@ -129,7 +129,7 @@ export function PostPoECards({ poeType, poeParams }: PostPoECardsProps) {
               <h4 className="text-xs font-black text-slate-800 dark:text-zinc-200">Design Layout Canvas</h4>
               <p className="text-[10px] text-muted-foreground font-semibold mt-0.5">Synced design layouts: <span className="text-orange-600 dark:text-orange-400 font-extrabold">{poeParams[0] || 0} Screens</span></p>
             </div>
-            <div className="h-28 w-full border border-dashed border-orange-500/20 bg-white/30 dark:bg-zinc-900/30 rounded-xl flex items-center justify-center relative group">
+            <div className="h-28 w-full border border-dashed border-orange-500/20 bg-white/30 dark:bg-card/30 rounded-xl flex items-center justify-center relative group">
               <div className="text-center p-4">
                 <Figma className="h-6 w-6 text-orange-500 mx-auto mb-1 animate-pulse" />
                 <p className="text-[10px] font-black text-slate-700 dark:text-zinc-300 uppercase tracking-wider">Canvas Frame Layout Verified</p>

@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { cn, getInitials, cleanImageSrc } from "@/lib/utils/helpers";
 
@@ -19,17 +22,23 @@ const sizeMap = {
 export function Avatar({ src, name, size = "md", className }: AvatarProps) {
   const { container, text } = sizeMap[size];
   const cleanedSrc = cleanImageSrc(src);
+  const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [cleanedSrc]);
+
   const shouldSkipOptimization = isSvgImage(cleanedSrc) || cleanedSrc.startsWith("data:");
 
   return (
     <div
       className={cn(
-        "relative shrink-0 overflow-hidden rounded-full border border-border bg-blue-50 shadow-sm",
+        "relative shrink-0 overflow-hidden rounded-full border border-border bg-blue-50 dark:bg-blue-950/50 shadow-sm",
         container,
         className
       )}
     >
-      {cleanedSrc ? (
+      {cleanedSrc && !imgError ? (
         <Image
           src={cleanedSrc}
           alt={name ?? "User avatar"}
@@ -37,12 +46,12 @@ export function Avatar({ src, name, size = "md", className }: AvatarProps) {
           className="object-cover"
           sizes="80px"
           unoptimized={shouldSkipOptimization}
+          onError={() => setImgError(true)}
         />
       ) : (
         <div
           className={cn(
-            "flex h-full w-full items-center justify-center bg-brand-100 text-brand-700 font-medium",
-            "bg-blue-50 text-blue-700 font-bold",
+            "flex h-full w-full items-center justify-center bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 font-bold select-none",
             text
           )}
         >

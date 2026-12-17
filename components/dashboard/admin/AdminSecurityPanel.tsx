@@ -157,7 +157,7 @@ export function AdminSecurityPanel() {
             {registry.map((table) => (
               <div 
                 key={table.name} 
-                className="rounded-2xl border border-slate-200/50 bg-slate-50/50 dark:border-zinc-800 dark:bg-zinc-900/30 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+                className="rounded-2xl border border-slate-200/50 bg-slate-50/50 dark:border-zinc-800 dark:bg-card/30 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
               >
                 <div>
                   <div className="flex items-center gap-2">
@@ -177,12 +177,12 @@ export function AdminSecurityPanel() {
 
                 <div className="flex items-center gap-3 self-start sm:self-center shrink-0">
                   <div className="text-right">
-                    <p className="text-[10px] font-bold text-slate-400 dark:text-zinc-500">POLICIES</p>
+                    <p className="text-[10px] font-bold text-muted-foreground dark:text-zinc-500">POLICIES</p>
                     <p className="font-black text-slate-800 dark:text-white text-base leading-none mt-1">{table.policyCount}</p>
                   </div>
                   <div className="h-8 w-[1px] bg-slate-200 dark:bg-zinc-800" />
                   <div>
-                    <p className="text-[10px] font-bold text-slate-400 dark:text-zinc-500">RISK</p>
+                    <p className="text-[10px] font-bold text-muted-foreground dark:text-zinc-500">RISK</p>
                     <span className={`text-[10px] font-black uppercase mt-1 block ${
                       table.isolationRisk === "none" ? "text-emerald-500" :
                       table.isolationRisk === "low" ? "text-blue-500" :
@@ -249,7 +249,7 @@ export function AdminSecurityPanel() {
           {/* Simulation Output Console */}
           {(simulationLogs.length > 0 || simulationResult) && (
             <div className="premium-glass-card rounded-[2rem] p-5 bg-black/90 dark:bg-black/80 font-mono text-[10px] leading-relaxed text-zinc-300 relative overflow-hidden">
-              <div className="flex items-center justify-between border-b border-zinc-800 pb-2 mb-3">
+              <div className="flex items-center justify-between border-b border-border/80 pb-2 mb-3">
                 <span className="text-[9px] font-black uppercase text-zinc-500 tracking-wider">Simulation Output</span>
                 <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
               </div>
@@ -257,8 +257,8 @@ export function AdminSecurityPanel() {
               <div className="space-y-1.5 max-h-[160px] overflow-y-auto pr-1">
                 {simulationLogs.map((log, i) => (
                   <div key={i} className={
-                    log.startsWith("✅") ? "text-emerald-400 font-bold" :
-                    log.startsWith("⚠️") ? "text-amber-400 font-bold" :
+                    log.startsWith("✅") ? "text-emerald-600 dark:text-emerald-400 font-bold" :
+                    log.startsWith("⚠️") ? "text-amber-600 dark:text-amber-400 font-bold" :
                     "text-zinc-350"
                   }>
                     {log}
@@ -268,8 +268,8 @@ export function AdminSecurityPanel() {
 
               {simulationResult && (
                 <div className={`mt-4 rounded-xl border p-3 flex items-start gap-2 ${
-                  simulationResult.status === "pass" ? "border-emerald-500/20 bg-emerald-500/5 text-emerald-400" :
-                  simulationResult.status === "warn" ? "border-amber-500/20 bg-amber-500/5 text-amber-400" :
+                  simulationResult.status === "pass" ? "border-emerald-500/20 bg-emerald-500/5 text-emerald-600 dark:text-emerald-400" :
+                  simulationResult.status === "warn" ? "border-amber-500/20 bg-amber-500/5 text-amber-600 dark:text-amber-400" :
                   "border-red-500/20 bg-red-500/5 text-red-400"
                 }`}>
                   {simulationResult.status === "pass" ? (

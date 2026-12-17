@@ -5,11 +5,12 @@ import { motion, AnimatePresence } from "framer-motion";
 import { 
   Globe, MapPin, Users, Calendar, Briefcase, ExternalLink, Play, 
   Sparkles, Trophy, ArrowUpRight, BadgeCheck, FileText, Activity, 
-  TrendingUp, Terminal, Code, Award, Link2, Share2, MessageSquare, Flame
+  TrendingUp, Terminal, Code, Award, Link2, Share2, MessageSquare, Flame, Handshake
 } from "lucide-react";
 import { TractionRoadmap } from "./TractionRoadmap";
 import { StartupSynergyWidget } from "./StartupSynergyWidget";
 import { StartupMetricsGrid } from "./StartupMetricsGrid";
+import { StartupPartnershipSection } from "./StartupPartnershipSection";
 import { Avatar } from "@/components/shared/Avatar";
 import { formatDate } from "@/lib/utils/helpers";
 import Link from "next/link";
@@ -34,11 +35,11 @@ export function StartupDashboardTabs({
   currentUserProfile,
   buildLogs
 }: StartupDashboardTabsProps) {
-  const [activeTab, setActiveTab] = useState<"about" | "execution" | "roadmap" | "synergy" | "jobs">("about");
+  const [activeTab, setActiveTab] = useState<"about" | "execution" | "roadmap" | "synergy" | "jobs" | "partnerships">("about");
   const [isPlayingDemo, setIsPlayingDemo] = useState(false);
 
   interface TabItem {
-    id: "about" | "execution" | "roadmap" | "synergy" | "jobs";
+    id: "about" | "execution" | "roadmap" | "synergy" | "jobs" | "partnerships";
     label: string;
     icon: React.ComponentType<any>;
     badge?: string | number | undefined;
@@ -50,12 +51,13 @@ export function StartupDashboardTabs({
     { id: "roadmap", label: "Traction Roadmap", icon: Activity },
     { id: "synergy", label: "Venture Fit", icon: Sparkles, badge: matchResult ? `${Math.round(matchResult.score * 100)}%` : undefined },
     { id: "jobs", label: "Open Roles", icon: Briefcase, badge: jobs.length > 0 ? jobs.length : undefined },
+    { id: "partnerships", label: "Partnerships", icon: Handshake },
   ];
 
   return (
     <div className="space-y-6">
       {/* Tab Navigation Menu */}
-      <div className="flex overflow-x-auto custom-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 border-b border-slate-200/50 dark:border-zinc-800/80 pb-px">
+      <div className="flex overflow-x-auto custom-scrollbar -mx-4 px-4 sm:mx-0 sm:px-0 border-b border-slate-200/50 dark:border-border/80 pb-px">
         <div className="flex gap-1 min-w-max pb-1">
           {TABS.map((tab) => {
             const Icon = tab.icon;
@@ -126,7 +128,7 @@ export function StartupDashboardTabs({
                     {!isPlayingDemo ? (
                       <div 
                         onClick={() => setIsPlayingDemo(true)}
-                        className="relative aspect-video w-full rounded-2xl overflow-hidden bg-zinc-950 border border-slate-200/50 dark:border-white/5 group cursor-pointer shadow-lg hover:shadow-xl transition-all duration-500"
+                        className="relative aspect-video w-full rounded-2xl overflow-hidden bg-card dark:bg-zinc-950 border border-slate-200/50 dark:border-white/5 group cursor-pointer shadow-lg hover:shadow-xl transition-all duration-500"
                       >
                         <div className="absolute inset-0 bg-blue-900/5 dark:bg-blue-900/10 mix-blend-overlay group-hover:opacity-60 transition-opacity" />
                         <div className="absolute inset-0 flex items-center justify-center z-10">
@@ -143,13 +145,13 @@ export function StartupDashboardTabs({
                     ) : (
                       <div className="relative aspect-video w-full rounded-2xl overflow-hidden bg-black border border-slate-200/50 dark:border-white/5">
                         {/* Interactive Sandbox Embed Mock */}
-                        <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-zinc-950">
+                        <div className="absolute inset-0 flex flex-col items-center justify-center p-6 text-center bg-card dark:bg-zinc-950">
                           <Terminal className="h-10 w-10 text-blue-500 animate-pulse mb-3" />
-                          <h3 className="text-sm font-bold text-white uppercase tracking-wider">Live Sandbox Initializing...</h3>
+                          <h3 className="text-sm font-bold text-foreground uppercase tracking-wider">Live Sandbox Initializing...</h3>
                           <p className="text-xs text-zinc-400 mt-2 max-w-sm">Connecting socket stream and provisioning client dashboard variables.</p>
                           <button 
                             onClick={() => setIsPlayingDemo(false)}
-                            className="mt-6 rounded-lg bg-zinc-900 px-4 py-2 text-xs font-black text-white hover:bg-zinc-800 border border-white/5 transition-all"
+                            className="mt-6 rounded-lg bg-card/80 dark:bg-zinc-900 px-4 py-2 text-xs font-black text-foreground hover:bg-zinc-800 border border-white/5 transition-all"
                           >
                             Return to Poster
                           </button>
@@ -175,7 +177,7 @@ export function StartupDashboardTabs({
                   {/* Active Founder block */}
                   <div className="premium-glass-card rounded-[2rem] p-6 text-left relative overflow-hidden">
                     <div className="absolute top-0 right-0 w-16 h-16 bg-blue-500/[0.01] blur-md rounded-full pointer-events-none" />
-                    <span className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-zinc-500">Venture Owner</span>
+                    <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground dark:text-zinc-500">Venture Owner</span>
                     <div className="mt-4 flex items-center gap-3">
                       <Avatar src={startup.owner?.avatar_url} name={startup.owner?.full_name} size="md" className="border-2 border-white/20 dark:border-white/10" />
                       <div>
@@ -194,15 +196,15 @@ export function StartupDashboardTabs({
                   <div className="premium-glass-card rounded-[2rem] p-6 text-left space-y-4">
                     <h3 className="font-display text-sm font-black text-slate-800 dark:text-white tracking-tight">Venture Stats</h3>
                     <div className="grid grid-cols-2 gap-3">
-                      <div className="rounded-xl border border-slate-200/50 bg-slate-50/50 dark:border-zinc-800 dark:bg-zinc-900/30 p-3">
+                      <div className="rounded-xl border border-slate-200/50 bg-slate-50/50 dark:border-zinc-800 dark:bg-card/30 p-3">
                         <Users className="h-4 w-4 text-indigo-500 mb-1" />
                         <p className="text-lg font-black text-slate-800 dark:text-white">{startup.team_size || 1}</p>
-                        <p className="text-[10px] font-bold text-slate-400 dark:text-zinc-500">TEAM MEMBERS</p>
+                        <p className="text-[10px] font-bold text-muted-foreground dark:text-zinc-500">TEAM MEMBERS</p>
                       </div>
-                      <div className="rounded-xl border border-slate-200/50 bg-slate-50/50 dark:border-zinc-800 dark:bg-zinc-900/30 p-3">
+                      <div className="rounded-xl border border-slate-200/50 bg-slate-50/50 dark:border-zinc-800 dark:bg-card/30 p-3">
                         <Briefcase className="h-4 w-4 text-blue-500 mb-1" />
                         <p className="text-lg font-black text-slate-800 dark:text-white">{jobs.length}</p>
-                        <p className="text-[10px] font-bold text-slate-400 dark:text-zinc-500">OPEN OPPORTUNITIES</p>
+                        <p className="text-[10px] font-bold text-muted-foreground dark:text-zinc-500">OPEN OPPORTUNITIES</p>
                       </div>
                     </div>
                   </div>
@@ -222,7 +224,7 @@ export function StartupDashboardTabs({
                   </div>
                   {isOwner && (
                     <Link href="/dashboard/build-log">
-                      <button className="rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs uppercase tracking-wider px-4 py-2.5 shadow-md">
+                      <button className="rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs uppercase tracking-wider px-4 py-2.5 shadow-md transition-colors">
                         Log Milestone
                       </button>
                     </Link>
@@ -247,7 +249,7 @@ export function StartupDashboardTabs({
                             <span className="text-[10px] font-black uppercase tracking-widest text-blue-600 dark:text-blue-400">
                               🚀 Stage: {log.stage || 'MVP'}
                             </span>
-                            <span className="text-[10px] font-bold text-slate-400 dark:text-zinc-500">
+                            <span className="text-[10px] font-bold text-muted-foreground dark:text-zinc-500">
                               {formatDate(log.created_at)}
                             </span>
                           </div>
@@ -266,9 +268,9 @@ export function StartupDashboardTabs({
                   </div>
                 ) : (
                   <div className="premium-glass-card rounded-[2rem] p-12 text-center border border-dashed border-slate-200 dark:border-zinc-800">
-                    <Code className="h-10 w-10 text-slate-300 dark:text-zinc-600 mx-auto mb-3" />
+                    <Code className="h-10 w-10 text-muted-foreground dark:text-zinc-600 mx-auto mb-3" />
                     <p className="text-sm font-bold text-slate-500 dark:text-zinc-400">No public execution logs recorded</p>
-                    <p className="text-xs text-slate-400 dark:text-zinc-500 mt-1">Check back later or invite the founder to publish milestones.</p>
+                    <p className="text-xs text-muted-foreground dark:text-zinc-500 mt-1">Check back later or invite the founder to publish milestones.</p>
                   </div>
                 )}
               </div>
@@ -301,9 +303,9 @@ export function StartupDashboardTabs({
                   />
                 ) : (
                   <div className="premium-glass-card rounded-[2rem] p-12 text-center">
-                    <Sparkles className="h-10 w-10 text-slate-300 dark:text-zinc-600 mx-auto mb-3 animate-pulse" />
+                    <Sparkles className="h-10 w-10 text-muted-foreground dark:text-zinc-600 mx-auto mb-3 animate-pulse" />
                     <p className="text-sm font-bold text-slate-500 dark:text-zinc-400">Unlock Venture Fit Matchmaking</p>
-                    <p className="text-xs text-slate-400 dark:text-zinc-500 mt-1">Please sign in or complete your profile tags to see real-time compatibility fit metrics.</p>
+                    <p className="text-xs text-muted-foreground dark:text-zinc-500 mt-1">Please sign in or complete your profile tags to see real-time compatibility fit metrics.</p>
                   </div>
                 )}
               </div>
@@ -325,10 +327,10 @@ export function StartupDashboardTabs({
                       <Link 
                         key={job.id} 
                         href={`/dashboard/jobs/${job.id}`} 
-                        className="group flex items-center justify-between rounded-2xl border border-slate-200/50 bg-white/40 p-5 hover:border-blue-500/20 hover:bg-white dark:border-zinc-800 dark:bg-zinc-900/30 dark:hover:bg-zinc-900/60 transition-all text-left shadow-sm"
+                        className="group flex items-center justify-between rounded-2xl border border-slate-200/50 bg-white/40 p-5 hover:border-blue-500/20 hover:bg-white dark:border-zinc-800 dark:bg-card/30 dark:hover:bg-card/80 dark:bg-card/60 transition-all text-left shadow-sm"
                       >
                         <div>
-                          <p className="font-black text-slate-800 dark:text-zinc-200 text-sm group-hover:text-blue-500 dark:group-hover:text-blue-400 transition-colors">
+                          <p className="font-black text-slate-800 dark:text-zinc-200 text-sm group-hover:text-blue-500 dark:group-hover:text-blue-600 dark:text-blue-400 transition-colors">
                             {job.title}
                           </p>
                           <p className="text-[10px] text-slate-500 dark:text-zinc-500 font-bold mt-1.5 uppercase tracking-wider flex items-center gap-2">
@@ -336,17 +338,29 @@ export function StartupDashboardTabs({
                             <span>{job.is_remote ? "Remote" : job.location}</span>
                           </p>
                         </div>
-                        <ArrowUpRight className="h-4 w-4 text-slate-400 group-hover:text-blue-500 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
+                        <ArrowUpRight className="h-4 w-4 text-muted-foreground group-hover:text-blue-500 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all" />
                       </Link>
                     ))}
                   </div>
                 ) : (
                   <div className="rounded-[2rem] border border-dashed border-slate-200 dark:border-zinc-800 p-12 text-center bg-white/10 dark:bg-black/10">
-                    <Briefcase className="h-10 w-10 text-slate-300 dark:text-zinc-600 mx-auto mb-3" />
+                    <Briefcase className="h-10 w-10 text-muted-foreground dark:text-zinc-600 mx-auto mb-3" />
                     <p className="text-sm font-bold text-slate-500 dark:text-zinc-400">No active hiring openings</p>
-                    <p className="text-xs text-slate-400 dark:text-zinc-500 mt-1">This startup is currently fully staffed.</p>
+                    <p className="text-xs text-muted-foreground dark:text-zinc-500 mt-1">This startup is currently fully staffed.</p>
                   </div>
                 )}
+              </div>
+            )}
+
+            {/* PARTNERSHIPS & NETWORK TAB */}
+            {activeTab === "partnerships" && (
+              <div className="max-w-4xl mx-auto space-y-6 text-left">
+                <StartupPartnershipSection
+                  startupId={startup.id}
+                  startupName={startup.name}
+                  isOwner={isOwner}
+                  myStartups={isOwner ? [startup] : []}
+                />
               </div>
             )}
           </motion.div>

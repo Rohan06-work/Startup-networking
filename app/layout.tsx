@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans, Space_Grotesk } from "next/font/google";
 import Script from "next/script";
 import "./globals.css";
 import { PwaRegister } from "@/components/layout/PwaRegister";
@@ -7,18 +6,6 @@ import { Toaster } from "@/components/ui/toaster";
 
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://startupsync.app";
-
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  variable: "--font-sans",
-  display: "swap",
-});
-
-const spaceGrotesk = Space_Grotesk({
-  subsets: ["latin"],
-  variable: "--font-display",
-  display: "swap",
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -135,8 +122,14 @@ export default function RootLayout({
           (() => {
             try {
               const stored = localStorage.getItem('theme');
-              if (stored === 'dark') document.documentElement.classList.add('dark');
-              else document.documentElement.classList.add('light');
+              const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+              if (stored === 'dark' || (!stored && prefersDark)) {
+                document.documentElement.classList.add('dark');
+                document.documentElement.classList.remove('light');
+              } else {
+                document.documentElement.classList.add('light');
+                document.documentElement.classList.remove('dark');
+              }
             } catch {}
           })();
         `}</Script>
@@ -152,7 +145,7 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`${jakarta.variable} ${spaceGrotesk.variable} font-sans antialiased`}
+        className="font-sans antialiased"
       >
         <a href="#main-content" className="skip-link">
           Skip to main content

@@ -12,6 +12,7 @@ interface CreatePostProps {
   isPosting?: boolean;
   onPostSubmitted?: () => void;
   defaultAiBuild?: boolean;
+  defaultPostType?: "update" | "launch" | "hiring" | "ai_build";
   contextLabel?: string;
   placeholder?: string;
   completedMilestones?: any[];
@@ -23,14 +24,16 @@ export function CreatePost({
   isPosting = false,
   onPostSubmitted,
   defaultAiBuild = false,
+  defaultPostType,
   contextLabel,
   placeholder,
   completedMilestones = [],
   onDismiss,
 }: CreatePostProps) {
+  const initialType = defaultPostType || (defaultAiBuild ? "ai_build" : "update");
   const [content, setContent] = useState("");
-  const [isAiBuild, setIsAiBuild] = useState(defaultAiBuild);
-  const [postType, setPostType] = useState<"update" | "launch" | "hiring" | "ai_build">(defaultAiBuild ? "ai_build" : "update");
+  const [isAiBuild, setIsAiBuild] = useState(initialType === "ai_build" || defaultAiBuild);
+  const [postType, setPostType] = useState<"update" | "launch" | "hiring" | "ai_build">(initialType);
   const [showTemplates, setShowTemplates] = useState(false);
   const [toolName, setToolName] = useState("");
   const [useCase, setUseCase] = useState("");
@@ -64,28 +67,6 @@ export function CreatePost({
     return () => clearInterval(interval);
   }, [isAiBuild]);
 
-  const STOCK_IMAGES = [
-    {
-      name: "Workspace",
-      url: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=800&q=80",
-      preview: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=120&q=80",
-    },
-    {
-      name: "Developer",
-      url: "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=800&q=80",
-      preview: "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=120&q=80",
-    },
-    {
-      name: "Metrics",
-      url: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80",
-      preview: "https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=120&q=80",
-    },
-    {
-      name: "Success",
-      url: "https://images.unsplash.com/photo-1531403009284-440f080d1e12?auto=format&fit=crop&w=800&q=80",
-      preview: "https://images.unsplash.com/photo-1531403009284-440f080d1e12?auto=format&fit=crop&w=120&q=80",
-    },
-  ];
   const quickTemplates = [
     "Need feedback: I am building [tool] for [audience]. My blocker is [problem]. Looking for advice on [topic].",
     "Repo review request: Here is my repo + stack. Please review architecture/perf/security and suggest next priorities.",
@@ -259,9 +240,9 @@ export function CreatePost({
             />
             {/* Character count & Keyboard shortcut hint */}
             <div className="absolute bottom-2 right-3 flex items-center gap-2 text-[10px] font-bold">
-              <span className="text-slate-400 dark:text-zinc-500 hidden sm:inline-block">Press <kbd className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-zinc-800 font-mono text-[9px]">⌘ + Enter</kbd> to post</span>
+              <span className="text-muted-foreground dark:text-zinc-500 hidden sm:inline-block">Press <kbd className="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-zinc-800 font-mono text-[9px]">⌘ + Enter</kbd> to post</span>
               <span className={
-                content.length > 2000 ? "text-rose-500" : content.length > 1500 ? "text-amber-500" : "text-slate-400 dark:text-zinc-500"
+                content.length > 2000 ? "text-rose-500" : content.length > 1500 ? "text-amber-500" : "text-muted-foreground dark:text-zinc-500"
               }>
                 {content.length > 0 && `${content.length}/2000`}
               </span>
@@ -274,7 +255,7 @@ export function CreatePost({
               <button
                 type="button"
                 onClick={() => setShowTemplates(!showTemplates)}
-                className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-500 dark:text-zinc-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                className="inline-flex items-center gap-1 text-[10px] font-bold text-slate-500 dark:text-zinc-400 hover:text-blue-600 dark:hover:text-blue-600 dark:text-blue-400 transition-colors"
               >
                 <Lightbulb className="h-3 w-3" />
                 {showTemplates ? "Hide templates" : "Need inspiration? Try a template"}
@@ -347,7 +328,7 @@ export function CreatePost({
           )}
 
           {isAddingPhoto && (
-            <div className="mt-4 p-4 rounded-2xl border border-border bg-slate-500/[0.01] dark:bg-zinc-900/30 space-y-4 relative z-10 text-left">
+            <div className="mt-4 p-4 rounded-2xl border border-border bg-slate-500/[0.01] dark:bg-card/30 space-y-4 relative z-10 text-left">
               <div className="flex items-center justify-between">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-zinc-400 flex items-center gap-1.5">
                   <ImageIcon className="h-3.5 w-3.5 text-blue-500" />
@@ -405,34 +386,10 @@ export function CreatePost({
                       setCustomPhotoUrl("");
                     }
                   }}
-                  className="rounded-xl font-bold bg-blue-600 text-white hover:bg-blue-700 text-xs px-3.5"
+                  className="rounded-xl font-bold bg-blue-600 text-white hover:bg-blue-700 text-xs px-3.5 shadow-sm"
                 >
                   Add
                 </Button>
-                </div>
-              </div>
-
-              {/* Stock Selector */}
-              <div className="space-y-2">
-                <p className="text-[9px] uppercase tracking-wider text-muted-foreground/80 font-bold">Or select a curated startup asset:</p>
-                <div className="grid grid-cols-4 gap-2">
-                  {STOCK_IMAGES.map((img) => (
-                    <button
-                      key={img.name}
-                      type="button"
-                      onClick={() => {
-                        if (!mediaUrls.includes(img.url)) {
-                          setMediaUrls((prev) => [...prev, img.url]);
-                        }
-                      }}
-                      className="group relative rounded-xl border border-border overflow-hidden aspect-video bg-zinc-900 shadow-sm transition-all hover:scale-[1.02] hover:border-blue-500/40"
-                    >
-                      <img src={img.preview} alt={img.name} className="h-full w-full object-cover group-hover:scale-110 transition-transform duration-300" />
-                      <div className="absolute inset-x-0 bottom-0 bg-black/60 py-0.5 text-[8.5px] font-bold text-white text-center">
-                        {img.name}
-                      </div>
-                    </button>
-                  ))}
                 </div>
               </div>
             </div>
@@ -442,24 +399,24 @@ export function CreatePost({
           {(mediaUrls.length > 0 || mediaFiles.length > 0) && (
             <div className="mt-4 grid grid-cols-2 gap-2 relative z-10">
               {mediaUrls.map((url, idx) => (
-                <div key={`url-${idx}`} className="relative rounded-2xl overflow-hidden border border-border aspect-video bg-zinc-900 shadow-sm">
+                <div key={`url-${idx}`} className="relative rounded-2xl overflow-hidden border border-border aspect-video bg-card/80 dark:bg-zinc-900 shadow-sm">
                   <img src={url} alt="Post media preview" className="h-full w-full object-cover" />
                   <button
                     type="button"
                     onClick={() => setMediaUrls((prev) => prev.filter((_, i) => i !== idx))}
-                    className="absolute top-2 right-2 rounded-full bg-black/60 p-1.5 text-white hover:bg-black/80 transition-colors"
+                    className="absolute top-2 right-2 rounded-full bg-black/60 p-1.5 text-foreground hover:bg-black/80 transition-colors"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
                 </div>
               ))}
               {mediaFiles.map((file, idx) => (
-                <div key={`file-${idx}`} className="relative rounded-2xl overflow-hidden border border-border aspect-video bg-zinc-900 shadow-sm">
+                <div key={`file-${idx}`} className="relative rounded-2xl overflow-hidden border border-border aspect-video bg-card/80 dark:bg-zinc-900 shadow-sm">
                   <img src={URL.createObjectURL(file)} alt="Post media preview" className="h-full w-full object-cover" />
                   <button
                     type="button"
                     onClick={() => setMediaFiles((prev) => prev.filter((_, i) => i !== idx))}
-                    className="absolute top-2 right-2 rounded-full bg-black/60 p-1.5 text-white hover:bg-black/80 transition-colors"
+                    className="absolute top-2 right-2 rounded-full bg-black/60 p-1.5 text-foreground hover:bg-black/80 transition-colors"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>

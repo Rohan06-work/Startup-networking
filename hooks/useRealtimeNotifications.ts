@@ -46,14 +46,11 @@ export function useRealtimeNotifications(userId: string | undefined) {
             filter: `recipient_id=eq.${userId}`,
           },
           (payload: { new: Notification }) => {
-            console.log("Realtime notification event received:", payload.new);
             incrementNotifications();
             addNotification(payload.new);
           }
         )
-        .subscribe((status) => {
-          console.log(`Realtime notifications subscription status: ${status} for user: ${userId}`);
-        });
+        .subscribe();
     };
 
     setup();

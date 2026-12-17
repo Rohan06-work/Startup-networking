@@ -131,7 +131,7 @@ export function LaunchCard({ launch, rank, currentUserId }: LaunchCardProps) {
             {/* Rank display with dynamic colors */}
             <div className={`text-sm font-black w-8 h-8 rounded-full flex items-center justify-center shrink-0 border select-none ${
               rank === 1 ? "bg-amber-500/10 border-amber-500/30 text-amber-500 shadow-md shadow-amber-500/10" :
-              rank === 2 ? "bg-slate-350/15 border-slate-350/30 text-slate-300" :
+              rank === 2 ? "bg-slate-350/15 border-slate-350/30 text-muted-foreground" :
               rank === 3 ? "bg-amber-700/15 border-amber-700/30 text-amber-600" :
               "bg-white/5 border-white/10 text-muted-foreground"
             }`}>
@@ -151,7 +151,7 @@ export function LaunchCard({ launch, rank, currentUserId }: LaunchCardProps) {
 
             <div className="flex-1 min-w-0 text-left">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-1">
-                <h3 className="font-bold text-white text-base truncate group-hover:text-brand-400 transition-colors">
+                <h3 className="font-bold text-foreground text-base truncate group-hover:text-brand-400 transition-colors">
                   {launch.title}
                 </h3>
                 <span className="text-[10px] text-zinc-500 uppercase font-black tracking-wider">• {launch.startup.name}</span>
@@ -169,20 +169,20 @@ export function LaunchCard({ launch, rank, currentUserId }: LaunchCardProps) {
               
               <div className="flex flex-wrap items-center gap-4 mt-2.5">
                 {launch.founder && (
-                  <div className="flex items-center gap-1.5 text-[10px] font-bold text-slate-400 dark:text-zinc-500 uppercase tracking-wide">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img 
-                      src={launch.founder.avatar_url || "https://images.unsplash.com/photo-1535713875002-d1d0cf377fde"} 
-                      alt="" 
-                      className="h-3.5 w-3.5 rounded-full object-cover border border-zinc-800"
-                    />
+                  <div className="flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground dark:text-zinc-500 uppercase tracking-wide">
+                    <Avatar className="h-4 w-4 border border-border/80">
+                      <AvatarImage src={launch.founder.avatar_url || undefined} alt={launch.founder.username || "Founder"} />
+                      <AvatarFallback className="bg-muted text-[8px] font-bold text-foreground">
+                        {(launch.founder.username || "F").slice(0, 1).toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
                     <span>by @{launch.founder.username}</span>
                   </div>
                 )}
                 
                 <button 
                   onClick={() => setShowAma(true)} 
-                  className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-bold uppercase hover:text-white transition-colors"
+                  className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-bold uppercase hover:text-foreground transition-colors"
                 >
                   <MessageCircle className="h-3.5 w-3.5 text-blue-500" /> {launch.comments_count || 0} AMA Comments
                 </button>
@@ -192,13 +192,13 @@ export function LaunchCard({ launch, rank, currentUserId }: LaunchCardProps) {
                     target="_blank" 
                     rel="noreferrer" 
                     onClick={handleVisit}
-                    className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-bold uppercase hover:text-white transition-colors"
+                    className="flex items-center gap-1.5 text-[10px] text-muted-foreground font-bold uppercase hover:text-foreground transition-colors"
                   >
                     <ExternalLink className="h-3.5 w-3.5 text-brand-400" /> visit site
                   </a>
                 )}
                 {isOwner && (
-                  <span className="rounded-full bg-blue-500/10 border border-blue-500/20 px-2.5 py-0.5 text-[9px] font-black uppercase text-blue-400 flex items-center gap-1">
+                  <span className="rounded-full bg-blue-500/10 border border-blue-500/20 px-2.5 py-0.5 text-[9px] font-black uppercase text-blue-600 dark:text-blue-400 flex items-center gap-1">
                     CTR: {ctr}% ({clicks} clicks)
                   </span>
                 )}
@@ -212,7 +212,7 @@ export function LaunchCard({ launch, rank, currentUserId }: LaunchCardProps) {
             className={`flex flex-row sm:flex-col items-center justify-center w-full sm:w-16 h-12 sm:h-16 rounded-xl border gap-1.5 shrink-0 transition-all ${
               hasVoted 
                 ? "bg-brand-500/20 border-brand-500/50 text-brand-400 shadow-lg shadow-brand-500/10" 
-                : "bg-white/5 border-white/10 text-muted-foreground hover:border-brand-500/30 hover:text-white"
+                : "bg-white/5 border-white/10 text-muted-foreground hover:border-brand-500/30 hover:text-foreground"
             }`}
           >
             <ChevronUp className={`h-5 w-5 sm:h-6 sm:w-6 ${hasVoted ? "animate-bounce text-brand-400" : ""}`} />
@@ -256,12 +256,12 @@ export function LaunchCard({ launch, rank, currentUserId }: LaunchCardProps) {
                   value={newMilestoneText}
                   onChange={(e) => setNewMilestoneText(e.target.value)}
                   placeholder="e.g. Hit $1k MRR! / Launched v2"
-                  className="flex-1 bg-white/5 border border-white/10 rounded-lg px-2.5 py-1 text-xs text-white outline-none focus:border-brand-500/30"
+                  className="flex-1 bg-white/5 border border-white/10 rounded-lg px-2.5 py-1 text-xs text-foreground outline-none focus:border-brand-500/30"
                 />
                 <Button type="submit" size="sm" className="bg-brand-600 hover:bg-brand-700 text-white font-bold h-7 px-3 text-[10px]">
                   Add
                 </Button>
-                <button type="button" onClick={() => setShowMilestoneInput(false)} className="text-zinc-500 hover:text-white">
+                <button type="button" onClick={() => setShowMilestoneInput(false)} className="text-zinc-500 hover:text-foreground">
                   <X className="h-4 w-4" />
                 </button>
               </form>
@@ -279,14 +279,14 @@ export function LaunchCard({ launch, rank, currentUserId }: LaunchCardProps) {
               animate={{ x: 0 }}
               exit={{ x: "100%" }}
               transition={{ type: "spring", damping: 25, stiffness: 200 }}
-              className="w-full max-w-lg bg-zinc-950 border-l border-zinc-800 p-6 flex flex-col h-full shadow-2xl"
+              className="w-full max-w-lg bg-card dark:bg-zinc-950 border-l border-border/80 p-6 flex flex-col h-full shadow-2xl"
             >
-              <div className="flex items-center justify-between border-b border-zinc-800 pb-4 mb-4">
+              <div className="flex items-center justify-between border-b border-border/80 pb-4 mb-4">
                 <div>
-                  <h3 className="font-display font-black text-lg text-white">Maker AMA Session</h3>
+                  <h3 className="font-display font-black text-lg text-foreground">Maker AMA Session</h3>
                   <p className="text-xs text-muted-foreground">{launch.title} Curated AMA Thread</p>
                 </div>
-                <button onClick={() => setShowAma(false)} className="p-1.5 rounded-lg bg-zinc-900 text-zinc-400 hover:text-white transition-colors">
+                <button onClick={() => setShowAma(false)} className="p-1.5 rounded-lg bg-card/80 dark:bg-zinc-900 text-zinc-400 hover:text-foreground transition-colors">
                   <X className="h-5 w-5" />
                 </button>
               </div>
@@ -301,14 +301,14 @@ export function LaunchCard({ launch, rank, currentUserId }: LaunchCardProps) {
                   comments.map((c) => (
                     <div key={c.id} className="bg-white/[0.02] border border-zinc-850 p-3.5 rounded-xl space-y-2">
                       <div className="flex items-center gap-2">
-                        <Avatar className="h-7 w-7 border border-zinc-800">
+                        <Avatar className="h-7 w-7 border border-border/80">
                           <AvatarImage src={c.profile?.avatar_url || ""} />
                           <AvatarFallback className="bg-zinc-800 text-[10px] text-zinc-400 font-bold">
                             {c.profile?.full_name?.[0] || c.profile?.username?.[0] || "?"}
                           </AvatarFallback>
                         </Avatar>
                         <div>
-                          <p className="text-xs font-bold text-white">
+                          <p className="text-xs font-bold text-foreground">
                             {c.profile?.full_name || `@${c.profile?.username}`}
                             {c.profile_id === launch.founder_id && (
                               <span className="ml-1.5 rounded-md bg-amber-500/10 border border-amber-500/20 px-1 py-0.5 text-[8px] font-black uppercase tracking-wider text-amber-500">Maker</span>
@@ -324,12 +324,12 @@ export function LaunchCard({ launch, rank, currentUserId }: LaunchCardProps) {
               </div>
 
               {/* Comment Input */}
-              <form onSubmit={handlePostComment} className="border-t border-zinc-800 pt-4 mt-4 flex gap-2">
+              <form onSubmit={handlePostComment} className="border-t border-border/80 pt-4 mt-4 flex gap-2">
                 <input
                   value={newComment}
                   onChange={(e) => setNewComment(e.target.value)}
                   placeholder="Ask the maker a technical or business question..."
-                  className="flex-1 bg-zinc-900 border border-zinc-850 rounded-xl px-4 py-2.5 text-xs text-white outline-none focus:border-brand-500/40"
+                  className="flex-1 bg-card/80 dark:bg-zinc-900 border border-zinc-850 rounded-xl px-4 py-2.5 text-xs text-foreground outline-none focus:border-brand-500/40"
                 />
                 <Button type="submit" size="icon" className="bg-brand-600 hover:bg-brand-700 text-white rounded-xl h-9.5 w-9.5 shrink-0 shadow-md">
                   <Send className="h-4 w-4" />

@@ -17,6 +17,9 @@ export interface LandingSnapshot {
   marketplaceScore: number;
   status: LandingSnapshotStatus;
   strongestSignal: "jobs" | "startups" | "community";
+  narrative: string;
+  recommendedHref: string;
+  recommendedLabel: string;
 }
 
 function safeCount(value: number | null | undefined): number {
@@ -39,6 +42,27 @@ export function buildLandingSnapshot(input: LandingSnapshotInput): LandingSnapsh
   const strongestSignal =
     jobs >= startups && jobs >= community / 4 ? "jobs" : startups >= community / 4 ? "startups" : "community";
 
+  const signalMeta: Record<
+    LandingSnapshot["strongestSignal"],
+    { narrative: string; recommendedHref: string; recommendedLabel: string }
+  > = {
+    jobs: {
+      narrative: "Hiring demand is leading network activity across transparent equity roles.",
+      recommendedHref: "/jobs",
+      recommendedLabel: "Browse High-Equity Roles",
+    },
+    startups: {
+      narrative: "Published ventures are driving new co-founder and investor discovery.",
+      recommendedHref: "/startups",
+      recommendedLabel: "Explore Live Launchpad",
+    },
+    community: {
+      narrative: "Builder discussions and warm-intro pathways are compounding weekly.",
+      recommendedHref: "/founders",
+      recommendedLabel: "Connect with Builders",
+    },
+  };
+
   return {
     founders,
     startups,
@@ -48,5 +72,6 @@ export function buildLandingSnapshot(input: LandingSnapshotInput): LandingSnapsh
     marketplaceScore,
     status,
     strongestSignal,
+    ...signalMeta[strongestSignal],
   };
 }

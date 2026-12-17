@@ -53,9 +53,9 @@ export function EducationModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-md p-4 animate-in fade-in duration-200">
-      <div className="w-full max-w-lg rounded-3xl border border-slate-200/80 dark:border-zinc-800 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+      <div className="w-full max-w-lg rounded-3xl border border-slate-200/80 dark:border-zinc-800 bg-white/95 dark:bg-background/80 backdrop-blur-2xl shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-200/60 dark:border-zinc-800/60 px-6 py-4">
+        <div className="flex items-center justify-between border-b border-slate-200/60 dark:border-border/60 px-6 py-4">
           <div className="flex items-center gap-2.5">
             <div className="h-9 w-9 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center">
               <GraduationCap className="h-5 w-5" />
@@ -64,14 +64,14 @@ export function EducationModal({
               <h3 className="text-base font-bold text-slate-900 dark:text-white">
                 {initialData ? "Edit Education" : "Add Educational Qualification"}
               </h3>
-              <p className="text-xs text-slate-400 dark:text-zinc-500">
+              <p className="text-xs text-muted-foreground dark:text-zinc-500">
                 Display your academic background and degrees
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="h-8 w-8 rounded-xl flex items-center justify-center text-slate-400 hover:bg-slate-100 dark:hover:bg-zinc-800 hover:text-slate-600 dark:hover:text-zinc-300 transition-all"
+            className="h-8 w-8 rounded-xl flex items-center justify-center text-muted-foreground hover:bg-slate-100 dark:hover:bg-zinc-800 hover:text-slate-600 dark:hover:text-zinc-300 transition-all"
           >
             <X className="h-4 w-4" />
           </button>
@@ -84,7 +84,7 @@ export function EducationModal({
               School / University *
             </label>
             <div className="relative">
-              <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+              <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input
                 placeholder="e.g. Stanford University, IIT Bombay, MIT"
                 value={institution}
@@ -166,11 +166,11 @@ export function EducationModal({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={3}
-              className="w-full text-xs font-medium p-3 rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50/50 dark:bg-zinc-900/50 outline-none focus:ring-2 focus:ring-blue-500/30 resize-none"
+              className="w-full text-xs font-medium p-3 rounded-xl border border-slate-200 dark:border-zinc-800 bg-slate-50/50 dark:bg-card/50 outline-none focus:ring-2 focus:ring-blue-500/30 resize-none"
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-zinc-800/60">
+          <div className="flex justify-end gap-2 pt-2 border-t border-slate-100 dark:border-border/60">
             <button
               type="button"
               onClick={onClose}

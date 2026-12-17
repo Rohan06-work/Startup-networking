@@ -13,9 +13,6 @@ import {
   computeInvestmentLikelihood,
 } from "@/lib/ai/local-pitch-coach";
 
-// Re-export types only (not the const) so consumers can import types from here
-export type { ChatMessage, SyndicateMember, CompetitorCoordinate } from "@/lib/data/pitch-simulator.data";
-
 const DEFAULT_SESSION: CoachingSession = {
   round: 0,
   askedQuestionIds: [],

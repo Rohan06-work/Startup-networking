@@ -36,6 +36,8 @@ interface FilterState {
   equity_min: number;
   stage: string;
   skills: string[];
+  runway: string;
+  notice_period: string;
 }
 
 export function JobsDashboardClient({
@@ -64,6 +66,8 @@ export function JobsDashboardClient({
     equity_min: Number(searchParams.get("equity_min")) || 0,
     stage: searchParams.get("stage") || "",
     skills: searchParams.get("skills")?.split(",").filter(Boolean) || [],
+    runway: searchParams.get("runway") || "",
+    notice_period: searchParams.get("notice_period") || "",
   });
 
   const [sortBy, setSortBy] = useState<string>(searchParams.get("sort_by") || "best_match");
@@ -86,6 +90,8 @@ export function JobsDashboardClient({
       if (filters.equity_min > 0) params.set("equity_min", String(filters.equity_min));
       if (filters.stage) params.set("stage", filters.stage);
       if (filters.skills.length > 0) params.set("skills", filters.skills.join(","));
+      if (filters.runway) params.set("runway", filters.runway);
+      if (filters.notice_period) params.set("notice_period", filters.notice_period);
       if (sortBy !== "best_match") params.set("sort_by", sortBy);
 
       startTransition(() => {
@@ -132,6 +138,18 @@ export function JobsDashboardClient({
         );
         if (!hasMatchingSkill) return false;
       }
+      if (filters.runway) {
+        if (filters.runway === "profitable") {
+          if (job.runway_status !== "profitable") return false;
+        } else if (filters.runway === ">18_months") {
+          if (job.runway_status && job.runway_status !== ">18_months" && job.runway_status !== "profitable") return false;
+        }
+      }
+      if (filters.notice_period) {
+        if (job.notice_period_accepted && job.notice_period_accepted.length > 0) {
+          if (!job.notice_period_accepted.includes(filters.notice_period as any)) return false;
+        }
+      }
       return true;
     })
     .sort((a, b) => {
@@ -155,6 +173,8 @@ export function JobsDashboardClient({
       equity_min: 0,
       stage: "",
       skills: [],
+      runway: "",
+      notice_period: "",
     });
     setSortBy("best_match");
   };
@@ -173,29 +193,29 @@ export function JobsDashboardClient({
         onClose={() => setIsBatchApplyOpen(false)}
       />
 
-      {/* === Search Toolbar ================================================= */}
-      <section aria-label="Job discovery controls" className="rounded-2xl border border-border/80 bg-card/90 p-3 shadow-sm backdrop-blur-xl text-left">
+      {/* === Search Toolbar (StartupSync Styling) ========================= */}
+      <section aria-label="Job discovery controls" className="rounded-3xl border border-border/80 bg-card/85 backdrop-blur-xl p-4 shadow-soft text-left">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           {/* Search input */}
           <div className="relative w-full lg:max-w-xl group">
             <div className="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none">
-              <Search className="h-4 w-4 text-slate-400 transition-colors group-focus-within:text-indigo-500" />
+              <Search className="h-4 w-4 text-muted-foreground transition-colors group-focus-within:text-blue-500" />
             </div>
             <input
               value={filters.search}
               onChange={(e) => setFilters((prev) => ({ ...prev, search: e.target.value }))}
               placeholder="Search roles, startups, keywords…"
               aria-label="Search job opportunities"
-              className="h-11 w-full rounded-xl border border-border/80 bg-background/50 pl-11 pr-4 text-sm font-medium placeholder:text-muted-foreground focus:border-primary/45 focus:bg-background focus:outline-none focus:ring-4 focus:ring-primary/10 transition-all"
+              className="h-11 w-full rounded-full border border-border/80 bg-background/60 pl-11 pr-4 text-xs font-semibold placeholder:text-muted-foreground focus:border-blue-500/50 focus:bg-background focus:outline-none focus:ring-2 focus:ring-blue-500/20 transition-all shadow-xs"
             />
           </div>
 
-          {/* Controls row */}
+          {/* Controls row with StartupSync pills */}
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => setIsBatchApplyOpen(true)}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-border bg-background px-3 text-xs font-bold text-foreground transition-colors hover:border-primary/35 hover:bg-muted"
+              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-primary hover:bg-primary/90 px-4 text-xs font-bold text-primary-foreground shadow-xs transition-all hover:scale-[1.02] active:scale-95"
             >
               <Sparkles className="h-3.5 w-3.5" />
               <span>Batch apply</span>
@@ -206,46 +226,46 @@ export function JobsDashboardClient({
               aria-expanded={isResumeToolsOpen}
               aria-controls="resume-match-tools"
               className={cn(
-                "inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors",
+                "inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-xs font-bold transition-all shadow-2xs",
                 isResumeToolsOpen
-                  ? "border-primary/30 bg-primary/10 text-primary"
-                  : "border-border bg-background text-muted-foreground hover:border-primary/35 hover:text-foreground"
+                  ? "border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400"
+                  : "border-border/80 bg-card/60 text-foreground hover:bg-card"
               )}
             >
-              <FileText className="h-3.5 w-3.5" />
+              <FileText className="h-3.5 w-3.5 text-blue-500" />
               <span>Improve matches</span>
             </button>
             <button
               type="button"
               onClick={() => setShowFilters(!showFilters)}
               className={cn(
-                "inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-bold transition-colors lg:hidden",
+                "inline-flex h-10 items-center gap-1.5 rounded-full border px-4 text-xs font-bold transition-colors lg:hidden shadow-2xs",
                 showFilters
-                  ? "border-indigo-500/30 bg-indigo-500/5 text-indigo-600"
-                  : "border-slate-200/80 text-slate-500 hover:text-slate-700 dark:border-zinc-800 dark:text-zinc-400"
+                  ? "border-blue-500/30 bg-blue-500/10 text-blue-600 dark:text-blue-400"
+                  : "border-border/80 bg-card/60 text-muted-foreground"
               )}
             >
               <SlidersHorizontal className="h-3.5 w-3.5" />
               Filters
               {activeFilterCount > 0 && (
-                <span className="ml-0.5 inline-flex h-4 w-4 items-center justify-center rounded-full bg-indigo-600 text-[9px] font-black text-white">
+                <span className="ml-0.5 inline-flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[9px] font-black text-primary-foreground">
                   {activeFilterCount}
                 </span>
               )}
             </button>
 
-            <div className="flex h-10 items-center gap-1.5 rounded-xl border border-border bg-background px-3">
+            <div className="flex h-10 items-center gap-1.5 rounded-full border border-border/80 bg-card/60 px-3.5 shadow-2xs">
               <ArrowUpDown className="h-3.5 w-3.5 text-muted-foreground" />
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value)}
-                aria-label="Sort jobs"
-                className="cursor-pointer bg-transparent text-xs font-semibold text-foreground focus:outline-none"
+                aria-label="Sort job opportunities"
+                className="bg-transparent text-xs font-bold text-foreground focus:outline-none cursor-pointer pr-2"
               >
-                <option value="best_match">Best AI Match</option>
-                <option value="recent">Most Recent</option>
-                <option value="salary_desc">Highest Salary</option>
-                <option value="equity_desc">Highest Equity</option>
+                <option value="best_match" className="dark:bg-zinc-900">Best Match</option>
+                <option value="recent" className="dark:bg-zinc-900">Newest</option>
+                <option value="salary_desc" className="dark:bg-zinc-900">Highest Comp</option>
+                <option value="equity_desc" className="dark:bg-zinc-900">Highest Equity</option>
               </select>
             </div>
           </div>
@@ -296,6 +316,39 @@ export function JobsDashboardClient({
             )}
           >
             AI roles
+          </button>
+          <button
+            onClick={() => setFilters((prev) => ({ ...prev, notice_period: prev.notice_period === "immediate" ? "" : "immediate" }))}
+            className={cn(
+              "px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 border",
+              filters.notice_period === "immediate"
+                ? "bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/30 shadow-xs"
+                : "bg-slate-100/60 dark:bg-zinc-800/40 text-slate-600 dark:text-zinc-400 border-slate-200/60 dark:border-zinc-700/60 hover:bg-slate-200 dark:hover:bg-zinc-800"
+            )}
+          >
+            ⚡ Immediate
+          </button>
+          <button
+            onClick={() => setFilters((prev) => ({ ...prev, runway: prev.runway === ">18_months" ? "" : ">18_months" }))}
+            className={cn(
+              "px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 border",
+              filters.runway === ">18_months"
+                ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 shadow-xs"
+                : "bg-slate-100/60 dark:bg-zinc-800/40 text-slate-600 dark:text-zinc-400 border-slate-200/60 dark:border-zinc-700/60 hover:bg-slate-200 dark:hover:bg-zinc-800"
+            )}
+          >
+            🛡️ &gt;18 Mo Runway
+          </button>
+          <button
+            onClick={() => setFilters((prev) => ({ ...prev, runway: prev.runway === "profitable" ? "" : "profitable" }))}
+            className={cn(
+              "px-3 py-1.5 rounded-xl text-xs font-bold transition-all shrink-0 border",
+              filters.runway === "profitable"
+                ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 shadow-xs"
+                : "bg-slate-100/60 dark:bg-zinc-800/40 text-slate-600 dark:text-zinc-400 border-slate-200/60 dark:border-zinc-700/60 hover:bg-slate-200 dark:hover:bg-zinc-800"
+            )}
+          >
+            💰 Profitable
           </button>
         </div>
       </section>

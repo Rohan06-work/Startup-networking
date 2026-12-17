@@ -91,10 +91,10 @@ export function EasyApplyModal({
           onClick={() => setOpen(false)}
         >
           {/* Backdrop */}
-          <div className="absolute inset-0 bg-slate-950/80 backdrop-blur-md" />
+          <div className="absolute inset-0 bg-card dark:bg-background/80 backdrop-blur-md" />
 
           <motion.div
-            className="relative w-full sm:max-w-5xl max-h-[96vh] sm:max-h-[88vh] overflow-auto rounded-t-[2rem] sm:rounded-[2.5rem] border border-slate-200/60 dark:border-zinc-800/60 bg-white/95 dark:bg-zinc-950/95 shadow-2xl flex flex-col lg:flex-row backdrop-blur-2xl text-slate-900 dark:text-white"
+            className="relative w-full sm:max-w-5xl max-h-[96vh] sm:max-h-[88vh] overflow-auto rounded-t-[2rem] sm:rounded-[2.5rem] border border-slate-200/60 dark:border-border/60 bg-white/95 dark:bg-background/80 shadow-2xl flex flex-col lg:flex-row backdrop-blur-2xl text-slate-900 dark:text-white"
             initial={{ opacity: 0, y: 60, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 40, scale: 0.97 }}
@@ -102,7 +102,7 @@ export function EasyApplyModal({
             onClick={(e) => e.stopPropagation()}
           >
             {/* ── Left Panel: Role info ─────────────────────────────── */}
-            <div className="relative overflow-hidden border-b lg:border-b-0 lg:border-r border-slate-200/60 dark:border-zinc-800/60 p-7 lg:p-9 lg:w-[340px] shrink-0 bg-slate-50/50 dark:bg-zinc-900/20">
+            <div className="relative overflow-hidden border-b lg:border-b-0 lg:border-r border-slate-200/60 dark:border-border/60 p-7 lg:p-9 lg:w-[340px] shrink-0 bg-slate-50/50 dark:bg-card/20">
               {/* Ambient glows */}
               <div className="pointer-events-none absolute -top-20 -right-20 h-60 w-60 rounded-full bg-indigo-500/10 blur-[80px]" />
               <div className="pointer-events-none absolute bottom-0 left-0 h-48 w-48 rounded-full bg-violet-600/10 blur-[60px]" />
@@ -140,8 +140,8 @@ export function EasyApplyModal({
                 </div>
 
                 {/* Tips */}
-                <div className="mt-8 rounded-2xl border border-slate-200/60 dark:border-zinc-800/60 bg-slate-500/[0.02] p-4">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-zinc-500 mb-3">Application Tips</p>
+                <div className="mt-8 rounded-2xl border border-slate-200/60 dark:border-border/60 bg-slate-500/[0.02] p-4">
+                  <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground dark:text-zinc-500 mb-3">Application Tips</p>
                   <div className="space-y-2.5">
                     {[
                       "Highlight key achievements",
@@ -164,7 +164,7 @@ export function EasyApplyModal({
               <button
                 onClick={() => setOpen(false)}
                 aria-label="Close"
-                className="absolute right-5 top-5 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-slate-200/60 dark:border-zinc-800/60 bg-white/30 dark:bg-zinc-900/30 text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all"
+                className="absolute right-5 top-5 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-slate-200/60 dark:border-border/60 bg-white/30 dark:bg-card/30 text-muted-foreground hover:text-slate-900 dark:hover:text-foreground transition-all"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -183,7 +183,7 @@ export function EasyApplyModal({
                   </div>
                   <Link
                     href={`/dashboard/recruiting`}
-                    className="inline-flex items-center gap-2 rounded-xl border border-slate-200/60 dark:border-zinc-800/60 bg-white/40 dark:bg-zinc-900/40 hover:bg-slate-100 dark:hover:bg-zinc-800 px-5 py-2.5 text-xs font-bold text-slate-700 dark:text-zinc-300 transition-all"
+                    className="inline-flex items-center gap-2 rounded-xl border border-slate-200/60 dark:border-border/60 bg-white/40 dark:bg-card/40 hover:bg-slate-100 dark:hover:bg-zinc-800 px-5 py-2.5 text-xs font-bold text-slate-700 dark:text-zinc-300 transition-all"
                   >
                     <Building2 className="h-4 w-4 text-indigo-500" />
                     View Status
@@ -208,7 +208,7 @@ export function EasyApplyModal({
                       <Zap className="h-4 w-4" />
                       Sign In & Apply
                     </Link>
-                    <Link href="/signup" className="flex items-center justify-center gap-2 rounded-2xl border border-slate-200/60 dark:border-zinc-800/60 bg-white/40 dark:bg-zinc-900/40 hover:bg-slate-100 dark:hover:bg-zinc-800 px-6 py-3.5 text-sm font-bold text-slate-700 dark:text-zinc-300 transition-all">
+                    <Link href="/signup" className="flex items-center justify-center gap-2 rounded-2xl border border-slate-200/60 dark:border-border/60 bg-white/40 dark:bg-card/40 hover:bg-slate-100 dark:hover:bg-zinc-800 px-6 py-3.5 text-sm font-bold text-slate-700 dark:text-zinc-300 transition-all">
                       Create Account
                       <ArrowRight className="h-4 w-4" />
                     </Link>

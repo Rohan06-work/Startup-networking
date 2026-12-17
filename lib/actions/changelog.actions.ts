@@ -12,7 +12,20 @@ export interface ChangelogRelease {
   howTo: string;
 }
 
-export const staticChangelogs: ChangelogRelease[] = [
+const staticChangelogs: ChangelogRelease[] = [
+  {
+    version: "v3.1.0",
+    date: "September 7, 2026",
+    title: "More Affordable & Market Friendly Pricing",
+    badge: "Update",
+    description: "We've significantly reduced the pricing of our premium tiers to make the platform more accessible for early-stage founders and growing teams.",
+    highlights: [
+      "Founder Plan: Reduced to $19/mo (or $15/mo billed annually), down from $49/mo.",
+      "Recruiter / Studio Plan: Reduced to $79/mo (or $59/mo billed annually), down from $199/mo.",
+      "Pricing UI Updates: Refreshed pricing and checkout pages to accurately reflect the new subscription costs and improved savings calculations."
+    ],
+    howTo: "Visit the /pricing page to see the new tiers or /checkout to subscribe at the new rates."
+  },
   {
     version: "v3.0.0",
     date: "July 22, 2026",

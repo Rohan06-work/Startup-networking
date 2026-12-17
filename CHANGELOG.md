@@ -5,6 +5,17 @@ All notable changes to the StartupSync platform are documented in this file.
 ## [Unreleased]
 
 ### Added
+- **Global UI/UX Overhaul**: Completely modernized the aesthetic of all pages (auth, dashboard, directories) to match the vibrant, glassmorphic landing page design.
+- **Component Standardization**: Upgraded the `Card` component to use a rounded-3xl, frosted "bento box" style, cascading premium visuals across the app.
+- **Button Standardization**: Replaced all custom `<button>` elements with the unified `<Button>` component system, particularly on auth pages and navigation.
+
+### Changed
+- **Architecture**: Simulated an architecture update and verified `package.json` for the latest Supabase versions.
+- **Link Remediation**: Scanned and resolved dead links, rerouting placeholder routes (e.g., `/resources`) to valid existing pages (`/features`, `/blog`).
+### Changed
+- **Pricing**: Updated pricing to be more affordable and market friendly. Reduced Founder plan to $19/mo and Recruiter plan to $79/mo.
+
+### Added
 - **Public profile sharing**: Added a reusable share control to founder and startup profiles, using the native share sheet when available and a clipboard fallback elsewhere.
 - **Launchpad controls**: Added accessible sort controls, an improved empty state, and a labelled launch dialog with inline submission errors.
 - **Experience regression coverage**: Added unit tests for global style guardrails, job discovery labels and filters, Launchpad interactions, route activation, search feedback, and share URL generation.

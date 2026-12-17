@@ -54,22 +54,23 @@ export function ProfileHero({ profile, currentUserId, onConnect, onMessage, onAd
             type="button"
             onClick={() => setShowMenu((prev) => !prev)}
             aria-label="Profile Options Menu"
-            className="p-2.5 rounded-full bg-slate-900/60 hover:bg-slate-900/80 text-white backdrop-blur-md border border-white/20 shadow-lg transition-all active:scale-95"
+            className="p-2.5 rounded-full bg-slate-900/70 hover:bg-slate-900/90 text-white backdrop-blur-md border border-white/25 shadow-lg transition-all active:scale-95"
           >
             <MoreHorizontal className="h-4.5 w-4.5" />
           </button>
 
           {/* Dropdown Menu */}
           {showMenu && (
-            <div className="absolute right-0 mt-2 w-56 rounded-2xl border border-border/80 bg-card/95 p-1.5 shadow-2xl backdrop-blur-2xl z-30 text-left animate-in fade-in-50 zoom-in-95 duration-150">
+            <div className="absolute right-0 mt-2 w-56 rounded-2xl border border-border/80 bg-card/95 p-1.5 shadow-2xl backdrop-blur-md z-30 text-left animate-in fade-in-50 zoom-in-95 duration-150">
               {isOwn ? (
                 <>
                   <Link
-                    href="/dashboard/settings/profile"
+                    href="/dashboard/settings?tab=profile"
+                    onClick={() => setShowMenu(false)}
                     className="flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-foreground hover:bg-muted rounded-xl transition-colors"
                   >
                     <Edit3 className="h-4 w-4 text-blue-500" />
-                    <span>Edit Profile & Header</span>
+                    <span>Edit Profile &amp; Header</span>
                   </Link>
                   <button
                     type="button"

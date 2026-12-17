@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useTransition } from "react";
+import React, { useState, useEffect, useTransition } from "react";
 import { 
   motion, 
   useMotionValue, 
@@ -8,11 +8,11 @@ import {
   AnimatePresence 
 } from "framer-motion";
 import { 
-  X, Sparkles, User, Building2, ArrowUpRight, Compass, Undo2, Award, Heart, Loader2, Send, ShieldCheck 
+  X, Sparkles, User, Building2, ArrowUpRight, Compass, Undo2, Award, Heart, Loader2, Send, ShieldCheck, Zap 
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { CircularProgress } from "@/components/ui/progress";
+import { CompatibilityDial } from "@/components/ui/CompatibilityDial";
 import { updateMatchStatus, draftAiOutreachMessage, sendAiOutreachMessage } from "@/lib/actions/growth.actions";
 import Link from "next/link";
 import { analyzeSkillGap } from "@/src/domain/services/HiringWedgeService";
@@ -124,7 +124,7 @@ export function MatchSwipeDeck({
           </AnimatePresence>
         </div>
       ) : (
-        <div className="premium-glass-card rounded-[2.5rem] p-10 text-center w-full shadow-sovereign border border-border/80 dark:border-white/5 bg-white/40 dark:bg-zinc-900/40">
+        <div className="premium-glass-card rounded-[2.5rem] p-10 text-center w-full shadow-sovereign border border-border/80 dark:border-white/5 bg-white/40 dark:bg-card/40">
           <div className="h-12 w-12 rounded-2xl bg-slate-100 dark:bg-zinc-900 border border-zinc-200 dark:border-white/5 flex items-center justify-center mx-auto mb-4 animate-glow-breathe">
             <Compass className="h-6 w-6 text-zinc-500" />
           </div>
@@ -143,7 +143,7 @@ export function MatchSwipeDeck({
             size="icon"
             onClick={handleUndo}
             disabled={history.length === 0}
-            className="h-12 w-12 rounded-full border border-border/80 bg-white/60 dark:bg-zinc-900/40 text-slate-500 hover:text-slate-800 disabled:opacity-30 shadow-md transition-all"
+            className="h-12 w-12 rounded-full border border-border/80 bg-white/60 dark:bg-card/40 text-slate-500 hover:text-slate-800 disabled:opacity-30 shadow-md transition-all"
           >
             <Undo2 className="h-5 w-5" />
           </Button>
@@ -182,7 +182,7 @@ export function MatchSwipeDeck({
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="absolute inset-0 bg-slate-900/60 backdrop-blur-md"
+              className="absolute inset-0 bg-muted/60 dark:bg-card/80 backdrop-blur-md"
               onClick={handleCloseModal}
             />
 
@@ -204,7 +204,7 @@ export function MatchSwipeDeck({
                 </div>
                 <button 
                   onClick={handleCloseModal}
-                  className="rounded-full p-2 bg-slate-100 dark:bg-zinc-900 text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors"
+                  className="rounded-full p-2 bg-slate-100 dark:bg-zinc-900 text-slate-500 hover:text-slate-900 dark:hover:text-foreground transition-colors"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -217,12 +217,12 @@ export function MatchSwipeDeck({
                     onChange={(e) => setDraftMessage(e.target.value)}
                     rows={6}
                     disabled={isDrafting || isConnecting}
-                    className="w-full rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900/50 p-5 text-sm font-medium text-slate-700 dark:text-zinc-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all disabled:opacity-60 resize-none leading-relaxed"
+                    className="w-full rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-card/50 p-5 text-sm font-medium text-slate-700 dark:text-zinc-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50 transition-all disabled:opacity-60 resize-none leading-relaxed"
                     placeholder="Generating highly contextual pitch based on your proof-of-work..."
                   />
                   
                   {isDrafting && (
-                    <div className="absolute inset-0 bg-white/50 dark:bg-zinc-950/50 backdrop-blur-sm flex items-center justify-center rounded-2xl">
+                    <div className="absolute inset-0 bg-white/50 dark:bg-background/80 backdrop-blur-sm flex items-center justify-center rounded-2xl">
                       <div className="flex items-center gap-3 bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 px-4 py-2.5 rounded-xl shadow-lg">
                         <Loader2 className="h-5 w-5 animate-spin text-blue-600" />
                         <span className="text-xs font-black text-slate-700 dark:text-zinc-300 tracking-wide uppercase">Analyzing Synergy...</span>
@@ -312,8 +312,8 @@ function SwipeCard({
       dragConstraints={{ left: 0, right: 0 }}
       onDragEnd={handleDragEnd}
       style={isTop ? { x, rotate, opacity } : {}}
-      className={`absolute inset-0 w-full h-full rounded-[2.5rem] p-6 text-left premium-glass-card shadow-sovereign border border-white/10 dark:border-zinc-800/80 bg-white/90 dark:bg-zinc-950/90 backdrop-blur-2xl flex flex-col justify-between cursor-grab active:cursor-grabbing transition-all duration-300 ${
-        isTop ? "z-20" : "z-10 scale-[0.95] translate-y-3 blur-[1px] opacity-70 pointer-events-none"
+      className={`absolute inset-0 w-full h-full rounded-[2.5rem] p-6 text-left shadow-sovereign border border-border bg-card flex flex-col justify-between cursor-grab active:cursor-grabbing transition-all duration-300 ${
+        isTop ? "z-20 opacity-100" : "z-10 scale-[0.95] translate-y-3 opacity-0 pointer-events-none"
       }`}
     >
       <div className="space-y-4">
@@ -330,7 +330,7 @@ function SwipeCard({
             )}
           </div>
           
-          <div className="flex items-center gap-1 text-xs font-black text-slate-900 dark:text-white bg-slate-50 dark:bg-zinc-900/60 px-3 py-1.5 rounded-full border border-slate-100 dark:border-zinc-800">
+          <div className="flex items-center gap-1 text-xs font-black text-slate-900 dark:text-white bg-slate-50 dark:bg-card/60 px-3 py-1.5 rounded-full border border-slate-100 dark:border-zinc-800">
             <Award className="h-4.5 w-4.5 text-blue-500" />
             {matchPercent}% Align
           </div>
@@ -339,8 +339,8 @@ function SwipeCard({
         {/* Profile Card Header */}
         <div className="flex items-start gap-4">
           <div className="relative shrink-0">
-            <CircularProgress value={matchPercent} variant="gradient" size={68} strokeWidth={4} showLabel={false} />
-            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-13 h-13 rounded-full overflow-hidden border border-border bg-white dark:bg-zinc-900">
+            <CompatibilityDial score={matchPercent} size={68} />
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-11 h-11 rounded-full overflow-hidden border border-border bg-white dark:bg-zinc-900">
               {image ? (
                 <img src={image} className="w-full h-full object-cover" alt={titleName} />
               ) : (
@@ -374,7 +374,7 @@ function SwipeCard({
         </div>
 
         {/* Bio / Tagline */}
-        <div className="text-xs text-slate-700 dark:text-zinc-300 leading-relaxed font-semibold line-clamp-3 bg-slate-50/50 dark:bg-zinc-900/40 p-3.5 rounded-2xl border border-slate-100/50 dark:border-zinc-800/40">
+        <div className="text-xs text-slate-700 dark:text-zinc-300 leading-relaxed font-semibold line-clamp-3 bg-slate-50/50 dark:bg-card/40 p-3.5 rounded-2xl border border-slate-100/50 dark:border-border/60">
           {isProfile ? match.target_profile?.bio : match.target_startup?.tagline || "Suggested platform venture."}
         </div>
 

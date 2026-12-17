@@ -35,4 +35,13 @@ export interface JobWithStartup extends Job {
   application_count: number;
   matchScore?: number;
   matchReasons?: string[];
+  // Otta & Wellfound telemetry
+  runway_status?: '>18_months' | '12-18_months' | 'profitable' | '<12_months';
+  lead_investors?: string[];
+  notice_period_accepted?: ('immediate' | '15_days' | '30_days' | '60_days')[];
+  projected_exits?: {
+    at_25m: number;
+    at_100m: number;
+    at_500m: number;
+  };
 }

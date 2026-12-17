@@ -135,7 +135,7 @@ export function UserSuggestionBar({ initialSuggestions = [] }: { initialSuggesti
               </div>
 
               {/* Action Buttons */}
-              <div className="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-zinc-800/60">
+              <div className="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-border/60">
                 <Button
                   onClick={() => handleConnect(user.id)}
                   disabled={isConnected || isLoading}

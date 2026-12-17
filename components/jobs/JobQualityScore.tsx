@@ -75,23 +75,23 @@ export function JobQualityScore({
             </div>
           </div>
         </TooltipTrigger>
-        <TooltipContent side="bottom" align="start" className="w-64 p-4 shadow-xl border-white/10 bg-zinc-900/95 backdrop-blur-xl rounded-2xl">
+        <TooltipContent side="bottom" align="start" className="w-64 p-4 shadow-xl border-white/10 bg-card/80 dark:bg-card/80 backdrop-blur-xl rounded-2xl">
           <div className="space-y-3">
             <div className="flex items-center gap-2 mb-2">
-              <ShieldCheck className="h-4 w-4 text-emerald-400" />
-              <h4 className="font-display font-bold text-white text-sm">Transparency Check</h4>
+              <ShieldCheck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+              <h4 className="font-display font-bold text-foreground text-sm">Transparency Check</h4>
             </div>
             {factors.map((f, i) => (
               <div key={i} className="flex items-start justify-between gap-3 text-xs">
                 <div className="flex items-start gap-2">
                   {f.passed ? (
-                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0 mt-0.5" />
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
                   ) : (
                     <XCircle className="h-3.5 w-3.5 text-red-400 shrink-0 mt-0.5" />
                   )}
                   <span className={f.passed ? "text-zinc-200" : "text-zinc-400"}>{f.label}</span>
                 </div>
-                <span className={`font-mono text-[10px] ${f.passed ? "text-emerald-400" : "text-zinc-500"}`}>
+                <span className={`font-mono text-[10px] ${f.passed ? "text-emerald-600 dark:text-emerald-400" : "text-zinc-500"}`}>
                   {f.passed ? "+" : "0"}{f.points}
                 </span>
               </div>

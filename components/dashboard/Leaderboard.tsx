@@ -18,7 +18,7 @@ export function Leaderboard({ items }: Props) {
   const maxScore = items[0]?.score || 100;
 
   return (
-    <div className="rounded-[2rem] border border-border/80 bg-white/40 dark:bg-zinc-900/40 backdrop-blur-2xl shadow-xl overflow-hidden text-left relative group">
+    <div className="rounded-[2rem] border border-border/80 bg-white/40 dark:bg-card/40 backdrop-blur-2xl shadow-xl overflow-hidden text-left relative group">
       <div className="absolute inset-0 bg-gradient-to-br from-blue-500/[0.02] to-transparent pointer-events-none" />
       
       <div className="p-5 border-b border-border/60 flex items-center justify-between relative z-10">
@@ -35,7 +35,7 @@ export function Leaderboard({ items }: Props) {
           return (
             <div
               key={item.id}
-              className="p-4 flex items-center gap-3.5 hover:bg-slate-50/50 dark:hover:bg-zinc-950/20 transition-all group/item"
+              className="p-4 flex items-center gap-3.5 hover:bg-slate-50/50 dark:hover:bg-card dark:bg-background/80 transition-all group/item"
             >
               {/* Rank visual tag */}
               <div className={cn(
@@ -94,7 +94,7 @@ export function Leaderboard({ items }: Props) {
         })}
       </div>
 
-      <div className="p-3 bg-slate-50/50 dark:bg-zinc-900/30 text-center border-t border-border/50 relative z-10">
+      <div className="p-3 bg-slate-50/50 dark:bg-card/30 text-center border-t border-border/50 relative z-10">
         <Link href="/dashboard/leaderboards">
           <button className="text-[10px] font-black uppercase tracking-wider text-blue-600 hover:text-blue-700 dark:text-blue-400 transition-colors">
             View Global Rankings &rarr;

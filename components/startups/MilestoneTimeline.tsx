@@ -34,7 +34,7 @@ export function MilestoneTimeline({ milestones }: { milestones: Milestone[] }) {
             
             <div className="glass-panel rounded-2xl p-6 border border-white/5 hover:border-brand-500/20 transition-all">
               <div className="flex items-center justify-between mb-2">
-                <h4 className="font-bold text-white text-lg">{milestone.title}</h4>
+                <h4 className="font-bold text-foreground text-lg">{milestone.title}</h4>
                 <div className="flex items-center gap-2 text-[10px] font-bold text-brand-400 uppercase tracking-widest bg-brand-500/10 px-2 py-1 rounded-md">
                   <Calendar className="h-3 w-3" />
                   {format(new Date(milestone.achieved_at), "MMM yyyy")}

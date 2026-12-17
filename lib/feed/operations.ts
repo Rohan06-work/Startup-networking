@@ -22,6 +22,7 @@ export interface FeedTrendSignal {
   likes_count?: number | null;
   comments_count?: number | null;
   reposts_count?: number | null;
+  views_count?: number | null;
   created_at: string;
 }
 
@@ -38,7 +39,8 @@ export function calculateFeedTrendingScore(signal: FeedTrendSignal, now = new Da
   const engagement =
     Math.max(0, signal.likes_count || 0) +
     Math.max(0, signal.comments_count || 0) * 2 +
-    Math.max(0, signal.reposts_count || 0) * 3;
+    Math.max(0, signal.reposts_count || 0) * 3 +
+    Math.log1p(Math.max(0, signal.views_count || 0)) * 0.35;
   const velocity = Math.log1p(engagement) / Math.pow(ageHours, 0.7);
   const freshness = Math.exp(-ageHours / 72);
 

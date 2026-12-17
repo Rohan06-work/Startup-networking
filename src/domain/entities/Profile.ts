@@ -19,6 +19,7 @@ export interface Profile {
   profile_visibility?: "public" | "members" | "private";
   verification_status?: "unverified" | "pending" | "trusted" | "rejected";
   verification_score?: number;
+  reputation_score?: number | null;
   leaderboard_opt_in?: boolean;
   billing_tier?: "builder" | "founder" | "recruiter";
   availability_mode?: string[] | null;

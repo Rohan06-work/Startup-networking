@@ -462,8 +462,8 @@ export async function generateNetworkInsights(): Promise<{ data: { digest: strin
             maxOutputTokens: 600,
           }
         );
-      } catch (e) {
-        console.error("OpenAI digest generation error:", e);
+      } catch {
+        // Fall back to deterministic DB-backed digest when external AI quota is unavailable
       }
     } else if (geminiKey) {
       try {
@@ -471,8 +471,8 @@ export async function generateNetworkInsights(): Promise<{ data: { digest: strin
         const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
         const result = await model.generateContent(prompt);
         digest = result.response.text();
-      } catch (e) {
-        console.error("Gemini digest generation error:", e);
+      } catch {
+        // Fall back to deterministic DB-backed digest cleanly
       }
     }
 

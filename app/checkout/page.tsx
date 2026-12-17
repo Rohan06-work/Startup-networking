@@ -1,22 +1,23 @@
 "use client";
 
-import { useState, Suspense } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
   Zap, Rocket, Building, Check, ChevronLeft,
   CreditCard, Lock, ShieldCheck, ArrowRight,
-  Star, Users, Sparkles, AlertCircle, Clock
+  Users, Sparkles, AlertCircle, Clock
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/navigation/footer";
 import { createStripeSession } from "@/lib/actions/payment.actions";
+import { createClient } from "@/lib/supabase/client";
 
 const PLANS = {
   builder: {
-    id: "builder", name: "Builder", price: 0, period: null,
+    id: "builder", name: "Builder", monthlyPrice: 0, annualPrice: 0, period: null,
     icon: Rocket,
     gradient: "from-slate-500 to-slate-600",
     accentBg: "bg-slate-100 dark:bg-slate-800/50",
@@ -25,7 +26,7 @@ const PLANS = {
     features: ["Startup discovery feed", "Direct messaging", "Apply to jobs", "Profile verification", "Portfolio showcase"],
   },
   founder: {
-    id: "founder", name: "Founder", price: 19, period: "/mo",
+    id: "founder", name: "Founder", monthlyPrice: 19, annualPrice: 15, period: "/mo",
     icon: Zap,
     gradient: "from-blue-500 to-indigo-600",
     accentBg: "bg-blue-50 dark:bg-blue-950/40",
@@ -34,7 +35,7 @@ const PLANS = {
     features: ["1 Startup profile", "Unlimited job posts", "Candidate management", "Build-in-public tools", "Founder networking", "Analytics dashboard"],
   },
   recruiter: {
-    id: "recruiter", name: "Recruiter", price: 79, period: "/mo",
+    id: "recruiter", name: "Recruiter", monthlyPrice: 79, annualPrice: 63, period: "/mo",
     icon: Building,
     gradient: "from-violet-500 to-purple-600",
     accentBg: "bg-violet-50 dark:bg-violet-950/40",
@@ -46,44 +47,57 @@ const PLANS = {
 
 type PlanKey = keyof typeof PLANS;
 
-const TESTIMONIALS = [
-  { name: "Arjun M.", role: "Founder @ PayFlow", avatar: "AM", text: "Hired 3 engineers in 2 weeks." },
-  { name: "Priya S.", role: "CTO @ NexaAI", avatar: "PS", text: "Best platform for startup networking." },
-];
-
 function CheckoutInner() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const planKey = (searchParams.get("plan") ?? "founder") as PlanKey;
+  const intervalParam = searchParams.get("interval") === "annual" ? "annual" : "monthly";
   const plan = PLANS[planKey] ?? PLANS.founder;
   const Icon = plan.icon;
-  const isFree = plan.price === 0;
+  const displayPrice = intervalParam === "annual" ? plan.annualPrice : plan.monthlyPrice;
+  const isFree = displayPrice === 0;
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const supabase = createClient();
+    supabase.auth.getUser().then(({ data }) => {
+      if (data.user) {
+        setIsAuthenticated(true);
+        setEmail((prev) => prev || data.user?.email || "");
+        const fullName = (data.user.user_metadata?.full_name as string | undefined) || "";
+        setName((prev) => prev || fullName);
+      } else {
+        setIsAuthenticated(false);
+      }
+    });
+  }, []);
+
+  const redirectToSignup = () => {
+    const nextUrl = `/checkout?plan=${plan.id}&interval=${intervalParam}`;
+    router.push(`/signup?next=${encodeURIComponent(nextUrl)}`);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setError(null);
 
-    if (isFree) {
-      const res = await createStripeSession("builder");
-      if (res.success && res.url) {
-        window.location.href = res.url;
-      } else {
-        setError(res.error || "Failed to start free plan");
-        setLoading(false);
-      }
+    if (isAuthenticated === false) {
+      redirectToSignup();
       return;
     }
 
-    const res = await createStripeSession(plan.id);
+    const res = await createStripeSession(plan.id, intervalParam);
     if (res.success && res.url) {
       window.location.href = res.url;
+    } else if (res.error === "Authentication required") {
+      redirectToSignup();
     } else {
       setError(res.error || "Failed to create Stripe Checkout session");
       setLoading(false);
@@ -102,7 +116,7 @@ function CheckoutInner() {
           <div className="text-center max-w-lg mx-auto">
             <div className="relative inline-flex mb-8">
               <div className="h-28 w-28 rounded-full bg-gradient-to-br from-green-400 to-emerald-500 flex items-center justify-center shadow-2xl shadow-green-500/30">
-                <Check className="h-14 w-14 text-white" strokeWidth={3} />
+                <Check className="h-14 w-14 text-foreground" strokeWidth={3} />
               </div>
               <div className="absolute -right-2 -top-2 h-8 w-8 rounded-full bg-green-400 animate-ping opacity-40" />
             </div>
@@ -147,7 +161,7 @@ function CheckoutInner() {
         <div className="mx-auto max-w-6xl px-6">
 
           {/* Back */}
-          <Link href="/pricing" className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-slate-900 dark:hover:text-white transition-colors group mb-10">
+          <Link href="/pricing" className="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground hover:text-slate-900 dark:hover:text-foreground transition-colors group mb-10">
             <ChevronLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
             Back to Pricing
           </Link>
@@ -173,7 +187,7 @@ function CheckoutInner() {
               return (
                 <button
                   key={key}
-                  onClick={() => router.push(`/checkout?plan=${key}`)}
+                  onClick={() => router.push(`/checkout?plan=${key}&interval=${intervalParam}`)}
                   className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-bold transition-all border ${
                     active
                       ? "bg-gradient-to-r from-blue-600 to-indigo-600 text-white border-transparent shadow-lg shadow-blue-500/25"
@@ -182,8 +196,8 @@ function CheckoutInner() {
                 >
                   <PIcon className="h-4 w-4" />
                   {p.name}
-                  <span className={`text-xs font-black ${active ? "opacity-80" : "text-muted-foreground"}`}>
-                    {p.price === 0 ? "Free" : `$${p.price}/mo`}
+                  <span className={`text-xs font-black ${active ? "opacity-90" : "text-muted-foreground"}`}>
+                    {p.monthlyPrice === 0 ? "Free" : `$${intervalParam === "annual" ? p.annualPrice : p.monthlyPrice}/mo`}
                   </span>
                 </button>
               );
@@ -283,10 +297,24 @@ function CheckoutInner() {
                   </div>
                 )}
 
+                {isAuthenticated === false && (
+                  <div className="rounded-2xl border border-blue-200 bg-blue-50/70 dark:border-blue-900/40 dark:bg-blue-950/30 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <p className="text-xs font-semibold text-blue-900 dark:text-blue-200">
+                      Sign up or sign in first so your subscription attaches cleanly to your StartupSync profile.
+                    </p>
+                    <Link
+                      href={`/signup?next=${encodeURIComponent(`/checkout?plan=${plan.id}&interval=${intervalParam}`)}`}
+                      className="shrink-0 text-xs font-black text-blue-600 dark:text-blue-400 hover:underline"
+                    >
+                      Create Account &rarr;
+                    </Link>
+                  </div>
+                )}
+
                 {/* CTA */}
                 <Button
                   type="submit"
-                  disabled={loading || !name || !email}
+                  disabled={loading || (isAuthenticated !== false && (!name || !email))}
                   className="w-full h-14 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-lg font-black shadow-2xl shadow-blue-500/30 disabled:opacity-50 transition-all"
                 >
                   {loading ? (
@@ -297,6 +325,11 @@ function CheckoutInner() {
                       </svg>
                       Processing...
                     </span>
+                  ) : isAuthenticated === false ? (
+                    <span className="flex items-center gap-2">
+                      <ArrowRight className="h-5 w-5" />
+                      Continue to Sign Up
+                    </span>
                   ) : isFree ? (
                     <span className="flex items-center gap-2">
                       <Sparkles className="h-5 w-5" />
@@ -306,7 +339,7 @@ function CheckoutInner() {
                   ) : (
                     <span className="flex items-center gap-2">
                       <Lock className="h-5 w-5" />
-                      Confirm &amp; Activate {plan.name}
+                      Continue to Stripe Checkout
                       <ArrowRight className="h-5 w-5" />
                     </span>
                   )}
@@ -314,31 +347,12 @@ function CheckoutInner() {
 
                 <p className="text-center text-xs text-muted-foreground">
                   By continuing you agree to our{" "}
-                  <Link href="/terms" className="underline hover:text-slate-900 dark:hover:text-white">Terms</Link>
+                  <Link href="/terms" className="underline hover:text-slate-900 dark:hover:text-foreground">Terms</Link>
                   {" "}and{" "}
-                  <Link href="/privacy" className="underline hover:text-slate-900 dark:hover:text-white">Privacy Policy</Link>.
+                  <Link href="/privacy" className="underline hover:text-slate-900 dark:hover:text-foreground">Privacy Policy</Link>.
                   {" "}14-day money-back guarantee.
                 </p>
               </form>
-
-              {/* Testimonials below form */}
-              <div className="grid sm:grid-cols-2 gap-4">
-                {TESTIMONIALS.map(t => (
-                  <div key={t.name} className="rounded-2xl border border-border/60 dark:border-white/8 bg-card/50 dark:bg-white/[0.02] p-5">
-                    <div className="flex gap-1 mb-3">
-                      {[1,2,3,4,5].map(i => <Star key={i} className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />)}
-                    </div>
-                    <p className="text-sm text-slate-700 dark:text-slate-300 font-medium mb-3">"{t.text}"</p>
-                    <div className="flex items-center gap-2">
-                      <div className="h-8 w-8 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white text-xs font-black shrink-0">{t.avatar}</div>
-                      <div>
-                        <p className="text-xs font-bold text-slate-900 dark:text-white">{t.name}</p>
-                        <p className="text-xs text-muted-foreground">{t.role}</p>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
             </div>
 
             {/* ── Right: Order Summary ───────────────────────────────── */}
@@ -379,8 +393,8 @@ function CheckoutInner() {
                   {/* Price breakdown */}
                   <div className="space-y-3 text-sm">
                     <div className="flex justify-between text-muted-foreground">
-                      <span>{plan.name} Plan</span>
-                      <span>{isFree ? "Free" : `$${plan.price}${plan.period}`}</span>
+                      <span>{plan.name} Plan ({intervalParam})</span>
+                      <span>{isFree ? "Free" : `$${displayPrice}${plan.period}`}</span>
                     </div>
                     {!isFree && (
                       <div className="flex justify-between text-muted-foreground">
@@ -392,7 +406,7 @@ function CheckoutInner() {
                     <div className="flex justify-between items-center">
                       <span className="font-black text-slate-900 dark:text-white text-base">Total</span>
                       <span className="font-black text-xl text-slate-900 dark:text-white">
-                        {isFree ? "$0 forever" : `$${plan.price}${plan.period}`}
+                        {isFree ? "$0 forever" : intervalParam === "annual" ? `$${displayPrice * 12}/yr ($${displayPrice}/mo)` : `$${displayPrice}${plan.period}`}
                       </span>
                     </div>
                   </div>
@@ -405,7 +419,7 @@ function CheckoutInner() {
                   { icon: ShieldCheck, text: "14-day money-back guarantee" },
                   { icon: Lock, text: "256-bit SSL encrypted" },
                   { icon: Clock, text: "Cancel anytime, no questions" },
-                  { icon: Users, text: "12,000+ founders trust us" },
+                  { icon: Users, text: "Transparent builder & founder network" },
                 ].map(({ icon: TIcon, text }) => (
                   <div key={text} className="flex items-center gap-3 text-sm text-green-800 dark:text-green-300 font-medium">
                     <TIcon className="h-4 w-4 text-green-600 dark:text-green-400 shrink-0" />
@@ -419,7 +433,7 @@ function CheckoutInner() {
                 <div className="rounded-2xl border border-orange-200/60 dark:border-orange-800/20 bg-orange-50/60 dark:bg-orange-950/20 p-4 flex items-start gap-3">
                   <Sparkles className="h-5 w-5 text-orange-500 shrink-0 mt-0.5" />
                   <p className="text-sm text-orange-800 dark:text-orange-300 font-semibold">
-                    <span className="font-black">47 founders</span> upgraded to {plan.name} this week.
+                    Instant activation on the <span className="font-black">{plan.name}</span> plan — cancel or switch anytime in Settings.
                   </p>
                 </div>
               )}
@@ -431,7 +445,7 @@ function CheckoutInner() {
             {[
               { icon: Lock, label: "SSL Secured" },
               { icon: ShieldCheck, label: "GDPR Compliant" },
-              { icon: CreditCard, label: "Razorpay / Stripe" },
+              { icon: CreditCard, label: "Powered by Stripe" },
               { icon: Check, label: "No Hidden Fees" },
             ].map(({ icon: BIcon, label }) => (
               <div key={label} className="flex items-center gap-2">

@@ -96,18 +96,18 @@ export default async function FoundersDirectoryPage({
 
           <div className="grid gap-6 lg:grid-cols-[280px_1fr]">
             {/* ── Sidebar ─────────────────────────────────────────────── */}
-            <aside className="h-fit rounded-3xl border border-white/50 bg-white/40 p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] backdrop-blur-2xl dark:border-zinc-800/50 dark:bg-zinc-900/40 lg:sticky lg:top-28">
-              <div className="flex items-center gap-2 mb-5 pb-4 border-b border-slate-200/50 dark:border-zinc-800/50">
+            <aside className="h-fit rounded-3xl border border-white/50 bg-white/40 p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] backdrop-blur-2xl dark:border-border/50 dark:bg-card/40 lg:sticky lg:top-28">
+              <div className="flex items-center gap-2 mb-5 pb-4 border-b border-slate-200/50 dark:border-border/50">
                 <Filter className="h-4 w-4 text-blue-500" />
                 <h2 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-wider">Filters</h2>
               </div>
               <form action="/founders" className="space-y-4">
                 <div className="relative group">
-                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 group-focus-within:text-blue-500 transition-colors" />
+                  <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-blue-500 transition-colors" />
                   <Input
                     name="q"
                     defaultValue={query}
-                    className="pl-10 h-11 rounded-xl border-slate-200/80 dark:border-zinc-800/80 bg-white/50 dark:bg-zinc-950/50 text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-500 focus-visible:ring-blue-500/50 focus-visible:border-blue-500/50"
+                    className="pl-10 h-11 rounded-xl border-slate-200/80 dark:border-border/80 bg-white/50 dark:bg-background/80 text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-500 focus-visible:ring-blue-500/50 focus-visible:border-blue-500/50"
                     placeholder="Search founders..."
                   />
                 </div>
@@ -115,13 +115,13 @@ export default async function FoundersDirectoryPage({
                   name="location"
                   defaultValue={location}
                   placeholder="📍 Location"
-                  className="h-11 rounded-xl border-slate-200/80 dark:border-zinc-800/80 bg-white/50 dark:bg-zinc-950/50 text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-500 focus-visible:ring-blue-500/50 focus-visible:border-blue-500/50"
+                  className="h-11 rounded-xl border-slate-200/80 dark:border-border/80 bg-white/50 dark:bg-background/80 text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-500 focus-visible:ring-blue-500/50 focus-visible:border-blue-500/50"
                 />
                 <Input
                   name="tag"
                   defaultValue={tag}
                   placeholder="🏷 Skill tag"
-                  className="h-11 rounded-xl border-slate-200/80 dark:border-zinc-800/80 bg-white/50 dark:bg-zinc-950/50 text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-500 focus-visible:ring-blue-500/50 focus-visible:border-blue-500/50"
+                  className="h-11 rounded-xl border-slate-200/80 dark:border-border/80 bg-white/50 dark:bg-background/80 text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-500 focus-visible:ring-blue-500/50 focus-visible:border-blue-500/50"
                 />
                 <div className="space-y-3 pt-3">
                   {[
@@ -146,7 +146,7 @@ export default async function FoundersDirectoryPage({
                     id="sort-select"
                     name="sort"
                     defaultValue={sort}
-                    className="h-11 w-full rounded-xl border border-slate-200/80 dark:border-zinc-800/80 bg-white/50 dark:bg-zinc-950/50 px-3 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50"
+                    className="h-11 w-full rounded-xl border border-slate-200/80 dark:border-border/80 bg-white/50 dark:bg-background/80 px-3 text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500/50"
                   >
                     <option value="relevant">Most relevant</option>
                     <option value="open">Open to connect first</option>
@@ -163,7 +163,7 @@ export default async function FoundersDirectoryPage({
                   </button>
                   <Link
                     href="/founders"
-                    className="rounded-xl border border-slate-200/80 dark:border-zinc-800/80 px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-white/80 dark:text-zinc-300 dark:hover:bg-zinc-900/50 transition-colors bg-white/40 dark:bg-zinc-900/40"
+                    className="rounded-xl border border-slate-200/80 dark:border-border/80 px-4 py-2.5 text-sm font-bold text-slate-600 hover:bg-white/80 dark:text-zinc-300 dark:hover:bg-card/80 dark:bg-card/50 transition-colors bg-white/40 dark:bg-card/40"
                   >
                     Reset
                   </Link>
@@ -173,7 +173,7 @@ export default async function FoundersDirectoryPage({
 
             {/* ── Founder Cards ────────────────────────────────────────── */}
             <section>
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-200/50 dark:border-zinc-800/50">
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-200/50 dark:border-border/50">
                 <p className="text-sm font-semibold text-slate-500 dark:text-zinc-400">
                   Showing <span className="font-black text-slate-900 dark:text-white">{profiles.length}</span> founders
                 </p>
@@ -185,14 +185,35 @@ export default async function FoundersDirectoryPage({
                 </div>
               </div>
 
+              {/* Quick Tag Pills */}
+              <div className="mb-6 flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
+                {["All", "AI", "SaaS", "Next.js", "TypeScript", "Fintech", "Rust", "Web3"].map((chip) => {
+                  const isActive = (!tag && chip === "All") || tag.toLowerCase() === chip.toLowerCase();
+                  return (
+                    <Link
+                      key={chip}
+                      href={chip === "All" ? "/founders" : `/founders?tag=${encodeURIComponent(chip)}`}
+                      className={cn(
+                        "px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all border",
+                        isActive
+                          ? "bg-blue-600 text-white border-blue-600 shadow-sm"
+                          : "bg-white/40 dark:bg-card/40 border-slate-200/70 dark:border-border/60 text-slate-600 dark:text-zinc-300 hover:border-blue-400"
+                      )}
+                    >
+                      {chip}
+                    </Link>
+                  );
+                })}
+              </div>
+
               <div className="grid gap-4">
                 {profiles.map((founder: FounderWithDetails, idx: number) => (
                   <Link key={founder.id} href={`/founders/${founder.id}`} className="block group">
-                    <div className="relative rounded-3xl border border-border/60 bg-white/30 p-5 sm:p-6 backdrop-blur-2xl shadow-sm dark:border-zinc-800/60 dark:bg-zinc-900/40 transition-all duration-300 hover:-translate-y-1 hover:border-blue-500/40 hover:shadow-xl hover:shadow-blue-900/5 flex flex-col md:flex-row gap-5 overflow-hidden">
+                    <div className="relative rounded-3xl border border-border/60 bg-white/30 p-5 sm:p-6 backdrop-blur-2xl shadow-sm dark:border-border/60 dark:bg-card/40 transition-all duration-300 hover:-translate-y-1 hover:border-blue-500/40 hover:shadow-xl hover:shadow-blue-900/5 flex flex-col md:flex-row gap-5 overflow-hidden">
 
                       {/* Avatar */}
                       <div className="relative z-10 shrink-0">
-                        <div className="relative h-20 w-20 rounded-2xl overflow-hidden border-2 border-white/60 bg-white shadow-sm dark:border-zinc-800/80 dark:bg-zinc-950 group-hover:scale-105 transition-transform duration-300">
+                        <div className="relative h-20 w-20 rounded-2xl overflow-hidden border-2 border-white/60 bg-white shadow-sm dark:border-border/80 dark:bg-zinc-950 group-hover:scale-105 transition-transform duration-300">
                           {founder.avatar_url ? (
                             <Image src={founder.avatar_url} alt={founder.full_name || ""} fill className="object-cover" />
                           ) : (
@@ -223,11 +244,18 @@ export default async function FoundersDirectoryPage({
                             </h3>
                             <p className="text-sm font-bold text-blue-600 dark:text-blue-400 capitalize">{founder.role}</p>
                           </div>
-                          {founder.open_to_connect && (
-                            <span className="rounded-lg bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 text-[10px] uppercase tracking-wider font-black text-emerald-600 dark:text-emerald-400">
-                              Open to Connect
-                            </span>
-                          )}
+                          <div className="flex items-center gap-1.5">
+                            {(founder as any).reputation_score !== undefined && (founder as any).reputation_score > 0 && (
+                              <span className="rounded-lg bg-indigo-500/10 border border-indigo-500/20 px-2 py-0.5 text-[10px] font-black uppercase text-indigo-600 dark:text-indigo-400">
+                                {(founder as any).reputation_score} XP
+                              </span>
+                            )}
+                            {founder.open_to_connect && (
+                              <span className="rounded-lg bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 text-[10px] uppercase tracking-wider font-black text-emerald-600 dark:text-emerald-400">
+                                Open to Connect
+                              </span>
+                            )}
+                          </div>
                         </div>
 
                         <p className="mt-2 text-sm text-slate-500 dark:text-zinc-400 font-semibold line-clamp-2 leading-relaxed mb-3">
@@ -236,18 +264,18 @@ export default async function FoundersDirectoryPage({
 
                         <div className="flex flex-wrap gap-2 mb-4">
                           {(founder.tags?.slice(0, 4) || []).map((skill: any) => (
-                            <span key={skill.id} className="px-2.5 py-1 rounded-lg bg-white/50 dark:bg-zinc-900/50 border border-slate-200/50 dark:border-zinc-800/50 text-xs font-bold text-slate-700 dark:text-zinc-300 shadow-sm">
+                            <span key={skill.id} className="px-2.5 py-1 rounded-lg bg-white/50 dark:bg-card/50 border border-slate-200/50 dark:border-border/50 text-xs font-bold text-slate-700 dark:text-zinc-300 shadow-sm">
                               {skill.name}
                             </span>
                           ))}
                           {(!founder.tags || founder.tags.length === 0) && (
-                            <span className="px-2.5 py-1 rounded-lg bg-white/30 dark:bg-zinc-900/30 border border-slate-200/50 dark:border-zinc-800/50 text-xs font-semibold text-slate-500">
+                            <span className="px-2.5 py-1 rounded-lg bg-white/30 dark:bg-card/30 border border-slate-200/50 dark:border-border/50 text-xs font-semibold text-slate-500">
                               <Sparkles className="mr-1 inline h-3 w-3" />No tags yet
                             </span>
                           )}
                         </div>
 
-                        <div className="flex items-center justify-between pt-3 border-t border-slate-200/50 dark:border-zinc-800/50">
+                        <div className="flex items-center justify-between pt-3 border-t border-slate-200/50 dark:border-border/50">
                           <div className="flex items-center gap-4 text-xs font-bold text-slate-500 dark:text-zinc-400">
                             {founder.location && (
                               <span className="flex items-center gap-1.5">

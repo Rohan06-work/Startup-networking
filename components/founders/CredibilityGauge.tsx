@@ -36,7 +36,7 @@ export function CredibilityGauge({ scoreData }: CredibilityGaugeProps) {
       
       {/* Circle Radial Progress Display */}
       <div className="flex flex-col items-center justify-center text-center pb-6 border-b border-border/70 dark:border-white/5 relative z-10">
-        <div className="relative flex h-28 w-28 items-center justify-center rounded-full border border-indigo-500/10 bg-zinc-950/50 shadow-[0_0_30px_rgba(99,102,241,0.06)]">
+        <div className="relative flex h-28 w-28 items-center justify-center rounded-full border border-indigo-500/10 bg-card dark:bg-background/80 shadow-[0_0_30px_rgba(99,102,241,0.06)]">
           <svg className="absolute w-full h-full transform -rotate-90 scale-95">
             <circle
               cx="56"

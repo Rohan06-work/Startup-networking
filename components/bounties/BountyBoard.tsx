@@ -115,7 +115,7 @@ export function BountyBoard({ founders, intros, bounties, currentUserId, myStart
                 "flex shrink-0 items-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-black transition-all select-none duration-300 relative",
                 isActive
                   ? "border-indigo-500/25 bg-indigo-500/10 text-slate-900 dark:text-white shadow-[0_8px_20px_-8px_rgba(99,102,241,0.25)]"
-                  : "border-transparent text-muted-foreground hover:text-foreground hover:bg-slate-100 dark:hover:bg-zinc-900/40"
+                  : "border-transparent text-muted-foreground hover:text-foreground hover:bg-slate-100 dark:hover:bg-card/80 dark:bg-card/40"
               )}
             >
               <Icon className="h-4 w-4" />
@@ -129,7 +129,7 @@ export function BountyBoard({ founders, intros, bounties, currentUserId, myStart
       {activeTab === "bounties" && (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
           {bounties.map((bounty: any) => (
-            <div key={bounty.id} className="group rounded-3xl border border-white/50 bg-white/40 p-6 shadow-md backdrop-blur-2xl transition-all hover:-translate-y-1 hover:shadow-xl dark:border-zinc-800/50 dark:bg-zinc-900/40 flex flex-col justify-between">
+            <div key={bounty.id} className="group rounded-3xl border border-white/50 bg-white/40 p-6 shadow-md backdrop-blur-2xl transition-all hover:-translate-y-1 hover:shadow-xl dark:border-border/50 dark:bg-card/40 flex flex-col justify-between">
               <div>
                 <div className="flex items-start justify-between mb-4">
                   <div className="flex items-center gap-3">
@@ -149,16 +149,16 @@ export function BountyBoard({ founders, intros, bounties, currentUserId, myStart
                 </div>
                 <div className="space-y-3 mb-5">
                   <div>
-                    <p className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-500 mb-1">Target Profile / Role</p>
+                    <p className="text-[10px] font-black uppercase tracking-wider text-muted-foreground dark:text-zinc-500 mb-1">Target Profile / Role</p>
                     <p className="text-sm font-bold text-slate-800 dark:text-zinc-200">{bounty.target_role}</p>
                   </div>
                   <div>
-                    <p className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-500 mb-1">Target Company</p>
+                    <p className="text-[10px] font-black uppercase tracking-wider text-muted-foreground dark:text-zinc-500 mb-1">Target Company</p>
                     <p className="text-xs font-bold text-slate-600 dark:text-zinc-400">{bounty.target_company}</p>
                   </div>
                   <div>
-                    <p className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-500 mb-1">Context</p>
-                    <p className="text-xs text-slate-650 dark:text-zinc-400 line-clamp-3 bg-slate-50 dark:bg-zinc-950/30 p-2.5 rounded-lg border border-border/40 leading-relaxed font-semibold">{bounty.description}</p>
+                    <p className="text-[10px] font-black uppercase tracking-wider text-muted-foreground dark:text-zinc-500 mb-1">Context</p>
+                    <p className="text-xs text-slate-650 dark:text-zinc-400 line-clamp-3 bg-slate-50 dark:bg-background/80 p-2.5 rounded-lg border border-border/40 leading-relaxed font-semibold">{bounty.description}</p>
                   </div>
                 </div>
               </div>
@@ -171,7 +171,7 @@ export function BountyBoard({ founders, intros, bounties, currentUserId, myStart
                   <Handshake className="h-4 w-4 mr-2" /> Offer Intro
                 </Button>
               ) : (
-                <p className="text-center text-xs font-semibold text-muted-foreground bg-slate-50/50 dark:bg-zinc-950/20 py-2.5 rounded-xl border border-dashed border-border/40">
+                <p className="text-center text-xs font-semibold text-muted-foreground bg-slate-50/50 dark:bg-background/80 py-2.5 rounded-xl border border-dashed border-border/40">
                   Your Bounty
                 </p>
               )}
@@ -179,7 +179,7 @@ export function BountyBoard({ founders, intros, bounties, currentUserId, myStart
           ))}
           {bounties.length === 0 && (
             <div className="col-span-full py-12 text-center rounded-3xl border border-dashed border-slate-300 dark:border-zinc-800">
-              <Target className="h-8 w-8 text-slate-400 mx-auto mb-3 opacity-50" />
+              <Target className="h-8 w-8 text-muted-foreground mx-auto mb-3 opacity-50" />
               <p className="text-sm font-bold text-slate-500">No active bounties right now.</p>
             </div>
           )}
@@ -188,7 +188,7 @@ export function BountyBoard({ founders, intros, bounties, currentUserId, myStart
 
       {/* Post Bounty Tab */}
       {activeTab === "post_bounty" && (
-        <div className="max-w-2xl mx-auto premium-glass-card p-6 rounded-3xl border border-zinc-200/50 dark:border-white/5 bg-white/40 dark:bg-zinc-900/40">
+        <div className="max-w-2xl mx-auto premium-glass-card p-6 rounded-3xl border border-zinc-200/50 dark:border-white/5 bg-white/40 dark:bg-card/40">
           <h3 className="font-display text-lg font-black mb-4 flex items-center gap-2">
             <Gift className="h-5 w-5 text-indigo-500" />
             Post Warm Intro Bounty
@@ -202,7 +202,7 @@ export function BountyBoard({ founders, intros, bounties, currentUserId, myStart
         <div className="space-y-6">
           {pendingAsConnector.length === 0 && pendingAsTarget.length === 0 && (
             <div className="py-12 text-center rounded-3xl border border-dashed border-slate-300 dark:border-zinc-800">
-              <Handshake className="h-8 w-8 text-slate-400 mx-auto mb-3 opacity-50" />
+              <Handshake className="h-8 w-8 text-muted-foreground mx-auto mb-3 opacity-50" />
               <p className="text-sm font-bold text-slate-500">No pending warm intro approvals for you.</p>
             </div>
           )}
@@ -228,7 +228,7 @@ export function BountyBoard({ founders, intros, bounties, currentUserId, myStart
                       <span className="font-extrabold text-slate-900 dark:text-white">{intro.target?.full_name}</span>:
                     </p>
 
-                    <div className="text-xs text-slate-650 dark:text-zinc-400 bg-slate-50 dark:bg-zinc-950/50 p-3 rounded-xl border border-slate-100 dark:border-zinc-800/50 leading-relaxed italic font-semibold">
+                    <div className="text-xs text-slate-650 dark:text-zinc-400 bg-slate-50 dark:bg-background/80 p-3 rounded-xl border border-slate-100 dark:border-border/50 leading-relaxed italic font-semibold">
                       &ldquo;{intro.message}&rdquo;
                     </div>
 
@@ -302,10 +302,10 @@ export function BountyBoard({ founders, intros, bounties, currentUserId, myStart
 
                     {intro.metadata?.forwardableDraft && (
                       <div className="space-y-1.5">
-                        <span className="text-[9px] uppercase tracking-wider font-bold text-slate-400 flex items-center gap-1">
+                        <span className="text-[9px] uppercase tracking-wider font-bold text-muted-foreground flex items-center gap-1">
                           <FileText className="h-3 w-3" /> Forwarded Note
                         </span>
-                        <div className="text-xs text-slate-650 dark:text-zinc-400 bg-slate-50 dark:bg-zinc-950/50 p-3 rounded-xl border border-slate-100 dark:border-zinc-800/50 leading-relaxed font-semibold">
+                        <div className="text-xs text-slate-650 dark:text-zinc-400 bg-slate-50 dark:bg-background/80 p-3 rounded-xl border border-slate-100 dark:border-border/50 leading-relaxed font-semibold">
                           {intro.metadata.forwardableDraft}
                         </div>
                       </div>
@@ -339,13 +339,13 @@ export function BountyBoard({ founders, intros, bounties, currentUserId, myStart
       {/* Requests Tab */}
       {activeTab === "requests" && (
         <div className="grid gap-6 lg:grid-cols-12 items-start">
-          <div className="lg:col-span-5 premium-glass-card p-6 rounded-3xl border border-zinc-200/50 dark:border-white/5 bg-white/40 dark:bg-zinc-900/40">
+          <div className="lg:col-span-5 premium-glass-card p-6 rounded-3xl border border-zinc-200/50 dark:border-white/5 bg-white/40 dark:bg-card/40">
             <h3 className="font-display text-lg font-black mb-4">Request Warm Intro</h3>
             <WarmIntroForm founders={founders} />
           </div>
           <div className="lg:col-span-7 space-y-4">
             {myRequests.map((intro: any) => (
-              <div key={intro.id} className="rounded-2xl border border-slate-200/50 bg-white/40 p-5 shadow-sm backdrop-blur-xl dark:border-zinc-800/50 dark:bg-zinc-900/40 space-y-4">
+              <div key={intro.id} className="rounded-2xl border border-slate-200/50 bg-white/40 p-5 shadow-sm backdrop-blur-xl dark:border-border/50 dark:bg-card/40 space-y-4">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-black uppercase tracking-wider text-indigo-650 dark:text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded-md">
                     {intro.status}
@@ -354,9 +354,9 @@ export function BountyBoard({ founders, intros, bounties, currentUserId, myStart
                 </div>
 
                 {/* Node Hop Visualizer */}
-                <div className="flex items-center justify-between bg-slate-50/50 dark:bg-zinc-950/20 p-3.5 rounded-2xl border border-slate-100 dark:border-zinc-900 relative">
+                <div className="flex items-center justify-between bg-slate-50/50 dark:bg-background/80 p-3.5 rounded-2xl border border-slate-100 dark:border-zinc-900 relative">
                   <div className="flex flex-col items-center gap-1 relative z-10">
-                    <div className="h-9 w-9 rounded-full bg-blue-600 text-white flex items-center justify-center font-black text-xs">
+                    <div className="h-9 w-9 rounded-full bg-blue-600 text-white flex items-center justify-center font-black text-xs shadow-xs">
                       You
                     </div>
                     <span className="text-[8.5px] uppercase tracking-wider font-extrabold text-slate-550">Requester</span>
@@ -400,8 +400,8 @@ export function BountyBoard({ founders, intros, bounties, currentUserId, myStart
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <p className="text-[9px] uppercase tracking-wider font-black text-slate-400">Request Reason</p>
-                  <p className="text-xs text-slate-650 dark:text-zinc-400 bg-slate-50 dark:bg-zinc-950/30 p-3 rounded-xl border border-slate-100 dark:border-zinc-800/50 leading-relaxed font-semibold">
+                  <p className="text-[9px] uppercase tracking-wider font-black text-muted-foreground">Request Reason</p>
+                  <p className="text-xs text-slate-650 dark:text-zinc-400 bg-slate-50 dark:bg-background/80 p-3 rounded-xl border border-slate-100 dark:border-border/50 leading-relaxed font-semibold">
                     {intro.message}
                   </p>
                 </div>
@@ -419,7 +419,7 @@ export function BountyBoard({ founders, intros, bounties, currentUserId, myStart
       {/* Offer Intro Modal */}
       {offeringBounty && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-          <div className="w-full max-w-lg rounded-3xl border border-white/20 dark:border-white/10 bg-white/95 dark:bg-zinc-900/95 p-6 shadow-2xl backdrop-blur-2xl text-left animate-in fade-in zoom-in duration-200">
+          <div className="w-full max-w-lg rounded-3xl border border-white/20 dark:border-white/10 bg-white/95 dark:bg-card/80 p-6 shadow-2xl backdrop-blur-2xl text-left animate-in fade-in zoom-in duration-200">
             <div className="flex items-center justify-between border-b border-border pb-3 mb-4">
               <h3 className="font-display text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
                 <Handshake className="h-5 w-5 text-indigo-500 animate-pulse" />
@@ -439,7 +439,7 @@ export function BountyBoard({ founders, intros, bounties, currentUserId, myStart
 
             <form onSubmit={handleReferralSubmit} className="space-y-4">
               <div>
-                <p className="text-[10px] font-black uppercase text-slate-400 dark:text-zinc-500 mb-1">Target Startup / Bounty Sponsor</p>
+                <p className="text-[10px] font-black uppercase text-muted-foreground dark:text-zinc-500 mb-1">Target Startup / Bounty Sponsor</p>
                 <p className="text-sm font-bold text-slate-800 dark:text-zinc-200">
                   {offeringBounty.target_company} (Seeking {offeringBounty.target_role})
                 </p>
@@ -452,7 +452,7 @@ export function BountyBoard({ founders, intros, bounties, currentUserId, myStart
                 <select
                   value={targetProfileId}
                   onChange={(e) => setTargetProfileId(e.target.value)}
-                  className="flex h-11 w-full rounded-xl border border-border bg-white/50 dark:bg-zinc-900/50 px-3 py-2 text-xs font-semibold text-slate-850 dark:text-zinc-200 outline-none focus:border-blue-500/50"
+                  className="flex h-11 w-full rounded-xl border border-border bg-white/50 dark:bg-card/50 px-3 py-2 text-xs font-semibold text-slate-850 dark:text-zinc-200 outline-none focus:border-blue-500/50"
                   required
                 >
                   <option value="" className="dark:bg-zinc-950">Choose founder...</option>
@@ -472,7 +472,7 @@ export function BountyBoard({ founders, intros, bounties, currentUserId, myStart
                   value={connectorMsg}
                   onChange={(e) => setConnectorMsg(e.target.value)}
                   rows={4}
-                  className="w-full rounded-xl border border-border bg-white/50 dark:bg-zinc-900/50 px-3 py-2.5 text-xs font-semibold text-slate-850 dark:text-zinc-200 outline-none focus:border-violet-500/50 resize-none leading-relaxed"
+                  className="w-full rounded-xl border border-border bg-white/50 dark:bg-card/50 px-3 py-2.5 text-xs font-semibold text-slate-850 dark:text-zinc-200 outline-none focus:border-violet-500/50 resize-none leading-relaxed"
                   placeholder="Explain why this candidate is a stellar fit and what path you share with them..."
                   required
                 />

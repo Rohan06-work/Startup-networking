@@ -56,7 +56,7 @@ export function EmojiPicker({ onSelectEmoji, onClose }: EmojiPickerProps) {
   return (
     <div
       ref={pickerRef}
-      className="absolute bottom-full left-0 mb-3 w-80 h-80 rounded-3xl border border-slate-200/80 dark:border-zinc-800 bg-white/95 dark:bg-zinc-950/95 backdrop-blur-2xl shadow-[0_20px_50px_rgba(0,0,0,0.18)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.5)] flex flex-col overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-200"
+      className="absolute bottom-full left-0 mb-3 w-80 h-80 rounded-3xl border border-slate-200/80 dark:border-zinc-800 bg-white/95 dark:bg-background/80 backdrop-blur-2xl shadow-[0_20px_50px_rgba(0,0,0,0.18)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.5)] flex flex-col overflow-hidden z-50 animate-in fade-in zoom-in-95 duration-200"
     >
       {/* Header & Search */}
       <div className="p-3 border-b border-slate-100 dark:border-zinc-900 flex flex-col gap-2">
@@ -67,26 +67,26 @@ export function EmojiPicker({ onSelectEmoji, onClose }: EmojiPickerProps) {
           <button 
             type="button"
             onClick={onClose} 
-            className="text-[10px] font-bold text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 px-2 py-0.5 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-900 transition-all"
+            className="text-[10px] font-bold text-muted-foreground hover:text-slate-600 dark:hover:text-zinc-200 px-2 py-0.5 rounded-lg hover:bg-slate-100 dark:hover:bg-card/80 dark:bg-zinc-900 transition-all"
           >
             Close
           </button>
         </div>
         <div className="relative">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
           <input
             type="text"
             placeholder="Search emoji..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200/80 dark:border-zinc-800 bg-slate-50/50 dark:bg-zinc-900/50 text-xs font-medium text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all"
+            className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-slate-200/80 dark:border-zinc-800 bg-slate-50/50 dark:bg-card/50 text-xs font-medium text-slate-800 dark:text-white focus:outline-none focus:ring-1 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all"
           />
         </div>
       </div>
 
       {/* Categories Tabs */}
       {!search && (
-        <div className="flex px-3 py-1 border-b border-slate-100 dark:border-zinc-900 overflow-x-auto gap-1 hide-scrollbar bg-slate-50/40 dark:bg-zinc-950/40">
+        <div className="flex px-3 py-1 border-b border-slate-100 dark:border-zinc-900 overflow-x-auto gap-1 hide-scrollbar bg-slate-50/40 dark:bg-background/80">
           {EMOJI_CATEGORIES.map((cat) => (
             <button
               key={cat.name}
@@ -124,7 +124,7 @@ export function EmojiPicker({ onSelectEmoji, onClose }: EmojiPickerProps) {
         ) : (
           EMOJI_CATEGORIES.filter((cat) => cat.name === activeCategory).map((cat) => (
             <div key={cat.name} className="space-y-1.5">
-              <span className="text-[9px] font-black uppercase tracking-widest text-slate-400 dark:text-zinc-500">
+              <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground dark:text-zinc-500">
                 {cat.name}
               </span>
               <div className="grid grid-cols-6 gap-2">

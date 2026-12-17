@@ -6,6 +6,10 @@ import {
   Code2,
   Lock,
   Rocket,
+  ShieldCheck,
+  Trophy,
+  GitPullRequest,
+  Sparkles,
 } from "lucide-react";
 import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/navigation/footer";
@@ -20,6 +24,8 @@ import { Button } from "@/components/ui/button";
 import { MomentumGraph } from "@/components/dashboard/MomentumGraph";
 import { getProfileMomentum } from "@/lib/actions/ai.actions";
 import { PublicFounderHero } from "@/components/founders/PublicFounderHero";
+import { ProofOfVelocityBento } from "@/components/founders/ProofOfVelocityBento";
+import { ProfileViewTracker } from "@/components/founders/ProfileViewTracker";
 
 interface FounderProfilePageProps {
   params: Promise<{ id: string }>;
@@ -40,14 +46,21 @@ export default async function FounderProfilePage({ params }: FounderProfilePageP
   const supabase = await createClient();
   const [
     { data: rawScoreData },
-    momentumDates
+    momentumDates,
+    { data: acceptedBounties }
   ] = await Promise.all([
     supabase
       .from("founder_scores")
       .select("*")
       .eq("profile_id", profile.id)
       .maybeSingle(),
-    getProfileMomentum(profile.id)
+    getProfileMomentum(profile.id),
+    (supabase as any)
+      .from("bounty_submissions")
+      .select("*, bounty:bounties(*)")
+      .eq("user_id", profile.id)
+      .eq("status", "accepted")
+      .limit(3)
   ]);
   const scoreData = rawScoreData as any;
 
@@ -90,14 +103,15 @@ export default async function FounderProfilePage({ params }: FounderProfilePageP
         </div>
 
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 relative z-10 animate-rise-in">
+          <ProfileViewTracker profileId={profile.id} />
           {/* Back Navigation */}
           <div className="mb-8">
             <Link
-              href="/dashboard/founders"
-              className="inline-flex items-center gap-2 rounded-xl border border-indigo-500/10 bg-white/40 px-4 py-2 text-[11px] font-black uppercase tracking-widest text-slate-500 transition-all hover:border-indigo-500/30 hover:bg-white/60 hover:text-indigo-600 dark:bg-zinc-900/40 dark:text-zinc-400 dark:hover:bg-zinc-900/60 dark:hover:text-indigo-400 backdrop-blur-md"
+              href={currentUser ? "/dashboard/founders" : "/founders"}
+              className="inline-flex items-center gap-2 rounded-xl border border-indigo-500/10 bg-white/40 px-4 py-2 text-[11px] font-black uppercase tracking-widest text-slate-500 transition-all hover:border-indigo-500/30 hover:bg-white/60 hover:text-indigo-600 dark:bg-card/40 dark:text-zinc-400 dark:hover:bg-zinc-800 dark:hover:text-indigo-400 backdrop-blur-md"
             >
               <ArrowRight className="h-3.5 w-3.5 rotate-180" />
-              Directory
+              {currentUser ? "Founders Hub" : "Directory"}
             </Link>
           </div>
 
@@ -132,7 +146,7 @@ export default async function FounderProfilePage({ params }: FounderProfilePageP
                       <Link
                         key={s.id}
                         href={`/startups/${s.id}`}
-                        className="group flex items-start gap-5 rounded-2xl border border-slate-200/50 bg-white/40 p-5 transition-all hover:border-indigo-500/30 hover:bg-indigo-500/5 hover:shadow-md dark:border-zinc-800/50 dark:bg-zinc-900/40"
+                        className="group flex items-start gap-5 rounded-2xl border border-slate-200/50 bg-white/40 p-5 transition-all hover:border-indigo-500/30 hover:bg-indigo-500/5 hover:shadow-md dark:border-border/50 dark:bg-card/40"
                       >
                         <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-slate-200/80 bg-white dark:border-zinc-800 dark:bg-zinc-950 shadow-sm transition-transform group-hover:scale-105">
                           {s.logo_url ? (
@@ -160,13 +174,68 @@ export default async function FounderProfilePage({ params }: FounderProfilePageP
                           </div>
                           {s.tagline && <p className="mt-2.5 line-clamp-2 text-sm font-medium leading-relaxed text-slate-500 dark:text-zinc-400">{s.tagline}</p>}
                         </div>
-                        <ArrowRight className="mt-2 h-4 w-4 text-slate-400 transition-transform group-hover:translate-x-1" />
+                        <ArrowRight className="mt-2 h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-1" />
                       </Link>
                     ))
                   ) : (
-                    <div className="flex flex-col items-center justify-center py-8 rounded-2xl border border-dashed border-slate-300 dark:border-zinc-800 bg-slate-50/50 dark:bg-zinc-900/20">
-                      <Rocket className="h-8 w-8 text-slate-400 mb-2 opacity-50" />
+                    <div className="flex flex-col items-center justify-center py-8 rounded-2xl border border-dashed border-slate-300 dark:border-zinc-800 bg-slate-50/50 dark:bg-card/20">
+                      <Rocket className="h-8 w-8 text-muted-foreground mb-2 opacity-50" />
                       <p className="text-sm font-bold text-slate-500">No active ventures listed.</p>
+                    </div>
+                  )}
+                </div>
+              </section>
+
+              <ProofOfVelocityBento
+                username={profile.username}
+                fullName={profile.full_name || profile.username}
+                trustScore={scoreData?.score ? Math.round(scoreData.score) : 0}
+                buildStreakDays={scoreData?.build_streak_days ?? 0}
+                totalCommitsLast90Days={scoreData?.github_commits_30d ?? 0}
+                skills={Array.isArray(profile.skills) ? profile.skills : []}
+                verificationStatus={profile.verification_status}
+                openToConnect={Boolean(profile.open_to_connect)}
+                pinnedProjects={startups.slice(0, 2).map((s: any) => ({
+                  title: s.name,
+                  description: s.tagline || s.description || "",
+                  liveUrl: s.website || null,
+                  repoUrl: null,
+                  stack: [s.industry, s.stage].filter(Boolean),
+                }))}
+                bountiesCompleted={acceptedBounties?.length || 0}
+              />
+
+              <section className={sectionClass}>
+                <SectionHeader eyebrow="Caliber" title="Proof-of-Execution" />
+                <div className="mt-5 space-y-3">
+                  {acceptedBounties && acceptedBounties.length > 0 ? (
+                    acceptedBounties.map((sub: any) => (
+                      <div
+                        key={sub.id}
+                        className="flex items-center justify-between p-4 rounded-2xl bg-white/40 dark:bg-card/40 border border-slate-200/50 dark:border-border/50 text-xs"
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="w-8 h-8 rounded-xl bg-emerald-500/10 flex items-center justify-center text-emerald-600">
+                            <GitPullRequest className="h-4 w-4" />
+                          </div>
+                          <div>
+                            <span className="font-bold text-foreground block">
+                              {sub.bounty?.title || "Engineering Bounty Solved"}
+                            </span>
+                            <span className="text-muted-foreground text-[11px]">
+                              Verified PR Merge{sub.bounty?.reward_amount ? ` · ${sub.bounty.reward_currency || "USD"} ${sub.bounty.reward_amount.toLocaleString()}` : ""}
+                            </span>
+                          </div>
+                        </div>
+                        <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-400">
+                          +250 XP
+                        </span>
+                      </div>
+                    ))
+                  ) : (
+                    <div className="flex items-center gap-3 p-4 rounded-2xl bg-white/30 dark:bg-card/30 border border-border/50 text-xs text-muted-foreground">
+                      <ShieldCheck className="h-4 w-4 text-blue-500 shrink-0" />
+                      <span>Verified StartupSync builder standing • Ready for Proof-of-Execution challenges</span>
                     </div>
                   )}
                 </div>
@@ -202,7 +271,7 @@ export default async function FounderProfilePage({ params }: FounderProfilePageP
                 <div className="mt-5 flex flex-wrap gap-2">
                   {profile.tags?.length ? (
                     profile.tags.map((t: any) => (
-                      <Badge key={t.id} variant="outline" className="rounded-lg px-2.5 py-1 text-[10px] font-bold border-slate-200 dark:border-zinc-800 bg-white/50 dark:bg-zinc-900/50">
+                      <Badge key={t.id} variant="outline" className="rounded-lg px-2.5 py-1 text-[10px] font-bold border-slate-200 dark:border-zinc-800 bg-white/50 dark:bg-card/50">
                         <Code2 className="mr-1.5 h-3 w-3 text-indigo-500" />
                         {t.name}
                       </Badge>
@@ -221,8 +290,8 @@ export default async function FounderProfilePage({ params }: FounderProfilePageP
   );
 }
 
-const sectionClass = "rounded-3xl border border-white/40 bg-white/30 p-6 sm:p-8 backdrop-blur-2xl shadow-sm dark:border-zinc-800/50 dark:bg-zinc-900/30 transition-all hover:bg-white/40 dark:hover:bg-zinc-900/50";
-const sideClass = "rounded-3xl border border-white/40 bg-white/30 p-6 backdrop-blur-2xl shadow-sm dark:border-zinc-800/50 dark:bg-zinc-900/30";
+const sectionClass = "rounded-3xl border border-white/40 bg-white/30 p-6 sm:p-8 backdrop-blur-2xl shadow-sm dark:border-border/50 dark:bg-card/30 transition-all hover:bg-white/40 dark:hover:bg-card/80 dark:bg-card/50";
+const sideClass = "rounded-3xl border border-white/40 bg-white/30 p-6 backdrop-blur-2xl shadow-sm dark:border-border/50 dark:bg-card/30";
 
 function SectionHeader({ eyebrow, title, compact = false }: { eyebrow: string; title: string; compact?: boolean }) {
   return (

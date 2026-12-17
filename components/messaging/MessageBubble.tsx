@@ -106,14 +106,14 @@ export function MessageBubble({
         {/* Message Info + Bubble */}
         <div className={cn("flex flex-col gap-1 min-w-0", isOwn ? "items-end text-right" : "items-start text-left")}>
           {/* Header (Sender Name, Time, Status) */}
-          <div className="flex items-center gap-2 text-[10px] text-slate-400 dark:text-zinc-500 font-medium px-1">
+          <div className="flex items-center gap-2 text-[10px] text-muted-foreground dark:text-zinc-500 font-medium px-1">
             <span className="font-bold text-slate-700 dark:text-zinc-300">
               {message.sender?.full_name ?? message.sender?.username}
             </span>
             {message.sender?.custom_status_emoji && (
               <span title={message.sender?.custom_status_text} className="cursor-default">{message.sender.custom_status_emoji}</span>
             )}
-            {message.is_edited && <span className="text-[9px] italic text-slate-400/80 dark:text-zinc-600">(edited)</span>}
+            {message.is_edited && <span className="text-[9px] italic text-muted-foreground/80 dark:text-zinc-600">(edited)</span>}
           </div>
 
           {/* Reply Preview */}
@@ -128,13 +128,13 @@ export function MessageBubble({
           <div className={cn(
             "rounded-2xl px-4 py-2.5 text-sm border transition-all duration-200 relative overflow-hidden",
             message.is_deleted
-              ? "bg-slate-50/50 dark:bg-zinc-900/30 border-slate-200/40 dark:border-zinc-800/40"
+              ? "bg-slate-50/50 dark:bg-card/30 border-slate-200/40 dark:border-border/60"
               : isOwn
                 ? "bg-gradient-to-br from-blue-600 via-indigo-600 to-purple-600 border-blue-500/30 text-white rounded-tr-xs shadow-[0_4px_16px_-2px_rgba(79,70,229,0.3)]"
                 : "bg-white dark:bg-zinc-800/90 border-slate-200/80 dark:border-zinc-700/60 text-slate-900 dark:text-zinc-100 rounded-tl-xs shadow-sm"
           )}>
             {message.is_deleted ? (
-              <div className="flex items-center gap-2 text-slate-400 dark:text-zinc-600 italic">
+              <div className="flex items-center gap-2 text-muted-foreground dark:text-zinc-600 italic">
                 <Ghost className="h-3.5 w-3.5" />
                 <span className="text-xs">This message was deleted</span>
               </div>
@@ -163,7 +163,7 @@ export function MessageBubble({
                   </button>
                   <button
                     onClick={handleEditSubmit}
-                    className="px-3 py-1 rounded-lg text-[10px] font-bold bg-blue-600 text-white hover:bg-blue-700 transition-all active:scale-95"
+                    className="px-3 py-1 rounded-lg text-[10px] font-bold bg-blue-600 text-white hover:bg-blue-700 transition-all active:scale-95 shadow-xs"
                   >
                     Save
                   </button>
@@ -202,7 +202,7 @@ export function MessageBubble({
             {!message.is_deleted && (
               <div className={cn(
                 "flex items-center gap-1.5 mt-1.5 text-[10px] font-semibold select-none",
-                isOwn ? "justify-end text-blue-100/90" : "justify-end text-slate-400 dark:text-zinc-400"
+                isOwn ? "justify-end text-blue-100/90" : "justify-end text-muted-foreground dark:text-zinc-400"
               )}>
                 <span>{message.created_at ? format(new Date(message.created_at), "h:mm a") : ""}</span>
                 {isOwn && (
@@ -213,7 +213,7 @@ export function MessageBubble({
                     {message.read_at ? (
                       <CheckCheck className="h-3.5 w-3.5 text-cyan-300 stroke-[2.5] drop-shadow-[0_0_6px_rgba(103,232,249,0.9)]" />
                     ) : (
-                      <Check className="h-3 w-3 text-white/80 stroke-[2.5]" />
+                      <Check className="h-3 w-3 text-blue-100/90 stroke-[2.5]" />
                     )}
                   </span>
                 )}
@@ -252,12 +252,12 @@ export function MessageBubble({
       {/* Hover toolbar — positioned cleanly above the bubble */}
       {!isEditing && !message.is_deleted && (
         <div className={cn(
-          "absolute -top-10 opacity-0 group-hover:opacity-100 transition-all duration-200 z-20 flex items-center gap-0.5 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-xl border border-slate-200/80 dark:border-zinc-800 shadow-[0_8px_30px_rgb(0,0,0,0.12)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.4)] rounded-2xl p-1",
+          "absolute -top-10 opacity-0 group-hover:opacity-100 transition-all duration-200 z-20 flex items-center gap-0.5 bg-white/95 dark:bg-card/80 backdrop-blur-xl border border-slate-200/80 dark:border-zinc-800 shadow-[0_8px_30px_rgb(0,0,0,0.12)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.4)] rounded-2xl p-1",
           isOwn ? "right-10" : "left-10"
         )}>
           <button
             onClick={() => onReply(message)}
-            className="p-1.5 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-zinc-300 transition-all active:scale-90"
+            className="p-1.5 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-lg text-muted-foreground hover:text-slate-700 dark:hover:text-zinc-300 transition-all active:scale-90"
             title="Reply"
           >
             <Reply className="h-3.5 w-3.5" />
@@ -271,7 +271,7 @@ export function MessageBubble({
                 "p-1.5 rounded-lg transition-all active:scale-90",
                 showReactionPicker
                   ? "bg-amber-50 dark:bg-amber-900/20 text-amber-500"
-                  : "hover:bg-slate-100 dark:hover:bg-zinc-800 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-300"
+                  : "hover:bg-slate-100 dark:hover:bg-zinc-800 text-muted-foreground hover:text-slate-700 dark:hover:text-zinc-300"
               )}
               title="React"
             >
@@ -301,7 +301,7 @@ export function MessageBubble({
               "p-1.5 rounded-lg transition-all active:scale-90",
               isBookmarked
                 ? "text-amber-500 bg-amber-50 dark:bg-amber-900/20"
-                : "hover:bg-slate-100 dark:hover:bg-zinc-800 text-slate-400 hover:text-slate-700 dark:hover:text-zinc-300"
+                : "hover:bg-slate-100 dark:hover:bg-zinc-800 text-muted-foreground hover:text-slate-700 dark:hover:text-zinc-300"
             )}
             title={isBookmarked ? "Remove bookmark" : "Bookmark"}
           >
@@ -319,7 +319,7 @@ export function MessageBubble({
           ) : (
             <button
               onClick={() => onPin(message.id)}
-              className="p-1.5 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-zinc-300 transition-all active:scale-90"
+              className="p-1.5 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-lg text-muted-foreground hover:text-slate-700 dark:hover:text-zinc-300 transition-all active:scale-90"
               title="Pin"
             >
               <Pin className="h-3.5 w-3.5" />
@@ -331,14 +331,14 @@ export function MessageBubble({
               <span className="w-px h-4 bg-slate-200/80 dark:bg-zinc-700/80 mx-0.5" />
               <button
                 onClick={() => setIsEditing(true)}
-                className="p-1.5 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-zinc-300 transition-all active:scale-90"
+                className="p-1.5 hover:bg-slate-100 dark:hover:bg-zinc-800 rounded-lg text-muted-foreground hover:text-slate-700 dark:hover:text-zinc-300 transition-all active:scale-90"
                 title="Edit"
               >
                 <Edit2 className="h-3.5 w-3.5" />
               </button>
               <button
                 onClick={() => onDelete(message.id)}
-                className="p-1.5 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg text-slate-400 hover:text-red-500 transition-all active:scale-90"
+                className="p-1.5 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg text-muted-foreground hover:text-red-500 transition-all active:scale-90"
                 title="Delete"
               >
                 <Trash2 className="h-3.5 w-3.5" />

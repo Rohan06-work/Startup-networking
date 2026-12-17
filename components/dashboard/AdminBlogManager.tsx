@@ -394,7 +394,7 @@ export function AdminBlogManager({ initialBlogs }: AdminBlogManagerProps) {
           <button 
             type="submit"
             disabled={isPending}
-            className="w-full rounded-xl bg-primary py-2.5 text-sm font-semibold text-white hover:bg-primary/95 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+            className="w-full rounded-xl bg-primary py-2.5 text-sm font-semibold text-white hover:bg-primary/95 transition-all flex items-center justify-center gap-2 disabled:opacity-50 shadow-md shadow-primary/20"
           >
             {isPending ? (
               <>
@@ -419,8 +419,26 @@ export function AdminBlogManager({ initialBlogs }: AdminBlogManagerProps) {
               Gemini AI Blog Assistant
             </h3>
             <p className="text-xs text-muted-foreground">
-              Provide a topic or descriptive prompt, and the AI will research and draft a high-fidelity 4-paragraph blog post with proper title, category, excerpt, read time, and contents.
+              Provide a topic or select a prompt preset below. The AI will generate a structured, publication-ready article with excerpts and read-time estimates.
             </p>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {[
+              "Why transparency in founder equity splits creates successful startups",
+              "From 0 to 10k MRR: How early-stage builders find their first 50 customers",
+              "How to structure an asynchronous remote engineering team in 2026",
+              "Navigating seed stage term sheets and SAFEs without losing control"
+            ].map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => setAiPrompt(preset)}
+                className="text-[11px] font-medium px-3 py-1.5 rounded-full border border-border bg-background/50 hover:border-amber-500/50 hover:text-amber-500 transition-colors text-left"
+              >
+                💡 {preset}
+              </button>
+            ))}
           </div>
 
           <form onSubmit={handleAIGenerate} className="space-y-4">
@@ -437,7 +455,7 @@ export function AdminBlogManager({ initialBlogs }: AdminBlogManagerProps) {
             <button 
               type="submit"
               disabled={aiGenerating}
-              className="w-full rounded-xl bg-amber-500/90 text-slate-950 py-2.5 text-sm font-bold hover:bg-amber-500 hover:shadow-[0_0_18px_rgba(245,158,11,0.3)] transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+              className="w-full rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 py-2.5 text-sm font-bold shadow-[0_0_18px_rgba(245,158,11,0.2)] transition-all flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
             >
               {aiGenerating ? (
                 <>

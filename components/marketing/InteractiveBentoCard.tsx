@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useCallback, type ReactNode } from "react";
+import { useRef, useCallback, useEffect, type ReactNode } from "react";
 import { cn } from "@/lib/utils/helpers";
 
 interface InteractiveBentoCardProps {
@@ -11,96 +11,82 @@ interface InteractiveBentoCardProps {
 
 export function InteractiveBentoCard({ children, className, gradientClassName }: InteractiveBentoCardProps) {
   const cardRef = useRef<HTMLDivElement>(null);
-  const [isHovered, setIsHovered] = useState(false);
+  const rectRef = useRef<{ left: number; top: number } | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const coordsRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    };
+  }, []);
+
+  const handleMouseEnter = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    rectRef.current = { left: rect.left, top: rect.top };
+  }, []);
 
   const handleMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
     if (!cardRef.current) return;
-    const rect = cardRef.current.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    const centerX = rect.width / 2;
-    const centerY = rect.height / 2;
+    if (!rectRef.current) {
+      const rect = cardRef.current.getBoundingClientRect();
+      rectRef.current = { left: rect.left, top: rect.top };
+    }
+    coordsRef.current = {
+      x: e.clientX - rectRef.current.left,
+      y: e.clientY - rectRef.current.top,
+    };
 
-    // Spotlight glow position
-    cardRef.current.style.setProperty("--mouse-x", `${x}px`);
-    cardRef.current.style.setProperty("--mouse-y", `${y}px`);
-
-    // Border glow angle — traces the perimeter based on cursor position
-    const angle = Math.atan2(y - centerY, x - centerX) * (180 / Math.PI);
-    cardRef.current.style.setProperty("--border-angle", `${angle + 90}deg`);
-
-    // 3D tilt (max 5deg for stronger depth feel)
-    const rotateY = ((x - centerX) / centerX) * 5;
-    const rotateX = ((centerY - y) / centerY) * 5;
-    cardRef.current.style.transform = `perspective(800px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.03, 1.03, 1.03)`;
+    if (rafRef.current !== null) return;
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = null;
+      if (!cardRef.current) return;
+      cardRef.current.style.setProperty("--mouse-x", `${coordsRef.current.x}px`);
+      cardRef.current.style.setProperty("--mouse-y", `${coordsRef.current.y}px`);
+    });
   }, []);
 
   const handleMouseLeave = useCallback(() => {
-    setIsHovered(false);
-    if (cardRef.current) {
-      cardRef.current.style.transform = 'perspective(800px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
-    }
+    rectRef.current = null;
   }, []);
 
   return (
     <div
       ref={cardRef}
+      onMouseEnter={handleMouseEnter}
       onMouseMove={handleMouseMove}
-      onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={handleMouseLeave}
       className={cn(
-        "glow-card-container relative overflow-hidden transition-all duration-500 ease-out",
-        "bg-white/50 dark:bg-zinc-900/40 backdrop-blur-2xl border border-white/40 dark:border-white/10 shadow-[0_8px_30px_rgb(0,0,0,0.04)] dark:shadow-[0_8px_30px_rgb(0,0,0,0.12)]",
-        isHovered && "gradient-border shadow-2xl shadow-blue-500/10 dark:shadow-blue-900/20",
-        className,
+        "group relative overflow-hidden rounded-[2.2rem] transition-[border-color,box-shadow,transform] duration-200 ease-out",
+        "border border-border/80 bg-card/95 dark:bg-card/85 shadow-sm hover:shadow-2xl hover:-translate-y-1",
+        "hover:border-blue-500/40 dark:hover:border-blue-500/50",
+        className
       )}
-      style={{ willChange: 'transform' }}
     >
-      {/* Animated border glow that follows cursor angle */}
+      {/* Soft Radial Spotlight Glow */}
       <div
-        className={cn(
-          "pointer-events-none absolute inset-0 z-20 rounded-[inherit] transition-opacity duration-500",
-          isHovered ? "opacity-100" : "opacity-0",
-        )}
-        style={{
-          background: isHovered
-            ? `conic-gradient(from var(--border-angle, 0deg) at 50% 50%, transparent 0%, rgba(99,102,241,0.4) 10%, rgba(59,130,246,0.5) 20%, transparent 40%)`
-            : undefined,
-          mask: "linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0)",
-          maskComposite: "exclude",
-          WebkitMaskComposite: "xor",
-          padding: "1.5px",
-        }}
-      />
-
-      {/* Vivid spotlight glow — larger radial gradient */}
-      <div
-        className={cn(
-          "glow-card-bg pointer-events-none transition-opacity duration-300",
-          isHovered ? "opacity-100" : "opacity-0",
-          gradientClassName,
-        )}
-        style={{
-          background: isHovered
-            ? "radial-gradient(700px circle at var(--mouse-x) var(--mouse-y), rgba(59,130,246,0.18), rgba(139,92,246,0.10) 40%, transparent 70%)"
-            : undefined,
-        }}
-      />
-
-      {/* Diagonal shine sweep on hover */}
-      <div
-        className={cn(
-          "pointer-events-none absolute inset-0 z-10",
-          isHovered ? "animate-shine-sweep" : "opacity-0",
-        )}
+        className="pointer-events-none absolute inset-0 z-0 opacity-0 transition-opacity duration-200 group-hover:opacity-100"
         style={{
           background:
-            "linear-gradient(105deg, transparent 40%, rgba(255,255,255,0.06) 45%, rgba(255,255,255,0.12) 50%, rgba(255,255,255,0.06) 55%, transparent 60%)",
-          backgroundSize: "200% 100%",
+            "radial-gradient(520px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(59, 130, 246, 0.09), rgba(139, 92, 246, 0.04) 45%, transparent 70%)",
         }}
       />
 
-      {children}
+      {/* Subtle Ambient Card Gradient */}
+      <div
+        className={cn(
+          "pointer-events-none absolute inset-0 z-0 opacity-40 transition-opacity duration-200 group-hover:opacity-100",
+          gradientClassName
+        )}
+      />
+
+      {/* Top Subtle Glass Border Highlight */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/20 dark:via-white/10 to-transparent" />
+
+      {/* Card Content */}
+      <div className="relative z-10 flex flex-col h-full justify-between">
+        {children}
+      </div>
     </div>
   );
 }

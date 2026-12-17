@@ -1,147 +1,130 @@
 import Link from "next/link";
-import { CalendarDays, ArrowRight, Video, MapPin, Clock, Users } from "lucide-react";
+import { CalendarDays, ArrowRight, Video, Clock, MapPin } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { createClient } from "@/lib/supabase/server";
 
-const upcomingEvents = [
-  { 
-    title: "Founder Office Hours", 
-    date: "Every Tuesday", 
-    time: "10:00 AM PT",
-    type: "Virtual",
-    desc: "Bring your product, pitch, or growth problem. Our team and guest founders will help you unblock it.",
-    speaker: "Sarah Chen (Partner, YC)",
-    href: "/founders",
-    icon: Video
-  },
-  { 
-    title: "Hiring Sprint AMA", 
-    date: "Every Thursday", 
-    time: "2:00 PM PT",
-    type: "Virtual",
-    desc: "Live Q&A on how to close top engineering talent, structure equity, and build your initial core team.",
-    speaker: "Marcus Doe (VP Talent, Stripe)",
-    href: "/jobs",
-    icon: Video
-  },
-  { 
-    title: "Launch Friday Demo Day", 
-    date: "Every Friday", 
-    time: "4:00 PM PT",
-    type: "Virtual",
-    desc: "Watch 5 founders pitch their newly launched products to a panel of friendly early-stage investors.",
-    speaker: "Multiple Founders",
-    href: "/startups",
-    icon: Video
-  },
-  { 
-    title: "Startup Pitch Night", 
-    date: "First Wednesday", 
-    time: "6:00 PM PT",
-    type: "In-Person",
-    desc: "Join us in San Francisco for pizza, drinks, and networking followed by rapid-fire lightning talks.",
-    speaker: "Alex Rivera (CEO, ScaleAI)",
-    href: "/events",
-    icon: MapPin
-  }
-];
+export default async function EventsPage() {
+  const supabase = await createClient();
+  const { data: events } = await (supabase as any)
+    .from("events")
+    .select("id, title, description, event_type, starts_at, location, is_virtual, capacity")
+    .gte("starts_at", new Date().toISOString())
+    .order("starts_at", { ascending: true })
+    .limit(12);
 
-const speakers = [
-  { name: "Sarah Chen", role: "Partner at YC", topic: "Product Market Fit" },
-  { name: "Marcus Doe", role: "VP Talent at Stripe", topic: "Scaling Engineering" },
-  { name: "Alex Rivera", role: "CEO at ScaleAI", topic: "AI Infrastructure" }
-];
+  const upcomingEvents = (events ?? []) as Array<{
+    id: string;
+    title: string;
+    description: string | null;
+    event_type: string | null;
+    starts_at: string;
+    location: string | null;
+    is_virtual: boolean | null;
+    capacity: number | null;
+  }>;
 
-export default function EventsPage() {
   return (
-    <div className="page-shell relative flex min-h-screen flex-col bg-background overflow-hidden">
-      <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute top-[10%] left-[20%] h-[500px] w-[500px] rounded-full bg-amber-500/10 blur-[130px] animate-pulse-glow" />
-        <div className="absolute inset-0 bg-[linear-gradient(hsl(var(--border)/0.18)_1px,transparent_1px),linear-gradient(90deg,hsl(var(--border)/0.18)_1px,transparent_1px)] bg-[size:36px_36px]" />
-      </div>
-
-      <main className="flex-1 pt-32 pb-24 relative z-10">
-        <div className="mx-auto max-w-5xl px-6">
-          <div className="text-center mb-20">
-            <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400">
-              <CalendarDays className="h-4 w-4" /> Events
+    <div className="flex min-h-screen flex-col bg-white dark:bg-zinc-950 text-slate-900 dark:text-white">
+      <main className="flex-1 pt-32 pb-24">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-3xl mx-auto mb-16">
+            <div className="inline-flex items-center gap-2 rounded-full border border-blue-200 dark:border-blue-900/50 bg-blue-50 dark:bg-blue-950/40 px-4 py-1.5 text-xs font-bold text-blue-600 dark:text-blue-400 mb-6 shadow-sm">
+              <CalendarDays className="h-4 w-4" />
+              <span>COMMUNITY SESSIONS &amp; EVENTS</span>
             </div>
-            <h1 className="font-display text-gradient text-5xl md:text-7xl font-black tracking-tight mb-6">
-              Connect, Learn, Build
+
+            <h1 className="text-4xl sm:text-6xl font-black tracking-tight text-slate-900 dark:text-white leading-[1.1]">
+              Connect, Learn &amp; <span className="text-blue-600 dark:text-blue-400">Ship Faster</span>
             </h1>
-            <p className="text-xl text-muted-foreground leading-relaxed max-w-3xl mx-auto">
-              Weekly founder-focused events, AMAs, and demo days to help you build your network and product faster.
+
+            <p className="mt-5 text-lg text-slate-600 dark:text-zinc-400 font-medium leading-relaxed">
+              Live founder office hours, product teardowns, and community sessions hosted by registered StartupSync members.
             </p>
           </div>
 
-          <section className="mb-24">
-            <div className="flex items-center justify-between mb-8">
-              <h2 className="font-display text-3xl font-black">Upcoming Events</h2>
-              <div className="text-sm font-semibold text-amber-600 dark:text-amber-400">View Calendar →</div>
+          <section className="mb-16">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+              <div>
+                <h2 className="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white tracking-tight">
+                  Upcoming Events
+                </h2>
+                <p className="text-sm text-slate-500 dark:text-zinc-400 font-medium mt-1">
+                  Showing only confirmed events stored in the platform calendar.
+                </p>
+              </div>
+              <Button asChild className="rounded-full font-bold text-xs">
+                <Link href="/dashboard/events">
+                  Open Events Hub <ArrowRight className="h-3.5 w-3.5 ml-1.5" />
+                </Link>
+              </Button>
             </div>
-            <div className="grid md:grid-cols-2 gap-6">
-              {upcomingEvents.map((event) => (
-                <div key={event.title} className="saas-card p-6 flex flex-col h-full border-border/50">
-                  <div className="flex items-start justify-between mb-4">
-                    <div className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">
-                      <event.icon className="h-3.5 w-3.5" /> {event.type}
-                    </div>
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
-                      <Clock className="h-3.5 w-3.5 text-amber-500" /> {event.time}
-                    </div>
-                  </div>
-                  <h3 className="text-xl font-bold mb-1">{event.title}</h3>
-                  <p className="text-sm font-medium text-amber-600 dark:text-amber-400 mb-3">{event.date}</p>
-                  <p className="text-sm text-muted-foreground mb-6 flex-1 leading-relaxed">{event.desc}</p>
-                  
-                  <div className="flex items-center justify-between pt-4 border-t border-border/50">
-                    <div className="flex items-center gap-2">
-                      <div className="h-6 w-6 rounded-full bg-gradient-to-br from-amber-400 to-orange-600 flex items-center justify-center text-[10px] font-bold text-white shadow-sm">
-                        {event.speaker.charAt(0)}
+
+            {upcomingEvents.length === 0 ? (
+              <div className="rounded-3xl border border-dashed border-slate-300 dark:border-zinc-800 bg-slate-50/50 dark:bg-zinc-900/30 p-12 text-center space-y-4">
+                <CalendarDays className="h-10 w-10 text-blue-500 mx-auto" />
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white">
+                  No upcoming events scheduled yet
+                </h3>
+                <p className="text-sm text-slate-600 dark:text-zinc-400 max-w-md mx-auto">
+                  When verified hosts schedule live sessions or demo days, they will appear here with real RSVP capacity.
+                </p>
+                <Button asChild variant="outline" className="rounded-full font-bold text-xs">
+                  <Link href="/dashboard/events">Check Dashboard Events</Link>
+                </Button>
+              </div>
+            ) : (
+              <div className="grid md:grid-cols-2 gap-6">
+                {upcomingEvents.map((event) => {
+                  const startDate = new Date(event.starts_at);
+                  return (
+                    <div
+                      key={event.id}
+                      className="rounded-3xl border border-slate-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-7 shadow-sm hover:shadow-xl hover:border-blue-300 dark:hover:border-blue-800 transition-all flex flex-col justify-between"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2 mb-4">
+                          <span className="inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-100 dark:border-blue-900/40">
+                            {event.is_virtual ? <Video className="h-3.5 w-3.5" /> : <MapPin className="h-3.5 w-3.5" />}
+                            {event.event_type || (event.is_virtual ? "Virtual" : "In Person")}
+                          </span>
+                          <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 dark:text-zinc-400">
+                            <Clock className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
+                            {startDate.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
+                          </div>
+                        </div>
+
+                        <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">
+                          {event.title}
+                        </h3>
+
+                        {event.location && (
+                          <p className="text-xs font-bold text-blue-600 dark:text-blue-400 mb-3">
+                            {event.location}
+                          </p>
+                        )}
+
+                        <p className="text-sm text-slate-600 dark:text-zinc-400 leading-relaxed mb-6 font-medium">
+                          {event.description || "Community session for registered StartupSync builders and founders."}
+                        </p>
                       </div>
-                      <span className="text-xs font-medium text-muted-foreground">{event.speaker}</span>
+
+                      <div className="pt-5 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between gap-4">
+                        <span className="text-xs font-semibold text-slate-500 dark:text-zinc-400">
+                          {event.capacity ? `Capacity: ${event.capacity}` : "Open RSVP"}
+                        </span>
+                        <Button asChild className="rounded-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-5 h-9 shadow-md shadow-blue-500/20">
+                          <Link href="/dashboard/events">
+                            RSVP
+                            <ArrowRight className="h-3.5 w-3.5 ml-1.5" />
+                          </Link>
+                        </Button>
+                      </div>
                     </div>
-                    <Link href={event.href} className="text-xs font-bold text-foreground hover:text-amber-500 transition-colors">
-                      RSVP →
-                    </Link>
-                  </div>
-                </div>
-              ))}
-            </div>
+                  );
+                })}
+              </div>
+            )}
           </section>
-
-          <section className="grid md:grid-cols-3 gap-8 mb-24">
-            <div className="md:col-span-1">
-              <h2 className="font-display text-2xl font-black mb-4">Featured Speakers</h2>
-              <p className="text-sm text-muted-foreground mb-6 leading-relaxed">
-                Learn directly from operators and founders who have scaled products to millions of users.
-              </p>
-            </div>
-            <div className="md:col-span-2 grid sm:grid-cols-2 gap-4">
-              {speakers.map((s) => (
-                <div key={s.name} className="flex items-center gap-4 rounded-xl border border-border/40 bg-muted/20 p-4">
-                  <div className="h-12 w-12 rounded-full bg-gradient-to-br from-blue-400 to-violet-600 shadow-inner" />
-                  <div>
-                    <h4 className="font-bold text-sm">{s.name}</h4>
-                    <p className="text-xs text-muted-foreground">{s.role}</p>
-                    <p className="text-[10px] uppercase tracking-wider text-amber-600 dark:text-amber-400 mt-1 font-bold">{s.topic}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section className="rounded-[2.5rem] bg-gradient-to-br from-amber-500/10 to-orange-500/10 border border-amber-500/20 p-12 text-center backdrop-blur-md">
-            <h2 className="font-display text-3xl font-black mb-4">Never Miss an Event</h2>
-            <p className="text-muted-foreground max-w-md mx-auto mb-8">
-              Join the weekly newsletter to get notified about upcoming office hours, demo days, and exclusive in-person events.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-3 justify-center max-w-md mx-auto">
-              <input type="email" placeholder="founders@startup.com" className="h-12 rounded-xl border border-border bg-background px-4 text-sm flex-1 focus:outline-none focus:ring-2 focus:ring-amber-500/50" />
-              <button className="h-12 rounded-xl bg-amber-600 px-6 font-bold text-white transition-all hover:bg-amber-700 hover:shadow-lg hover:shadow-amber-500/20">
-                Subscribe
-              </button>
-            </div>
-          </section>
-
         </div>
       </main>
     </div>

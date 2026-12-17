@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getCurrentUser } from "@/lib/actions/auth.actions";
 import { refreshFounderScore } from "@/lib/actions/growth.actions";
 import { getFounderScore } from "@/lib/queries/growth.queries";
@@ -16,6 +17,7 @@ import {
   Award,
   Activity,
   CheckCircle2,
+  ShieldCheck,
 } from "lucide-react";
 import { getTier, ScoreRing, BreakdownCard, QuickAction } from "../../../../components/founder-score/ScoreWidgets";
 
@@ -66,24 +68,32 @@ export default async function FounderScorePage() {
           </p>
         </div>
 
-        <form
-          action={async () => {
-            "use server";
-            await refreshFounderScore();
-          }}
-        >
-          <SubmitButton
-            label="Refresh Score"
-            pendingLabel="Refreshing..."
-            className="flex items-center gap-2 rounded-2xl border border-border/80 bg-white/50 dark:bg-zinc-900/50 hover:bg-white/80 dark:hover:bg-zinc-900/80 px-5 py-2.5 text-xs font-black uppercase tracking-widest text-foreground transition-all shadow-sm active:scale-95"
-          />
-        </form>
+        <div className="flex items-center gap-3">
+          <Link href="/dashboard/leaderboards">
+            <button type="button" className="h-10 px-4 rounded-xl border border-amber-500/20 bg-amber-50/50 dark:bg-amber-950/20 text-amber-700 dark:text-amber-400 text-xs font-bold flex items-center gap-1.5 hover:border-amber-400 transition-all shadow-sm">
+              <Trophy className="h-4 w-4 text-amber-500" />
+              <span>Leaderboard</span>
+            </button>
+          </Link>
+          <form
+            action={async () => {
+              "use server";
+              await refreshFounderScore();
+            }}
+          >
+            <SubmitButton
+              label="Refresh Score"
+              pendingLabel="Refreshing..."
+              className="flex items-center gap-2 rounded-2xl border border-border/80 bg-white/50 dark:bg-card/50 hover:bg-white/80 dark:hover:bg-zinc-900/80 px-5 py-2.5 text-xs font-black uppercase tracking-widest text-foreground transition-all shadow-sm active:scale-95"
+            />
+          </form>
+        </div>
       </div>
 
       {/* ── Hero Score Card (Styled as a dark dashboard) ──────────────── */}
       <div
         className={cn(
-          "relative overflow-hidden rounded-[2.5rem] border bg-slate-950 p-8 dark",
+          "relative overflow-hidden rounded-[2.5rem] border bg-card dark:bg-slate-950 p-8",
           tier.borderColor,
           tier.glow
         )}
@@ -103,7 +113,7 @@ export default async function FounderScorePage() {
               <p className={cn("text-5xl font-black tabular-nums leading-none", tier.color)}>
                 {currentScore}
               </p>
-              <p className="mt-1 text-[10px] font-black uppercase tracking-[0.25em] text-slate-400">pts</p>
+              <p className="mt-1 text-[10px] font-black uppercase tracking-[0.25em] text-muted-foreground">pts</p>
               <div className={cn("mt-4 flex items-center gap-1.5 rounded-full border bg-black/45 px-3 py-1", tier.borderColor)}>
                 <Award className={cn("h-3.5 w-3.5", tier.color)} />
                 <span className={cn("text-xs font-black uppercase tracking-widest", tier.color)}>{tier.label}</span>
@@ -115,7 +125,7 @@ export default async function FounderScorePage() {
           <div className="flex-1 w-full space-y-6 text-left">
             <div>
               <h2 className={cn("text-2.5xl font-black font-display tracking-tight", tier.color)}>{tier.label} Founder</h2>
-              <p className="mt-1.5 text-sm font-semibold text-slate-300">{tier.description}</p>
+              <p className="mt-1.5 text-sm font-semibold text-muted-foreground">{tier.description}</p>
             </div>
 
             {/* Progress to next tier */}
@@ -140,8 +150,8 @@ export default async function FounderScorePage() {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {[
                 { label: "Build Streak", value: `${streakDays}d`, icon: Flame, color: "text-orange-400" },
-                { label: "Launches", value: launchesCount, icon: Rocket, color: "text-blue-400" },
-                { label: "Hires", value: hiresCount, icon: Users, color: "text-violet-400" },
+                { label: "Launches", value: launchesCount, icon: Rocket, color: "text-blue-600 dark:text-blue-400" },
+                { label: "Hires", value: hiresCount, icon: Users, color: "text-violet-600 dark:text-violet-400" },
                 { label: "Endorsements", value: endorsementsCount, icon: Star, color: "text-yellow-400" },
               ].map(({ label, value, icon: Icon, color }) => (
                 <div
@@ -287,7 +297,7 @@ export default async function FounderScorePage() {
             themeColor="orange"
           />
           {/* Open Source placeholder */}
-          <div className="relative overflow-hidden rounded-3xl border border-dashed border-border bg-white/20 dark:bg-zinc-900/10 p-5 flex flex-col items-center justify-center text-center gap-2 opacity-70">
+          <div className="relative overflow-hidden rounded-3xl border border-dashed border-border bg-white/20 dark:bg-card/80 p-5 flex flex-col items-center justify-center text-center gap-2 opacity-70">
             <GitBranch className="h-6 w-6 text-muted-foreground/60" />
             <p className="text-sm font-black text-slate-700 dark:text-zinc-300">Open Source Sync</p>
             <p className="text-xs text-muted-foreground font-semibold">Integrations Queue</p>
@@ -319,7 +329,7 @@ export default async function FounderScorePage() {
                   "relative flex items-center justify-between p-4.5 rounded-2xl border transition-all duration-300",
                   isCurrentTier
                     ? "border-blue-500/20 bg-blue-500/[0.03] dark:bg-blue-500/[0.04] shadow-[0_8px_20px_-8px_rgba(59,130,246,0.12)] scale-[1.005]"
-                    : "border-border/60 bg-white/40 dark:bg-zinc-900/10"
+                    : "border-border/60 bg-white/40 dark:bg-card/80"
                 )}
               >
                 {/* Stepper Bullet Dot */}
@@ -366,6 +376,20 @@ export default async function FounderScorePage() {
           <h2 className="text-sm font-black text-slate-800 dark:text-zinc-200 uppercase tracking-widest font-display">Boost Your Score</h2>
         </div>
         <div className="grid gap-3.5">
+          <QuickAction
+            href="/dashboard/bounties"
+            icon={Trophy}
+            label="Solve an Engineering Bounty"
+            sub="Merge a verified PR to earn escrow rewards and +250 XP"
+            pts="+250 XP"
+          />
+          <QuickAction
+            href="/dashboard/partnerships"
+            icon={Users}
+            label="Form a Cross-Startup Partnership"
+            sub="Connect API or co-marketing alliances with verified ventures"
+            pts="+150 XP"
+          />
           <QuickAction
             href="/dashboard/build-log"
             icon={TrendingUp}

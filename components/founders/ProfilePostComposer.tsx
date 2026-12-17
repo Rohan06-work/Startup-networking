@@ -82,7 +82,7 @@ export function ProfilePostComposer({
               className={cn(
                 "px-3 py-1 rounded-full text-xs font-bold transition-all flex items-center gap-1.5",
                 postType === "update"
-                  ? "bg-blue-500 text-white shadow-sm"
+                  ? "bg-blue-600 text-white shadow-sm"
                   : "bg-muted text-muted-foreground hover:text-foreground"
               )}
             >
@@ -95,7 +95,7 @@ export function ProfilePostComposer({
               className={cn(
                 "px-3 py-1 rounded-full text-xs font-bold transition-all flex items-center gap-1.5",
                 postType === "launch"
-                  ? "bg-purple-500 text-white shadow-sm"
+                  ? "bg-purple-600 text-white shadow-sm"
                   : "bg-muted text-muted-foreground hover:text-foreground"
               )}
             >
@@ -108,7 +108,7 @@ export function ProfilePostComposer({
               className={cn(
                 "px-3 py-1 rounded-full text-xs font-bold transition-all flex items-center gap-1.5",
                 postType === "hiring"
-                  ? "bg-emerald-500 text-white shadow-sm"
+                  ? "bg-emerald-600 text-white shadow-sm"
                   : "bg-muted text-muted-foreground hover:text-foreground"
               )}
             >

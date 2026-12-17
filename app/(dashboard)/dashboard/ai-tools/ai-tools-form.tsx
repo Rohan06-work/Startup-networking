@@ -34,7 +34,7 @@ export function AIToolsForm() {
           className="min-h-36 w-full rounded-lg border bg-background px-3 py-2"
           placeholder="Describe your startup, stage, target users, constraints, and desired output"
         />
-        <SubmitButton label="Generate" pendingLabel="Generating..." className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white" />
+        <SubmitButton label="Generate" pendingLabel="Generating..." className="rounded-lg bg-blue-600 hover:bg-blue-700 px-4 py-2 text-sm font-semibold text-white transition-colors" />
       </form>
 
       {state.status !== "idle" && (

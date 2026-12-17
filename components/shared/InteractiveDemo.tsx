@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
   ShieldCheck, 
@@ -50,15 +51,11 @@ const features = [
 
 export function InteractiveDemo() {
   const [activeFeature, setActiveFeature] = useState(features[0].id);
-  const [mounted, setMounted] = useState(false);
+  const [isPaused, setIsPaused] = useState(false);
 
+  // Auto-rotate features unless user is hovering/interacting
   useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  // Auto-rotate features
-  useEffect(() => {
-    if (!mounted) return;
+    if (isPaused) return;
     const interval = setInterval(() => {
       setActiveFeature((current) => {
         const currentIndex = features.findIndex((f) => f.id === current);
@@ -67,12 +64,16 @@ export function InteractiveDemo() {
       });
     }, 8000);
     return () => clearInterval(interval);
-  }, [mounted]);
-
-  if (!mounted) return null;
+  }, [isPaused]);
 
   return (
-    <div className="mx-auto w-full max-w-6xl rounded-[2.5rem] border border-border/80 bg-card/60 p-6 sm:p-8 shadow-2xl shadow-blue-900/5 backdrop-blur-2xl">
+    <div
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+      onFocus={() => setIsPaused(true)}
+      onBlur={() => setIsPaused(false)}
+      className="mx-auto w-full max-w-6xl rounded-[2.5rem] border border-border/80 bg-card/80 p-6 sm:p-8 shadow-2xl shadow-blue-900/5 backdrop-blur-md"
+    >
       <div className="grid gap-12 lg:grid-cols-[400px_1fr] items-center">
         
         {/* Left: SEO-Optimized Content & Navigation */}
@@ -145,8 +146,10 @@ export function InteractiveDemo() {
           </div>
           
           <div className="pt-4">
-            <Button variant="gradient" size="lg" className="w-full sm:w-auto rounded-xl">
-              Explore the Ecosystem <ArrowRight className="ml-2 h-4 w-4" />
+            <Button asChild variant="gradient" size="lg" className="w-full sm:w-auto rounded-xl">
+              <Link href="/startups">
+                Explore the Ecosystem <ArrowRight className="ml-2 h-4 w-4" />
+              </Link>
             </Button>
           </div>
         </div>
@@ -172,12 +175,12 @@ export function InteractiveDemo() {
                   <ShieldCheck className="h-5 w-5" />
                 </div>
                 <div className="flex items-center gap-4 border-b border-border/50 pb-5">
-                  <div className="h-16 w-16 rounded-full bg-muted border-2 border-background shadow-sm overflow-hidden flex items-center justify-center">
-                    <img src="https://api.dicebear.com/7.x/notionists/svg?seed=Alex&backgroundColor=transparent" alt="Avatar" className="h-full w-full object-cover" />
+                  <div className="h-16 w-16 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 border-2 border-background shadow-sm overflow-hidden flex items-center justify-center text-white font-display text-lg font-black shrink-0">
+                    VB
                   </div>
                   <div>
-                    <h4 className="text-lg font-black text-foreground">Alex Developer</h4>
-                    <p className="text-xs font-semibold text-muted-foreground">Ex-Stripe • Prev. exited $12M SaaS</p>
+                    <h4 className="text-lg font-black text-foreground">Verified Builder</h4>
+                    <p className="text-xs font-semibold text-muted-foreground">Registered Profile • Proof-of-Work</p>
                     <div className="mt-2 flex items-center gap-2">
                       <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-400">
                         <CheckCircle2 className="h-3 w-3" /> Identity Verified
@@ -188,22 +191,22 @@ export function InteractiveDemo() {
                 
                 <div className="grid grid-cols-2 gap-3 pt-5">
                   <div className="rounded-xl border border-border/50 bg-muted/30 p-3">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Founder Score</p>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Profile Completion</p>
                     <p className="mt-1 flex items-center gap-1.5 text-xl font-black text-foreground">
-                      850 <TrendingUp className="h-4 w-4 text-emerald-500" />
+                      Live <TrendingUp className="h-4 w-4 text-emerald-500" />
                     </p>
                   </div>
                   <div className="rounded-xl border border-border/50 bg-muted/30 p-3">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Commit Streak</p>
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">GitHub Sync</p>
                     <p className="mt-1 flex items-center gap-1.5 text-xl font-black text-foreground">
-                      24 Wks <Code2 className="h-4 w-4 text-blue-500" />
+                      Verified <Code2 className="h-4 w-4 text-blue-500" />
                     </p>
                   </div>
                 </div>
                 
                 <div className="mt-4 rounded-xl border border-blue-100 bg-blue-50/50 p-3 dark:border-blue-500/20 dark:bg-blue-500/5">
                   <p className="text-xs font-semibold text-blue-800 dark:text-blue-300">
-                    <span className="font-bold">Top 5%</span> of engineers in the fintech space. High momentum signals detected.
+                    Only real, logged-in founders and builders with verified profiles appear in directory search.
                   </p>
                 </div>
               </motion.div>
@@ -222,10 +225,10 @@ export function InteractiveDemo() {
                 <div className="bg-emerald-50 dark:bg-emerald-500/5 p-5 border-b border-border/50 flex justify-between items-start">
                    <div>
                      <span className="mb-2 inline-block rounded-md bg-emerald-100 px-2 py-0.5 text-[9px] font-bold text-emerald-700 uppercase tracking-widest dark:bg-emerald-500/20 dark:text-emerald-400">
-                       Actively Hiring
+                       Transparent Role Format
                      </span>
-                     <h4 className="text-lg font-black text-foreground">Founding Full-Stack Eng</h4>
-                     <p className="text-xs font-semibold text-muted-foreground">Acme Corp • Remote (US)</p>
+                     <h4 className="text-lg font-black text-foreground">Founding Engineer</h4>
+                     <p className="text-xs font-semibold text-muted-foreground">Registered Startup • Remote</p>
                    </div>
                    <div className="h-10 w-10 rounded-xl bg-white dark:bg-zinc-900 border border-border shadow-sm flex items-center justify-center">
                      <div className="h-6 w-6 rounded-full bg-emerald-500" />
@@ -255,8 +258,8 @@ export function InteractiveDemo() {
                      </div>
                   </div>
                   
-                  <Button className="w-full font-bold shadow-sm" variant="outline">
-                     Apply with Builder Profile
+                  <Button asChild className="w-full font-bold shadow-sm" variant="outline">
+                     <Link href="/jobs">Apply with Builder Profile</Link>
                   </Button>
                 </div>
               </motion.div>
@@ -312,14 +315,14 @@ export function InteractiveDemo() {
                     <div className="flex items-start gap-3">
                        <MessageSquare className="h-5 w-5 text-violet-500 mt-0.5 shrink-0" />
                        <div>
-                          <p className="text-xs font-bold text-foreground">AI Intro Draft Generated</p>
+                          <p className="text-xs font-bold text-foreground">Double Opt-In Introduction</p>
                           <p className="text-xs font-semibold text-muted-foreground mt-1 leading-relaxed">
-                            "Hey Sarah, I saw you're connected to Alex. He has a 950 Founder Score and is building in the AI space. Worth an intro?"
+                            Mutual connectors review and approve introductions before direct contact details are shared.
                           </p>
                        </div>
                     </div>
-                    <Button size="sm" className="w-full mt-4 bg-violet-600 hover:bg-violet-700 text-white font-bold">
-                       Send Warm Request
+                    <Button asChild size="sm" className="w-full mt-4 bg-violet-600 hover:bg-violet-700 text-white font-bold">
+                       <Link href="/dashboard/warm-intros">Send Warm Request</Link>
                     </Button>
                  </div>
               </motion.div>

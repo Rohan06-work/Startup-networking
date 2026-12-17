@@ -14,6 +14,7 @@ export interface Post {
   likes_count: number;
   comments_count: number;
   reposts_count?: number;
+  views_count?: number;
   ai_tool_name?: string | null;
   ai_use_case?: string | null;
   ai_demo_url?: string | null;

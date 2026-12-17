@@ -1,9 +1,17 @@
 "use server";
 
+import { z } from "zod";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 
-export async function recordPostViewAction(postId: string) {
-  if (!postId) return { success: false };
+const uuidSchema = z.string().uuid();
+
+export async function recordPostViewAction(postId: string): Promise<{
+  success: boolean;
+  recorded: boolean;
+  viewsCount?: number;
+}> {
+  const parsed = uuidSchema.safeParse(postId);
+  if (!parsed.success) return { success: false, recorded: false };
 
   const supabase = await createClient();
   const {
@@ -11,111 +19,116 @@ export async function recordPostViewAction(postId: string) {
   } = await supabase.auth.getUser();
 
   const admin = (await createAdminClient()) as any;
+  const todayUtc = new Date().toISOString().slice(0, 10);
 
-  // Insert post view into post_views table or record analytics event
-  try {
-    await admin.from("post_views").insert({
-      post_id: postId,
-      viewer_id: user?.id || null,
-      viewed_at: new Date().toISOString(),
-    });
-  } catch (e) {
-    // Graceful fallback to analytics event if table doesn't exist
-    await admin.from("product_analytics").insert({
-      profile_id: user?.id || null,
-      event_name: "post_viewed",
-      properties: { post_id: postId },
-    });
+  // Skip recording self-views from the post author to preserve authentic reach metrics.
+  if (user?.id) {
+    const { data: postOwner } = await admin
+      .from("posts")
+      .select("author_id")
+      .eq("id", parsed.data)
+      .maybeSingle();
+
+    if (postOwner?.author_id === user.id) {
+      return { success: true, recorded: false };
+    }
+
+    const { data: existingToday } = await admin
+      .from("post_views")
+      .select("id")
+      .eq("post_id", parsed.data)
+      .eq("viewer_id", user.id)
+      .eq("viewed_date", todayUtc)
+      .limit(1);
+
+    if (existingToday && existingToday.length > 0) {
+      return { success: true, recorded: false };
+    }
   }
 
-  return { success: true };
+  const { error: insertError } = await admin.from("post_views").insert({
+    post_id: parsed.data,
+    viewer_id: user?.id ?? null,
+    viewed_at: new Date().toISOString(),
+    viewed_date: todayUtc,
+  });
+
+  if (insertError) {
+    // Unique constraint (already viewed today by this viewer) is expected and idempotent.
+    if (insertError.code === "23505") {
+      return { success: true, recorded: false };
+    }
+    console.error("Post view insert failed", { code: insertError.code });
+    return { success: false, recorded: false };
+  }
+
+  const { data: updatedPost } = await admin
+    .from("posts")
+    .select("views_count")
+    .eq("id", parsed.data)
+    .maybeSingle();
+
+  return {
+    success: true,
+    recorded: true,
+    viewsCount: typeof updatedPost?.views_count === "number" ? updatedPost.views_count : undefined,
+  };
 }
 
 export async function getPostEngagementAction(postId: string) {
+  const parsed = uuidSchema.safeParse(postId);
+  if (!parsed.success) {
+    return { viewsCount: 0, likers: [], reposters: [], viewers: [] };
+  }
+
   const supabase = (await createClient()) as any;
 
-  // Fetch likes with profiles
   let likes: any[] = [];
-  try {
-    const { data: lData } = await supabase
-      .from("post_likes")
-      .select(`
-        profile_id,
-        created_at,
-        profiles:profile_id (id, username, full_name, avatar_url, role, verification_status)
-      `)
-      .eq("post_id", postId)
-      .order("created_at", { ascending: false });
-    likes = lData || [];
-  } catch (e) {
-    const { data: uData } = await supabase
-      .from("post_likes")
-      .select(`
-        user_id,
-        created_at,
-        profiles:user_id (id, username, full_name, avatar_url, role, verification_status)
-      `)
-      .eq("post_id", postId)
-      .order("created_at", { ascending: false });
-    likes = uData || [];
-  }
+  const { data: lData } = await supabase
+    .from("post_likes")
+    .select(`
+      profile_id,
+      created_at,
+      profiles:profile_id (id, username, full_name, avatar_url, role, verification_status)
+    `)
+    .eq("post_id", parsed.data)
+    .order("created_at", { ascending: false });
+  likes = lData || [];
 
-  // Fetch reposts with profiles (fallback between post_reposts and reposts)
   let reposts: any[] = [];
-  try {
-    const { data: rData } = await supabase
-      .from("reposts")
-      .select(`
-        profile_id,
-        created_at,
-        profiles:profile_id (id, username, full_name, avatar_url, role, verification_status)
-      `)
-      .eq("post_id", postId)
-      .order("created_at", { ascending: false });
-    reposts = rData || [];
-  } catch (e) {
-    const { data: prData } = await supabase
-      .from("post_reposts")
-      .select(`
-        user_id,
-        created_at,
-        profiles:user_id (id, username, full_name, avatar_url, role, verification_status)
-      `)
-      .eq("post_id", postId)
-      .order("created_at", { ascending: false });
-    reposts = prData || [];
-  }
+  const { data: rData } = await supabase
+    .from("reposts")
+    .select(`
+      profile_id,
+      created_at,
+      profiles:profile_id (id, username, full_name, avatar_url, role, verification_status)
+    `)
+    .eq("post_id", parsed.data)
+    .order("created_at", { ascending: false });
+  reposts = rData || [];
 
-  // Fetch post view count
-  let viewsCount = 0;
-  try {
-    const { count } = await supabase
+  const [{ count: viewsRowCount }, { data: postMeta }, { data: viewersData }] = await Promise.all([
+    supabase
       .from("post_views")
       .select("id", { count: "exact", head: true })
-      .eq("post_id", postId);
-    viewsCount = count || 0;
-  } catch (e) {
-    viewsCount = 0;
-  }
-
-  // Fetch recent viewers
-  let viewersData: any[] = [];
-  try {
-    const { data: vData } = await supabase
+      .eq("post_id", parsed.data),
+    supabase
+      .from("posts")
+      .select("views_count")
+      .eq("id", parsed.data)
+      .maybeSingle(),
+    supabase
       .from("post_views")
       .select(`
         viewer_id,
         viewed_at,
         profiles:viewer_id (id, username, full_name, avatar_url, role, verification_status)
       `)
-      .eq("post_id", postId)
+      .eq("post_id", parsed.data)
       .not("viewer_id", "is", null)
       .order("viewed_at", { ascending: false })
-      .limit(20);
-    viewersData = vData || [];
-  } catch (e) {
-    viewersData = [];
-  }
+      .limit(20),
+  ]);
 
   const formattedLikers = (likes || [])
     .map((l: any) => ({
@@ -138,8 +151,7 @@ export async function getPostEngagementAction(postId: string) {
     }))
     .filter((v: any) => v.user);
 
-  // Derive estimated total views if views table is empty
-  const totalViews = Math.max(viewsCount || 0, formattedLikers.length * 4 + 18);
+  const totalViews = Math.max(viewsRowCount || 0, postMeta?.views_count || 0);
 
   return {
     viewsCount: totalViews,

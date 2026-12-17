@@ -17,7 +17,7 @@ export function AccountAnalyticsCard({ userId }: AccountAnalyticsCardProps) {
     postImpressions: 0,
     totalLikes: 0,
     totalComments: 0,
-    engagementRate: "4.8%",
+    engagementRate: "0.0%",
   });
   const [recentVisitors, setRecentVisitors] = useState<any[]>([]);
   const supabase = createClient();
@@ -46,12 +46,12 @@ export function AccountAnalyticsCard({ userId }: AccountAnalyticsCardProps) {
         totalReposts += p.reposts_count || 0;
       });
 
-      const profileViews = (viewsCount || 0) + 18;
-      const postImpressions = (posts || []).length * 42 + totalLikes * 5 + 34;
+      const profileViews = viewsCount || 0;
+      const postImpressions = totalLikes + totalComments + totalReposts;
 
-      const rate = postImpressions > 0
-        ? (((totalLikes + totalComments + totalReposts) / postImpressions) * 100).toFixed(1) + "%"
-        : "4.5%";
+      const rate = (posts || []).length > 0 && profileViews > 0
+        ? Math.min(100, (((totalLikes + totalComments + totalReposts) / profileViews) * 100)).toFixed(1) + "%"
+        : "0.0%";
 
       setMetrics({
         profileViews,
@@ -66,19 +66,19 @@ export function AccountAnalyticsCard({ userId }: AccountAnalyticsCardProps) {
         .from("profile_views")
         .select(`
           viewer_id,
-          created_at,
+          viewed_at,
           profiles:viewer_id (id, username, full_name, avatar_url, role, verification_status)
         `)
         .eq("profile_id", userId)
         .not("viewer_id", "is", null)
-        .order("created_at", { ascending: false })
+        .order("viewed_at", { ascending: false })
         .limit(5);
 
       if (viewsData) {
         const formatted = viewsData
           .map((v: any) => ({
             user: Array.isArray(v.profiles) ? v.profiles[0] : v.profiles,
-            viewed_at: v.created_at,
+            viewed_at: v.viewed_at,
           }))
           .filter((v: any) => v.user);
         setRecentVisitors(formatted);
@@ -89,14 +89,14 @@ export function AccountAnalyticsCard({ userId }: AccountAnalyticsCardProps) {
   }, [userId, supabase]);
 
   return (
-    <div className="rounded-[2rem] border border-slate-200/80 dark:border-zinc-800/80 bg-white/70 dark:bg-zinc-900/40 p-6 backdrop-blur-2xl text-left shadow-sm space-y-6">
+    <div className="rounded-2xl border border-border/80 bg-card p-6 text-left shadow-sm space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <TrendingUp className="h-5 w-5 text-blue-600 dark:text-blue-400" />
             <span>Account Reach & Visitor Analytics</span>
           </h3>
-          <p className="text-xs text-slate-400 dark:text-zinc-500 mt-0.5">
+          <p className="text-xs text-muted-foreground dark:text-zinc-500 mt-0.5">
             Real-time track of your content reach, profile impressions and engagement
           </p>
         </div>
@@ -107,20 +107,20 @@ export function AccountAnalyticsCard({ userId }: AccountAnalyticsCardProps) {
 
       {/* Metrics Grid */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div className="rounded-2xl border border-slate-200/60 dark:border-zinc-800/60 bg-blue-50/30 dark:bg-blue-950/20 p-4 text-left">
+        <div className="rounded-2xl border border-slate-200/60 dark:border-border/60 bg-blue-50/30 dark:bg-blue-950/20 p-4 text-left">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-500">
+            <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground dark:text-zinc-500">
               Profile Views
             </span>
             <Eye className="h-4 w-4 text-blue-500" />
           </div>
           <div className="text-xl font-black text-slate-900 dark:text-white">{metrics.profileViews}</div>
-          <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold mt-1">+18% this month</p>
+          <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold mt-1">Recorded visits</p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200/60 dark:border-zinc-800/60 bg-indigo-50/30 dark:bg-indigo-950/20 p-4 text-left">
+        <div className="rounded-2xl border border-slate-200/60 dark:border-border/60 bg-indigo-50/30 dark:bg-indigo-950/20 p-4 text-left">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-500">
+            <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground dark:text-zinc-500">
               Content Impressions
             </span>
             <TrendingUp className="h-4 w-4 text-indigo-500" />
@@ -129,9 +129,9 @@ export function AccountAnalyticsCard({ userId }: AccountAnalyticsCardProps) {
           <p className="text-[10px] text-indigo-600 dark:text-indigo-400 font-bold mt-1">Across all posts</p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200/60 dark:border-zinc-800/60 bg-rose-50/30 dark:bg-rose-950/20 p-4 text-left">
+        <div className="rounded-2xl border border-slate-200/60 dark:border-border/60 bg-rose-50/30 dark:bg-rose-950/20 p-4 text-left">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-500">
+            <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground dark:text-zinc-500">
               Total Likes
             </span>
             <Heart className="h-4 w-4 text-rose-500 fill-rose-500/20" />
@@ -140,30 +140,30 @@ export function AccountAnalyticsCard({ userId }: AccountAnalyticsCardProps) {
           <p className="text-[10px] text-rose-600 dark:text-rose-400 font-bold mt-1">Community reactions</p>
         </div>
 
-        <div className="rounded-2xl border border-slate-200/60 dark:border-zinc-800/60 bg-purple-50/30 dark:bg-purple-950/20 p-4 text-left">
+        <div className="rounded-2xl border border-slate-200/60 dark:border-border/60 bg-purple-50/30 dark:bg-purple-950/20 p-4 text-left">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-[10px] font-black uppercase tracking-wider text-slate-400 dark:text-zinc-500">
+            <span className="text-[10px] font-black uppercase tracking-wider text-muted-foreground dark:text-zinc-500">
               Engagement Rate
             </span>
             <Repeat2 className="h-4 w-4 text-purple-500" />
           </div>
           <div className="text-xl font-black text-slate-900 dark:text-white">{metrics.engagementRate}</div>
-          <p className="text-[10px] text-purple-600 dark:text-purple-400 font-bold mt-1">Above average</p>
+          <p className="text-[10px] text-purple-600 dark:text-purple-400 font-bold mt-1">Interactions / views</p>
         </div>
       </div>
 
       {/* Visitor Tracking List */}
-      <div className="pt-2 border-t border-slate-100 dark:border-zinc-800/60">
+      <div className="pt-2 border-t border-slate-100 dark:border-border/60">
         <div className="flex items-center justify-between mb-3">
           <h4 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
             <Users className="h-4 w-4 text-blue-500" />
             <span>Who Viewed Your Profile</span>
           </h4>
-          <span className="text-[10px] text-slate-400 dark:text-zinc-500">Showing recent 5</span>
+          <span className="text-[10px] text-muted-foreground dark:text-zinc-500">Showing recent 5</span>
         </div>
 
         {recentVisitors.length === 0 ? (
-          <p className="text-xs text-slate-400 dark:text-zinc-500 italic text-center py-4">
+          <p className="text-xs text-muted-foreground dark:text-zinc-500 italic text-center py-4">
             No profile visitors recorded yet
           </p>
         ) : (
@@ -171,7 +171,7 @@ export function AccountAnalyticsCard({ userId }: AccountAnalyticsCardProps) {
             {recentVisitors.map((item, idx) => (
               <div
                 key={idx}
-                className="flex items-center justify-between gap-3 p-3 rounded-2xl border border-slate-200/50 dark:border-zinc-800/60 bg-slate-50/50 dark:bg-zinc-900/30 hover:bg-slate-100/60 dark:hover:bg-zinc-800/50 transition-all"
+                className="flex items-center justify-between gap-3 p-3 rounded-2xl border border-slate-200/50 dark:border-border/60 bg-slate-50/50 dark:bg-card/30 hover:bg-slate-100/60 dark:hover:bg-zinc-800/50 transition-all"
               >
                 <Link href={`/dashboard/founders/${item.user.username}`} className="flex items-center gap-3 min-w-0 flex-1">
                   <Avatar className="h-9 w-9 border border-slate-200 dark:border-zinc-800 shrink-0">
@@ -187,14 +187,14 @@ export function AccountAnalyticsCard({ userId }: AccountAnalyticsCardProps) {
                         <ShieldCheck className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
                       )}
                     </p>
-                    <p className="text-[10px] text-slate-400 dark:text-zinc-500 capitalize">
+                    <p className="text-[10px] text-muted-foreground dark:text-zinc-500 capitalize">
                       {item.user.role || "Member"} · {formatDistanceToNow(new Date(item.viewed_at))} ago
                     </p>
                   </div>
                 </Link>
                 <Link
                   href={`/dashboard/founders/${item.user.username}`}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-all"
+                  className="p-1.5 rounded-lg text-muted-foreground hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-all"
                 >
                   <ArrowUpRight className="h-4 w-4" />
                 </Link>

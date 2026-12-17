@@ -200,7 +200,7 @@ export default async function BuildLogPage({
                       </h3>
 
                       {/* Body */}
-                      <p className="text-xs font-semibold text-slate-600 dark:text-zinc-400 leading-relaxed bg-slate-50 dark:bg-zinc-950/40 border border-border/40 rounded-xl p-3">
+                      <p className="text-xs font-semibold text-slate-600 dark:text-zinc-400 leading-relaxed bg-slate-50 dark:bg-background/80 border border-border/40 rounded-xl p-3">
                         {log.body}
                       </p>
 
@@ -268,7 +268,7 @@ export default async function BuildLogPage({
       )}
 
       {/* ── Cross-links ────────────────────────── */}
-      <div className="mt-8 rounded-[2rem] border border-white/20 dark:border-white/10 bg-white/30 dark:bg-zinc-900/30 p-6 backdrop-blur-xl">
+      <div className="mt-8 rounded-[2rem] border border-white/20 dark:border-white/10 bg-white/30 dark:bg-card/30 p-6 backdrop-blur-xl">
         <p className="text-xs font-black text-muted-foreground uppercase tracking-widest mb-4">Amplify Your Execution</p>
         <div className="flex flex-wrap gap-3">
           <Link href="/dashboard/distribution">

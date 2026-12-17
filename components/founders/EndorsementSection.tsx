@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ThumbsUp, Plus } from "lucide-react";
 import { Avatar } from "@/components/shared/Avatar";
 import { createClient } from "@/lib/supabase/client";
+import { cn } from "@/lib/utils/helpers";
 
 interface EndorsementSectionProps {
   userId: string;
@@ -94,11 +95,12 @@ export function EndorsementSection({ userId, currentUserId, skills = [] }: Endor
                 {userId !== currentUserId && (
                   <button
                     onClick={() => handleEndorse(skill)}
-                    className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[10px] font-bold transition-all border ${
+                    className={cn(
+                      "flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[10px] font-bold transition-all border",
                       hasEndorsed
                         ? "bg-blue-600 border-blue-500 text-white shadow-glow-blue"
                         : "border-border hover:bg-secondary text-muted-foreground hover:text-foreground"
-                    }`}
+                    )}
                   >
                     <Plus className="h-3 w-3" /> Endorse
                   </button>

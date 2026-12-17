@@ -1,18 +1,22 @@
 "use client";
 
 import { useState, useEffect, useTransition } from "react";
+import Link from "next/link";
 import { 
   Lightbulb, Sparkles, Cpu, AlertCircle, ArrowRight, 
-  Users, Clock, Trash, Layers, MessageSquare, ShieldCheck, Target, Gauge, WandSparkles
+  Users, Clock, Trash, Layers, MessageSquare, ShieldCheck, Target, Gauge, WandSparkles, FileText,
+  Zap, Check, RefreshCw
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { getPitchValidations, validateAndMatchPitch, deletePitchValidation } from "@/lib/actions/pitch.actions";
+import { getPitchValidations, validateAndMatchPitch, deletePitchValidation, polishPitchAction } from "@/lib/actions/pitch.actions";
+import { PITCH_PRESETS, type PitchPreset } from "@/lib/data/pitch-simulator.data";
 import { sendConnectionRequest } from "@/lib/actions/profile.actions";
 import { AiConnectionBanner } from "@/components/shared/AiConnectionBanner";
 import { PitchFeedbackPanel } from "@/components/startups/PitchFeedbackPanel";
 import { PitchSimulatorPanel } from "@/components/startups/PitchSimulatorPanel";
 import { motion, AnimatePresence } from "framer-motion";
+import { cn } from "@/lib/utils/helpers";
 
 const LOADING_PHASES = [
   "Scrutinizing business model viability...",
@@ -26,7 +30,9 @@ export default function PitchValidatorPage() {
   const [ideaName, setIdeaName] = useState("");
   const [tagline, setTagline] = useState("");
   const [industry, setIndustry] = useState("AI & SaaS");
+  const [stage, setStage] = useState("Seed");
   const [description, setDescription] = useState("");
+  const [isPolishing, setIsPolishing] = useState(false);
   
   const [history, setHistory] = useState<any[]>([]);
   const [selectedValidation, setSelectedValidation] = useState<any | null>(null);
@@ -62,6 +68,35 @@ export default function PitchValidatorPage() {
         setSelectedValidation(res.data[0]);
       }
     }
+  };
+
+  const handleSelectPreset = (preset: PitchPreset) => {
+    setIdeaName(preset.name);
+    setTagline(preset.tagline);
+    setIndustry(preset.industry);
+    setStage(preset.stage);
+    setDescription(preset.description);
+    setError(null);
+  };
+
+  const handlePolishPitch = async () => {
+    if (!description && !tagline) return;
+    setIsPolishing(true);
+    setError(null);
+
+    const formData = new FormData();
+    formData.append("idea_name", ideaName || "Startup");
+    formData.append("tagline", tagline);
+    formData.append("industry", industry);
+    formData.append("description", description || tagline);
+
+    const res = await polishPitchAction(formData);
+    if (res.error) {
+      setError(res.error);
+    } else if (res.data) {
+      setDescription(res.data);
+    }
+    setIsPolishing(false);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -139,7 +174,7 @@ export default function PitchValidatorPage() {
       <header className="relative z-10 mb-8 overflow-hidden rounded-[2rem] border border-slate-200/80 bg-white p-6 text-left shadow-[0_24px_70px_-38px_rgba(37,99,235,0.55)] dark:border-white/10 dark:bg-card sm:p-8">
         <div className="pointer-events-none absolute -right-16 -top-20 h-56 w-56 rounded-full bg-blue-500/15 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-20 right-1/3 h-44 w-44 rounded-full bg-violet-500/10 blur-3xl" />
-        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+        <div className="relative flex flex-col gap-6 xl:flex-row xl:items-end xl:justify-between min-w-0">
           <div className="max-w-3xl">
             <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-black uppercase tracking-wider text-emerald-700 dark:border-emerald-500/20 dark:bg-emerald-500/10 dark:text-emerald-400">
               <ShieldCheck className="h-4 w-4" />
@@ -151,8 +186,17 @@ export default function PitchValidatorPage() {
             <p className="mt-3 text-base leading-relaxed text-muted-foreground sm:text-lg">
               Pressure-test the story, sharpen your proof, and rehearse the questions a real investment committee will ask—without sending your pitch to an external AI API.
             </p>
+            <div className="pt-3">
+              <Link href="/dashboard/pitch-validator/deal-memo">
+                <Button size="sm" className="rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-xs shadow-md shadow-blue-500/20 flex items-center gap-1.5">
+                  <FileText className="h-3.5 w-3.5" />
+                  <span>Generate Institutional Deal Memo</span>
+                  <ArrowRight className="h-3.5 w-3.5 ml-0.5" />
+                </Button>
+              </Link>
+            </div>
           </div>
-          <div className="grid grid-cols-3 gap-2 rounded-2xl border border-slate-200 bg-slate-50/80 p-2 dark:border-white/10 dark:bg-black/15">
+          <div className="grid grid-cols-3 gap-2 rounded-2xl border border-slate-200 bg-slate-50/80 p-2 dark:border-white/10 dark:bg-black/15 shrink-0 w-full xl:w-auto">
             {[{ icon: Target, label: "Pitch", value: "Clarity" }, { icon: Gauge, label: "Signals", value: "7 checks" }, { icon: Users, label: "Panel", value: "5 VCs" }].map(({ icon: Icon, label, value }) => (
               <div key={label} className="min-w-[78px] rounded-xl bg-white px-3 py-2.5 text-center shadow-sm dark:bg-card">
                 <Icon className="mx-auto h-4 w-4 text-blue-600" />
@@ -179,43 +223,94 @@ export default function PitchValidatorPage() {
               </div>
               <span className="rounded-full bg-blue-50 px-2.5 py-1 text-[10px] font-black text-blue-700 dark:bg-blue-500/10 dark:text-blue-400">01 / 01</span>
             </div>
+
+            {/* Quick Presets Bar */}
+            <div className="space-y-1.5 pt-1">
+              <label className="text-[10px] font-black text-muted-foreground uppercase tracking-widest flex items-center gap-1">
+                <Zap className="h-3 w-3 text-amber-500" /> Quick-Load Presets
+              </label>
+              <div className="grid grid-cols-2 gap-1.5">
+                {PITCH_PRESETS.map((preset) => (
+                  <button
+                    type="button"
+                    key={preset.id}
+                    onClick={() => handleSelectPreset(preset)}
+                    className="p-2 rounded-xl text-left border border-slate-200 dark:border-white/10 hover:border-blue-500 dark:hover:border-blue-500 bg-slate-50/70 dark:bg-white/5 hover:bg-blue-50/50 dark:hover:bg-blue-950/20 transition-all text-xs"
+                  >
+                    <p className="font-bold text-foreground truncate">{preset.name}</p>
+                    <p className="text-[9px] text-muted-foreground truncate">{preset.industry} • {preset.stage}</p>
+                  </button>
+                ))}
+              </div>
+            </div>
+
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-700 dark:text-zinc-300 uppercase tracking-wider">Startup / Idea Name</label>
               <Input required placeholder="e.g. TracePilot" value={ideaName} onChange={(e: any) => setIdeaName(e.target.value)} className="h-12 rounded-xl" />
             </div>
+
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-slate-700 dark:text-zinc-300 uppercase tracking-wider">Tagline</label>
-              <Input placeholder="e.g. AI-driven developer analytics" value={tagline} onChange={(e: any) => setTagline(e.target.value)} className="h-12 rounded-xl" />
+              <Input placeholder="e.g. Autonomous regression detection for engineering teams" value={tagline} onChange={(e: any) => setTagline(e.target.value)} className="h-12 rounded-xl" />
             </div>
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-700 dark:text-zinc-300 uppercase tracking-wider">Industry</label>
-              <select value={industry} onChange={(e: any) => setIndustry(e.target.value)} className="flex h-12 w-full rounded-xl border border-input bg-white/50 dark:bg-white/5 px-3 py-2 text-sm">
-                <option value="AI & SaaS">AI &amp; SaaS</option>
-                <option value="Fintech">Fintech</option>
-                <option value="Healthtech">Healthtech</option>
-                <option value="Developer Tools">Developer Tools</option>
-                <option value="E-commerce">E-commerce</option>
-                <option value="Web3 & Crypto">Web3 &amp; Crypto</option>
-                <option value="Edtech">Edtech</option>
-              </select>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-700 dark:text-zinc-300 uppercase tracking-wider">Industry</label>
+                <select value={industry} onChange={(e: any) => setIndustry(e.target.value)} className="flex h-12 w-full rounded-xl border border-input bg-white/50 dark:bg-white/5 px-3 py-2 text-xs">
+                  <option value="AI & SaaS">AI &amp; SaaS</option>
+                  <option value="Fintech">Fintech</option>
+                  <option value="Healthtech">Healthtech</option>
+                  <option value="Developer Tools">Developer Tools</option>
+                  <option value="E-commerce">E-commerce</option>
+                  <option value="Web3 & Crypto">Web3 &amp; Crypto</option>
+                  <option value="Edtech">Edtech</option>
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-700 dark:text-zinc-300 uppercase tracking-wider">Stage</label>
+                <select value={stage} onChange={(e: any) => setStage(e.target.value)} className="flex h-12 w-full rounded-xl border border-input bg-white/50 dark:bg-white/5 px-3 py-2 text-xs">
+                  <option value="Idea">Idea</option>
+                  <option value="Pre-Seed">Pre-Seed</option>
+                  <option value="Seed">Seed</option>
+                  <option value="Series A">Series A</option>
+                </select>
+              </div>
             </div>
+
             <div className="space-y-1.5">
-              <div className="flex justify-between">
+              <div className="flex items-center justify-between">
                 <label className="text-xs font-bold text-slate-700 dark:text-zinc-300 uppercase tracking-wider">Detailed Description</label>
-                <span className="text-[10px] font-bold text-muted-foreground">{description.length}/1000</span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handlePolishPitch}
+                    disabled={isPolishing || (!description && !tagline)}
+                    className="text-[10px] font-bold text-violet-600 dark:text-violet-400 hover:underline flex items-center gap-1 disabled:opacity-50"
+                    title="Automatically sharpen into an investor-grade pitch"
+                  >
+                    <WandSparkles className={cn("h-3 w-3", isPolishing && "animate-spin")} />
+                    {isPolishing ? "Polishing..." : "✨ Polish with Pitch AI"}
+                  </button>
+                  <span className="text-[10px] font-bold text-muted-foreground">{description.length}/1000</span>
+                </div>
               </div>
               <textarea required maxLength={1000} rows={6} placeholder="Who has the problem, what do they do today, what changes with your product, and how will you reach them?" value={description} onChange={(e: any) => setDescription(e.target.value)} className="flex w-full rounded-xl border border-input bg-white/50 px-3 py-2.5 text-sm leading-relaxed outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 dark:bg-white/5" />
             </div>
+
             <div className="rounded-2xl border border-blue-100 bg-blue-50/60 p-3 dark:border-blue-500/15 dark:bg-blue-500/[0.06]">
               <p className="flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-blue-700 dark:text-blue-400"><WandSparkles className="h-3.5 w-3.5" /> What the coach looks for</p>
               <p className="mt-1 text-xs leading-relaxed text-blue-950/70 dark:text-blue-100/70">Customer, problem, proof, pricing, distribution, traction, and defensibility.</p>
             </div>
+
             {error && (
               <div className="rounded-xl border border-red-200 bg-red-50 dark:bg-red-950/30 p-3 flex items-start gap-2">
                 <AlertCircle className="h-4 w-4 text-red-500 shrink-0 mt-0.5" />
                 <p className="text-xs text-red-800 dark:text-red-300 font-semibold">{error}</p>
               </div>
             )}
+
             <Button type="submit" disabled={isPending || !ideaName || !description} className="h-12 w-full rounded-xl bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 font-black text-white shadow-lg shadow-blue-600/20 transition hover:-translate-y-0.5 hover:from-blue-500 hover:to-violet-500">
               {isPending ? "Building your investment brief..." : "Generate investment brief"}<ArrowRight className="ml-2 h-4 w-4" />
             </Button>
@@ -250,7 +345,7 @@ export default function PitchValidatorPage() {
                     </div>
                     <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-muted shrink-0 text-slate-800 dark:text-zinc-300">V: {val.viability_score}%</span>
                   </button>
-                  <button onClick={(e) => handleDelete(e, val.id)} className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-400 hover:text-red-500 opacity-0 group-hover/item:opacity-100 transition-all">
+                  <button onClick={(e) => handleDelete(e, val.id)} className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-muted-foreground hover:text-red-500 opacity-0 group-hover/item:opacity-100 transition-all">
                     <Trash className="h-4 w-4" />
                   </button>
                 </div>
@@ -277,15 +372,20 @@ export default function PitchValidatorPage() {
               <motion.div initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -15 }} className="space-y-6">
                 {/* Tabs Selector */}
                 <div role="tablist" aria-label="Pitch analysis views" className="flex gap-1 overflow-x-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm dark:border-white/10 dark:bg-card">
-                  <button role="tab" aria-selected={activeTab === "feedback"} onClick={() => setActiveTab("feedback")} className={`whitespace-nowrap rounded-xl px-4 py-2.5 text-xs font-black transition-all flex items-center gap-1.5 ${activeTab === "feedback" ? "bg-slate-950 text-white shadow-md dark:bg-white dark:text-slate-950" : "text-muted-foreground hover:bg-slate-100 hover:text-foreground dark:hover:bg-white/5"}`}>
+                  <button role="tab" aria-selected={activeTab === "feedback"} onClick={() => setActiveTab("feedback")} className={`whitespace-nowrap rounded-xl px-4 py-2.5 text-xs font-black transition-all flex items-center gap-1.5 ${activeTab === "feedback" ? "bg-card dark:bg-slate-950 text-foreground shadow-md dark:bg-white dark:text-slate-950" : "text-muted-foreground hover:bg-slate-100 hover:text-foreground dark:hover:bg-white/5"}`}>
                     <Layers className="h-4 w-4" /> Validation Report
                   </button>
-                  <button role="tab" aria-selected={activeTab === "simulator"} onClick={() => setActiveTab("simulator")} className={`whitespace-nowrap rounded-xl px-4 py-2.5 text-xs font-black transition-all flex items-center gap-1.5 ${activeTab === "simulator" ? "bg-slate-950 text-white shadow-md dark:bg-white dark:text-slate-950" : "text-muted-foreground hover:bg-slate-100 hover:text-foreground dark:hover:bg-white/5"}`}>
+                  <button role="tab" aria-selected={activeTab === "simulator"} onClick={() => setActiveTab("simulator")} className={`whitespace-nowrap rounded-xl px-4 py-2.5 text-xs font-black transition-all flex items-center gap-1.5 ${activeTab === "simulator" ? "bg-card dark:bg-slate-950 text-foreground shadow-md dark:bg-white dark:text-slate-950" : "text-muted-foreground hover:bg-slate-100 hover:text-foreground dark:hover:bg-white/5"}`}>
                     <MessageSquare className="h-4 w-4" /> VC Simulator
                   </button>
-                  <button role="tab" aria-selected={activeTab === "team"} onClick={() => setActiveTab("team")} className={`whitespace-nowrap rounded-xl px-4 py-2.5 text-xs font-black transition-all flex items-center gap-1.5 ${activeTab === "team" ? "bg-slate-950 text-white shadow-md dark:bg-white dark:text-slate-950" : "text-muted-foreground hover:bg-slate-100 hover:text-foreground dark:hover:bg-white/5"}`}>
+                  <button role="tab" aria-selected={activeTab === "team"} onClick={() => setActiveTab("team")} className={`whitespace-nowrap rounded-xl px-4 py-2.5 text-xs font-black transition-all flex items-center gap-1.5 ${activeTab === "team" ? "bg-card dark:bg-slate-950 text-foreground shadow-md dark:bg-white dark:text-slate-950" : "text-muted-foreground hover:bg-slate-100 hover:text-foreground dark:hover:bg-white/5"}`}>
                     <Users className="h-4 w-4" /> Co-founder Matches
                   </button>
+                  <Link href="/dashboard/pitch-validator/deal-memo">
+                    <button type="button" className="whitespace-nowrap rounded-xl px-4 py-2.5 text-xs font-black transition-all flex items-center gap-1.5 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40">
+                      <FileText className="h-4 w-4" /> Deal Memo <ArrowRight className="h-3 w-3" />
+                    </button>
+                  </Link>
                 </div>
 
                 {/* Tab content rendering */}
@@ -337,7 +437,7 @@ export default function PitchValidatorPage() {
                                     {profile.bio}
                                   </p>
                                 </div>
-                                <Button onClick={() => handleConnect(profile.id)} disabled={connState !== "idle"} size="sm" className={`w-full rounded-xl font-bold h-9 transition-all text-xs ${connState === "sent" ? "bg-green-150 text-green-700 dark:text-green-400 border border-green-200" : "bg-blue-600 text-white hover:bg-blue-700"}`}>
+                                <Button onClick={() => handleConnect(profile.id)} disabled={connState !== "idle"} size="sm" className={`w-full rounded-xl font-bold h-9 transition-all text-xs ${connState === "sent" ? "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700" : "bg-blue-600 text-white hover:bg-blue-700 shadow-md shadow-blue-500/20"}`}>
                                   {connState === "idle" && "Connect"}
                                   {connState === "sending" && "Connecting..."}
                                   {connState === "sent" && "Request Sent ✓"}

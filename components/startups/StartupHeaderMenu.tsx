@@ -34,7 +34,7 @@ export function StartupHeaderMenu({
         type="button"
         onClick={() => setShowMenu((prev) => !prev)}
         aria-label="Startup Options Menu"
-        className="p-2.5 rounded-full bg-zinc-900/80 hover:bg-zinc-900 text-white backdrop-blur-md border border-white/10 shadow-lg transition-all active:scale-95"
+        className="p-2.5 rounded-full bg-card/80 dark:bg-card/80 hover:bg-card/80 dark:bg-zinc-900 text-foreground backdrop-blur-md border border-white/10 shadow-lg transition-all active:scale-95"
       >
         <MoreHorizontal className="h-4.5 w-4.5" />
       </button>

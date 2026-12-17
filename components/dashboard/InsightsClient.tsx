@@ -61,6 +61,52 @@ interface InsightsClientProps {
   profileSuggestions: string[];
 }
 
+function renderDigestLine(line: string, index: number) {
+  const trimmed = line.trim();
+  if (!trimmed) return null;
+
+  const formatInline = (text: string) =>
+    text.split(/(\*\*[^*]+\*\*)/g).map((part, idx) =>
+      part.startsWith("**") && part.endsWith("**") ? (
+        <strong key={idx} className="font-black text-foreground">
+          {part.slice(2, -2)}
+        </strong>
+      ) : (
+        <React.Fragment key={idx}>{part}</React.Fragment>
+      ),
+    );
+
+  if (trimmed.startsWith("### ")) {
+    return (
+      <h4 key={index} className="font-display text-base font-black text-foreground mt-1 mb-2">
+        {formatInline(trimmed.slice(4))}
+      </h4>
+    );
+  }
+  if (trimmed.startsWith("- ")) {
+    return (
+      <li key={index} className="ml-4 list-disc text-sm text-foreground/85 leading-relaxed">
+        {formatInline(trimmed.slice(2))}
+      </li>
+    );
+  }
+  if (trimmed.startsWith("> ")) {
+    return (
+      <blockquote
+        key={index}
+        className="mt-3 rounded-xl border border-blue-500/20 bg-blue-500/[0.06] px-3.5 py-2.5 text-xs text-foreground/90 leading-relaxed"
+      >
+        {formatInline(trimmed.slice(2))}
+      </blockquote>
+    );
+  }
+  return (
+    <p key={index} className="text-sm text-foreground/80 leading-relaxed font-medium">
+      {formatInline(trimmed)}
+    </p>
+  );
+}
+
 export function InsightsClient({
   kpis,
   weeklySuggestions,
@@ -125,7 +171,6 @@ export function InsightsClient({
           label="Founder Score"
           value={kpis.founder_score}
           icon={Award}
-          trend={{ value: 12, label: "from last week", direction: "up" }}
         />
         <StatCard
           label="Build Streak"
@@ -187,10 +232,8 @@ export function InsightsClient({
               </div>
             </CardHeader>
             <CardContent className="p-0">
-              <div className="rounded-2xl border border-blue-500/10 bg-blue-500/[0.01] dark:bg-blue-950/[0.02] p-5">
-                <div className="prose prose-sm dark:prose-invert max-w-none text-sm text-foreground/80 leading-relaxed whitespace-pre-line font-medium">
-                  {networkDigest}
-                </div>
+              <div className="rounded-2xl border border-blue-500/15 bg-blue-500/[0.03] dark:bg-blue-950/[0.06] p-5 space-y-2">
+                {networkDigest.split("\n").map((line, i) => renderDigestLine(line, i))}
               </div>
             </CardContent>
           </Card>
@@ -229,12 +272,12 @@ export function InsightsClient({
         <div className="space-y-6">
           
           {/* Weekly Intro Suggestions */}
-          <Card variant="glass" className="p-6">
+          <Card variant="glass" className="p-6 min-w-0 overflow-hidden">
             <CardHeader className="p-0 mb-4">
               <span className="text-[10px] font-black uppercase tracking-[0.18em] text-purple-600 dark:text-purple-400">Ecosystem recommendations</span>
-              <div className="flex items-center justify-between">
-                <CardTitle className="mt-1 font-display text-xl font-black">Weekly Recommendations</CardTitle>
-                <span className="rounded-full bg-purple-500/10 border border-purple-500/20 px-2 py-0.5 text-[10px] font-bold text-purple-600 dark:text-purple-400">
+              <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
+                <CardTitle className="mt-1 font-display text-lg sm:text-xl font-black truncate min-w-0">Weekly Recommendations</CardTitle>
+                <span className="shrink-0 rounded-full bg-purple-500/10 border border-purple-500/20 px-2.5 py-0.5 text-[10px] font-bold text-purple-600 dark:text-purple-400">
                   Week: {weekStart}
                 </span>
               </div>
@@ -310,12 +353,12 @@ export function InsightsClient({
               </div>
             </CardHeader>
             <CardContent className="p-0">
-              <div className="rounded-2xl border border-slate-800 bg-slate-950 p-4 font-mono text-[10px] text-zinc-400 space-y-2 max-h-60 overflow-y-auto custom-scrollbar">
+              <div className="rounded-2xl border border-border/80 bg-card dark:bg-slate-950 p-4 font-mono text-[10px] text-zinc-400 space-y-2 max-h-60 overflow-y-auto custom-scrollbar">
                 {events.map((event) => (
                   <div key={event.id} className="flex items-start gap-2 leading-relaxed">
                     <span className="text-emerald-500 font-bold shrink-0">&gt;</span>
                     <div className="flex-1">
-                      <span className="text-zinc-500">[{new Date(event.created_at).toLocaleTimeString()}]</span>{" "}
+                      <span className="text-zinc-500">[{new Date(event.created_at).toISOString().slice(11, 19)} UTC]</span>{" "}
                       <span className="text-zinc-200 uppercase font-black">{event.event_type.replaceAll("_", " ")}</span>
                     </div>
                   </div>

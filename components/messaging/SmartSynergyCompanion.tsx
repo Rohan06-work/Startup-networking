@@ -99,14 +99,14 @@ export function SmartSynergyCompanion({
             <div className="border-t border-white/5 dark:border-zinc-900/60 px-5 py-4 space-y-4">
               {/* Match Reasons */}
               <div className="text-left">
-                <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">
+                <span className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground dark:text-zinc-500">
                   Why you match
                 </span>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {matchResult.reasons.map((reason, index) => (
                     <span
                       key={index}
-                      className="inline-flex items-center rounded-lg bg-white/5 dark:bg-zinc-950/45 border border-white/5 px-2 py-1 text-[11px] font-semibold text-slate-700 dark:text-zinc-300"
+                      className="inline-flex items-center rounded-lg bg-white/5 dark:bg-background/80 border border-white/5 px-2 py-1 text-[11px] font-semibold text-slate-700 dark:text-zinc-300"
                     >
                       💡 {reason}
                     </span>
@@ -116,7 +116,7 @@ export function SmartSynergyCompanion({
 
               {/* Icebreakers list */}
               <div className="text-left">
-                <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500">
+                <span className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground dark:text-zinc-500">
                   Suggest conversation starters (Click to insert)
                 </span>
                 <div className="mt-2 grid gap-2 sm:grid-cols-1">
@@ -124,7 +124,7 @@ export function SmartSynergyCompanion({
                     <button
                       key={index}
                       onClick={() => handleIcebreakerClick(starter, index)}
-                      className="group flex w-full items-start gap-3 rounded-xl border border-white/5 bg-white/[0.02] dark:bg-zinc-950/20 px-4 py-2.5 hover:bg-blue-500/[0.04] hover:border-blue-500/25 transition-all text-left text-xs text-slate-800 dark:text-zinc-300"
+                      className="group flex w-full items-start gap-3 rounded-xl border border-white/5 bg-white/[0.02] dark:bg-background/80 px-4 py-2.5 hover:bg-blue-500/[0.04] hover:border-blue-500/25 transition-all text-left text-xs text-slate-800 dark:text-zinc-300"
                     >
                       <div className="shrink-0 mt-0.5 text-blue-500 group-hover:scale-110 transition-transform">
                         {copiedIndex === index ? (

@@ -21,6 +21,9 @@ interface FounderScoreItem {
   score: number;
   launches_count: number;
   build_streak_days: number;
+  github_commits_count?: number;
+  linear_tickets_completed?: number;
+  stripe_revenue_usd?: number;
   profile: ProfileNode;
 }
 
@@ -38,6 +41,8 @@ interface LaunchItem {
 
 interface StreakItem {
   build_streak_days: number;
+  github_commits_count?: number;
+  linear_tickets_completed?: number;
   profile: ProfileNode;
 }
 
@@ -48,6 +53,9 @@ interface LeaderboardListItem {
   avatar: string | null;
   metric: number;
   metricLabel: string;
+  githubCommits?: number;
+  linearTickets?: number;
+  stripeRevenue?: number;
   link: string;
   isFounder?: boolean;
   isLaunch?: boolean;
@@ -83,6 +91,9 @@ export function LeaderboardsClient({ boards }: Props) {
         avatar: item.profile.avatar_url,
         metric: item.score,
         metricLabel: "Score",
+        githubCommits: item.github_commits_count || undefined,
+        linearTickets: item.linear_tickets_completed || undefined,
+        stripeRevenue: item.stripe_revenue_usd || undefined,
         link: `/dashboard/founders/${item.profile.username}`,
         isFounder: true,
       }));
@@ -105,6 +116,8 @@ export function LeaderboardsClient({ boards }: Props) {
         avatar: item.profile.avatar_url,
         metric: item.build_streak_days,
         metricLabel: "days active",
+        githubCommits: item.github_commits_count || undefined,
+        linearTickets: item.linear_tickets_completed || undefined,
         link: `/dashboard/founders/${item.profile.username}`,
         isStreak: true,
       }));
@@ -173,7 +186,7 @@ export function LeaderboardsClient({ boards }: Props) {
             placeholder="Search leaderboard..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full text-xs h-10 pl-9 pr-4 rounded-xl border border-border/80 bg-white/50 dark:bg-zinc-900/50 outline-none focus:border-blue-500/55 focus:ring-2 focus:ring-blue-500/5 font-semibold transition-all text-slate-800 dark:text-zinc-200"
+            className="w-full text-xs h-10 pl-9 pr-4 rounded-xl border border-border/80 bg-white/50 dark:bg-card/50 outline-none focus:border-blue-500/55 focus:ring-2 focus:ring-blue-500/5 font-semibold transition-all text-slate-800 dark:text-zinc-200"
           />
         </div>
       </div>
@@ -189,7 +202,7 @@ export function LeaderboardsClient({ boards }: Props) {
         >
           {filteredList.length === 0 ? (
             <div className="rounded-[2rem] border border-dashed border-border/80 bg-card/45 p-12 text-center">
-              <Trophy className="h-10 w-10 text-slate-300 dark:text-zinc-700 mx-auto mb-3" />
+              <Trophy className="h-10 w-10 text-muted-foreground dark:text-zinc-700 mx-auto mb-3" />
               <p className="text-sm font-bold text-slate-700 dark:text-zinc-300">No ranks matching search query</p>
               <p className="mt-1 text-xs text-muted-foreground font-semibold">Try typing another builder name or project title.</p>
             </div>
@@ -237,16 +250,16 @@ export function LeaderboardsClient({ boards }: Props) {
                           {/* Dynamic crown or medal indicator */}
                           <div className="absolute -top-3.5 left-1/2 -translate-x-1/2">
                             {isFirst ? (
-                              <div className="rounded-full bg-gradient-to-r from-yellow-400 to-amber-500 p-1.5 shadow-md flex items-center justify-center text-white">
+                              <div className="rounded-full bg-gradient-to-r from-yellow-400 to-amber-500 p-1.5 shadow-md flex items-center justify-center text-amber-950">
                                 <Crown className="h-4 w-4" />
                               </div>
                             ) : isSecond ? (
-                              <div className="rounded-full bg-gradient-to-r from-slate-300 to-slate-400 p-1.5 shadow-md flex items-center justify-center text-white">
+                              <div className="rounded-full bg-gradient-to-r from-slate-300 to-slate-400 p-1.5 shadow-md flex items-center justify-center text-slate-800">
                                 <Award className="h-3.5 w-3.5 text-slate-800" />
                               </div>
                             ) : (
                               <div className="rounded-full bg-gradient-to-r from-orange-400 to-amber-700 p-1.5 shadow-md flex items-center justify-center text-white">
-                                <Medal className="h-3 w-3 text-orange-255" />
+                                <Medal className="h-3 w-3 text-amber-100" />
                               </div>
                             )}
                           </div>
@@ -264,7 +277,7 @@ export function LeaderboardsClient({ boards }: Props) {
                         <div className="space-y-1">
                           <h4 className="text-sm font-black text-slate-900 dark:text-white truncate max-w-[180px]">
                             {item.link ? (
-                              <Link href={item.link} className="hover:text-blue-500 dark:hover:text-blue-400 transition-colors">
+                              <Link href={item.link} className="hover:text-blue-500 dark:hover:text-blue-600 dark:text-blue-400 transition-colors">
                                 {item.name}
                               </Link>
                             ) : (
@@ -285,6 +298,13 @@ export function LeaderboardsClient({ boards }: Props) {
                             {item.isLaunch && <Rocket className="h-3.5 w-3.5 text-blue-500" />}
                             {item.metric.toFixed(item.isFounder ? 1 : 0)} {item.metricLabel}
                           </div>
+
+                          {(item.githubCommits || item.linearTickets) && (
+                            <div className="flex items-center justify-center gap-2 pt-1.5 text-[9.5px] font-mono text-muted-foreground">
+                              {item.githubCommits && <span>⚡ {item.githubCommits} commits</span>}
+                              {item.linearTickets && <span>✓ {item.linearTickets} shipped</span>}
+                            </div>
+                          )}
                         </div>
                       </div>
                     );
@@ -295,7 +315,7 @@ export function LeaderboardsClient({ boards }: Props) {
               {/* 📜 Remaining rankings (4+) table list */}
               {remaining.length > 0 && (
                 <div className="rounded-[2rem] border border-border bg-card/65 shadow-xl backdrop-blur-2xl overflow-hidden mt-8">
-                  <div className="p-5 border-b bg-slate-50/50 dark:bg-zinc-900/30 flex items-center justify-between">
+                  <div className="p-5 border-b bg-slate-50/50 dark:bg-card/30 flex items-center justify-between">
                     <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Ecosystem Standings</span>
                     <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Velocity Index</span>
                   </div>
@@ -307,7 +327,7 @@ export function LeaderboardsClient({ boards }: Props) {
                       return (
                         <div
                           key={item.id}
-                          className="p-4.5 flex items-center gap-4 hover:bg-slate-50/40 dark:hover:bg-zinc-900/25 transition-all group relative overflow-hidden"
+                          className="p-4.5 flex items-center gap-4 hover:bg-slate-50/40 dark:hover:bg-card/80 dark:bg-card/80 transition-all group relative overflow-hidden"
                         >
                           {/* Left visual glow indicator for top streaks */}
                           {item.isStreak && item.metric >= 10 && (
@@ -328,7 +348,7 @@ export function LeaderboardsClient({ boards }: Props) {
                           {/* Name + Subtitle column */}
                           <div className="flex-1 min-w-0 pr-4">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <h5 className="text-xs font-black text-slate-900 dark:text-zinc-200 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors truncate">
+                              <h5 className="text-xs font-black text-slate-900 dark:text-zinc-200 group-hover:text-blue-600 dark:group-hover:text-blue-600 dark:text-blue-400 transition-colors truncate">
                                 {item.link ? (
                                   <Link href={item.link}>{item.name}</Link>
                                 ) : (
@@ -341,7 +361,19 @@ export function LeaderboardsClient({ boards }: Props) {
                                 </span>
                               )}
                             </div>
-                            <p className="text-[10px] text-muted-foreground truncate uppercase tracking-wider font-semibold mt-0.5">{item.sub}</p>
+                            <div className="flex flex-wrap items-center gap-2 mt-0.5">
+                              <p className="text-[10px] text-muted-foreground truncate uppercase tracking-wider font-semibold">{item.sub}</p>
+                              {item.githubCommits && (
+                                <span className="text-[9px] font-mono text-blue-600 dark:text-blue-400 font-bold bg-blue-500/10 px-1.5 py-0.5 rounded">
+                                  {item.githubCommits} commits
+                                </span>
+                              )}
+                              {item.linearTickets && (
+                                <span className="text-[9px] font-mono text-emerald-600 dark:text-emerald-400 font-bold bg-emerald-500/10 px-1.5 py-0.5 rounded">
+                                  {item.linearTickets} shipped
+                                </span>
+                              )}
+                            </div>
                           </div>
 
                           {/* Custom Progress bar / Relative indicator */}

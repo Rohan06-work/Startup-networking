@@ -170,7 +170,7 @@ export function CircleHubClient({
                   <Button
                     onClick={handleJoinCircle}
                     disabled={isPending}
-                    className="rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-8 py-6 text-sm font-bold text-white hover:from-blue-500 hover:to-indigo-500 shadow-[0_12px_24px_rgba(37,99,235,0.25)] active:scale-95 flex items-center gap-2 transition-all"
+                    className="rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-8 py-6 text-sm font-bold text-white hover:from-blue-500 hover:to-indigo-500 shadow-[0_12px_24px_rgba(37,99,235,0.25)] active:scale-95 flex items-center gap-2 transition-all cursor-pointer"
                   >
                     {isPending ? (
                       <>
@@ -302,7 +302,7 @@ export function CircleHubClient({
         </div>
 
         {/* Central Chat Workspace */}
-        <div className="lg:col-span-6 flex flex-col premium-card p-0 overflow-hidden min-h-[580px] rounded-[2rem] bg-white/40 dark:bg-zinc-950/40">
+        <div className="lg:col-span-6 flex flex-col premium-card p-0 overflow-hidden min-h-[580px] rounded-[2rem] bg-white/40 dark:bg-background/80">
           {channel ? (
             <ChatWindow channel={channel} user={userProfile} />
           ) : (
