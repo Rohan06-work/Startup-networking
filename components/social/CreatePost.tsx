@@ -1,11 +1,70 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
 import { Button } from "../ui/button";
-import { Image as ImageIcon, Zap, Send, Trash, X, CheckCircle2, Rocket, BriefcaseBusiness, Activity, Lightbulb } from "lucide-react";
+import { Image as ImageIcon, Zap, X, CheckCircle2, Rocket, BriefcaseBusiness, Activity, Lightbulb } from "lucide-react";
 import { createPost } from "@/lib/actions/social.actions";
+import { toast } from "@/components/ui/use-toast";
 import type { Profile } from "@/src/domain/entities/Profile";
+
+const MAX_UPLOAD_TOTAL_BYTES = 4.2 * 1024 * 1024;
+
+async function compressImageForUpload(file: File): Promise<File> {
+  if (!file.type.startsWith("image/") || file.type === "image/gif" || file.type === "image/svg+xml") {
+    return file;
+  }
+  if (file.size <= 1024 * 1024) {
+    return file;
+  }
+
+  return new Promise((resolve) => {
+    const objectUrl = URL.createObjectURL(file);
+    const img = new window.Image();
+    img.onload = () => {
+      try {
+        const maxDim = 1600;
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          const ratio = Math.min(maxDim / width, maxDim / height);
+          width = Math.round(width * ratio);
+          height = Math.round(height * ratio);
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          URL.revokeObjectURL(objectUrl);
+          resolve(file);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        canvas.toBlob(
+          (blob) => {
+            URL.revokeObjectURL(objectUrl);
+            if (!blob || blob.size >= file.size) {
+              resolve(file);
+              return;
+            }
+            const nextName = file.name.replace(/\.[^.]+$/, "") + ".jpg";
+            resolve(new File([blob], nextName, { type: "image/jpeg" }));
+          },
+          "image/jpeg",
+          0.82,
+        );
+      } catch {
+        URL.revokeObjectURL(objectUrl);
+        resolve(file);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(file);
+    };
+    img.src = objectUrl;
+  });
+}
 
 interface CreatePostProps {
   user: Pick<Profile, "username" | "full_name" | "avatar_url">;
@@ -73,6 +132,30 @@ export function CreatePost({
     "Shipping update: This week I shipped [feature]. Before/after impact: [metric]. Next milestone: [goal].",
   ];
 
+  const filePreviewUrls = useMemo(
+    () => mediaFiles.map((file) => URL.createObjectURL(file)),
+    [mediaFiles],
+  );
+
+  useEffect(() => {
+    return () => {
+      filePreviewUrls.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, [filePreviewUrls]);
+
+  const handleFilesSelected = async (incoming: FileList | null) => {
+    if (!incoming || incoming.length === 0) return;
+    setError(null);
+    const processed = await Promise.all(Array.from(incoming).map(compressImageForUpload));
+    const nextFiles = [...mediaFiles, ...processed];
+    const totalBytes = nextFiles.reduce((sum, f) => sum + f.size, 0);
+    if (totalBytes > MAX_UPLOAD_TOTAL_BYTES) {
+      setError("Total image attachments must stay under 4 MB per post.");
+      return;
+    }
+    setMediaFiles(nextFiles);
+  };
+
   const handleSubmit = async () => {
     if (!content.trim()) return;
     setIsSubmitting(true);
@@ -116,6 +199,7 @@ export function CreatePost({
     setIsAddingPhoto(false);
     setCustomPhotoUrl("");
     setIsSubmitting(false);
+    toast({ title: "Post published", description: "Shared to your network feed." });
     onPostSubmitted?.();
   };
 
@@ -350,15 +434,14 @@ export function CreatePost({
                     <ImageIcon className="h-6 w-6 text-blue-500/70" />
                     <span className="text-xs font-medium text-muted-foreground">Click to upload from device</span>
                   </div>
-                  <input 
-                    type="file" 
-                    accept="image/*" 
-                    className="hidden" 
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
                     multiple
                     onChange={(e) => {
-                      if (e.target.files) {
-                        setMediaFiles(prev => [...prev, ...Array.from(e.target.files!)]);
-                      }
+                      void handleFilesSelected(e.target.files);
+                      e.target.value = "";
                     }}
                   />
                 </label>
@@ -404,7 +487,8 @@ export function CreatePost({
                   <button
                     type="button"
                     onClick={() => setMediaUrls((prev) => prev.filter((_, i) => i !== idx))}
-                    className="absolute top-2 right-2 rounded-full bg-black/60 p-1.5 text-foreground hover:bg-black/80 transition-colors"
+                    aria-label="Remove image URL"
+                    className="absolute top-2 right-2 rounded-full bg-black/65 p-1.5 text-white hover:bg-black/85 transition-colors"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -412,11 +496,12 @@ export function CreatePost({
               ))}
               {mediaFiles.map((file, idx) => (
                 <div key={`file-${idx}`} className="relative rounded-2xl overflow-hidden border border-border aspect-video bg-card/80 dark:bg-zinc-900 shadow-sm">
-                  <img src={URL.createObjectURL(file)} alt="Post media preview" className="h-full w-full object-cover" />
+                  <img src={filePreviewUrls[idx]} alt={file.name || "Post media preview"} className="h-full w-full object-cover" />
                   <button
                     type="button"
                     onClick={() => setMediaFiles((prev) => prev.filter((_, i) => i !== idx))}
-                    className="absolute top-2 right-2 rounded-full bg-black/60 p-1.5 text-foreground hover:bg-black/80 transition-colors"
+                    aria-label={`Remove ${file.name}`}
+                    className="absolute top-2 right-2 rounded-full bg-black/65 p-1.5 text-white hover:bg-black/85 transition-colors"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>

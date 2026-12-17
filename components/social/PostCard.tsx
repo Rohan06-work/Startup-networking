@@ -17,6 +17,11 @@ import {
   User,
   Bookmark,
   EyeOff,
+  Trash2,
+  X,
+  ChevronLeft,
+  ChevronRight,
+  ZoomIn,
 } from "lucide-react";
 import { Button } from "../ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
@@ -33,17 +38,47 @@ interface PostCardProps {
     matchScore?: number;
     matchReasons?: string[];
   };
+  currentUserId?: string;
   isSaved?: boolean;
   onToggleSave?: () => void;
   onHidePost?: () => void;
+  onDeletePost?: (postId: string) => void;
 }
 
-export function PostCard({ post, isSaved = false, onToggleSave, onHidePost }: PostCardProps) {
+export function PostCard({
+  post,
+  currentUserId,
+  isSaved = false,
+  onToggleSave,
+  onHidePost,
+  onDeletePost,
+}: PostCardProps) {
   const [showMatchTelemetry, setShowMatchTelemetry] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [liveViewsCount, setLiveViewsCount] = useState(post.views_count ?? 0);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [failedMediaUrls, setFailedMediaUrls] = useState<Set<string>>(() => new Set());
   const menuRef = useRef<HTMLDivElement>(null);
+
+  const validMediaUrls = (post.media_urls || []).filter((url) => url && !failedMediaUrls.has(url));
+
+  useEffect(() => {
+    if (lightboxIndex === null) return;
+    const handleLightboxKeys = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLightboxIndex(null);
+      if (e.key === "ArrowRight" && validMediaUrls.length > 1) {
+        setLightboxIndex((prev) => (prev === null ? null : (prev + 1) % validMediaUrls.length));
+      }
+      if (e.key === "ArrowLeft" && validMediaUrls.length > 1) {
+        setLightboxIndex((prev) =>
+          prev === null ? null : (prev - 1 + validMediaUrls.length) % validMediaUrls.length
+        );
+      }
+    };
+    window.addEventListener("keydown", handleLightboxKeys);
+    return () => window.removeEventListener("keydown", handleLightboxKeys);
+  }, [lightboxIndex, validMediaUrls.length]);
 
   useEffect(() => {
     setLiveViewsCount(post.views_count ?? 0);
@@ -249,6 +284,20 @@ export function PostCard({ post, isSaved = false, onToggleSave, onHidePost }: Po
                   Hide from feed
                 </button>
               )}
+              {currentUserId === post.author_id && onDeletePost && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    onDeletePost(post.id);
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition-colors text-left"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Delete post
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -322,25 +371,100 @@ export function PostCard({ post, isSaved = false, onToggleSave, onHidePost }: Po
           <PostAiBuildSection post={post} />
         )}
 
-        {post.media_urls && post.media_urls.length > 0 && (
+        {validMediaUrls.length > 0 && (
           <div
             className={`mt-4 grid gap-2 rounded-2xl overflow-hidden border border-slate-200 dark:border-border/80 shadow-sm ${
-              post.media_urls.length > 1 ? "grid-cols-2" : "grid-cols-1"
+              validMediaUrls.length > 1 ? "grid-cols-2" : "grid-cols-1"
             }`}
           >
-            {post.media_urls.map((url, i) => (
-              <div key={i} className="relative aspect-video w-full overflow-hidden group/img">
+            {validMediaUrls.map((url, i) => (
+              <button
+                key={url + i}
+                type="button"
+                onClick={() => setLightboxIndex(i)}
+                className="relative aspect-video w-full overflow-hidden group/img cursor-zoom-in text-left"
+                aria-label="Inspect post image"
+              >
                 <img
                   src={url}
                   alt="Post media"
-                  className="h-full w-full object-cover transition-transform duration-300 hover:scale-[1.02]"
+                  className="h-full w-full object-cover transition-transform duration-300 group-hover/img:scale-[1.02]"
                   loading="lazy"
+                  onError={() =>
+                    setFailedMediaUrls((prev) => {
+                      const next = new Set(prev);
+                      next.add(url);
+                      return next;
+                    })
+                  }
                 />
-              </div>
+                <span className="pointer-events-none absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-[10px] font-bold text-white opacity-0 transition-opacity group-hover/img:opacity-100">
+                  <ZoomIn className="h-3 w-3" />
+                  Expand
+                </span>
+              </button>
             ))}
           </div>
         )}
       </div>
+
+      {lightboxIndex !== null && validMediaUrls[lightboxIndex] && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Image preview"
+          onClick={() => setLightboxIndex(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-sm animate-in fade-in duration-150"
+        >
+          <button
+            type="button"
+            onClick={() => setLightboxIndex(null)}
+            aria-label="Close image preview"
+            className="absolute right-5 top-5 rounded-full bg-white/10 p-2.5 text-white hover:bg-white/20 transition-colors"
+          >
+            <X className="h-5 w-5" />
+          </button>
+
+          {validMediaUrls.length > 1 && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setLightboxIndex((prev) =>
+                  prev === null ? 0 : (prev - 1 + validMediaUrls.length) % validMediaUrls.length
+                );
+              }}
+              aria-label="Previous image"
+              className="absolute left-4 sm:left-8 rounded-full bg-white/10 p-2.5 text-white hover:bg-white/20 transition-colors"
+            >
+              <ChevronLeft className="h-5 w-5" />
+            </button>
+          )}
+
+          <img
+            src={validMediaUrls[lightboxIndex]}
+            alt="Full size post media"
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[88vh] max-w-[92vw] rounded-2xl object-contain shadow-2xl"
+          />
+
+          {validMediaUrls.length > 1 && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setLightboxIndex((prev) =>
+                  prev === null ? 0 : (prev + 1) % validMediaUrls.length
+                );
+              }}
+              aria-label="Next image"
+              className="absolute right-4 sm:right-8 rounded-full bg-white/10 p-2.5 text-white hover:bg-white/20 transition-colors"
+            >
+              <ChevronRight className="h-5 w-5" />
+            </button>
+          )}
+        </div>
+      )}
 
       <PostImpressionTracker
         postId={post.id}

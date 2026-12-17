@@ -74,4 +74,30 @@ describe("PostCard & PostActionBar interactions", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: /hide from feed/i }));
     expect(onHidePost).toHaveBeenCalledTimes(1);
   });
+
+  it("expands post media in lightbox and allows author to delete own post", () => {
+    const onDeletePost = vi.fn();
+    const postWithMedia = {
+      ...samplePost,
+      media_urls: ["https://example.com/demo.png"],
+    };
+
+    render(
+      <PostCard
+        post={postWithMedia}
+        currentUserId={samplePost.author_id}
+        onDeletePost={onDeletePost}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: /inspect post image/i }));
+    expect(screen.getByRole("dialog", { name: /image preview/i })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /close image preview/i }));
+    expect(screen.queryByRole("dialog", { name: /image preview/i })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /open post menu/i }));
+    fireEvent.click(screen.getByRole("menuitem", { name: /delete post/i }));
+    expect(onDeletePost).toHaveBeenCalledWith(samplePost.id);
+  });
 });

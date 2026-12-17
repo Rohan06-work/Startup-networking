@@ -250,3 +250,27 @@ export async function toggleRepost(postId: string) {
     return { error: error.message };
   }
 }
+
+export async function deletePost(postId: string) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return { error: "Unauthorized" };
+
+  try {
+    const { error } = await (supabase as any)
+      .from("posts")
+      .delete()
+      .eq("id", postId)
+      .eq("author_id", user.id);
+
+    if (error) throw error;
+    revalidatePath("/dashboard/feed");
+    revalidatePath("/dashboard/ai-shipyard");
+    return { success: true };
+  } catch (error: any) {
+    return { error: error.message || "Failed to delete post" };
+  }
+}

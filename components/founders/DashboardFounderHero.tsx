@@ -1,10 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { Calendar, Globe, Linkedin, MapPin, Twitter, Orbit, Flame, BadgeCheck, Briefcase, Sparkles, Building, Rocket, Trophy } from "lucide-react";
+import { Calendar, Globe, Linkedin, MapPin, Twitter, Orbit, Flame, BadgeCheck, Briefcase, Sparkles, Building, Rocket, Share2, Check } from "lucide-react";
 import { Avatar } from "@/components/shared/Avatar";
 import { FounderProfileActions } from "@/app/(dashboard)/dashboard/founders/[username]/profile-actions";
-import { motion } from "framer-motion";
+import { toast } from "@/components/ui/use-toast";
 
 interface DashboardFounderHeroProps {
   founder: any;
@@ -216,26 +217,62 @@ function ActionsRow({
   isFollowing: boolean;
   ownedStartups: any[];
 }) {
+  const [copied, setCopied] = useState(false);
+
+  const handleShareProfile = async () => {
+    if (typeof window === "undefined") return;
+    const url = `${window.location.origin}/dashboard/founders/${founder.username}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      toast({ title: "Profile link copied", description: "Ready to share anywhere." });
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      toast({ title: "Could not copy link", variant: "destructive" });
+    }
+  };
+
   if (isOwnProfile) {
     return (
-      <Link
-        href="/dashboard/settings"
-        className="rounded-xl bg-foreground px-5 py-2.5 text-xs font-semibold text-background transition-opacity hover:opacity-90"
-      >
-        Edit Profile
-      </Link>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={handleShareProfile}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-border bg-background px-4 py-2.5 text-xs font-semibold text-foreground transition-colors hover:bg-muted"
+        >
+          {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Share2 className="h-3.5 w-3.5" />}
+          {copied ? "Copied" : "Share"}
+        </button>
+        <Link
+          href="/dashboard/settings"
+          className="rounded-xl bg-foreground px-5 py-2.5 text-xs font-semibold text-background transition-opacity hover:opacity-90"
+        >
+          Edit Profile
+        </Link>
+      </div>
     );
   }
 
   if (currentUser) {
     return (
-      <FounderProfileActions
-        founderId={founder.id}
-        founderName={founder.full_name || founder.username}
-        initialConnectionStatus={connectionStatus}
-        initialIsFollowing={isFollowing}
-        startups={ownedStartups}
-      />
+      <div className="flex flex-wrap items-center gap-2">
+        <FounderProfileActions
+          founderId={founder.id}
+          founderName={founder.full_name || founder.username}
+          initialConnectionStatus={connectionStatus}
+          initialIsFollowing={isFollowing}
+          startups={ownedStartups}
+        />
+        <button
+          type="button"
+          onClick={handleShareProfile}
+          aria-label="Copy profile link"
+          title="Copy profile link"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-border bg-background text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        >
+          {copied ? <Check className="h-4 w-4 text-emerald-500" /> : <Share2 className="h-4 w-4" />}
+        </button>
+      </div>
     );
   }
 

@@ -145,7 +145,7 @@ export function ImageUploader({
         onDrop={handleDrop}
         onClick={triggerFileInput}
         className={cn(
-          "relative border-2 border-dashed rounded-2xl flex flex-col items-center justify-center cursor-pointer overflow-hidden transition-all select-none bg-slate-50/50 hover:bg-slate-100/50 dark:bg-background/80 dark:hover:bg-card dark:bg-background/80",
+          "group relative border-2 border-dashed rounded-2xl flex flex-col items-center justify-center cursor-pointer overflow-hidden transition-all select-none bg-slate-50/50 hover:bg-slate-100/50 dark:bg-background/80 dark:hover:bg-card",
           isSquare ? "h-36 w-36" : "h-44 w-full",
           isDragActive 
             ? "border-indigo-500 bg-indigo-500/5" 
@@ -174,11 +174,12 @@ export function ImageUploader({
               alt="Preview"
               className="h-full w-full object-cover"
             />
-            {/* Hover overlay with Clear Action */}
-            <div className="absolute inset-0 bg-card dark:bg-background/80 opacity-0 hover:opacity-100 transition-opacity flex items-center justify-center">
+            {/* Hover / touch overlay with Clear Action */}
+            <div className="absolute inset-0 bg-black/45 backdrop-blur-[1px] opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity flex items-center justify-center">
               <button
                 type="button"
                 onClick={handleClear}
+                aria-label="Remove Image"
                 className="p-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl transition-colors shadow-lg active:scale-95"
                 title="Remove Image"
               >

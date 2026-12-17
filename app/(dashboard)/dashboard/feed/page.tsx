@@ -211,7 +211,7 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
                     alt=""
                     fill
                     className="object-cover"
-                    unoptimized={isSvgImage(profile.avatar_url)}
+                    unoptimized={isSvgImage(profile.avatar_url) || profile.avatar_url.startsWith("data:")}
                   />
                 ) : (
                   <div className="h-full w-full flex items-center justify-center text-foreground font-black text-xl font-display">

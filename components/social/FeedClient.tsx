@@ -17,6 +17,7 @@ import { getInitialFeedComposerOpen } from "@/lib/feed/composer-state";
 import { getNextFeedSpotlight, isSavedFeedPost } from "@/lib/feed/experience";
 import { postMatchesTopic, type TopicTrendItem } from "@/lib/feed/personalization";
 import { updateFeedPreferencesAction } from "@/lib/actions/feed-preferences.actions";
+import { deletePost } from "@/lib/actions/social.actions";
 import { toast } from "@/components/ui/use-toast";
 
 const feedFilters = [
@@ -296,6 +297,18 @@ export function FeedClient({
     try {
       localStorage.removeItem("startupsync:hidden_posts");
     } catch {}
+  };
+
+  const handleDeletePost = async (postId: string) => {
+    const previousPosts = posts;
+    setPosts((current) => current.filter((p) => p.id !== postId));
+    const res = await deletePost(postId);
+    if ("error" in res && res.error) {
+      setPosts(previousPosts);
+      toast({ title: "Could not delete post", description: res.error, variant: "destructive" });
+    } else {
+      toast({ title: "Post deleted" });
+    }
   };
 
   const refreshFeed = () => {
@@ -732,9 +745,11 @@ export function FeedClient({
             <PostCard
               key={post.id}
               post={post}
+              currentUserId={currentUser.id}
               isSaved={isSavedFeedPost(savedPostIds, post.id)}
               onToggleSave={() => toggleSavedPost(post.id)}
               onHidePost={() => hidePost(post.id)}
+              onDeletePost={handleDeletePost}
             />
           ))
         ) : (

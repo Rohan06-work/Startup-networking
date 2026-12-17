@@ -45,6 +45,10 @@ export async function updateProfile(formData: FormData): Promise<ActionResult<an
       ...profileData
     } = parsed.data;
 
+    if (typeof profileData.avatar_url === "string" && profileData.avatar_url.startsWith("data:image/")) {
+      profileData.avatar_url = await persistAvatarDataUrl(user.id, profileData.avatar_url);
+    }
+
     try {
       await profileRepository.updateProfile(user.id, profileData as any);
       await saveProfileContactMethods(supabase as any, user.id, {
@@ -91,6 +95,8 @@ export async function updateProfile(formData: FormData): Promise<ActionResult<an
     revalidatePath(`/founders/${(profile as any)?.username}`);
     revalidatePath(`/dashboard/founders/${(profile as any)?.username}`);
     revalidatePath("/dashboard");
+    revalidatePath("/dashboard/feed");
+    revalidatePath("/dashboard/messages");
     revalidatePath("/dashboard/settings");
     return { data: null, error: null };
   } catch (error: any) {
@@ -130,6 +136,56 @@ function normalizeOptionalUrl(value: string) {
   if (!trimmed) return "";
   if (trimmed.startsWith("data:") || /^[a-z][a-z\d+\-.]*:\/\//i.test(trimmed)) return trimmed;
   return `https://${trimmed}`;
+}
+
+async function persistAvatarDataUrl(userId: string, dataUrl: string): Promise<string> {
+  const match = dataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+  if (!match) return dataUrl;
+
+  const mimeType = match[1].toLowerCase();
+  const base64Body = match[2];
+  const ext = mimeType.includes("png")
+    ? "png"
+    : mimeType.includes("webp")
+      ? "webp"
+      : mimeType.includes("gif")
+        ? "gif"
+        : "jpg";
+
+  try {
+    const admin = await createAdminClient();
+    if (!admin?.storage) return dataUrl;
+
+    const bytes = Buffer.from(base64Body, "base64");
+    const storagePath = `${userId}/avatar-${Date.now()}.${ext}`;
+    const bucket = "post-media";
+
+    let { error } = await admin.storage
+      .from(bucket)
+      .upload(storagePath, bytes, { contentType: mimeType, upsert: false });
+
+    if (error?.message?.toLowerCase().includes("bucket not found")) {
+      await admin.storage.createBucket(bucket, {
+        public: true,
+        fileSizeLimit: 5 * 1024 * 1024,
+      });
+      const retry = await admin.storage
+        .from(bucket)
+        .upload(storagePath, bytes, { contentType: mimeType, upsert: false });
+      error = retry.error;
+    }
+
+    if (error) {
+      console.warn("Avatar upload to storage failed, falling back:", error.message);
+      return dataUrl;
+    }
+
+    const { data } = admin.storage.from(bucket).getPublicUrl(storagePath);
+    return data?.publicUrl || dataUrl;
+  } catch (err) {
+    console.warn("Avatar upload exception, falling back:", err);
+    return dataUrl;
+  }
 }
 
 export async function sendConnectionRequest(
