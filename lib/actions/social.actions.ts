@@ -2,8 +2,77 @@
 
 import { revalidatePath } from "next/cache";
 import { postRepository } from "@/src/config/dependencies";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { z } from "zod";
+
+const POST_MEDIA_BUCKET = "post-media";
+const MAX_POST_MEDIA_BYTES = 5 * 1024 * 1024;
+const ALLOWED_IMAGE_MIME_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "image/avif",
+  "image/svg+xml",
+]);
+
+async function uploadPostMediaFiles(userId: string, files: File[]): Promise<string[]> {
+  const validFiles = files.filter((file) => file && typeof file.size === "number" && file.size > 0);
+  if (validFiles.length === 0) return [];
+
+  const admin = await createAdminClient();
+  const uploadedUrls: string[] = [];
+
+  for (const file of validFiles) {
+    if (file.size > MAX_POST_MEDIA_BYTES) {
+      throw new Error(`Image "${file.name}" exceeds the 5MB upload limit.`);
+    }
+    if (file.type && !ALLOWED_IMAGE_MIME_TYPES.has(file.type)) {
+      throw new Error(`Unsupported file type "${file.type}" for "${file.name}".`);
+    }
+
+    const bytes = await file.arrayBuffer();
+    const safeName = (file.name || "upload.png").replace(/[^a-zA-Z0-9.\-_]/g, "") || "upload.png";
+    const storagePath = `${userId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${safeName}`;
+
+    let { error: uploadError } = await admin.storage
+      .from(POST_MEDIA_BUCKET)
+      .upload(storagePath, bytes, {
+        contentType: file.type || "image/png",
+        upsert: false,
+      });
+
+    // Self-heal if bucket has not been created yet in a fresh environment
+    if (uploadError?.message?.toLowerCase().includes("bucket not found")) {
+      await admin.storage.createBucket(POST_MEDIA_BUCKET, {
+        public: true,
+        fileSizeLimit: MAX_POST_MEDIA_BYTES,
+        allowedMimeTypes: Array.from(ALLOWED_IMAGE_MIME_TYPES),
+      });
+      const retry = await admin.storage
+        .from(POST_MEDIA_BUCKET)
+        .upload(storagePath, bytes, {
+          contentType: file.type || "image/png",
+          upsert: false,
+        });
+      uploadError = retry.error;
+    }
+
+    if (uploadError) {
+      throw new Error(`Media upload failed: ${uploadError.message}`);
+    }
+
+    const { data: publicUrlData } = admin.storage
+      .from(POST_MEDIA_BUCKET)
+      .getPublicUrl(storagePath);
+
+    if (publicUrlData?.publicUrl) {
+      uploadedUrls.push(publicUrlData.publicUrl);
+    }
+  }
+
+  return uploadedUrls;
+}
 
 export async function createPost(formData: FormData) {
   const supabase = await createClient();
@@ -31,29 +100,8 @@ export async function createPost(formData: FormData) {
     .parse(formData.get("visibility"));
 
   try {
-    // Process local file uploads
-    const uploadedUrls: string[] = [];
-    if (media_files && media_files.length > 0) {
-      const fs = require('fs');
-      const path = require('path');
-      const uploadsDir = path.join(process.cwd(), 'public/uploads');
-      
-      if (!fs.existsSync(uploadsDir)) {
-        fs.mkdirSync(uploadsDir, { recursive: true });
-      }
-
-      for (const file of media_files) {
-        if (file.size === 0) continue;
-        const bytes = await file.arrayBuffer();
-        const buffer = Buffer.from(bytes);
-        // Replace spaces and special characters in filename to make it safe
-        const safeName = file.name.replace(/[^a-zA-Z0-9.\-_]/g, '');
-        const fileName = `${Date.now()}-${safeName}`;
-        const filePath = path.join(uploadsDir, fileName);
-        fs.writeFileSync(filePath, buffer);
-        uploadedUrls.push(`/uploads/${fileName}`);
-      }
-    }
+    // Upload media files to Supabase Storage (works on serverless platforms like Vercel)
+    const uploadedUrls = await uploadPostMediaFiles(user.id, media_files || []);
 
     const all_media_urls = [...media_urls, ...uploadedUrls];
 
