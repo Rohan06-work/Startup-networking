@@ -133,10 +133,12 @@ export function ImageUploader({
   };
 
   return (
-    <div className={cn("w-full space-y-2 text-left", className)}>
-      <span className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-        {label}
-      </span>
+    <div className={cn(isSquare ? "w-fit" : "w-full", label ? "space-y-2" : "", "text-left", className)}>
+      {label && (
+        <span className="text-xs font-black uppercase tracking-wider text-slate-500 dark:text-zinc-400">
+          {label}
+        </span>
+      )}
 
       <div
         onDragEnter={handleDrag}

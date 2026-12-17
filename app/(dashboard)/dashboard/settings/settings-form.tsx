@@ -298,7 +298,7 @@ export function SettingsForm({
                 markDirty();
               }}
               aspectRatio="square"
-              className="w-28 shrink-0 rounded-2xl overflow-hidden border border-border shadow-xs"
+              className="shrink-0"
             />
           </div>
           <div className="space-y-3 flex-1 w-full min-w-0">
