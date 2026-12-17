@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { filterOutTestRecords } from "@/lib/moderation/demo-filter";
 
 export async function getFounderScore(profileId: string) {
   const supabase = await createClient();
@@ -81,9 +82,9 @@ export async function getLeaderboards() {
   ]);
 
   return {
-    founders: (founders as any[]) || [],
-    launches: (launches as any[]) || [],
-    streaks: (streaks as any[]) || [],
+    founders: filterOutTestRecords((founders as any[]) || []).filter((f: any) => !["test-data", "demo-user"].includes(f?.profile?.username)),
+    launches: filterOutTestRecords((launches as any[]) || []),
+    streaks: filterOutTestRecords((streaks as any[]) || []).filter((s: any) => !["test-data", "demo-user"].includes(s?.profile?.username)),
   };
 }
 

@@ -2,7 +2,7 @@
 
 import { motion } from "framer-motion";
 import { RepositoryWithOwner } from "@/src/domain/entities/Repository";
-import { Star, GitFork, ExternalLink, Github, Code2, Globe } from "lucide-react";
+import { Star, GitFork, Github, Code2, Globe, ShieldCheck } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import Link from "next/link";
 
@@ -50,12 +50,23 @@ export function RepoCard({ repo }: { repo: RepositoryWithOwner }) {
       </div>
 
       <div className="pt-4 border-t border-white/5 flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium">
-            <Star className="h-3.5 w-3.5 text-yellow-500 fill-yellow-500" />
+        <div className="flex items-center gap-3">
+          {repo.demo_url ? (
+            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-500">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Live Demo Verified
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-blue-400">
+              <Github className="h-3.5 w-3.5" />
+              Source Linked
+            </span>
+          )}
+          <div className="flex items-center gap-1 text-xs text-muted-foreground font-medium">
+            <Star className="h-3.5 w-3.5 text-yellow-500/80" />
             {repo.stars_count}
           </div>
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground font-medium">
+          <div className="flex items-center gap-1 text-xs text-muted-foreground font-medium">
             <GitFork className="h-3.5 w-3.5 text-brand-400" />
             {repo.forks_count}
           </div>

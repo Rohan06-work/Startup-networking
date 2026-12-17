@@ -11,6 +11,7 @@ import { CircularProgress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { analyzeSkillGap } from "@/src/domain/services/HiringWedgeService";
+import { scoreDirection, scoreReciprocal } from "@/lib/matching/reciprocal";
 import { useDialogFocus } from "@/hooks/useDialogFocus";
 import { useCallback } from "react";
 
@@ -77,6 +78,40 @@ export function MatchItem({ match, currentUserTags = [], onActionComplete }: Mat
     : match.target_startup?.tags?.map((t: any) => t.tag?.name).filter(Boolean) || [];
 
   const skillGap = analyzeSkillGap(currentUserTags, targetTags);
+  const aToB = scoreDirection([
+    {
+      key: "skills",
+      weight: 50,
+      score: currentUserTags.length && targetTags.length ? Math.min(1, skillGap.matched.length / Math.max(1, Math.min(currentUserTags.length, targetTags.length)) + 0.35) : null,
+      reason: skillGap.matched.length > 0 ? `${skillGap.matched.length} shared core skills` : undefined,
+    },
+    {
+      key: "complementarity",
+      weight: 50,
+      score: targetTags.length > 0 ? Math.min(1, 0.5 + skillGap.bonus.length * 0.15) : null,
+      reason: skillGap.bonus.length > 0 ? `${skillGap.bonus.length} complementary skills` : undefined,
+    },
+  ]);
+  const bToA = scoreDirection([
+    {
+      key: "target_signal",
+      weight: 60,
+      score: matchPercent > 0 ? Math.min(1, matchPercent / 100) : null,
+      reason: "Algorithmic profile alignment",
+    },
+    {
+      key: "proof_of_work",
+      weight: 40,
+      score:
+        isProfile && match.target_profile?.founder_score
+          ? Math.min(1, ((match.target_profile.founder_score.score ?? 50) as number) / 100)
+          : targetTags.length > 0
+          ? 0.7
+          : null,
+      reason: match.target_profile?.founder_score ? "Proof-of-execution telemetry present" : undefined,
+    },
+  ]);
+  const reciprocal = scoreReciprocal({ aOpen: true, bOpen: true, notBlocked: true }, aToB, bToA);
 
   const handleOpenConnectModal = () => {
     setIsModalOpen(true);
@@ -244,9 +279,10 @@ export function MatchItem({ match, currentUserTags = [], onActionComplete }: Mat
           <div className="mt-5 pt-4 border-t border-border/40">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
               <p className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">
-                Why You Match • Shared &amp; Complementary Signals
+                Reciprocal Compatibility • Shared &amp; Complementary Signals
               </p>
               <span className="text-[10px] font-bold text-blue-600 dark:text-blue-400">
+                {reciprocal.score !== null ? `Mutual fit ${reciprocal.score}% · ` : `Coverage ${Math.round(Math.min(reciprocal.aToB.coverage, reciprocal.bToA.coverage) * 100)}% · `}
                 {skillGap.matched.length} shared · {skillGap.bonus.length} complementary
               </span>
             </div>

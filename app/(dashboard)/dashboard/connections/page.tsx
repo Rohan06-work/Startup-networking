@@ -7,7 +7,7 @@ import { getMyMatches } from "@/lib/queries/growth.queries";
 import { ConnectionsManager } from "@/components/connections/ConnectionsManager";
 import { Users, Orbit, List, Map } from "lucide-react";
 
-export const metadata: Metadata = { title: "My Network | StartupSync" };
+export const metadata: Metadata = { title: "My Network" };
 
 export default async function ConnectionsPage() {
   const user = await getCurrentUser();
@@ -35,8 +35,8 @@ export default async function ConnectionsPage() {
             <h1 className="font-display font-black text-slate-800 dark:text-zinc-50 text-3xl tracking-tight sm:text-4xl">
               My Network
             </h1>
-            <p className="mt-2 text-xs font-semibold text-slate-500 dark:text-zinc-400 max-w-xl leading-relaxed">
-              Manage your professional builder connections, respond to incoming networking requests, and view sent invitations.
+            <p className="mt-2 text-xs font-semibold text-slate-500 dark:text-zinc-400 max-w-2xl leading-relaxed">
+              Manage mutual connections and incoming collaboration requests. Connections unlock direct messaging and warm-intro paths, whereas Following subscribes only to async feed and launch updates.
             </p>
           </div>
 

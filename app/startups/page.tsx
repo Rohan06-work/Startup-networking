@@ -6,6 +6,8 @@ import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/navigation/footer";
 import { getCurrentUser } from "@/lib/actions/auth.actions";
 import { startupRepository, profileRepository, platformIntelligenceService } from "@/src/config/dependencies";
+import { startupHref } from "@/lib/routes/safe-redirect";
+import { formatRelativeTime } from "@/lib/utils/helpers";
 
 
 export const metadata: Metadata = {
@@ -203,7 +205,7 @@ export default async function StartupsPage({
           {/* ── Grid ─────────────────────────────────────────────────────── */}
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {rankedStartups.map((startup, idx) => (
-              <Link key={startup.id} href={`/startups/${startup.id}`} className="block h-full group">
+              <Link key={startup.id} href={startupHref(startup.slug || startup.id)} className="block h-full group">
                 <div className="relative h-full rounded-3xl border border-white/40 bg-white/30 p-7 backdrop-blur-2xl shadow-sm dark:border-border/50 dark:bg-card/30 transition-all duration-500 hover:-translate-y-2 hover:border-blue-500/40 hover:shadow-xl hover:shadow-blue-500/10 dark:hover:bg-card/80 dark:bg-card/50 flex flex-col overflow-hidden">
                   {/* Hover glow */}
                   <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-blue-500/5 via-transparent to-indigo-500/5 dark:from-blue-500/10 dark:via-transparent dark:to-indigo-500/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
@@ -255,8 +257,13 @@ export default async function StartupsPage({
                         </span>
                         <span className="flex items-center gap-1.5">
                           <Zap className="h-3.5 w-3.5 text-indigo-500" />
-                          {startup.open_jobs_count} roles
+                          {startup.open_jobs_count > 0 ? `${startup.open_jobs_count} open roles` : "No open roles"}
                         </span>
+                        {startup.created_at && (
+                          <span className="text-[11px] text-muted-foreground">
+                            · {formatRelativeTime(startup.created_at)}
+                          </span>
+                        )}
                       </div>
                       <div className="flex items-center gap-2">
                         <span className="rounded-lg border border-slate-200/50 dark:border-border/50 bg-white/50 dark:bg-card/50 px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-300">

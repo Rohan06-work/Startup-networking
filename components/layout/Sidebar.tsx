@@ -86,10 +86,12 @@ const iconMap = {
 
 type NavIconKey = keyof typeof iconMap;
 
-// ── Core navigation (6 primary items) ─────────────────────────────────────────
+// ── Core navigation (Founder discovery central) ───────────────────────────────
 const coreNavItems: Array<{ href: string; label: string; icon: NavIconKey; badge?: string }> = [
   { href: "/dashboard",             label: "Home",          icon: "dashboard" },
+  { href: "/dashboard/founders",    label: "Founders",      icon: "userRoundSearch" },
   { href: "/dashboard/search",      label: "Discover",      icon: "search" },
+  { href: "/dashboard/matches",     label: "Co-Founders",   icon: "sparkles" },
   { href: "/dashboard/jobs",        label: "Jobs & Equity", icon: "briefcase" },
   { href: "/dashboard/connections", label: "Network",       icon: "network" },
   { href: "/dashboard/messages",    label: "Messages",      icon: "message" },
@@ -106,13 +108,12 @@ const startupOsItems: Array<{ href: string; label: string; icon: NavIconKey; bad
 
 // ── Network & Ecosystem ──────────────────────────────────────────────────────
 const ecosystemItems: Array<{ href: string; label: string; icon: NavIconKey; badge?: string }> = [
-  { href: "/dashboard/matches",       label: "Co-Founder Matches", icon: "sparkles" },
   { href: "/dashboard/sandbox",       label: "Trial Sandbox",      icon: "shield", badge: "Trial" },
   { href: "/dashboard/warm-intros",   label: "Warm Intros",        icon: "handshake" },
   { href: "/dashboard/bounties",      label: "Bounty Arena",       icon: "zap" },
   { href: "/dashboard/community",     label: "Community",          icon: "hash" },
   { href: "/dashboard/events",        label: "Events",             icon: "calendar" },
-  { href: "/dashboard/leaderboards",  label: "Leaderboards",       icon: "trophy" },
+  { href: "/dashboard/leaderboards",  label: "Standings (Opt-in)", icon: "trophy" },
 ];
 
 interface SidebarProps {

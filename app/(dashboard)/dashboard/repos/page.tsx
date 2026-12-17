@@ -1,6 +1,6 @@
 import { projectRepository } from "@/src/config/dependencies";
 import { RepoCard } from "@/components/repos/RepoCard";
-import { Code2, Github, Sparkles, Filter, Plus } from "lucide-react";
+import { Code2, Github, Sparkles, Filter, Plus, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 
@@ -36,25 +36,32 @@ export default async function ReposPage() {
         </div>
       </div>
 
-      {/* Featured Banner */}
-      <div className="glass-panel rounded-[2.5rem] p-8 md:p-12 mb-16 border border-brand-500/20 relative overflow-hidden group">
-        <div className="absolute top-0 right-0 p-12 opacity-10 -rotate-12 group-hover:rotate-0 transition-transform duration-700">
-          <Github className="h-64 w-64 text-brand-400" />
-        </div>
-        
-        <div className="relative z-10 max-w-xl">
-          <div className="flex items-center gap-2 text-brand-400 font-bold text-xs uppercase tracking-widest mb-6">
-            <Sparkles className="h-4 w-4" /> Project of the week
+      {/* Highlighted Proof-of-Execution Build (real DB repositories only) */}
+      {repos.length > 0 && (
+        <div className="glass-panel rounded-[2.5rem] p-8 md:p-12 mb-16 border border-brand-500/20 relative overflow-hidden group">
+          <div className="absolute top-0 right-0 p-12 opacity-10 -rotate-12 group-hover:rotate-0 transition-transform duration-700">
+            <Github className="h-64 w-64 text-brand-400" />
           </div>
-          <h2 className="text-3xl font-bold text-foreground mb-4">Nexus AI Engine</h2>
-          <p className="text-muted-foreground text-lg mb-8 leading-relaxed">
-            A high-performance MCP server for autonomous software engineering. Built by @sarah_codes and used by over 400 startups.
-          </p>
-          <Button asChild className="rounded-xl bg-white text-black hover:bg-zinc-200 font-bold px-8 h-12">
-            <Link href={repos[0] ? `/dashboard/repos/${repos[0].id}` : "/dashboard/repos"}>View Project</Link>
-          </Button>
+
+          <div className="relative z-10 max-w-2xl">
+            <div className="flex items-center gap-2 text-brand-400 font-bold text-xs uppercase tracking-widest mb-4">
+              <ShieldCheck className="h-4 w-4" /> Verified Contribution Highlight
+            </div>
+            <h2 className="text-3xl font-bold text-foreground mb-3">{repos[0].name}</h2>
+            <p className="text-muted-foreground text-base mb-6 leading-relaxed">
+              {repos[0].description || "Active repository submitted with verifiable code and tech-stack evidence."}
+            </p>
+            <div className="flex flex-wrap items-center gap-3">
+              <Button asChild className="rounded-xl bg-white text-black hover:bg-zinc-200 font-bold px-8 h-12">
+                <Link href={`/dashboard/repos/${repos[0].id}`}>Inspect Code &amp; Evidence</Link>
+              </Button>
+              <span className="text-xs font-semibold text-muted-foreground">
+                Submitted by @{repos[0].owner.username}
+              </span>
+            </div>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Repos Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">

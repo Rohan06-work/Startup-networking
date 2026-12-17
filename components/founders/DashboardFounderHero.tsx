@@ -51,9 +51,12 @@ export function DashboardFounderHero({
         />
         <div className="absolute right-5 top-4 flex flex-wrap items-center gap-2">
           {founder.verification_status === "trusted" && (
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-card/90 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+            <span
+              title="Verified builder: profile identity and proof-of-execution signals reviewed"
+              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-card/90 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400"
+            >
               <BadgeCheck className="h-3.5 w-3.5" />
-              Verified Builder
+              Identity &amp; PoE Verified
             </span>
           )}
           {founder.open_to_connect && (

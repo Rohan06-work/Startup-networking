@@ -132,6 +132,7 @@ export function JobEquitySimulator({
             {EXIT_PRESETS.map((preset) => (
               <button
                 key={preset.value}
+                type="button"
                 onClick={() => setExitValuation(preset.value)}
                 className={cn(
                   "px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all border",
@@ -143,6 +144,25 @@ export function JobEquitySimulator({
                 {preset.label}
               </button>
             ))}
+          </div>
+
+          <div className="pt-2 space-y-2">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold text-foreground">
+                Estimated Future Round Dilution
+              </label>
+              <span className="text-xs font-black text-indigo-600 dark:text-indigo-400">
+                {estimatedDilutionPercent}% dilution
+              </span>
+            </div>
+            <Slider
+              min={0}
+              max={60}
+              step={5}
+              value={[estimatedDilutionPercent]}
+              onValueChange={(vals) => setEstimatedDilutionPercent(vals[0])}
+              className="w-full"
+            />
           </div>
         </div>
 
@@ -166,7 +186,7 @@ export function JobEquitySimulator({
         <div className="flex items-start gap-2 text-[11px] text-muted-foreground leading-relaxed">
           <Info className="h-4 w-4 text-slate-400 shrink-0 mt-0.5" />
           <p>
-            Standard startup options vest over 4 years with a 1-year cliff. Actual proceeds depend on liquidation preferences, option strike price, and subsequent funding round dilution.
+            Assumes 4-year vesting with a 1-year cliff and ~{estimatedDilutionPercent}% cumulative dilution across follow-on rounds. Pre-tax estimate excluding strike-price cost and liquidation preferences.
           </p>
         </div>
       </DialogContent>

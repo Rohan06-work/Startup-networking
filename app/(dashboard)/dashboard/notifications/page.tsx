@@ -6,7 +6,7 @@ import { normalizeNotification } from "@/lib/notifications/normalize";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
-  title: "Notifications | StartupSync",
+  title: "Notifications",
   description: "Review connection, message, opportunity, and match updates.",
 };
 

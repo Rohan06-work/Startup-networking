@@ -5,8 +5,8 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
 export const metadata = {
-  title: "Leaderboards — StartupSync",
-  description: "Ecosystem standings, launch momentum, and active streaks.",
+  title: "Opt-In Ecosystem Standings",
+  description: "Rolling 30-day opt-in builder contributions and launch momentum.",
 };
 
 export default async function LeaderboardsPage() {
