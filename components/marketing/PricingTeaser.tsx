@@ -26,7 +26,7 @@ const plans = [
       "Startup & Builder discovery feed",
       "Proof-of-Work & velocity logs",
       "Apply to transparent equity roles",
-      "Claim escrow milestone bounties",
+      "Claim milestone bounties & earn XP",
       "Community channels access",
       "5 warm intro requests / month",
     ],
@@ -55,7 +55,7 @@ const plans = [
       "Unlimited warm intro requests",
       "Account Visitor Analytics ('Who Viewed')",
     ],
-    cta: "Start 14-day trial",
+    cta: "Start 14-day billing trial",
     href: "/signup?plan=founder",
   },
   {

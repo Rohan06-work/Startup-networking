@@ -8,12 +8,12 @@ import { signIn } from "@/lib/actions/auth.actions";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { OAuthButtons } from "@/components/auth/OAuthButtons";
+import { authHref, safeReturnTo } from "@/lib/routes/safe-redirect";
 
 function LoginFormContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const nextParam = searchParams.get("next") || "/dashboard";
-  const next = nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/dashboard";
+  const next = safeReturnTo(searchParams.get("next"), "/dashboard");
   const authCallbackError = searchParams.get("error") === "auth"
     ? "Authentication could not be completed. Please try signing in again."
     : null;
@@ -161,7 +161,7 @@ function LoginFormContent() {
 
       <p className="text-center text-xs text-muted-foreground">
         Don&apos;t have an account?{" "}
-        <Link href="/signup" className="font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
+        <Link href={authHref("signup", next !== "/dashboard" ? next : null)} className="font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
           Sign up
         </Link>
       </p>

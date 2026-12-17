@@ -8,7 +8,7 @@ import { ScrollReveal } from "@/components/marketing/ScrollReveal";
 import { cn } from "@/lib/utils/helpers";
 
 export const metadata: Metadata = {
-  title: "Security & Trust | StartupSync",
+  title: "Security & Trust",
   description: "Learn about StartupSync's infrastructure security, data encryption, RLS policies, and access controls.",
   alternates: { canonical: "/security" },
 };
@@ -28,8 +28,8 @@ const securityHighlights = [
   },
   {
     icon: Server,
-    title: "End-to-End Encryption in Transit",
-    desc: "All traffic is encrypted over TLS 1.3 with automated HSTS header enforcement and HTTP downgrade prevention.",
+    title: "TLS Encryption in Transit",
+    desc: "Traffic between your browser and StartupSync is encrypted over HTTPS/TLS 1.3 with automated HSTS header enforcement and HTTP downgrade prevention.",
     color: "emerald"
   },
   {

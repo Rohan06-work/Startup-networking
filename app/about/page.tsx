@@ -17,9 +17,10 @@ import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/navigation/footer";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { EXCLUDED_TEST_USERNAMES } from "@/lib/moderation/demo-filter";
 
 export const metadata: Metadata = {
-  title: "About StartupSync — Decentralized Ecosystem Network for Founders",
+  title: "About StartupSync — Curated Network for Founders & Early Builders",
   description:
     "Learn about StartupSync: an equity-transparent network for founders, builders, and recruiters. Connect, discover, and collaborate on the next wave of startups.",
   alternates: { canonical: "/about" },
@@ -84,7 +85,8 @@ export default async function AboutPage() {
       supabase
         .from("profiles")
         .select("id", { count: "exact", head: true })
-        .eq("role", "founder"),
+        .eq("role", "founder")
+        .not("username", "in", `(${EXCLUDED_TEST_USERNAMES.join(",")})`),
       supabase
         .from("startups")
         .select("id", { count: "exact", head: true })

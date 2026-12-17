@@ -16,7 +16,7 @@ export function FeaturesCTA() {
           Ready to Experience StartupSync?
         </h2>
         <p className="text-blue-100 text-sm sm:text-base font-semibold mb-8 leading-relaxed">
-          Join thousands of founders and builders matching, hiring team members, and shipping products today.
+          Join founders and builders matching, hiring team members, and shipping products today.
         </p>
 
         <div className="flex flex-col sm:flex-row justify-center gap-3">

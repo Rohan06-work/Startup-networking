@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { FilterParams, FounderWithDetails, PaginatedResult } from "@/types/app.types";
 import { hydrateProfileContacts } from "@/lib/profile/contact-methods";
 import { generateQueryEmbedding } from "@/lib/ai/embeddings";
+import { EXCLUDED_TEST_USERNAMES, filterOutTestRecords } from "@/lib/moderation/demo-filter";
 
 const FOUNDER_SELECT_FULL = `
   *,
@@ -80,16 +81,18 @@ export async function getFounders(
               .eq("blocker_id", user.id);
             const blockedIds = (blocks || []).map((block: any) => block.blocked_id);
 
-            const filteredAndSorted = vectorCandidates
-              .map((vc: any) => {
-                const h = hydrated.find((x: any) => x.id === vc.id);
-                if (!h || blockedIds.includes(h.id)) return null;
-                return {
-                  ...h,
-                  similarity: vc.similarity,
-                };
-              })
-              .filter(Boolean);
+            const filteredAndSorted = filterOutTestRecords(
+              vectorCandidates
+                .map((vc: any) => {
+                  const h = hydrated.find((x: any) => x.id === vc.id);
+                  if (!h || blockedIds.includes(h.id)) return null;
+                  return {
+                    ...h,
+                    similarity: vc.similarity,
+                  };
+                })
+                .filter(Boolean)
+            );
 
             const pagedCandidates = filteredAndSorted.slice(from, from + limit);
 
@@ -112,7 +115,8 @@ export async function getFounders(
   let query = (supabase as any)
     .from("profiles")
     .select(selectStr, { count: "exact" })
-    .eq("role", "founder");
+    .eq("role", "founder")
+    .not("username", "in", `(${EXCLUDED_TEST_USERNAMES.join(",")})`);
 
   const {
     data: { user },
@@ -207,9 +211,12 @@ export async function getFounders(
   }
   if (error) throw new Error(error.message);
 
+  const mapped: FounderWithDetails[] = (data || []).map((row: any) => normalizeFounder(row));
+  const normalized = filterOutTestRecords(mapped);
+  const excludedCount = mapped.length - normalized.length;
   return {
-    data: (data || []).map(normalizeFounder),
-    count: count ?? 0,
+    data: normalized,
+    count: Math.max(0, (count ?? 0) - excludedCount),
     hasMore: from + limit < (count ?? 0),
   };
 }

@@ -80,7 +80,7 @@ export default function CareersPage() {
           <section className="rounded-3xl bg-gradient-to-r from-blue-600 to-indigo-600 p-12 text-center shadow-2xl shadow-blue-500/20">
             <h2 className="text-3xl font-black text-foreground mb-6">Life at StartupSync</h2>
             <p className="text-blue-100 max-w-2xl mx-auto mb-8 leading-relaxed font-medium">
-              We operate as a highly aligned, loosely coupled team. We value deep work, clear writing, and taking extreme ownership of outcomes. If you&apos;re tired of red tape and want to ship high-impact products to thousands of founders, you&apos;ll love it here.
+              We operate as a highly aligned, loosely coupled team. We value deep work, clear writing, and taking extreme ownership of outcomes. If you&apos;re tired of red tape and want to ship high-impact products for founders and builders, you&apos;ll love it here.
             </p>
             <Link
               href="/jobs"

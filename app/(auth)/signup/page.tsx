@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { signUp } from "@/lib/actions/auth.actions";
 import { createClient } from "@/lib/supabase/client";
 import { OAuthButtons } from "@/components/auth/OAuthButtons";
 import { Zap, Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { authHref, safeReturnTo } from "@/lib/routes/safe-redirect";
 
 const ROLES = [
   { value: "founder", label: "Founder", desc: "I'm building a startup" },
@@ -14,7 +16,9 @@ const ROLES = [
   { value: "investor", label: "Investor", desc: "Looking to invest" },
 ];
 
-export default function SignupPage() {
+function SignupFormContent() {
+  const searchParams = useSearchParams();
+  const next = safeReturnTo(searchParams.get("next"), "/dashboard");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -75,7 +79,7 @@ export default function SignupPage() {
             Click it to activate your account.
           </p>
         </div>
-        <Link href="/login" className="inline-block mt-4">
+        <Link href={authHref("login", next !== "/dashboard" ? next : null)} className="inline-block mt-4">
           <Button variant="outline" className="h-10 rounded-xl px-6 text-xs font-bold">
             Return to Sign In
           </Button>
@@ -202,15 +206,23 @@ export default function SignupPage() {
         </div>
       </div>
 
-      <OAuthButtons nextPath="/dashboard" onError={setError} />
+      <OAuthButtons nextPath={next} onError={setError} />
 
       <p className="text-center text-xs text-muted-foreground mt-6">
         Already have an account?{" "}
-        <Link href="/login" className="font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
+        <Link href={authHref("login", next !== "/dashboard" ? next : null)} className="font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
           Sign in
         </Link>
       </p>
     </div>
+  );
+}
+
+export default function SignupPage() {
+  return (
+    <Suspense fallback={<div className="h-96 animate-pulse rounded-2xl bg-muted/40" />}>
+      <SignupFormContent />
+    </Suspense>
   );
 }
 

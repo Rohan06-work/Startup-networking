@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import type { FeaturedStartupItem } from "@/lib/queries/landing-queries";
+import { startupHref } from "@/lib/routes/safe-redirect";
 
 interface LogoCloudProps {
   startups?: FeaturedStartupItem[];
@@ -13,7 +14,7 @@ function StartupChip({ startup }: { startup: FeaturedStartupItem }) {
   const initial = startup.name.trim().charAt(0).toUpperCase() || "S";
   return (
     <Link
-      href={`/startups/${startup.slug || startup.id}`}
+      href={startupHref(startup.slug || startup.id)}
       className="group relative mx-2 inline-flex shrink-0 items-center gap-2.5 rounded-xl border border-border/80 bg-card/85 px-4 py-2 text-sm font-semibold backdrop-blur-md transition-colors duration-150 hover:border-blue-500/40 hover:bg-card"
     >
       {startup.logoUrl ? (

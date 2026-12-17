@@ -47,7 +47,7 @@ export default async function NewBountyPage() {
           Create Engineering Bounty
         </h1>
         <p className="text-muted-foreground text-sm font-medium mt-2 max-w-xl">
-          Fund milestone-based engineering tasks. Builders submit GitHub Pull Requests, and escrow payouts are released upon PR merge.
+          Scope milestone-based engineering tasks. Builders submit GitHub Pull Requests, and pledged rewards are settled directly upon PR approval.
         </p>
       </div>
 

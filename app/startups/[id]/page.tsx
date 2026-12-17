@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -33,6 +34,20 @@ import { Handshake, Play } from "lucide-react";
 
 interface StartupDetailPageProps {
   params: Promise<{ id: string }>;
+}
+
+export async function generateMetadata({ params }: StartupDetailPageProps): Promise<Metadata> {
+  const { id } = await params;
+  const startup = await startupRepository.getStartupById(id);
+  if (!startup) return { title: "Startup Not Found" };
+  return {
+    title: startup.name,
+    description:
+      startup.tagline ||
+      startup.description?.slice(0, 155) ||
+      `${startup.name} profile on StartupSync.`,
+    alternates: { canonical: `/startups/${startup.slug || startup.id}` },
+  };
 }
 
 export default async function StartupDetailPage({ params }: StartupDetailPageProps) {

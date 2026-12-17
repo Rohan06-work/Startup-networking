@@ -267,7 +267,7 @@ export function JobDetailsPane({
             <EasyApplyModal
               jobId={job.id}
               isAuthenticated={isAuthenticated}
-              loginHref={`/auth/login?redirectTo=${encodeURIComponent(`/jobs`)}`}
+              loginHref={`/login?next=${encodeURIComponent(`/jobs/${job.id}`)}`}
               jobTitle={job.title}
               companyName={job.startup?.name}
               applicationCount={job.application_count}

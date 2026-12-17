@@ -6,8 +6,8 @@ import { ShieldCheck, Coins, Plus, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export const metadata = {
-  title: "Bounty Arena — Proof-of-Execution Challenges | StartupSync",
-  description: "Fund and complete milestone-based engineering bounties with escrow guarantees. Prove your caliber with real PRs, not hypothetical interviews.",
+  title: "Bounty Arena — Proof-of-Execution Challenges",
+  description: "Fund and complete milestone-based engineering bounties. Prove your caliber with real PRs, not hypothetical interviews.",
 };
 
 async function BountiesList() {
@@ -26,7 +26,7 @@ export default function BountiesPage() {
               <Sparkles className="h-3.5 w-3.5 text-emerald-600" /> PPO &amp; PPI Hiring Tracks
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800/60 text-blue-700 dark:text-blue-300 px-3 py-1 text-xs font-black uppercase tracking-wider">
-              <ShieldCheck className="h-3.5 w-3.5" /> Escrow-Backed
+              <ShieldCheck className="h-3.5 w-3.5" /> Scoped Milestones
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 text-amber-700 dark:text-amber-300 px-3 py-1 text-xs font-black uppercase tracking-wider">
               <Coins className="h-3.5 w-3.5" /> Milestone Bounties

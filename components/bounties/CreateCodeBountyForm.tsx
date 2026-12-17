@@ -175,7 +175,7 @@ export function CreateCodeBountyForm({ myStartups }: { myStartups: StartupOption
             />
           </div>
           <span className="text-[11px] text-muted-foreground">
-            Escrow commitment backed by StartupSync guarantee
+            Pledged milestone reward backed by PR acceptance criteria
           </span>
         </div>
 

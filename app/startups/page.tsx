@@ -9,7 +9,7 @@ import { startupRepository, profileRepository, platformIntelligenceService } fro
 
 
 export const metadata: Metadata = {
-  title: "Startups Directory | StartupSync",
+  title: "Startups Directory",
   description: "Discover fast-growing startups, filter by stage and industry, and connect with teams building the future.",
   alternates: { canonical: "/startups" },
 };

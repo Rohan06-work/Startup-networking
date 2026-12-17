@@ -1,5 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { buildLandingSnapshot, type LandingSnapshot } from "@/lib/marketing/landing-insights";
+import { EXCLUDED_TEST_USERNAMES, filterOutTestRecords } from "@/lib/moderation/demo-filter";
+import { startupHref } from "@/lib/routes/safe-redirect";
 
 export interface PlatformStats {
   totalBuilders: number;
@@ -185,7 +187,7 @@ function buildActivityFeed(
       title: `${s.name} listed on launchpad`,
       subtitle: `${s.industry || "Tech"} • ${s.stage || "Early stage"}`,
       timestamp: s.created_at,
-      href: `/startups/${s.id}`,
+      href: startupHref(s.slug || s.id),
       badge: "New Venture",
     });
   });
@@ -222,7 +224,7 @@ function buildActivityFeed(
       title: `${l.title} launched publicly`,
       subtitle: `${l.startup?.name || "Venture"} • ${l.votes_count ?? 0} community upvotes`,
       timestamp: l.created_at,
-      href: l.startup?.slug ? `/startups/${l.startup.slug}` : "/startups",
+      href: l.startup?.slug ? startupHref(l.startup.slug) : "/startups",
       badge: "Product Launch",
     });
   });
@@ -265,8 +267,8 @@ export async function getLandingPageData(): Promise<LandingPageData> {
       organicReviewsRes,
     ] = await Promise.allSettled([
       supabase.auth.getUser(),
-      supabase.from("profiles").select("id", { count: "exact", head: true }),
-      supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "founder"),
+      supabase.from("profiles").select("id", { count: "exact", head: true }).not("username", "in", `(${EXCLUDED_TEST_USERNAMES.join(",")})`),
+      supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "founder").not("username", "in", `(${EXCLUDED_TEST_USERNAMES.join(",")})`),
       supabase.from("startups").select("id", { count: "exact", head: true }).eq("is_published", true),
       supabase.from("jobs").select("id", { count: "exact", head: true }).eq("status", "open"),
       (supabase as any).from("bounties").select("id", { count: "exact", head: true }).eq("status", "open"),
@@ -330,11 +332,11 @@ export async function getLandingPageData(): Promise<LandingPageData> {
       productLaunches: (val(launchesCountRes) as any)?.count ?? 0,
     };
 
-    const rawStartups = ((val(featuredStartupsRes) as any)?.data ?? []) as any[];
-    const rawJobs = ((val(openJobsRes) as any)?.data ?? []) as any[];
-    const rawBounties = ((val(activeBountiesRes) as any)?.data ?? []) as any[];
-    const rawLaunches = ((val(recentLaunchesRes) as any)?.data ?? []) as any[];
-    const rawReviews = ((val(organicReviewsRes) as any)?.data ?? []) as any[];
+    const rawStartups = filterOutTestRecords(((val(featuredStartupsRes) as any)?.data ?? []) as any[]);
+    const rawJobs = filterOutTestRecords(((val(openJobsRes) as any)?.data ?? []) as any[]);
+    const rawBounties = filterOutTestRecords(((val(activeBountiesRes) as any)?.data ?? []) as any[]);
+    const rawLaunches = filterOutTestRecords(((val(recentLaunchesRes) as any)?.data ?? []) as any[]);
+    const rawReviews = filterOutTestRecords(((val(organicReviewsRes) as any)?.data ?? []) as any[]);
 
     const featuredStartups = mapFeaturedStartups(rawStartups);
     const openJobs = mapOpenJobs(rawJobs);
@@ -394,8 +396,8 @@ export async function getPlatformStats(existingClient?: SupabaseServerClient): P
       { count: verifiedConnections },
       { count: productLaunches },
     ] = await Promise.all([
-      supabase.from("profiles").select("id", { count: "exact", head: true }),
-      supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "founder"),
+      supabase.from("profiles").select("id", { count: "exact", head: true }).not("username", "in", `(${EXCLUDED_TEST_USERNAMES.join(",")})`),
+      supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "founder").not("username", "in", `(${EXCLUDED_TEST_USERNAMES.join(",")})`),
       supabase.from("startups").select("id", { count: "exact", head: true }).eq("is_published", true),
       supabase.from("jobs").select("id", { count: "exact", head: true }).eq("status", "open"),
       (supabase as any).from("bounties").select("id", { count: "exact", head: true }).eq("status", "open"),

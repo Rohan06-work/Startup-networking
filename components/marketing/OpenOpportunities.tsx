@@ -270,7 +270,7 @@ export function OpenOpportunities({ jobs, bounties }: OpenOpportunitiesProps) {
                     </div>
                     <div>
                       <h3 className="text-lg font-black text-slate-900 dark:text-white flex items-center gap-2">
-                        Escrow Milestone Bounties
+                        Milestone Engineering Bounties
                         <span className="h-2 w-2 rounded-full bg-emerald-500 animate-ping" />
                       </h3>
                       <p className="text-xs text-muted-foreground font-medium">
@@ -321,7 +321,7 @@ export function OpenOpportunities({ jobs, bounties }: OpenOpportunitiesProps) {
                                 {bounty.rewardAmount.toLocaleString()}
                               </span>
                               <span className="text-[9px] block text-emerald-700 dark:text-emerald-300 uppercase font-black">
-                                {bounty.rewardCurrency} Escrow
+                                {bounty.rewardCurrency} Reward
                               </span>
                             </div>
                           </div>
@@ -353,7 +353,7 @@ export function OpenOpportunities({ jobs, bounties }: OpenOpportunitiesProps) {
               <div className="mt-6 pt-4 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between">
                 <span className="text-xs text-muted-foreground flex items-center gap-1">
                   <Zap className="h-3.5 w-3.5 text-emerald-500" />
-                  Funds locked in milestone escrow
+                  Milestone payout settled directly on approval
                 </span>
                 <Button
                   asChild

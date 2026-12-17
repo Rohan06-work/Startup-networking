@@ -3,6 +3,7 @@ import { IProfileRepository } from "../../domain/ports/IProfileRepository";
 import { Profile, FounderWithDetails } from "../../domain/entities/Profile";
 import { FilterParams, PaginatedResult } from "../../domain/types";
 import { hydrateProfileContacts } from "@/lib/profile/contact-methods";
+import { EXCLUDED_TEST_USERNAMES, filterOutTestRecords } from "@/lib/moderation/demo-filter";
 
 const PROFILE_WITH_CONTACTS = `
   *,
@@ -73,7 +74,10 @@ export class SupabaseProfileRepository implements IProfileRepository {
 
   async getProfiles(filters: FilterParams): Promise<PaginatedResult<Profile>> {
     const supabase = await createClient();
-    let query = supabase.from("profiles").select("*", { count: "exact" });
+    let query = supabase
+      .from("profiles")
+      .select("*", { count: "exact" })
+      .not("username", "in", `(${EXCLUDED_TEST_USERNAMES.join(",")})`);
 
     if (filters.search) {
       query = query.or(`full_name.ilike.%${filters.search}%,username.ilike.%${filters.search}%`);
@@ -89,9 +93,10 @@ export class SupabaseProfileRepository implements IProfileRepository {
     const { data, count, error } = await query;
     if (error) throw error;
 
+    const clean = filterOutTestRecords(data as any[]) as Profile[];
     return {
-      data: (data as Profile[]) || [],
-      count: count || 0,
+      data: clean,
+      count: Math.max(0, (count || 0) - ((data?.length || 0) - clean.length)),
       hasMore: count ? (filters.page || 1) * (filters.limit || 10) < count : false,
     };
   }

@@ -6,7 +6,7 @@ import { FileText, Sparkles } from "lucide-react";
 import { companyContact } from "@/lib/site-contact";
 
 export const metadata: Metadata = {
-  title: "Terms of Service | StartupSync",
+  title: "Terms of Service",
   description: "StartupSync Terms of Service covering accounts, acceptable use, content, billing, and legal rights.",
   alternates: { canonical: "/terms" },
 };
@@ -126,7 +126,10 @@ export default function TermsPage() {
                 </h2>
                 <p className="text-xs text-muted-foreground font-semibold leading-relaxed">
                   If paid plans or services are offered, pricing, billing intervals, renewal terms, and cancellation
-                  policies will be disclosed at purchase. Fees are generally non-refundable except where required by law.
+                  policies will be disclosed at purchase. Paid subscriptions include a 14-day money-back guarantee on
+                  the initial charge (and any advertised 14-day billing trial before your first invoice). After the
+                  14-day refund window, fees are non-refundable except where required by law, and cancellations stop
+                  future renewals at the end of the current billing period.
                 </p>
               </section>
 

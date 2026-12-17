@@ -326,7 +326,7 @@ export default function PricingPage() {
 
                       {!isFree && (
                         <p className="text-center text-[10px] text-zinc-500 mt-2.5 font-medium">
-                          14-day free trial · Instant upgrade · Cancel anytime
+                          14-day free billing trial · 14-day money-back guarantee · Cancel anytime
                         </p>
                       )}
                     </div>

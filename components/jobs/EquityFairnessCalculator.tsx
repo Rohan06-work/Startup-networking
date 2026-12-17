@@ -2,6 +2,7 @@
 
 import React from "react";
 import { PieChart, TrendingUp, AlertCircle, CheckCircle2, ChevronRight } from "lucide-react";
+import { formatSalary } from "@/lib/utils/helpers";
 
 interface EquityFairnessCalculatorProps {
   equityMin?: number | null;
@@ -9,6 +10,22 @@ interface EquityFairnessCalculatorProps {
   salaryMax?: number | null;
   stage?: string | null;
   roleType?: string;
+  jobTitle?: string | null;
+  location?: string | null;
+}
+
+function inferRoleFamilyLabel(jobTitle?: string | null): string {
+  const title = (jobTitle ?? "").toLowerCase();
+  if (/\b(intern|apprentice)\b/.test(title)) return "Internship";
+  if (/\b(growth|marketing|sales|gtm|partnerships|bd|business development|community|content)\b/.test(title)) {
+    return "Growth & GTM";
+  }
+  if (/\b(design|ux|ui|product manager|pm|product)\b/.test(title)) return "Product & Design";
+  if (/\b(ops|operations|finance|people|hr|talent|chief of staff)\b/.test(title)) return "Operations";
+  if (/\b(cto|vp|head|lead|architect|engineer|developer|software|ml|ai|data|devops|infra|mobile|frontend|backend|fullstack)\b/.test(title)) {
+    return "Engineering";
+  }
+  return "Early Team";
 }
 
 export function EquityFairnessCalculator({
@@ -17,23 +34,27 @@ export function EquityFairnessCalculator({
   salaryMax,
   stage,
   roleType = "full-time",
+  jobTitle,
+  location,
 }: EquityFairnessCalculatorProps) {
   if (!equityMax || equityMax <= 0 || roleType !== "full-time") return null;
+
+  const roleFamily = inferRoleFamilyLabel(jobTitle);
 
   const getBenchmark = (stg: string) => {
     switch (stg?.toLowerCase()) {
       case "idea":
       case "pre-seed":
-        return { expectedMin: 1.0, expectedMax: 5.0, label: "Founding Engineer (1-5%)" };
+        return { expectedMin: 1.0, expectedMax: 5.0, label: `Founding ${roleFamily} (1-5%)` };
       case "seed":
-        return { expectedMin: 0.5, expectedMax: 2.0, label: "Early Engineer (0.5-2%)" };
+        return { expectedMin: 0.5, expectedMax: 2.0, label: `Early ${roleFamily} (0.5-2%)` };
       case "series-a":
-        return { expectedMin: 0.1, expectedMax: 0.5, label: "Core Engineer (0.1-0.5%)" };
+        return { expectedMin: 0.1, expectedMax: 0.5, label: `Core ${roleFamily} (0.1-0.5%)` };
       case "series-b":
       case "growth":
-        return { expectedMin: 0.01, expectedMax: 0.1, label: "Growth Stage (0.01-0.1%)" };
+        return { expectedMin: 0.01, expectedMax: 0.1, label: `Growth ${roleFamily} (0.01-0.1%)` };
       default:
-        return { expectedMin: 0.5, expectedMax: 2.0, label: "Standard Seed (0.5-2%)" };
+        return { expectedMin: 0.5, expectedMax: 2.0, label: `Seed ${roleFamily} (0.5-2%)` };
     }
   };
 
@@ -86,7 +107,7 @@ export function EquityFairnessCalculator({
       {assessment === "Below Market" && (
         <p className="mt-3 text-xs text-muted-foreground leading-relaxed">
           The proposed equity is lower than standard benchmarks for a {stage || "Seed"} stage startup. 
-          Ensure you negotiate for a higher base salary ({salaryMax ? `$${Math.round(salaryMax/1000)}k offered` : "No salary listed"}) to offset the equity difference.
+          Ensure you negotiate for a higher base salary ({salaryMax ? `${formatSalary(salaryMax, salaryMax, location)} offered` : "No salary listed"}) to offset the equity difference.
         </p>
       )}
     </div>

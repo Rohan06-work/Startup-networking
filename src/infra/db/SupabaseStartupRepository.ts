@@ -2,6 +2,8 @@ import { createClient } from "@/lib/supabase/server";
 import { IStartupRepository } from "../../domain/ports/IStartupRepository";
 import { StartupWithOwner } from "../../domain/entities/Startup";
 import { FilterParams, PaginatedResult } from "../../domain/types";
+import { isUuid } from "@/lib/routes/safe-redirect";
+import { filterOutTestRecords } from "@/lib/moderation/demo-filter";
 
 const STARTUP_SELECT = `
   *,
@@ -33,36 +35,50 @@ export class SupabaseStartupRepository implements IStartupRepository {
     const { data, error, count } = await query;
     if (error) throw new Error(error.message);
 
+    const normalized = ((data as any[]) ?? []).map(s => ({
+      ...s,
+      owner: (s as any).owner,
+      tags: (s as any).tags?.map((t: any) => t.tag) ?? [],
+      member_count: (s as any).members?.[0]?.count ?? 0,
+      open_jobs_count: (s as any).open_jobs?.[0]?.count ?? 0,
+    })) as unknown as StartupWithOwner[];
+
+    const clean = filterOutTestRecords(normalized as any[]) as StartupWithOwner[];
+    const removedCount = normalized.length - clean.length;
+    const adjustedCount = Math.max(0, (count ?? 0) - removedCount);
+
     return {
-      data: ((data as any[]) ?? []).map(s => ({
-        ...s,
-        owner: (s as any).owner,
-        tags: (s as any).tags?.map((t: any) => t.tag) ?? [],
-        member_count: (s as any).members?.[0]?.count ?? 0,
-        open_jobs_count: (s as any).open_jobs?.[0]?.count ?? 0,
-      })) as unknown as StartupWithOwner[],
-      count: count ?? 0,
+      data: clean,
+      count: adjustedCount,
       hasMore: from + limit < (count ?? 0),
     };
   }
 
-  async getStartupById(id: string): Promise<StartupWithOwner | null> {
+  async getStartupById(idOrSlug: string): Promise<StartupWithOwner | null> {
     const supabase = await createClient();
-    const { data, error } = await supabase
-      .from("startups")
-      .select(STARTUP_SELECT)
-      .eq("id", id)
-      .single();
+    const trimmed = idOrSlug.trim();
+    if (!trimmed) return null;
 
-    if (error || !data) return null;
-    const s = data as any;
-    return {
-      ...s,
-      owner: s.owner,
-      tags: s.tags?.map((t: any) => t.tag) ?? [],
-      member_count: s.members?.[0]?.count ?? 0,
-      open_jobs_count: s.open_jobs?.[0]?.count ?? 0,
-    } as unknown as StartupWithOwner;
+    if (isUuid(trimmed)) {
+      const { data, error } = await supabase
+        .from("startups")
+        .select(STARTUP_SELECT)
+        .eq("id", trimmed)
+        .maybeSingle();
+
+      if (!error && data) {
+        const s = data as any;
+        return {
+          ...s,
+          owner: s.owner,
+          tags: s.tags?.map((t: any) => t.tag) ?? [],
+          member_count: s.members?.[0]?.count ?? 0,
+          open_jobs_count: s.open_jobs?.[0]?.count ?? 0,
+        } as unknown as StartupWithOwner;
+      }
+    }
+
+    return this.getStartupBySlug(trimmed);
   }
 
   async getStartupBySlug(slug: string): Promise<StartupWithOwner | null> {
@@ -71,7 +87,7 @@ export class SupabaseStartupRepository implements IStartupRepository {
       .from("startups")
       .select(STARTUP_SELECT)
       .eq("slug", slug)
-      .single();
+      .maybeSingle();
 
     if (error || !data) return null;
     const s = data as any;

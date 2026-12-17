@@ -7,6 +7,7 @@ import { signUpSchema, signInSchema } from "@/lib/validations/schemas";
 import type { ActionResult } from "@/types/app.types";
 import { profileRepository } from "@/src/config/dependencies";
 import { logSecurityEvent } from "./security.actions";
+import { safeReturnTo } from "@/lib/routes/safe-redirect";
 
 export async function signUp(formData: FormData): Promise<ActionResult<null>> {
   const raw = {
@@ -104,10 +105,7 @@ export async function signIn(formData: FormData): Promise<ActionResult<null> | n
   }
 
   const next = formData.get("next");
-  const redirectPath =
-    typeof next === "string" && next.startsWith("/") && !next.startsWith("//")
-      ? next
-      : "/dashboard";
+  const redirectPath = safeReturnTo(typeof next === "string" ? next : null, "/dashboard");
 
   revalidatePath("/", "layout");
   redirect(redirectPath);

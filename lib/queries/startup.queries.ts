@@ -4,6 +4,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database.types";
 import type { QueryData } from "@supabase/supabase-js";
 import type { FilterParams, PaginatedResult, StartupWithOwner } from "@/types/app.types";
+import { isUuid } from "@/lib/routes/safe-redirect";
+import { filterOutTestRecords } from "@/lib/moderation/demo-filter";
 
 const STARTUP_SELECT = `
   *,
@@ -61,9 +63,11 @@ export const getStartups = createCachedQuery(async (
   const { data, error, count } = await query;
   if (error) handleQueryError(error, "fetch startups");
 
+  const normalized = (data || []).map(normalizeStartup);
+  const clean = filterOutTestRecords(normalized as any[]) as StartupWithOwner[];
   return {
-    data: (data || []).map(normalizeStartup),
-    count: count ?? 0,
+    data: clean,
+    count: Math.max(0, (count ?? 0) - (normalized.length - clean.length)),
     hasMore: from + limit < (count ?? 0),
   };
 });
@@ -76,7 +80,7 @@ export const getStartupBySlug = createCachedQuery(async (
     .from("startups")
     .select(STARTUP_SELECT)
     .eq("slug", slug)
-    .single();
+    .maybeSingle();
 
   if (error && error.code !== "PGRST116") handleQueryError(error, "fetch startup by slug");
   if (!data) return null;
@@ -84,18 +88,22 @@ export const getStartupBySlug = createCachedQuery(async (
 });
 
 export const getStartupById = createCachedQuery(async (
-  id: string
+  idOrSlug: string
 ): Promise<StartupWithOwner | null> => {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("startups")
-    .select(STARTUP_SELECT)
-    .eq("id", id)
-    .single();
+  const trimmed = idOrSlug.trim();
+  if (!trimmed) return null;
+  if (isUuid(trimmed)) {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("startups")
+      .select(STARTUP_SELECT)
+      .eq("id", trimmed)
+      .maybeSingle();
 
-  if (error && error.code !== "PGRST116") handleQueryError(error, "fetch startup by id");
-  if (!data) return null;
-  return normalizeStartup(data);
+    if (error && error.code !== "PGRST116") handleQueryError(error, "fetch startup by id");
+    if (data) return normalizeStartup(data);
+  }
+  return getStartupBySlug(trimmed);
 });
 
 export const getStartupsByOwner = createCachedQuery(async (ownerId: string) => {

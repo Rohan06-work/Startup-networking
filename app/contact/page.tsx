@@ -138,7 +138,9 @@ export default function ContactPage() {
                 </div>
                 <div>
                   <h4 className="font-bold text-sm text-foreground mb-1">How do I delete my account?</h4>
-                  <p className="text-xs text-muted-foreground font-medium leading-relaxed">Email us at {companyContact.email} from your registered account email address.</p>
+                  <p className="text-xs text-muted-foreground font-medium leading-relaxed">
+                    You can permanently delete your account or export a JSON copy anytime under Dashboard -&gt; Settings -&gt; Data &amp; Account, or email {companyContact.email} from your registered address for assistance.
+                  </p>
                 </div>
                 <div>
                   <h4 className="font-bold text-sm text-foreground mb-1">Can I update my profile handle?</h4>

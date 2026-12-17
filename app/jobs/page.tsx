@@ -8,7 +8,7 @@ import { jobRepository, profileRepository, platformIntelligenceService } from "@
 import { getUserBookmarks } from "@/lib/queries/job.queries";
 
 export const metadata: Metadata = {
-  title: "Startup Jobs | StartupSync",
+  title: "Startup Jobs",
   description: "Find startup jobs with salary and equity transparency. Explore roles across engineering, product, and growth.",
   alternates: { canonical: "/jobs" },
 };
@@ -107,8 +107,8 @@ export default async function JobsPage({ searchParams }: Props) {
 
     return {
       ...job,
-      matchScore: 0.5,
-      matchReasons: ["Baseline job matching active"],
+      matchScore: undefined,
+      matchReasons: [],
     };
   });
 

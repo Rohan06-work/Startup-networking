@@ -27,7 +27,7 @@ import {
 import type { FeaturedStartupItem, OpenJobItem } from "@/lib/queries/landing-queries";
 
 const ROLES: { id: SimulatorRoleId; label: string; icon: React.ComponentType<{ className?: string }>; badge: string }[] = [
-  { id: "tech", label: "Full-Stack AI Engineer", icon: Cpu, badge: "98% High Demand" },
+  { id: "tech", label: "Full-Stack AI Engineer", icon: Cpu, badge: "High Demand" },
   { id: "ceo", label: "Serial Founder / CEO", icon: Users, badge: "VC Backed" },
   { id: "growth", label: "Growth & GTM Lead", icon: TrendingUp, badge: "Scale Expert" },
   { id: "product", label: "Product & UX Lead", icon: Target, badge: "Design Signal" },
@@ -282,7 +282,7 @@ export function LiveMatchSimulator({ startups = [], jobs = [] }: LiveMatchSimula
                   Live Match Pipeline Active
                 </div>
                 <span className="text-[11px] font-black text-slate-700 dark:text-zinc-300">
-                  Avg. Cohort Fit: {avgScore}%
+                  Illustrative Cohort Fit: {avgScore}%
                 </span>
               </div>
             </div>
@@ -355,8 +355,8 @@ export function LiveMatchSimulator({ startups = [], jobs = [] }: LiveMatchSimula
                               {match.stage}
                             </span>
                           </div>
-                          <span className="px-2 py-1 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 text-[10px] font-black border border-blue-500/20 shrink-0">
-                            {match.score}% Match
+                          <span className="px-2 py-1 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 text-[10px] font-black border border-blue-500/20 shrink-0" title="Illustrative simulator fit">
+                            {match.score}% Demo Fit
                           </span>
                         </div>
 

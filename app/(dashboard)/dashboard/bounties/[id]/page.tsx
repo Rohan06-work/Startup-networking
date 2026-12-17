@@ -106,7 +106,7 @@ export default async function BountyDetailPage({
           <div className="p-6 rounded-2xl bg-muted/40 border border-border/80 backdrop-blur-md shrink-0 space-y-4 md:w-64">
             <div>
               <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                Escrow Reward
+                Pledged Reward
               </span>
               <div className="text-3xl font-black text-emerald-600 dark:text-emerald-400 mt-1">
                 ${bounty.reward_amount?.toLocaleString() || 500}
@@ -118,9 +118,9 @@ export default async function BountyDetailPage({
               <div className="flex items-center justify-between text-muted-foreground">
                 <span className="flex items-center gap-1">
                   <ShieldCheck className="h-3.5 w-3.5 text-blue-500" />
-                  Escrow status
+                  Settlement
                 </span>
-                <span className="font-bold text-foreground">Funded 100%</span>
+                <span className="font-bold text-foreground">Direct on PR merge</span>
               </div>
               <div className="flex items-center justify-between text-muted-foreground">
                 <span className="flex items-center gap-1">
@@ -181,7 +181,7 @@ export default async function BountyDetailPage({
               </li>
               <li className="flex items-start gap-2">
                 <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0 mt-0.5" />
-                <span><strong>3. Review & Payout</strong>: When the startup merges your code, the escrow payout and +250 XP are credited to your account.</span>
+                <span><strong>3. Review &amp; Payout</strong>: When the startup merges your code, +250 XP is credited and direct founder payout is unlocked.</span>
               </li>
             </ul>
           </div>

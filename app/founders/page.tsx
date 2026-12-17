@@ -11,10 +11,10 @@ import { Navbar } from "@/components/navigation/navbar";
 import { Footer } from "@/components/navigation/footer";
 import { getFounders } from "@/lib/queries/founder.queries";
 import type { FounderWithDetails } from "@/src/domain/entities/Profile";
-import { cn } from "@/lib/utils/helpers";
+import { cleanImageSrc, cn } from "@/lib/utils/helpers";
 
 export const metadata: Metadata = {
-  title: "Founders Directory | StartupSync",
+  title: "Founders Directory",
   description: "Connect with founders, builders, and startup operators. Discover profiles by role, skills, and location.",
   alternates: { canonical: "/founders" },
 };
@@ -215,7 +215,13 @@ export default async function FoundersDirectoryPage({
                       <div className="relative z-10 shrink-0">
                         <div className="relative h-20 w-20 rounded-2xl overflow-hidden border-2 border-white/60 bg-white shadow-sm dark:border-border/80 dark:bg-zinc-950 group-hover:scale-105 transition-transform duration-300">
                           {founder.avatar_url ? (
-                            <Image src={founder.avatar_url} alt={founder.full_name || ""} fill className="object-cover" />
+                            <Image
+                              src={cleanImageSrc(founder.avatar_url)}
+                              alt={founder.full_name || ""}
+                              fill
+                              className="object-cover"
+                              unoptimized={cleanImageSrc(founder.avatar_url).startsWith("data:")}
+                            />
                           ) : (
                             <div className="absolute inset-0 bg-gradient-to-br from-blue-500/10 to-indigo-500/10 dark:from-blue-500/20 dark:to-indigo-500/20 flex items-center justify-center text-2xl font-black text-blue-600 dark:text-blue-400 uppercase">
                               {(founder.full_name || founder.username || "F").charAt(0)}
@@ -262,18 +268,15 @@ export default async function FoundersDirectoryPage({
                           {founder.bio || "Building the next big thing on StartupSync."}
                         </p>
 
-                        <div className="flex flex-wrap gap-2 mb-4">
-                          {(founder.tags?.slice(0, 4) || []).map((skill: any) => (
-                            <span key={skill.id} className="px-2.5 py-1 rounded-lg bg-white/50 dark:bg-card/50 border border-slate-200/50 dark:border-border/50 text-xs font-bold text-slate-700 dark:text-zinc-300 shadow-sm">
-                              {skill.name}
-                            </span>
-                          ))}
-                          {(!founder.tags || founder.tags.length === 0) && (
-                            <span className="px-2.5 py-1 rounded-lg bg-white/30 dark:bg-card/30 border border-slate-200/50 dark:border-border/50 text-xs font-semibold text-slate-500">
-                              <Sparkles className="mr-1 inline h-3 w-3" />No tags yet
-                            </span>
-                          )}
-                        </div>
+                        {founder.tags && founder.tags.length > 0 && (
+                          <div className="flex flex-wrap gap-2 mb-4">
+                            {founder.tags.slice(0, 4).map((skill: any) => (
+                              <span key={skill.id} className="px-2.5 py-1 rounded-lg bg-white/50 dark:bg-card/50 border border-slate-200/50 dark:border-border/50 text-xs font-bold text-slate-700 dark:text-zinc-300 shadow-sm">
+                                {skill.name}
+                              </span>
+                            ))}
+                          </div>
+                        )}
 
                         <div className="flex items-center justify-between pt-3 border-t border-slate-200/50 dark:border-border/50">
                           <div className="flex items-center gap-4 text-xs font-bold text-slate-500 dark:text-zinc-400">

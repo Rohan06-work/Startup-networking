@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { FeaturedStartupItem } from "@/lib/queries/landing-queries";
+import { startupHref } from "@/lib/routes/safe-redirect";
 
 interface FeaturedStartupsSectionProps {
   startups: FeaturedStartupItem[];
@@ -167,7 +168,7 @@ export function FeaturedStartupsSection({ startups }: FeaturedStartupsSectionPro
                       {/* Title & Industry */}
                       <div>
                         <Link
-                          href={`/startups/${startup.id}`}
+                          href={startupHref(startup.slug || startup.id)}
                           className="text-lg font-black text-slate-900 dark:text-white group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors inline-flex items-center gap-1.5"
                         >
                           {startup.name}
@@ -196,7 +197,7 @@ export function FeaturedStartupsSection({ startups }: FeaturedStartupsSectionPro
                       </div>
 
                       <Link
-                        href={`/startups/${startup.id}`}
+                        href={startupHref(startup.slug || startup.id)}
                         className="font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 inline-flex items-center gap-1 group-hover:translate-x-1 transition-transform"
                       >
                         Profile

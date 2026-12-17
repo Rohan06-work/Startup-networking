@@ -95,7 +95,7 @@ export const FAQS = [
   },
   {
     q: "How are Bounties paid out?",
-    a: "Bounties are escrowed when a founder posts a task. Upon successful solution approval, funds are immediately released via Stripe or connected payout methods with complete transaction receipts.",
+    a: "Founders declare a pledged reward and acceptance criteria when posting a bounty. Once a PR or milestone deliverable is approved by the team, payout is settled directly between founder and contributor alongside platform XP.",
   },
   {
     q: "Can I upgrade or downgrade my subscription plan at any time?",

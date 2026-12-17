@@ -83,6 +83,8 @@ export async function draftForwardableEmail(
   }
 }
 
+import { transitionIntro } from "@/lib/introductions/state-machine";
+
 export async function updateIntroStatus(
   introId: string,
   newStatus: "connector_approved" | "target_approved" | "connected" | "passed" | "declined" | "completed"
@@ -95,19 +97,38 @@ export async function updateIntroStatus(
   try {
     const { data: intro } = await supabase
       .from("warm_intros")
-      .select("requester_id, connector_id, target_profile_id")
+      .select("requester_id, connector_id, target_profile_id, status")
       .eq("id", introId)
       .single();
 
     if (!intro) return { data: null, error: "Intro request not found" };
 
-    const roleOk =
-      user.id === (intro as any).connector_id ||
-      user.id === (intro as any).target_profile_id ||
-      user.id === (intro as any).requester_id;
+    const isConnector = user.id === (intro as any).connector_id;
+    const isTarget = user.id === (intro as any).target_profile_id;
+    const isRequester = user.id === (intro as any).requester_id;
 
-    if (!roleOk) {
+    if (!isConnector && !isTarget && !isRequester) {
       return { data: null, error: "Not authorized to update status" };
+    }
+
+    if ((newStatus === "connector_approved" || newStatus === "passed") && !isConnector) {
+      return { data: null, error: "Only the assigned connector can approve or pass this step." };
+    }
+
+    if (newStatus === "target_approved" || newStatus === "connected" || newStatus === "declined") {
+      const actor = isTarget ? "target" : "initiator";
+      const event = newStatus === "declined" ? "decline" : "accept";
+      const check = transitionIntro("requested", event, actor);
+      if (!check.allowed) {
+        return { data: null, error: check.reason || "Recipient confirmation is required." };
+      }
+    }
+
+    if (newStatus === "completed") {
+      const currentStatus = String((intro as any).status || "");
+      if (currentStatus !== "target_approved" && currentStatus !== "connected") {
+        return { data: null, error: "Introduction must be accepted before marking completed." };
+      }
     }
 
     const { error: updateError } = await supabase

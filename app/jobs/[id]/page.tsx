@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
@@ -17,7 +18,9 @@ import {
   Zap,
 } from "lucide-react";
 import { Navbar } from "@/components/navigation/navbar";
-import { cleanImageSrc } from "@/lib/utils/helpers";
+import { cleanImageSrc, formatSalary } from "@/lib/utils/helpers";
+import { inferCurrencyFromLocation } from "@/lib/money/compensation";
+import { authHref, startupHref } from "@/lib/routes/safe-redirect";
 import { Footer } from "@/components/navigation/footer";
 import { jobRepository } from "@/src/config/dependencies";
 import { formatDistanceToNow } from "date-fns";
@@ -47,6 +50,19 @@ function parseJobSections(description: string) {
   return sections.length ? sections : [{ title: "About the Role", content: text }];
 }
 
+export async function generateMetadata({ params }: JobDetailPageProps): Promise<Metadata> {
+  const { id } = await params;
+  const job = await jobRepository.getJobById(id);
+  if (!job) return { title: "Role Not Found" };
+  const company = job.startup?.name || "Startup";
+  const salaryText = formatSalary(job.salary_min, job.salary_max, job.location);
+  return {
+    title: `${job.title} at ${company}`,
+    description: `${job.title} (${salaryText}) at ${company} — ${job.is_remote ? "Remote" : job.location || "Flexible"} on StartupSync.`,
+    alternates: { canonical: `/jobs/${id}` },
+  };
+}
+
 export default async function JobDetailPage({ params }: JobDetailPageProps) {
   const { id } = await params;
   const job = await jobRepository.getJobById(id);
@@ -56,17 +72,63 @@ export default async function JobDetailPage({ params }: JobDetailPageProps) {
   const existingApp = user ? await getUserApplication(id, user.id) : null;
   const descriptionSections = parseJobSections(job.description || "");
   const hasEquity = (job.equity_max ?? 0) > 0 || (job.equity_min ?? 0) > 0;
-  const salaryLabel = formatSalary(job.salary_min, job.salary_max);
+  const salaryLabel = formatSalary(job.salary_min, job.salary_max, job.location);
   const equityLabel = hasEquity
     ? `${job.equity_min ?? 0}%${job.equity_max && job.equity_max !== job.equity_min ? ` - ${job.equity_max}%` : ""}`
     : "None";
+
+  const isOpen = !job.status || job.status === "open";
+  const currencyCode = inferCurrencyFromLocation(job.location);
+  const jobJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "JobPosting",
+    title: job.title,
+    description: job.description || `${job.title} at ${job.startup?.name || "Startup"}`,
+    datePosted: job.created_at,
+    employmentType:
+      job.type === "full-time"
+        ? "FULL_TIME"
+        : job.type === "part-time"
+        ? "PART_TIME"
+        : job.type === "contract"
+        ? "CONTRACTOR"
+        : "INTERN",
+    hiringOrganization: {
+      "@type": "Organization",
+      name: job.startup?.name || "Startup",
+    },
+    ...(job.is_remote
+      ? { jobLocationType: "TELECOMMUTE" }
+      : job.location
+      ? {
+          jobLocation: {
+            "@type": "Place",
+            address: { "@type": "PostalAddress", addressLocality: job.location },
+          },
+        }
+      : {}),
+    ...(job.salary_min || job.salary_max
+      ? {
+          baseSalary: {
+            "@type": "MonetaryAmount",
+            currency: currencyCode,
+            value: {
+              "@type": "QuantitativeValue",
+              ...(job.salary_min ? { minValue: job.salary_min } : {}),
+              ...(job.salary_max ? { maxValue: job.salary_max } : {}),
+              unitText: "YEAR",
+            },
+          },
+        }
+      : {}),
+  };
 
   const renderApplyModal = (triggerClassName?: string) => (
     <EasyApplyModal
       jobId={id}
       isAuthenticated={Boolean(user)}
       existingApplicationStatus={(existingApp as any)?.status ?? null}
-      loginHref={`/login?next=/jobs/${id}`}
+      loginHref={authHref("login", `/jobs/${id}`)}
       jobTitle={job.title}
       companyName={job.startup?.name}
       applicationCount={job.application_count}
@@ -77,6 +139,10 @@ export default async function JobDetailPage({ params }: JobDetailPageProps) {
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jobJsonLd).replace(/</g, "\\u003c") }}
+      />
       <Navbar />
       <main className="flex-1 pt-28 pb-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
@@ -115,9 +181,15 @@ export default async function JobDetailPage({ params }: JobDetailPageProps) {
 
                 <div className="min-w-0 flex-1">
                   <div className="mb-4 flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-2 rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                      Actively hiring
+                    <span
+                      className={`inline-flex items-center gap-2 rounded-lg border px-3 py-1 text-xs font-black uppercase tracking-wider ${
+                        isOpen
+                          ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
+                          : "border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                      }`}
+                    >
+                      <span className={`h-1.5 w-1.5 rounded-full ${isOpen ? "bg-emerald-500" : "bg-amber-500"}`} />
+                      {isOpen ? "Actively hiring" : `Role ${job.status}`}
                     </span>
                     <span className="rounded-lg border border-border bg-card px-3 py-1 text-xs font-black uppercase tracking-wider text-muted-foreground">
                       {job.type}
@@ -138,7 +210,7 @@ export default async function JobDetailPage({ params }: JobDetailPageProps) {
 
                   <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm font-semibold text-muted-foreground">
                     <Link
-                      href={`/startups/${job.startup?.id}`}
+                      href={startupHref(job.startup?.id)}
                       className="inline-flex items-center gap-1.5 font-bold text-cyan-700 transition-colors hover:text-cyan-600 dark:text-cyan-400"
                     >
                       <Building2 className="h-4 w-4" />
@@ -150,14 +222,14 @@ export default async function JobDetailPage({ params }: JobDetailPageProps) {
                     </span>
                     <span className="inline-flex items-center gap-1.5">
                       <Clock className="h-4 w-4 text-cyan-600 dark:text-cyan-400" />
-                      {formatDistanceToNow(new Date(job.created_at), { addSuffix: true })}
+                      Posted {formatDistanceToNow(new Date(job.created_at), { addSuffix: true })}
                     </span>
                   </div>
 
                   <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
                     {renderApplyModal("group relative inline-flex min-h-12 items-center justify-center gap-2 overflow-hidden rounded-xl bg-cyan-600 px-6 py-3 text-sm font-black text-foreground shadow-lg shadow-cyan-600/20 transition-all hover:-translate-y-0.5 hover:bg-cyan-500")}
                     <Button asChild variant="outline" className="h-12 rounded-xl px-5">
-                      <Link href={`/startups/${job.startup?.id}`}>
+                      <Link href={startupHref(job.startup?.id)}>
                         View startup <ArrowRight className="ml-2 h-4 w-4" />
                       </Link>
                     </Button>
@@ -179,6 +251,8 @@ export default async function JobDetailPage({ params }: JobDetailPageProps) {
                   salaryMax={job.salary_max} 
                   stage={job.startup?.stage} 
                   roleType={job.type} 
+                  jobTitle={job.title}
+                  location={job.location}
                 />
               </div>
             </div>
@@ -241,7 +315,7 @@ export default async function JobDetailPage({ params }: JobDetailPageProps) {
                 <div className="mt-5 grid grid-cols-[56px_minmax(0,1fr)] gap-4">
                   <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-border bg-card">
                     {job.startup?.logo_url ? (
-                      <Image src={job.startup.logo_url} alt={job.startup.name} fill className="object-cover" />
+                      <Image src={cleanImageSrc(job.startup.logo_url)} alt={job.startup.name} fill className="object-cover" />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center bg-cyan-500/10">
                         <Rocket className="h-6 w-6 text-cyan-600 dark:text-cyan-400" />
@@ -253,7 +327,7 @@ export default async function JobDetailPage({ params }: JobDetailPageProps) {
                   </p>
                 </div>
                 <Button asChild variant="outline" className="mt-5 h-11 w-full rounded-xl">
-                  <Link href={`/startups/${job.startup?.id}`}>
+                  <Link href={startupHref(job.startup?.id)}>
                     View startup profile <ArrowRight className="ml-2 h-4 w-4" />
                   </Link>
                 </Button>
@@ -280,13 +354,6 @@ export default async function JobDetailPage({ params }: JobDetailPageProps) {
 
 const sectionClass = "rounded-2xl border border-border/70 bg-card/60 p-6 text-left dark:bg-white/[0.02] sm:p-8";
 const sideClass = "rounded-2xl border border-border/70 bg-card/60 p-6 text-left dark:bg-white/[0.02]";
-
-function formatSalary(min?: number | null, max?: number | null) {
-  if (!min) return "Competitive";
-  const from = `$${Math.round(min / 1000)}k`;
-  if (!max || max === min) return `${from}+`;
-  return `${from} - $${Math.round(max / 1000)}k`;
-}
 
 function SectionHeader({ eyebrow, title, compact = false }: { eyebrow: string; title: string; compact?: boolean }) {
   return (

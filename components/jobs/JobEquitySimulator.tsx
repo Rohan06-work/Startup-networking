@@ -20,13 +20,15 @@ import {
   Building2,
   Coins
 } from "lucide-react";
-import { cn } from "@/lib/utils/helpers";
+import { cn, formatSalary } from "@/lib/utils/helpers";
+import { inferCurrencyFromLocation, getCurrencySymbol } from "@/lib/money/compensation";
 
 interface JobEquitySimulatorProps {
   jobTitle: string;
   startupName: string;
   equityPercent: number; // e.g. 1.0%
-  baseSalary: number; // e.g. $140,000
+  baseSalary: number;
+  location?: string | null;
   currency?: string;
   trigger?: React.ReactNode;
 }
@@ -43,11 +45,18 @@ export function JobEquitySimulator({
   startupName,
   equityPercent,
   baseSalary,
-  currency = "$",
+  location,
+  currency,
   trigger
 }: JobEquitySimulatorProps) {
   const [exitValuation, setExitValuation] = useState<number>(100_000_000); // default $100M
   const [estimatedDilutionPercent, setEstimatedDilutionPercent] = useState<number>(25); // 25% dilution
+
+  const inferredCurrency = inferCurrencyFromLocation(location, currency);
+  const symbol = currency || getCurrencySymbol(inferredCurrency);
+  const locale = inferredCurrency === "INR" ? "en-IN" : "en-US";
+  const baseSalaryDisplay =
+    baseSalary > 0 ? `${formatSalary(baseSalary, baseSalary, location)}/yr` : "Undisclosed";
 
   const effectiveEquity = (equityPercent / 100) * ((100 - estimatedDilutionPercent) / 100);
   const projectedPayout = Math.round(exitValuation * effectiveEquity);
@@ -55,8 +64,8 @@ export function JobEquitySimulator({
   const totalFourYearValue = fourYearCash + projectedPayout;
 
   const formattedExit = `$${(exitValuation / 1_000_000).toFixed(0)}M`;
-  const formattedPayout = `$${projectedPayout.toLocaleString("en-US")}`;
-  const formattedTotal = `$${totalFourYearValue.toLocaleString("en-US")}`;
+  const formattedPayout = `${symbol}${projectedPayout.toLocaleString(locale)}`;
+  const formattedTotal = `${symbol}${totalFourYearValue.toLocaleString(locale)}`;
 
   return (
     <Dialog>
@@ -93,7 +102,7 @@ export function JobEquitySimulator({
           <div>
             <span className="text-[11px] font-bold text-muted-foreground uppercase">Base Salary</span>
             <p className="text-lg font-black text-foreground">
-              ${baseSalary.toLocaleString()}/yr
+              {baseSalaryDisplay}
             </p>
           </div>
         </div>

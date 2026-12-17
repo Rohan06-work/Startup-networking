@@ -5,7 +5,7 @@ import { companyContact } from "@/lib/site-contact";
 import { ShieldCheck, Sparkles } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy | StartupSync",
+  title: "Privacy Policy",
   description: "Read how StartupSync collects, uses, and protects your data.",
   alternates: { canonical: "/privacy" },
 };

@@ -33,7 +33,7 @@ const JOB_TYPE_LABELS: Record<string, string> = {
 interface JobCardProps {
   job: JobWithStartup;
   className?: string;
-  matchScore?: number;
+  matchScore?: number | null;
   matchReasons?: string[];
   saved?: boolean;
   onBookmarkToggle?: (id: string) => void;
@@ -42,7 +42,7 @@ interface JobCardProps {
 export function JobCard({ 
   job, 
   className, 
-  matchScore = 85,
+  matchScore,
   saved = false,
   onBookmarkToggle
 }: JobCardProps) {
@@ -58,7 +58,10 @@ export function JobCard({
     equityMin: job.equity_min,
     equityMax: job.equity_max,
   });
-  const score = matchScore !== undefined ? Math.round(matchScore > 1 ? matchScore : matchScore * 100) : null;
+  const score =
+    typeof matchScore === "number" && Number.isFinite(matchScore)
+      ? Math.round(matchScore > 1 ? matchScore : matchScore * 100)
+      : null;
 
   const handleBookmark = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -208,6 +211,7 @@ export function JobCard({
               startupName={job.startup?.name || "Startup"}
               equityPercent={job.equity_max ?? job.equity_min ?? 0}
               baseSalary={job.salary_max ?? job.salary_min ?? 0}
+              location={job.location}
             />
           </div>
         </div>
