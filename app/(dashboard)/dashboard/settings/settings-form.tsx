@@ -19,6 +19,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { ImageUploader } from "@/components/shared/ImageUploader";
+import { CustomAvatarPicker } from "@/components/settings/CustomAvatarPicker";
 
 const SKILL_PRESETS = [
   "Next.js",
@@ -286,8 +287,8 @@ export function SettingsForm({
           )}
         </div>
 
-        {/* Photo Upload Controls */}
-        <div className="mt-6 flex flex-col sm:flex-row items-start sm:items-center gap-6">
+        {/* Photo Upload & Custom Avatar Controls */}
+        <div className="mt-6 flex flex-col sm:flex-row items-start gap-6">
           <div className="shrink-0">
             <ImageUploader
               label=""
@@ -300,11 +301,22 @@ export function SettingsForm({
               className="w-28 shrink-0 rounded-2xl overflow-hidden border border-border shadow-xs"
             />
           </div>
-          <div className="space-y-2 flex-1">
-            <h3 className="text-sm font-bold text-foreground">Profile photo</h3>
-            <p className="text-xs text-muted-foreground max-w-md leading-relaxed">
-              Use a clear photo or company mark so founders and builders recognize you in matches, messages, and launch threads.
-            </p>
+          <div className="space-y-3 flex-1 w-full min-w-0">
+            <div>
+              <h3 className="text-sm font-bold text-foreground">Profile photo &amp; custom avatar</h3>
+              <p className="text-xs text-muted-foreground max-w-md leading-relaxed mt-0.5">
+                Upload a photo, pick a quick preset, or design a custom avatar for your profile, feed, and messages.
+              </p>
+            </div>
+            <CustomAvatarPicker
+              currentUrl={avatarUrl}
+              displayName={fullName}
+              username={username}
+              onSelect={(url) => {
+                setAvatarUrl(url);
+                markDirty();
+              }}
+            />
             {avatarUrl && (
               <button
                 type="button"

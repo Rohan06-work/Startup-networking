@@ -144,13 +144,15 @@ async function persistAvatarDataUrl(userId: string, dataUrl: string): Promise<st
 
   const mimeType = match[1].toLowerCase();
   const base64Body = match[2];
-  const ext = mimeType.includes("png")
-    ? "png"
-    : mimeType.includes("webp")
-      ? "webp"
-      : mimeType.includes("gif")
-        ? "gif"
-        : "jpg";
+  const ext = mimeType.includes("svg")
+    ? "svg"
+    : mimeType.includes("png")
+      ? "png"
+      : mimeType.includes("webp")
+        ? "webp"
+        : mimeType.includes("gif")
+          ? "gif"
+          : "jpg";
 
   try {
     const admin = await createAdminClient();
