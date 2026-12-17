@@ -35,12 +35,30 @@ export async function sendMessage(formData: FormData): Promise<ActionResult<null
     return { data: null, error: "Message cannot be empty" };
   }
 
-  // Enforce Builder billing tier limits (5 messages/day)
-  const { data: profileData } = await supabase
-    .from("profiles")
-    .select("billing_tier")
-    .eq("id", user.id)
-    .single();
+  // Fetch billing tier and verify participation in parallel
+  const [{ data: profileData }, { data: participant, error: participantError }] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("billing_tier")
+      .eq("id", user.id)
+      .single(),
+    supabase
+      .from("thread_participants")
+      .select("thread_id")
+      .eq("thread_id", parsed.data.thread_id)
+      .eq("profile_id", user.id)
+      .maybeSingle(),
+  ]);
+
+  if (participantError) {
+    console.error("Participant verification query failed:", participantError);
+    return { data: null, error: `Verification failed: ${participantError.message}` };
+  }
+
+  if (!participant) {
+    console.warn(`Participant verification returned empty. User ID: ${user.id}, Thread ID: ${parsed.data.thread_id}`);
+    return { data: null, error: "Not a thread participant" };
+  }
 
   const billingTier = (profileData as any)?.billing_tier || "builder";
   if (billingTier === "builder") {
@@ -62,24 +80,6 @@ export async function sendMessage(formData: FormData): Promise<ActionResult<null
     }
   }
 
-  // Verify user is a participant
-  const { data: participant, error: participantError } = await supabase
-    .from("thread_participants")
-    .select("thread_id")
-    .eq("thread_id", parsed.data.thread_id)
-    .eq("profile_id", user.id)
-    .maybeSingle();
-
-  if (participantError) {
-    console.error("Participant verification query failed:", participantError);
-    return { data: null, error: `Verification failed: ${participantError.message}` };
-  }
-
-  if (!participant) {
-    console.warn(`Participant verification returned empty. User ID: ${user.id}, Thread ID: ${parsed.data.thread_id}`);
-    return { data: null, error: "Not a thread participant" };
-  }
-
   const replyToId = formData.get("reply_to_id") as string | null;
   const parsedReplyToId = replyToId && /^[0-9a-fA-F-]{36}$/.test(replyToId) ? replyToId : null;
 
@@ -93,24 +93,25 @@ export async function sendMessage(formData: FormData): Promise<ActionResult<null
 
   if (error) return { data: null, error: error.message };
 
-  // Update thread timestamp
-  await (supabase as any)
-    .from("message_threads")
-    .update({ updated_at: new Date().toISOString() })
-    .eq("id", parsed.data.thread_id);
+  const nowIso = new Date().toISOString();
 
-  await (supabase as any)
-    .from("thread_participants")
-    .update({ deleted_at: null })
-    .eq("thread_id", parsed.data.thread_id)
-    .eq("profile_id", user.id);
-
-  // Notify other participants
-  const { data: participants } = await supabase
-    .from("thread_participants")
-    .select("profile_id")
-    .eq("thread_id", parsed.data.thread_id)
-    .neq("profile_id", user.id);
+  // Update thread timestamp, restore sender's thread visibility, and fetch other participants in parallel
+  const [, , { data: participants }] = await Promise.all([
+    (supabase as any)
+      .from("message_threads")
+      .update({ updated_at: nowIso })
+      .eq("id", parsed.data.thread_id),
+    (supabase as any)
+      .from("thread_participants")
+      .update({ deleted_at: null })
+      .eq("thread_id", parsed.data.thread_id)
+      .eq("profile_id", user.id),
+    supabase
+      .from("thread_participants")
+      .select("profile_id")
+      .eq("thread_id", parsed.data.thread_id)
+      .neq("profile_id", user.id),
+  ]);
 
   if (participants?.length) {
     const { data: profile } = await supabase
@@ -134,7 +135,7 @@ export async function sendMessage(formData: FormData): Promise<ActionResult<null
     if (notificationError) return { data: null, error: notificationError };
   }
 
-  revalidatePath(`/messages/${parsed.data.thread_id}`);
+  revalidatePath(`/dashboard/messages/${parsed.data.thread_id}`);
   await recordProductEvent(user.id, "message_replied", {
     thread_id: parsed.data.thread_id,
   });

@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
 export interface PresenceUser {
@@ -21,9 +21,14 @@ export function useRealtimePresence(
 ) {
   const [onlineUsers, setOnlineUsers] = useState<Record<string, PresenceUser>>({});
   const [typingUsers, setTypingUsers] = useState<Record<string, TypingUser & { timestamp: number }>>({});
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
   const channelRef = useRef<ReturnType<typeof supabase.channel> | null>(null);
   const typingTimeoutRef = useRef<Record<string, NodeJS.Timeout>>({});
+  const userRef = useRef(user);
+
+  useEffect(() => {
+    userRef.current = user;
+  }, [user]);
 
   useEffect(() => {
     if (!user || !channelKey) return;
@@ -127,23 +132,24 @@ export function useRealtimePresence(
     };
   }, [channelKey, user?.id, supabase]);
 
-  const setTyping = (isTyping: boolean) => {
-    if (!channelRef.current || !user) return;
+  const setTyping = useCallback((isTyping: boolean) => {
+    const currentUser = userRef.current;
+    if (!channelRef.current || !currentUser) return;
     channelRef.current.send({
       type: "broadcast",
       event: "typing",
       payload: {
-        userId: user.id,
-        username: user.username,
-        full_name: user.full_name || user.username,
+        userId: currentUser.id,
+        username: currentUser.username,
+        full_name: currentUser.full_name || currentUser.username,
         isTyping,
       },
     });
-  };
+  }, []);
 
   return {
     onlineUsers,
-    typingUsers: Object.values(typingUsers),
+    typingUsers: Object.values(typingUsers).filter((tu) => tu.userId !== user?.id),
     setTyping,
   };
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef, useCallback } from "react";
-import { Bold, Italic, Code, Link2, Smile, Send, Paperclip, X, Command } from "lucide-react";
+import { Bold, Italic, Code, Link2, Smile, Send, Paperclip, X } from "lucide-react";
 import { getDraft, saveDraft, clearDraft } from "@/lib/actions/message-premium.actions";
 import { MentionAutocomplete } from "./MentionAutocomplete";
 import { EmojiPicker } from "./EmojiPicker";
@@ -12,6 +12,37 @@ interface MessageComposerProps {
   onSend: (content: string, attachments: any[]) => Promise<boolean>;
   replyingToMessage: any | null;
   onCancelReply: () => void;
+  onTypingChange?: (isTyping: boolean) => void;
+}
+
+const DRAFT_STORAGE_PREFIX = "msg_draft_";
+
+function readCachedDraft(threadId: string): { content: string; attachments: any[] } | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = sessionStorage.getItem(`${DRAFT_STORAGE_PREFIX}${threadId}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (typeof parsed?.content === "string") {
+      return { content: parsed.content, attachments: Array.isArray(parsed.attachments) ? parsed.attachments : [] };
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return null;
+}
+
+function writeCachedDraft(threadId: string, content: string, attachments: any[]) {
+  if (typeof window === "undefined") return;
+  try {
+    if (!content && attachments.length === 0) {
+      sessionStorage.removeItem(`${DRAFT_STORAGE_PREFIX}${threadId}`);
+    } else {
+      sessionStorage.setItem(`${DRAFT_STORAGE_PREFIX}${threadId}`, JSON.stringify({ content, attachments }));
+    }
+  } catch {
+    // Ignore storage errors
+  }
 }
 
 export function MessageComposer({
@@ -19,6 +50,7 @@ export function MessageComposer({
   onSend,
   replyingToMessage,
   onCancelReply,
+  onTypingChange,
 }: MessageComposerProps) {
   const [body, setBody] = useState("");
   const [attachments, setAttachments] = useState<any[]>([]);
@@ -27,7 +59,9 @@ export function MessageComposer({
   const [isFocused, setIsFocused] = useState(false);
   const [isSending, setIsSending] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const [isTyping, setIsTyping] = useState(false);
+  const lastTypingEmitRef = useRef<number>(0);
+  const isTypingRef = useRef<boolean>(false);
+  const draftHydratedRef = useRef<boolean>(false);
 
   // Auto-resize textarea
   const autoResize = useCallback(() => {
@@ -43,71 +77,98 @@ export function MessageComposer({
     autoResize();
   }, [body, autoResize]);
 
-  // Load draft on mount/thread switch
+  // Focus textarea when replying
   useEffect(() => {
-    const loadSavedDraft = async () => {
-      const res = await getDraft(threadId);
-      if (res.data) {
+    if (replyingToMessage) {
+      textareaRef.current?.focus();
+    }
+  }, [replyingToMessage]);
+
+  // Instant 0ms draft restore from sessionStorage + background sync from DB
+  useEffect(() => {
+    let active = true;
+    draftHydratedRef.current = false;
+
+    const cached = readCachedDraft(threadId);
+    if (cached) {
+      setBody(cached.content);
+      setAttachments(cached.attachments);
+    } else {
+      setBody("");
+      setAttachments([]);
+    }
+
+    getDraft(threadId).then((res) => {
+      if (!active) return;
+      if (res.data && !cached && (res.data.content || res.data.attachments?.length)) {
         setBody(res.data.content);
         setAttachments(res.data.attachments || []);
-      } else {
-        setBody("");
-        setAttachments([]);
+        writeCachedDraft(threadId, res.data.content, res.data.attachments || []);
       }
+      draftHydratedRef.current = true;
+    });
+
+    return () => {
+      active = false;
     };
-    loadSavedDraft();
   }, [threadId]);
 
-  // Debounced auto-save draft
+  // Debounced auto-save draft (sessionStorage immediately + DB debounced)
   useEffect(() => {
+    writeCachedDraft(threadId, body, attachments);
+    if (!draftHydratedRef.current) return;
+
     if (!body && attachments.length === 0) {
       clearDraft(threadId);
       return;
     }
     const timer = setTimeout(() => {
       saveDraft(threadId, body, attachments);
-    }, 1000);
+    }, 900);
 
     return () => clearTimeout(timer);
   }, [body, attachments, threadId]);
 
-  // Track typing status and notify backend
+  // Broadcast typing status over Supabase Realtime Presence (zero HTTP 404s)
   useEffect(() => {
-    if (!body) {
-      if (isTyping) {
-        setIsTyping(false);
-        fetch("/api/messaging/typing", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ threadId, isTyping: false }),
-        }).catch((err) => console.error(err));
+    if (!onTypingChange) return;
+
+    if (!body.trim()) {
+      if (isTypingRef.current) {
+        isTypingRef.current = false;
+        onTypingChange(false);
       }
       return;
     }
 
-    if (!isTyping) {
-      setIsTyping(true);
-      fetch("/api/messaging/typing", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ threadId, isTyping: true }),
-      }).catch((err) => console.error(err));
+    const now = Date.now();
+    if (!isTypingRef.current || now - lastTypingEmitRef.current > 2000) {
+      isTypingRef.current = true;
+      lastTypingEmitRef.current = now;
+      onTypingChange(true);
     }
 
     const timer = setTimeout(() => {
-      setIsTyping(false);
-      fetch("/api/messaging/typing", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ threadId, isTyping: false }),
-      }).catch((err) => console.error(err));
-    }, 3000);
+      if (isTypingRef.current) {
+        isTypingRef.current = false;
+        onTypingChange(false);
+      }
+    }, 2500);
 
     return () => clearTimeout(timer);
-  }, [body, threadId, isTyping]);
+  }, [body, onTypingChange]);
+
+  useEffect(() => {
+    return () => {
+      if (isTypingRef.current && onTypingChange) {
+        isTypingRef.current = false;
+        onTypingChange(false);
+      }
+    };
+  }, [threadId, onTypingChange]);
 
   // Apply rich text formatting
-  const applyFormat = (syntax: string) => {
+  const applyFormat = (syntax: "bold" | "italic" | "code" | "link") => {
     const textarea = textareaRef.current;
     if (!textarea) return;
 
@@ -117,14 +178,29 @@ export function MessageComposer({
     const selected = text.substring(start, end);
 
     let replacement = "";
+    let selectStartOffset = 0;
+    let selectEndOffset = 0;
+
     if (syntax === "bold") {
-      replacement = `**${selected || "bold text"}**`;
+      const inner = selected || "bold text";
+      replacement = `**${inner}**`;
+      selectStartOffset = 2;
+      selectEndOffset = 2 + inner.length;
     } else if (syntax === "italic") {
-      replacement = `*${selected || "italic text"}*`;
+      const inner = selected || "italic text";
+      replacement = `*${inner}*`;
+      selectStartOffset = 1;
+      selectEndOffset = 1 + inner.length;
     } else if (syntax === "code") {
-      replacement = `\`${selected || "code"}\``;
-    } else if (syntax === "link") {
-      replacement = `[${selected || "link text"}](https://example.com)`;
+      const inner = selected || "code";
+      replacement = `\`${inner}\``;
+      selectStartOffset = 1;
+      selectEndOffset = 1 + inner.length;
+    } else {
+      const inner = selected || "link text";
+      replacement = `[${inner}](https://)`;
+      selectStartOffset = inner.length + 3;
+      selectEndOffset = replacement.length - 1;
     }
 
     const newBody = text.substring(0, start) + replacement + text.substring(end);
@@ -132,7 +208,7 @@ export function MessageComposer({
 
     setTimeout(() => {
       textarea.focus();
-      textarea.setSelectionRange(start + syntax.length + 1, start + syntax.length + 1 + (selected || syntax).length);
+      textarea.setSelectionRange(start + selectStartOffset, start + selectEndOffset);
     }, 0);
   };
 
@@ -173,19 +249,34 @@ export function MessageComposer({
   };
 
   const handleSend = async () => {
-    if (!body.trim() && attachments.length === 0) return;
-    setIsSending(true);
-    const success = await onSend(body, attachments);
-    if (success) {
-      setBody("");
-      setAttachments([]);
-      clearDraft(threadId);
-      // Reset textarea height
-      if (textareaRef.current) {
-        textareaRef.current.style.height = "auto";
-      }
+    const trimmed = body.trim();
+    if (!trimmed && attachments.length === 0) return;
+    if (isSending) return;
+
+    const outgoingBody = body;
+    const outgoingAttachments = attachments;
+
+    // Clear composer immediately for zero-latency optimistic send
+    setBody("");
+    setAttachments([]);
+    setMentionQuery(null);
+    writeCachedDraft(threadId, "", []);
+    clearDraft(threadId);
+    if (isTypingRef.current && onTypingChange) {
+      isTypingRef.current = false;
+      onTypingChange(false);
     }
-    setIsSending(false);
+    if (textareaRef.current) {
+      textareaRef.current.style.height = "auto";
+      textareaRef.current.focus();
+    }
+
+    setIsSending(true);
+    try {
+      await onSend(outgoingBody, outgoingAttachments);
+    } finally {
+      setIsSending(false);
+    }
   };
 
   const handleFileAttach = () => {
@@ -238,7 +329,8 @@ export function MessageComposer({
               <button
                 type="button"
                 onClick={() => setAttachments((prev) => prev.filter((_, i) => i !== idx))}
-                className="text-muted-foreground hover:text-red-500 transition-colors opacity-0 group-hover/attachment:opacity-100"
+                aria-label={`Remove ${file.name}`}
+                className="text-muted-foreground hover:text-red-500 transition-colors opacity-100 sm:opacity-0 sm:group-hover/attachment:opacity-100"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -261,6 +353,16 @@ export function MessageComposer({
         onFocus={() => setIsFocused(true)}
         onBlur={() => setIsFocused(false)}
         onKeyDown={(e) => {
+          if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "b") {
+            e.preventDefault();
+            applyFormat("bold");
+            return;
+          }
+          if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "i") {
+            e.preventDefault();
+            applyFormat("italic");
+            return;
+          }
           if (e.key === "Enter" && mentionQuery === null) {
             if (e.metaKey || e.ctrlKey || !e.shiftKey) {
               e.preventDefault();

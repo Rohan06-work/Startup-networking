@@ -24,6 +24,8 @@ import { getLandingPageData } from "@/lib/queries/landing-queries";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://startupsync.app";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: {
     absolute: "StartupSync — The Startup Network for Founders and Builders",

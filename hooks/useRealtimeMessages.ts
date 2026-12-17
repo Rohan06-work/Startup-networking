@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { Message } from "@/types/app.types";
 
@@ -11,21 +11,26 @@ export function useRealtimeMessages(
   onUpdateMessage: (message: Message) => void,
   onReadReceipt: (readerId: string) => void
 ) {
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
   const channelRef = useRef<any>(null);
+  const callbacksRef = useRef({ onNewMessage, onUpdateMessage, onReadReceipt });
+
+  useEffect(() => {
+    callbacksRef.current = { onNewMessage, onUpdateMessage, onReadReceipt };
+  }, [onNewMessage, onUpdateMessage, onReadReceipt]);
 
   useEffect(() => {
     let active = true;
 
     const setup = async () => {
-      // Synchronize client-side auth state
       await supabase.auth.getSession();
 
       if (!active) return;
 
-      // Clean up any existing channel with the same name to prevent duplicate subscription error
       const existingChannels = supabase.getChannels();
-      const duplicateChannel = existingChannels.find(c => c.topic === `thread_messages:${threadId}`);
+      const duplicateChannel = existingChannels.find(
+        (c) => c.topic === `realtime:thread_messages:${threadId}` || c.topic === `thread_messages:${threadId}`
+      );
       if (duplicateChannel) {
         await supabase.removeChannel(duplicateChannel);
       }
@@ -37,16 +42,17 @@ export function useRealtimeMessages(
         .on(
           "postgres_changes",
           {
-            event: "*", // Listen to INSERT, UPDATE, etc.
+            event: "*",
             schema: "public",
             table: "messages",
             filter: `thread_id=eq.${threadId}`,
           },
           (payload) => {
-            if (payload.eventType === "INSERT" && active) {
-              onNewMessage(payload.new as Message);
-            } else if (payload.eventType === "UPDATE" && active) {
-              onUpdateMessage(payload.new as Message);
+            if (!active) return;
+            if (payload.eventType === "INSERT") {
+              callbacksRef.current.onNewMessage(payload.new as Message);
+            } else if (payload.eventType === "UPDATE") {
+              callbacksRef.current.onUpdateMessage(payload.new as Message);
             }
           }
         )
@@ -54,14 +60,13 @@ export function useRealtimeMessages(
           "broadcast",
           { event: "read_receipt" },
           ({ payload }) => {
-            if (active) {
-              onReadReceipt(payload.readerId);
+            if (active && payload?.readerId) {
+              callbacksRef.current.onReadReceipt(payload.readerId);
             }
           }
         );
 
       channel.subscribe();
-
       channelRef.current = channel;
     };
 
@@ -71,24 +76,27 @@ export function useRealtimeMessages(
       active = false;
       if (channelRef.current) {
         supabase.removeChannel(channelRef.current);
+        channelRef.current = null;
       } else {
-        const existing = supabase.getChannels().find(c => c.topic === `thread_messages:${threadId}`);
+        const existing = supabase
+          .getChannels()
+          .find((c) => c.topic === `realtime:thread_messages:${threadId}` || c.topic === `thread_messages:${threadId}`);
         if (existing) {
           supabase.removeChannel(existing);
         }
       }
     };
-  }, [threadId, supabase, onNewMessage, onUpdateMessage, onReadReceipt]);
+  }, [threadId, supabase]);
 
-  const sendReadReceipt = () => {
+  const sendReadReceipt = useCallback(() => {
     if (channelRef.current) {
       channelRef.current.send({
         type: "broadcast",
         event: "read_receipt",
-        payload: { readerId: currentUserId }
+        payload: { readerId: currentUserId },
       });
     }
-  };
+  }, [currentUserId]);
 
   return { sendReadReceipt };
 }

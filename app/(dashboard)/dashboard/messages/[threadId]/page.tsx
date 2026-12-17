@@ -17,31 +17,37 @@ export default async function MessageThreadPage({ params }: Props) {
   const { createAdminClient } = await import("@/lib/supabase/server");
   const supabase = await createAdminClient();
 
-  // Verify participant (use admin client since participants are inserted via admin)
-  const { data: participant } = await (supabase as any)
-    .from("thread_participants")
-    .select("thread_id")
-    .eq("thread_id", threadId)
-    .eq("profile_id", user.id)
-    .is("deleted_at", null)
-    .maybeSingle();
+  // Verify participant & fetch other participants in parallel
+  const [{ data: participant }, { data: participants }] = await Promise.all([
+    (supabase as any)
+      .from("thread_participants")
+      .select("thread_id")
+      .eq("thread_id", threadId)
+      .eq("profile_id", user.id)
+      .is("deleted_at", null)
+      .maybeSingle(),
+    (supabase as any)
+      .from("thread_participants")
+      .select("profile:profiles(*)")
+      .eq("thread_id", threadId)
+      .neq("profile_id", user.id),
+  ]);
 
   if (!participant) notFound();
 
-  // Get participants - select full profile columns for PlatformIntelligence calculations
-  const { data: participants } = await (supabase as any)
-    .from("thread_participants")
-    .select("profile:profiles(*)")
-    .eq("thread_id", threadId)
-    .neq("profile_id", user.id);
+  const participantIds = (participants ?? [])
+    .map((p: any) => p.profile?.id)
+    .filter(Boolean);
 
-  const participantIds = (participants ?? []).map((p: any) => p.profile.id);
-
-  // Fetch tags for current user and other participants
-  const { data: tagsData } = await (supabase as any)
-    .from("profile_tags")
-    .select("profile_id, tag:tags(name)")
-    .in("profile_id", [...participantIds, user.id]);
+  // Fetch tags, messages, and mark thread read in parallel
+  const [{ data: tagsData }, messages] = await Promise.all([
+    (supabase as any)
+      .from("profile_tags")
+      .select("profile_id, tag:tags(name)")
+      .in("profile_id", [...participantIds, user.id]),
+    getMessagesForThread(threadId),
+    markThreadRead(threadId),
+  ]);
 
   const tagsMap: Record<string, string[]> = {};
   (tagsData ?? []).forEach((item: any) => {
@@ -58,11 +64,6 @@ export default async function MessageThreadPage({ params }: Props) {
     ...user,
     tags: tagsMap[user.id] ?? [],
   };
-
-  const messages = await getMessagesForThread(threadId);
-
-  // Mark messages as read
-  await markThreadRead(threadId);
 
   return (
     <div className="h-full">
