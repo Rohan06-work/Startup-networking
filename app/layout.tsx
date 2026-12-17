@@ -3,6 +3,7 @@ import Script from "next/script";
 import "./globals.css";
 import { PwaRegister } from "@/components/layout/PwaRegister";
 import { Toaster } from "@/components/ui/toaster";
+import { Analytics } from "@vercel/analytics/next";
 
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://startupsync.app";
@@ -155,6 +156,7 @@ export default function RootLayout({
         </div>
         <PwaRegister />
         <Toaster />
+        <Analytics />
       </body>
     </html>
   );
