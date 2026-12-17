@@ -35,7 +35,7 @@ const PLANS = {
     features: ["1 Startup profile", "Unlimited job posts", "Candidate management", "Build-in-public tools", "Founder networking", "Analytics dashboard"],
   },
   recruiter: {
-    id: "recruiter", name: "Recruiter", monthlyPrice: 79, annualPrice: 63, period: "/mo",
+    id: "recruiter", name: "Recruiter", monthlyPrice: 79, annualPrice: 59, period: "/mo",
     icon: Building,
     gradient: "from-violet-500 to-purple-600",
     accentBg: "bg-violet-50 dark:bg-violet-950/40",
